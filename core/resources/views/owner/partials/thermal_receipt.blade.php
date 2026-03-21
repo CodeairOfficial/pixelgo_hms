@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thermal Receipt</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            width: 80mm; /* ESC/POS 80mm printer standard */
+            margin: 0 auto;
+            padding: 5mm;
+            font-size: 12px;
+            color: #000;
+        }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-left { text-align: left; }
+        .font-bold { font-weight: bold; }
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 5px 0;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 2px 0; }
+        .header { margin-bottom: 10px; }
+        .footer { margin-top: 10px; font-size: 10px; }
+        @media print {
+            body { margin: 0; padding: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body onload="window.print();">
+    <div class="header text-center">
+        <h2 style="margin: 0;">{{ $vendor->business_name ?? 'Hotel / Bar / Restaurant' }}</h2>
+        <p style="margin: 2px 0;">{{ $vendor->address ?? 'Address Not Provided' }}</p>
+        <p style="margin: 2px 0;">Phone: {{ $vendor->phone ?? 'N/A' }}</p>
+    </div>
+    
+    <div class="divider"></div>
+    
+    <div>
+        <p style="margin: 2px 0;">Order #: {{ $order->order_number ?? 'N/A' }}</p>
+        <p style="margin: 2px 0;">Date: {{ \Carbon\Carbon::parse($order->created_at)->format('d M Y h:i A') }}</p>
+        @if(isset($order->booking_id) && $order->booking_id)
+        <p style="margin: 2px 0;" class="font-bold">Room Charge (Booking #{{ $order->booking_id }})</p>
+        @endif
+    </div>
+    
+    <div class="divider"></div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th class="text-left">Item</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Price</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($order->items as $item)
+            <tr>
+                <td class="text-left">{{ $item->name }}</td>
+                <td class="text-center">{{ $item->quantity }}</td>
+                <td class="text-right">{{ number_format($item->price * $item->quantity, 2) }}</td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+    
+    <div class="divider"></div>
+    
+    <table>
+        <tr>
+            <td class="text-left font-bold">Subtotal:</td>
+            <td class="text-right">{{ number_format($order->subtotal ?? 0, 2) }}</td>
+        </tr>
+        <tr>
+            <td class="text-left">Tax/GST:</td>
+            <td class="text-right">{{ number_format($order->tax ?? 0, 2) }}</td>
+        </tr>
+        <tr>
+            <td class="text-left font-bold" style="font-size: 14px;">Total:</td>
+            <td class="text-right font-bold" style="font-size: 14px;">{{ number_format($order->total_amount ?? 0, 2) }}</td>
+        </tr>
+    </table>
+    
+    <div class="divider"></div>
+    
+    <div class="footer text-center">
+        <p style="margin: 2px 0;">Thank you for your visit!</p>
+        <p style="margin: 2px 0;">Powered by PixelGo HMS</p>
+    </div>
+</body>
+</html>

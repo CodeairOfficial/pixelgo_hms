@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Owner;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\EventBooking;
+use App\Models\EventVenue;
+use App\Models\EventPackage;
+use Carbon\Carbon;
+
+class EventBookingController extends Controller
+{
+    public function index()
+    {
+        $pageTitle = 'Event Bookings';
+        $owner_id = auth()->user()->id;
+        $bookings = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->latest()->paginate(getPaginate());
+        return view('owner.events.bookings.index', compact('pageTitle', 'bookings'));
+    }
+
+    public function create()
+    {
+        $pageTitle = 'Create Event Booking';
+        $owner_id = auth()->user()->id;
+        $venues = EventVenue::where('owner_id', $owner_id)->where('status', 1)->get();
+        $packages = EventPackage::where('owner_id', $owner_id)->where('status', 1)->get();
+        return view('owner.events.bookings.create', compact('pageTitle', 'venues', 'packages'));
+    }
+
+    public function store(Request $request)
+    {
+        $request->validate([
+            'venue_id' => 'required|exists:event_venues,id',
+            'package_id' => 'nullable|exists:event_packages,id',
+            'event_name' => 'required|string|max:255',
+            'event_date' => 'required|date|after_or_equal:today',
+            'start_time' => 'required|date_format:H:i',
+            'end_time' => 'required|date_format:H:i|after:start_time',
+            'guest_count' => 'required|integer|min:1',
+            'hall_price' => 'required|numeric|min:0',
+            'catering_price' => 'nullable|numeric|min:0',
+            'decoration_price' => 'nullable|numeric|min:0',
+            'discount' => 'nullable|numeric|min:0',
+        ]);
+
+        $owner_id = auth()->user()->id;
+
+        // Check for double booking
+        $conflict = EventBooking::where('venue_id', $request->venue_id)
+            ->where('event_date', $request->event_date)
+            ->where(function ($query) use ($request) {
+                $query->whereBetween('start_time', [$request->start_time, $request->end_time])
+                      ->orWhereBetween('end_time', [$request->start_time, $request->end_time]);
+            })
+            ->exists();
+
+        if ($conflict) {
+            $notify[] = ['error', 'The selected venue is already booked for this time slot.'];
+            return back()->withNotify($notify)->withInput();
+        }
+
+        $subtotal = $request->hall_price + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
+        $discount = $request->discount ?? 0;
+        $tax = ($subtotal - $discount) * 0.18; // 18% GST default
+        $total = ($subtotal - $discount) + $tax;
+
+        $booking = new EventBooking();
+        $booking->owner_id = $owner_id;
+        $booking->booking_number = 'BEO-' . strtoupper(uniqid());
+        $booking->invoice_number = 'INV-E-' . strtoupper(uniqid());
+        $booking->venue_id = $request->venue_id;
+        $booking->package_id = $request->package_id;
+        $booking->event_name = $request->event_name;
+        $booking->event_date = $request->event_date;
+        $booking->start_time = $request->start_time;
+        $booking->end_time = $request->end_time;
+        $booking->guest_count = $request->guest_count;
+        $booking->hall_price = $request->hall_price;
+        $booking->catering_price = $request->catering_price ?? 0;
+        $booking->decoration_price = $request->decoration_price ?? 0;
+        $booking->subtotal = $subtotal;
+        $booking->discount = $discount;
+        $booking->tax = $tax;
+        $booking->total_amount = $total;
+        $booking->paid_amount = 0;
+        $booking->status = 'pending';
+        $booking->save();
+
+        $notify[] = ['success', 'Event Booking created successfully.'];
+        return redirect()->route('owner.events.bookings.index')->withNotify($notify);
+    }
+
+    public function beo($id)
+    {
+        $pageTitle = 'Banquet Event Order';
+        $owner_id = auth()->user()->id;
+        $booking = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->findOrFail($id);
+        return view('owner.events.bookings.beo', compact('pageTitle', 'booking'));
+    }
+}

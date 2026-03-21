@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('general_settings', function (Blueprint $table) {
+            if (!Schema::hasColumn('general_settings', 'openweather_api_key')) {
+                $table->string('openweather_api_key', 255)->nullable()->after('google_maps_api_key');
+            }
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('general_settings', function (Blueprint $table) {
+            if (Schema::hasColumn('general_settings', 'openweather_api_key')) {
+                $table->dropColumn('openweather_api_key');
+            }
+        });
+    }
+};

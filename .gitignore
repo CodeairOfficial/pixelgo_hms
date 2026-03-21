@@ -1,0 +1,12 @@
+.vscode/
+android-sdk/
+documentation.md
+STAFF_APP_ROADMAP.md
+SEO.md
+Docs/
+test.md
+hotel-app/build/
+hotel-app/.dart_tool/
+hotel-app/.idea/
+hotel-app/ui-kit/
+hotel-app/scope_assessment.md

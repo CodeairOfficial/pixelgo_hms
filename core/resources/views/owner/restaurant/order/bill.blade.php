@@ -1,0 +1,89 @@
+@extends('owner.layouts.app')
+
+@section('panel')
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-0">@lang('Invoice')</h5>
+                        <small>@lang('Order #'){{ $order->id }}</small>
+                    </div>
+                    <div>
+                        @if(empty($forPdf))
+                            <button class="btn btn--primary" onclick="window.print()">@lang('Print')</button>
+                        @endif
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div>@lang('Hotel'): {{ $hotel?->hotel_name }}</div>
+                        <div>@lang('Table'): {{ optional($order->table)->name ?: 'N/A' }}</div>
+                        <div>@lang('Customer'): {{ $order->guest_name_snapshot ?: 'N/A' }}</div>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <div>@lang('Created'): {{ showDateTime($order->created_at) }}</div>
+                        <div>@lang('Status'): {{ ucfirst(str_replace('_',' ', $order->status)) }}</div>
+                    </div>
+                </div>
+                <h6 class="mt-4">@lang('Items')</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>@lang('Item')</th>
+                                <th>@lang('Qty')</th>
+                                <th>@lang('Price')</th>
+                                <th>@lang('Total')</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($order->items as $line)
+                                <tr>
+                                    <td>
+                                        {{ optional($line->item)->name }}
+                                        @if($line->variant)
+                                            <br><small class="text-muted">({{ $line->variant->name }})</small>
+                                        @endif
+                                    </td>
+                                    <td>{{ $line->qty }}</td>
+                                    <td>{{ $general->cur_sym }}{{ showAmount($line->price) }}</td>
+                                    <td>{{ $general->cur_sym }}{{ showAmount($line->total) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <h6>@lang('Payments')</h6>
+                        <ul class="list-unstyled">
+                            @forelse($order->payments as $p)
+                                <li>{{ strtoupper($p->method) }} — {{ $general->cur_sym }}{{ showAmount($p->amount) }} @if($p->reference) ({{ $p->reference }}) @endif</li>
+                            @empty
+                                <li class="text-muted">@lang('No payments yet')</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-end">
+                            <div>@lang('Subtotal'): {{ $general->cur_sym }}{{ showAmount($order->subtotal) }}</div>
+                            <div>@lang('Tax'): {{ $general->cur_sym }}{{ showAmount($order->tax_total) }}</div>
+                            <div>@lang('Discount'): {{ $general->cur_sym }}{{ showAmount($order->discount_total) }}</div>
+                            <div>@lang('Tip'): {{ $general->cur_sym }}{{ showAmount($order->tip_amount) }}</div>
+                            <div>@lang('Service Charge'): {{ $general->cur_sym }}{{ showAmount($order->service_charge_amount) }}</div>
+                            <hr>
+                            <div class="fw-bold">@lang('Grand Total'): {{ $general->cur_sym }}{{ showAmount($order->grand_total) }}</div>
+                            <div>@lang('Paid'): {{ $general->cur_sym }}{{ showAmount($order->paid_amount) }}</div>
+                            <div class="text--danger">@lang('Due'): {{ $general->cur_sym }}{{ showAmount(max(0, $order->grand_total - $order->paid_amount)) }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection

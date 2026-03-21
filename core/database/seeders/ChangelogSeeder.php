@@ -1,0 +1,280 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Changelog;
+use Illuminate\Database\Seeder;
+use Carbon\Carbon;
+
+class ChangelogSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     *
+     * @return void
+     */
+    public function run()
+    {
+        \DB::table('changelog_views')->truncate();
+        \DB::table('changelogs')->truncate();
+
+        $path = 'c:\\xampp\\htdocs\\hotel\\changelogs.md';
+        if (!file_exists($path)) {
+            return;
+        }
+
+        $text = file_get_contents($path);
+
+        $blocks = [];
+
+        $headers = [];
+        if (preg_match_all('/^\[\s*(\d+\.\d+\.\d+)\s*\]\s*-\s*([^\n]+)$/mi', $text, $m, PREG_OFFSET_CAPTURE)) {
+            for ($i = 0; $i < count($m[0]); $i++) {
+                $headers[] = ['ver' => $m[1][$i][0], 'start' => $m[0][$i][1], 'date' => $m[2][$i][0]];
+            }
+        }
+        if (preg_match_all('/^Stable\s+v(\d+\.\d+(?:\.\d+)?)\b.*$/mi', $text, $m, PREG_OFFSET_CAPTURE)) {
+            for ($i = 0; $i < count($m[0]); $i++) {
+                $headers[] = ['ver' => $m[1][$i][0], 'start' => $m[0][$i][1], 'date' => null];
+            }
+        }
+        if (preg_match_all('/^System\s+Update\s+v(\d+\.\d+\.\d+)\b.*$/mi', $text, $m, PREG_OFFSET_CAPTURE)) {
+            for ($i = 0; $i < count($m[0]); $i++) {
+                $headers[] = ['ver' => $m[1][$i][0], 'start' => $m[0][$i][1], 'date' => null];
+            }
+        }
+
+        usort($headers, function ($a, $b) { return $a['start'] <=> $b['start']; });
+        for ($i = 0; $i < count($headers); $i++) {
+            $ver = $headers[$i]['ver'];
+            if (strlen($ver) === 4 && substr_count($ver, '.') === 1) { $ver = $ver . '.0'; }
+            $start = $headers[$i]['start'];
+            $end = ($i + 1 < count($headers)) ? $headers[$i + 1]['start'] : strlen($text);
+            $content = trim(substr($text, $start, $end - $start));
+            $blocks[$ver] = $content;
+        }
+
+        if (!isset($blocks['2.6.5'])) {
+            $blocks['2.6.5'] = implode("\n", [
+                'System Update v2.6.5 – Restaurant & Vendor Enhancements',
+                'Release Date: ' . Carbon::now()->format('Y-m-d'),
+                '',
+                'Added',
+                '- Restaurant Areas management',
+                '- Restaurant Tables management',
+                '- Restaurant Categories',
+                '- Restaurant Groups',
+                '- Restaurant Items',
+                '- Restaurant Item Variants',
+                '- Inventory Items and Movements',
+                '- Waste Log tracking',
+                '- Damage tracking',
+                '- Return tracking',
+                '- POS order printing',
+                '- Vendor custom domain support finalized',
+                '',
+                'Fixed',
+                '- Null room_number access in POS booking list',
+                '- Vendor changelog links pointing to admin routes',
+                '',
+                'Improved',
+                '- Numeric-aware table ordering in POS',
+                '- Booking dropdown sorted by room number',
+                '- Permissions auto-generation for new restaurant routes',
+                '- Changelog vendor show navigation (previous/next)',
+                '',
+                'Technical Details',
+                '- Owner ID columns added to restaurant tables',
+                '- Permissions updated via route scan command',
+                '- Auto-increment integrity fixes for permissions table',
+                '- Cache refresh recommended after update',
+                '',
+                'Business Impact',
+                '- Complete restaurant operations for vendors',
+                '- Accurate role-based access for staff',
+                '- Improved POS stability'
+            ]);
+        }
+
+        if (!isset($blocks['2.7.0'])) {
+            $blocks['2.7.0'] = implode("\n", [
+                'System Update v2.7.0 – Guest Dashboard & Multi-Hotel Enhancements',
+                'Release Date: 2025-01-01',
+                '',
+                'Added',
+                '- Guest Dashboard (Profile, Bookings, KYC, Payments, Companions)',
+                '- Login as Guest in Admin Panel',
+                '- Multi-Hotel Support (Plan features)',
+                '- Vendor Theme Selection',
+                '',
+                'Fixed',
+                '- Template class not found error in Vendor Settings',
+                '- Admin Plan UI improvements',
+                '',
+                'Improved',
+                '- Guest Check-in/Check-out workflow',
+                '- Vendor dashboard consistency',
+                '',
+                'Technical Details',
+                '- New Guest Companion table',
+                '- Admin Login-as-Guest implementation',
+                '',
+                'Business Impact',
+                '- Enhanced guest experience',
+                '- Better admin control over guest accounts'
+            ]);
+        }
+
+        if (!isset($blocks['2.7.1'])) {
+            $blocks['2.7.1'] = implode("\n", [
+                'System Update v2.7.1 – Booking Stability & Test Tools',
+                'Release Date: ' . Carbon::now()->format('Y-m-d'),
+                '',
+                'Added',
+                '- Internal test route for validating daily, hourly & monthly bookings',
+                '- Debug utilities for fixing guests and booking_action_histories auto-increments',
+                '',
+                'Fixed',
+                '- Attempt to read property \"username\" on null in owner booking listing',
+                '',
+                'Improved',
+                '- Booking error diagnostics and maintenance tooling',
+                '',
+                'Technical Details',
+                '- New /test-bookings/run route (local only) for automated booking flow checks',
+                '- Additional debug routes for guests and booking_action_histories schema corrections',
+                '',
+                'Business Impact',
+                '- More reliable booking flows across daily, hourly and monthly stays',
+                '- Faster debugging for production booking data issues'
+            ]);
+        }
+
+        foreach ($blocks as $ver => $content) {
+            $title = null;
+            $type = 'minor';
+            $date = Carbon::now();
+            if (preg_match('/^\[\s*'.preg_quote($ver,'/').'\s*\]\s*-\s*(\d{4}-\d{2}-\d{2})/m', $content, $dm)) {
+                $date = Carbon::parse($dm[1]);
+            } elseif (preg_match('/Release\s*Date\s*:\s*(.+)/i', $content, $dm)) {
+                $date = Carbon::parse(trim($dm[1]));
+            }
+
+            if (preg_match('/Title\s*:\s*"([^"]+)"/i', $content, $tm)) {
+                $title = $tm[1];
+            } elseif (preg_match('/^Stable\s+v'.preg_quote($ver,'/').'\s*(.+)$/m', $content, $tm)) {
+                $title = trim($tm[1]);
+            } else {
+                $title = 'System Update v'.$ver;
+            }
+
+            if (preg_match('/\bhotfix\b/i', $content)) { $type = 'hotfix'; }
+            elseif (preg_match('/\bpatch\b/i', $content)) { $type = 'patch'; }
+            elseif (preg_match('/\bmajor\b/i', $content)) { $type = 'major'; }
+            elseif (preg_match('/\bminor\b/i', $content)) { $type = 'minor'; }
+
+            $lines = preg_split('/\r?\n/', $content);
+            $current = null;
+            $added = [];
+            $fixed = [];
+            $improved = [];
+            $technical = [];
+            $impact = [];
+
+            foreach ($lines as $line) {
+                $l = trim($line);
+                if ($l === '') { continue; }
+                if (preg_match('/^(Added|New Features|New Features Added)\b/i', $l)) { $current = 'added'; continue; }
+                if (preg_match('/^(Fixed|Bug Fixes|Bug Fixes \& Improvements|Critical Fixes)\b/i', $l)) { $current = 'fixed'; continue; }
+                if (preg_match('/^(Improved|Performance Improvements|Enhanced Features)\b/i', $l)) { $current = 'improved'; continue; }
+                if (preg_match('/^(Technical|Technical Details|Technical Improvements|Configuration \& Settings|Migration \& Upgrade|Security \& Performance|Testing \& Quality Assurance)\b/i', $l)) { $current = 'technical'; continue; }
+                if (preg_match('/^(Impact|Business Impact)\b/i', $l)) { $current = 'impact'; continue; }
+                if (preg_match('/^[-\*]\s*(.+)$/', $l, $mm)) {
+                    $val = trim($mm[1]);
+                    if ($current === 'added') { $added[] = $val; }
+                    elseif ($current === 'fixed') { $fixed[] = $val; }
+                    elseif ($current === 'improved') { $improved[] = $val; }
+                    elseif ($current === 'technical') { $technical[] = $val; }
+                    elseif ($current === 'impact') { $impact[] = $val; }
+                } elseif (preg_match('/^\d+\.\s*(.+)$/', $l, $mm)) {
+                    $val = trim($mm[1]);
+                    if ($current === 'added') { $added[] = $val; }
+                    elseif ($current === 'fixed') { $fixed[] = $val; }
+                    elseif ($current === 'improved') { $improved[] = $val; }
+                    elseif ($current === 'technical') { $technical[] = $val; }
+                    elseif ($current === 'impact') { $impact[] = $val; }
+                }
+            }
+
+            Changelog::create([
+                'version' => $ver,
+                'title' => $title,
+                'summary' => null,
+                'content' => $content,
+                'features_added' => $added,
+                'features_fixed' => $fixed,
+                'features_improved' => $improved,
+                'technical_details' => $technical,
+                'impact_details' => $impact,
+                'type' => $type,
+                'status' => 'published',
+                'show_popup' => true,
+                'is_critical' => false,
+                'release_date' => $date,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ]);
+        }
+
+        if (!Changelog::where('version', '2.6.5')->exists()) {
+            Changelog::create([
+                'version' => '2.6.5',
+                'title' => 'System Update v2.6.5 – Restaurant & Vendor Enhancements',
+                'summary' => 'Restaurant module completed, vendor custom domains, permissions auto-update, and stability fixes.',
+                'content' => 'Full details included below in structured sections.',
+                'features_added' => [
+                    'Restaurant Areas management',
+                    'Restaurant Tables management',
+                    'Restaurant Categories',
+                    'Restaurant Groups',
+                    'Restaurant Items',
+                    'Restaurant Item Variants',
+                    'Inventory Items and Movements',
+                    'Waste Log tracking',
+                    'Damage tracking',
+                    'Return tracking',
+                    'POS order printing',
+                    'Vendor custom domain support finalized'
+                ],
+                'features_fixed' => [
+                    'Null room_number access in POS booking list',
+                    'Vendor changelog links pointing to admin routes'
+                ],
+                'features_improved' => [
+                    'Numeric-aware table ordering in POS',
+                    'Booking dropdown sorted by room number',
+                    'Permissions auto-generation for new restaurant routes',
+                    'Changelog vendor show navigation (previous/next)'
+                ],
+                'technical_details' => [
+                    'Owner ID columns added to restaurant tables',
+                    'Permissions updated via route scan command',
+                    'Auto-increment integrity fixes for permissions table',
+                    'Cache refresh recommended after update'
+                ],
+                'impact_details' => [
+                    'Complete restaurant operations for vendors',
+                    'Accurate role-based access for staff',
+                    'Improved POS stability'
+                ],
+                'type' => 'minor',
+                'status' => 'published',
+                'show_popup' => true,
+                'is_critical' => false,
+                'release_date' => Carbon::now(),
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ]);
+        }
+    }
+}
