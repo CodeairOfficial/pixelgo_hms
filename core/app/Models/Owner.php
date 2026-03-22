@@ -48,7 +48,8 @@ class Owner extends Authenticatable
         'hide_changelog_popup' => 'boolean',
         'is_free_trial'     => 'boolean',
         'trial_ends_at'     => 'datetime',
-        'setup_step'        => 'integer'
+        'setup_step'        => 'integer',
+        'business_modes'    => 'array'
     ];
 
     public function plan()

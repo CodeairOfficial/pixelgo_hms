@@ -12,7 +12,7 @@ class EventPackageController extends Controller
     public function index()
     {
         $pageTitle = 'Event Packages';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $packages = EventPackage::where('owner_id', $owner_id)->with('venue')->latest()->paginate(getPaginate());
         return view('owner.events.packages.index', compact('pageTitle', 'packages'));
     }
@@ -20,7 +20,7 @@ class EventPackageController extends Controller
     public function create()
     {
         $pageTitle = 'Add Event Package';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $venues = EventVenue::where('owner_id', $owner_id)->where('status', 1)->get();
         return view('owner.events.packages.create', compact('pageTitle', 'venues'));
     }
@@ -38,7 +38,7 @@ class EventPackageController extends Controller
         ]);
 
         $package = new EventPackage();
-        $package->owner_id = auth()->user()->id;
+        $package->owner_id = getOwnerParentId() ?? authOwner()->id;
         $package->venue_id = $request->venue_id;
         $package->name = $request->name;
         $package->price = $request->price;
@@ -50,13 +50,13 @@ class EventPackageController extends Controller
         $package->save();
 
         $notify[] = ['success', 'Event package added successfully.'];
-        return redirect()->route('owner.events.packages.index')->withNotify($notify);
+        return redirect()->route('owner.features.events.packages.index')->withNotify($notify);
     }
 
     public function edit($id)
     {
         $pageTitle = 'Edit Event Package';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $package = EventPackage::where('owner_id', $owner_id)->findOrFail($id);
         $venues = EventVenue::where('owner_id', $owner_id)->where('status', 1)->get();
         return view('owner.events.packages.edit', compact('pageTitle', 'package', 'venues'));
@@ -74,7 +74,7 @@ class EventPackageController extends Controller
             'description' => 'nullable|string'
         ]);
 
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $package = EventPackage::where('owner_id', $owner_id)->findOrFail($id);
         $package->venue_id = $request->venue_id;
         $package->name = $request->name;
@@ -87,6 +87,6 @@ class EventPackageController extends Controller
         $package->save();
 
         $notify[] = ['success', 'Event package updated successfully.'];
-        return redirect()->route('owner.events.packages.index')->withNotify($notify);
+        return redirect()->route('owner.features.events.packages.index')->withNotify($notify);
     }
 }

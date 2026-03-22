@@ -34,7 +34,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('owner.events.packages.edit', $package->id) }}" class="btn btn-sm btn-outline--primary">
+                                    <a href="{{ route('owner.features.events.packages.edit', $package->id) }}" class="btn btn-sm btn-outline--primary">
                                         <i class="la la-pencil"></i> Edit
                                     </a>
                                 </td>
@@ -59,7 +59,7 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <a href="{{ route('owner.events.packages.create') }}" class="btn btn-sm btn-outline--primary">
+    <a href="{{ route('owner.features.events.packages.create') }}" class="btn btn-sm btn-outline--primary">
         <i class="las la-plus"></i>Add Package
     </a>
 @endpush

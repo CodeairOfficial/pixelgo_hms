@@ -32,7 +32,33 @@
 
                                 <div class="form-group">
                                     <label>@lang('Email')</label>
-                                    <input class="form-control" name="email" required type="email" value="{{ $owner->email }}">
+                                    <input class="form-control" name="email" required type="email" value="{{ $owner->email }}" readonly>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="form-label fw-bold">@lang('Business Modes') <span class="text-danger">*</span></label>
+                                    <div class="d-flex flex-wrap gap-3 mt-2">
+                                        @php
+                                            $currentModes = is_array($owner->business_modes) ? $owner->business_modes : [];
+                                        @endphp
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_hotel" value="hotel" {{ in_array('hotel', $currentModes) ? 'checked' : '' }}>
+                                            <label class="form-check-label" for="mode_hotel">@lang('Hotel / Rooms')</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_restaurant" value="restaurant" {{ in_array('restaurant', $currentModes) ? 'checked' : '' }}>
+                                            <label class="form-check-label" for="mode_restaurant">@lang('Restaurant / Cafe')</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_bar" value="bar" {{ in_array('bar', $currentModes) ? 'checked' : '' }}>
+                                            <label class="form-check-label" for="mode_bar">@lang('Bar / Lounge')</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_banquet" value="banquet" {{ in_array('banquet', $currentModes) ? 'checked' : '' }}>
+                                            <label class="form-check-label" for="mode_banquet">@lang('Banquet / Events')</label>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted d-block mt-1">@lang('Select all the operations your business provides. This will instantly customize your dashboard.')</small>
                                 </div>
                             </div>
                         </div>

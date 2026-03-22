@@ -11,7 +11,7 @@ class EventVenueController extends Controller
     public function index()
     {
         $pageTitle = 'Event Venues (Banquet & Lawn)';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $venues = EventVenue::where('owner_id', $owner_id)->latest()->paginate(getPaginate());
         return view('owner.events.venues.index', compact('pageTitle', 'venues'));
     }
@@ -35,7 +35,7 @@ class EventVenueController extends Controller
         ]);
 
         $venue = new EventVenue();
-        $venue->owner_id = auth()->user()->id;
+        $venue->owner_id = getOwnerParentId() ?? authOwner()->id;
         $venue->name = $request->name;
         $venue->type = $request->type;
         $venue->capacity = $request->capacity;
@@ -47,13 +47,13 @@ class EventVenueController extends Controller
         $venue->save();
 
         $notify[] = ['success', 'Event venue added successfully.'];
-        return redirect()->route('owner.events.venues.index')->withNotify($notify);
+        return redirect()->route('owner.features.events.venues.index')->withNotify($notify);
     }
 
     public function edit($id)
     {
         $pageTitle = 'Edit Event Venue';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $venue = EventVenue::where('owner_id', $owner_id)->findOrFail($id);
         return view('owner.events.venues.edit', compact('pageTitle', 'venue'));
     }
@@ -70,7 +70,7 @@ class EventVenueController extends Controller
             'amenities' => 'nullable|array'
         ]);
 
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $venue = EventVenue::where('owner_id', $owner_id)->findOrFail($id);
         $venue->name = $request->name;
         $venue->type = $request->type;
@@ -83,6 +83,6 @@ class EventVenueController extends Controller
         $venue->save();
 
         $notify[] = ['success', 'Event venue updated successfully.'];
-        return redirect()->route('owner.events.venues.index')->withNotify($notify);
+        return redirect()->route('owner.features.events.venues.index')->withNotify($notify);
     }
 }

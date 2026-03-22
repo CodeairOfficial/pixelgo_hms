@@ -31,7 +31,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('owner.events.venues.edit', $venue->id) }}" class="btn btn-sm btn-outline--primary">
+                                    <a href="{{ route('owner.features.events.venues.edit', $venue->id) }}" class="btn btn-sm btn-outline--primary">
                                         <i class="la la-pencil"></i> Edit
                                     </a>
                                 </td>
@@ -56,7 +56,7 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <a href="{{ route('owner.events.venues.create') }}" class="btn btn-sm btn-outline--primary">
+    <a href="{{ route('owner.features.events.venues.create') }}" class="btn btn-sm btn-outline--primary">
         <i class="las la-plus"></i>Add Venue
     </a>
 @endpush

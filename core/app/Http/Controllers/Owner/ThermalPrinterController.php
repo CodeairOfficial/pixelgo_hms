@@ -11,7 +11,7 @@ class ThermalPrinterController extends Controller
 {
     public function printBarBill($id)
     {
-        $vendor = auth()->user();
+        $vendor = authOwner();
         $order = BarOrder::where('owner_id', $vendor->id)->with('items')->findOrFail($id);
         
         return view('owner.partials.thermal_receipt', compact('vendor', 'order'));
@@ -19,7 +19,7 @@ class ThermalPrinterController extends Controller
 
     public function printRestaurantBill($id)
     {
-        $vendor = auth()->user();
+        $vendor = authOwner();
         $order = RestaurantOrder::where('owner_id', $vendor->id)->with('items')->findOrFail($id);
         
         return view('owner.partials.thermal_receipt', compact('vendor', 'order'));

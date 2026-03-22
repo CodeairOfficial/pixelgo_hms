@@ -14,7 +14,13 @@ class EventBookingController extends Controller
     public function index()
     {
         $pageTitle = 'Event Bookings';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && authOwner()) {
+            $owner_id = authOwner()->id;
+        }
+        if (!$owner_id && authOwner()) {
+            $owner_id = authOwner()->id;
+        }
         $bookings = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->latest()->paginate(getPaginate());
         return view('owner.events.bookings.index', compact('pageTitle', 'bookings'));
     }
@@ -22,7 +28,7 @@ class EventBookingController extends Controller
     public function create()
     {
         $pageTitle = 'Create Event Booking';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId();
         $venues = EventVenue::where('owner_id', $owner_id)->where('status', 1)->get();
         $packages = EventPackage::where('owner_id', $owner_id)->where('status', 1)->get();
         return view('owner.events.bookings.create', compact('pageTitle', 'venues', 'packages'));
@@ -44,7 +50,7 @@ class EventBookingController extends Controller
             'discount' => 'nullable|numeric|min:0',
         ]);
 
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId();
 
         // Check for double booking
         $conflict = EventBooking::where('venue_id', $request->venue_id)
@@ -88,14 +94,14 @@ class EventBookingController extends Controller
         $booking->save();
 
         $notify[] = ['success', 'Event Booking created successfully.'];
-        return redirect()->route('owner.events.bookings.index')->withNotify($notify);
+        return redirect()->route('owner.features.events.bookings.index')->withNotify($notify);
     }
 
     public function beo($id)
     {
         $pageTitle = 'Banquet Event Order';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId();
         $booking = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->findOrFail($id);
-        return view('owner.events.bookings.beo', compact('pageTitle', 'booking'));
+        return view('owner.features.events.bookings.beo', compact('pageTitle', 'booking'));
     }
 }

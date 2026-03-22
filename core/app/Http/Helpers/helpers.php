@@ -25,7 +25,7 @@ use App\Services\VendorContext;
 function systemDetails()
 {
     $system['name'] = 'PixelGo HMS';
-    $system['version'] = '2.7.2';
+    $system['version'] = '3.0.0';
     $system['build_version'] = '6.0.8';
     return $system;
 }
@@ -866,9 +866,12 @@ function checkPlanFeature($featureName, $type = 'feature')
 
 function hasBusinessMode($mode)
 {
-    $owner = auth()->user();
-    if (!$owner || !$owner->business_modes) return false;
+    $owner = authOwner();
+    if (!$owner || empty($owner->business_modes)) return false;
+
+    // Check if it's already an array (because of Eloquent casting) or a JSON string
+    $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
     
-    $modes = json_decode($owner->business_modes, true) ?? [];
-    return in_array($mode, $modes);
+    // Normalize mode string to lowercase for checking
+    return in_array(strtolower($mode), array_map('strtolower', $modes));
 }

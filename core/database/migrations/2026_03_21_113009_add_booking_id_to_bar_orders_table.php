@@ -11,9 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('bar_orders', function (Blueprint $table) {
-            //
-        });
+        // Handled in create_bar_orders_table directly to avoid conflicts
     }
 
     /**
@@ -21,8 +19,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('bar_orders', function (Blueprint $table) {
-            //
-        });
+        // Handled in create_bar_orders_table directly
     }
 };

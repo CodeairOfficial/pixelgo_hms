@@ -918,6 +918,11 @@ Route::middleware('owner')->group(function () {
                     Route::get('/', 'index')->name('index');
                     Route::post('/status/{id}', 'status')->name('status');
                 });
+                
+                Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('pos')->name('pos.')->group(function () {
+                    Route::get('/', 'pos')->name('index');
+                    Route::post('/order', 'placeOrder')->name('order');
+                });
             });
             
             // Thermal Printing Routes

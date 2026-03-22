@@ -13,6 +13,13 @@ return new class extends Migration
     {
         Schema::create('event_booking_items', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('event_booking_id')->nullable();
+            $table->unsignedBigInteger('item_id')->nullable();
+            $table->string('item_type')->nullable(); // 'pos_item', 'bar_item', 'custom'
+            $table->string('name')->nullable();
+            $table->integer('qty')->default(1);
+            $table->decimal('unit_price', 28, 8)->default(0);
+            $table->decimal('total_price', 28, 8)->default(0);
             $table->timestamps();
         });
     }

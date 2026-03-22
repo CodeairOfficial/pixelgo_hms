@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('event_packages', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('owner_id')->nullable();
+            $table->string('name')->nullable();
+            $table->text('description')->nullable();
+            $table->decimal('price', 28, 8)->default(0);
+            $table->boolean('status')->default(1);
             $table->timestamps();
         });
     }

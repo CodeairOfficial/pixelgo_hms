@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('event_venues', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('owner_id')->nullable();
+            $table->string('name')->nullable();
+            $table->integer('capacity')->default(0);
+            $table->decimal('hourly_price', 28, 8)->default(0);
+            $table->decimal('daily_price', 28, 8)->default(0);
+            $table->boolean('status')->default(1);
             $table->timestamps();
         });
     }

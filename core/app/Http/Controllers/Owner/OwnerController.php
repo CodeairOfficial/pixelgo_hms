@@ -42,8 +42,8 @@ class OwnerController extends Controller
         $recentRoomPayments = ($aggregate ? RestaurantOrderPayment::ownerOnly() : RestaurantOrderPayment::currentOwner())->where('method', 'room')->latest()->limit(5)->get();
         
         // Add Bar and Banquet metrics
-        $widget['today_bar_orders'] = \App\Models\BarOrder::where('owner_id', auth()->user()->id)->whereDate('created_at', todaysDate())->count();
-        $widget['upcoming_events'] = \App\Models\EventBooking::where('owner_id', auth()->user()->id)->where('event_date', '>=', todaysDate())->count();
+        $widget['today_bar_orders'] = ($aggregate ? \App\Models\BarOrder::ownerOnly() : \App\Models\BarOrder::currentOwner())->whereDate('created_at', todaysDate())->count();
+        $widget['upcoming_events'] = ($aggregate ? \App\Models\EventBooking::ownerOnly() : \App\Models\EventBooking::currentOwner())->where('event_date', '>=', todaysDate())->count();
 
         return view('owner.dashboard', compact('pageTitle', 'widget', 'recentRoomPayments', 'aggregate'));
     }
@@ -315,8 +315,11 @@ class OwnerController extends Controller
         $request->validate([
             'firstname' => 'required|max:40',
             'lastname' => 'required|max:40',
-            'email' => 'required|email',
-            'image' => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])]
+            'image' => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
+            'business_modes' => 'required|array|min:1',
+            'business_modes.*' => 'in:hotel,restaurant,bar,banquet',
+        ], [
+            'business_modes.required' => 'You must select at least one business mode to operate.'
         ]);
         $owner = authOwner();
 
@@ -332,10 +335,10 @@ class OwnerController extends Controller
 
         $owner->firstname  = $request->firstname;
         $owner->lastname  = $request->lastname;
-        $owner->email = $request->email;
+        $owner->business_modes = $request->business_modes;
         $owner->save();
 
-        $notify[] = ['success', 'Profile updated successfully'];
+        $notify[] = ['success', 'Profile and Business Modes updated successfully'];
         return to_route('owner.profile')->withNotify($notify);
     }
 

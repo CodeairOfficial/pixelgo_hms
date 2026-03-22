@@ -11,7 +11,7 @@ class BarItemController extends Controller
     public function index()
     {
         $pageTitle = 'Bar Inventory';
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? authOwner()->id;
         $items = BarItem::where('owner_id', $owner_id)->latest()->paginate(getPaginate());
         return view('owner.bar.items.index', compact('pageTitle', 'items'));
     }
@@ -28,7 +28,7 @@ class BarItemController extends Controller
         ]);
 
         $item = new BarItem();
-        $item->owner_id = auth()->user()->id;
+        $item->owner_id = getOwnerParentId() ?? authOwner()->id;
         $item->name = $request->name;
         $item->category = $request->category;
         $item->price = $request->price;
@@ -53,7 +53,7 @@ class BarItemController extends Controller
             'abv_percent' => 'nullable|numeric'
         ]);
 
-        $item = BarItem::where('owner_id', auth()->user()->id)->findOrFail($id);
+        $item = BarItem::where('owner_id', getOwnerParentId() ?? authOwner()->id)->findOrFail($id);
         $item->name = $request->name;
         $item->category = $request->category;
         $item->price = $request->price;

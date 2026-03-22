@@ -4,7 +4,7 @@
     <div class="col-lg-12">
         <div class="card">
             <div class="card-body">
-                <form action="{{ route('owner.events.packages.update', $package->id) }}" method="POST">
+                <form action="{{ route('owner.features.events.packages.update', $package->id) }}" method="POST">
                     @csrf
                     <div class="row">
                         <div class="col-md-6 form-group">
@@ -56,7 +56,7 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <a href="{{ route('owner.events.packages.index') }}" class="btn btn-sm btn-outline--dark">
+    <a href="{{ route('owner.features.events.packages.index') }}" class="btn btn-sm btn-outline--dark">
         <i class="las la-undo"></i>Back
     </a>
 @endpush

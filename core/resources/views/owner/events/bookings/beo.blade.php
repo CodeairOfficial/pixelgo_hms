@@ -124,7 +124,7 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <a href="{{ route('owner.events.bookings.index') }}" class="btn btn-sm btn-outline--dark mr-2">
+    <a href="{{ route('owner.features.events.bookings.index') }}" class="btn btn-sm btn-outline--dark mr-2">
         <i class="las la-undo"></i>Back
     </a>
     <button class="btn btn-sm btn-outline--info print-btn" onclick="printBEO()">

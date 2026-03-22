@@ -5,7 +5,7 @@
 
             <div class="purchase-button">
                 <a class="btn btn-outline--base pill" href="{{ route('contact') }}"> @lang('Contact us') </a>
-                <a class="btn btn--base pill" href="{{ route('vendor.request') }}"> @lang('Add Your Hotel') </a>
+                <a class="btn btn--base pill" href="{{ route('vendor.request') }}"> @lang('Register Business') </a>
             </div>
         </nav>
     </div>

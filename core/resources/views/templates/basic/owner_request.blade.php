@@ -10,8 +10,8 @@
                 <div class="col-lg-5">
                     <div class="get-facilities pe-lg-5">
                         <div class="section-heading style-left">
-                            <h3 class="section-heading__title" s-break="-2">{{ __(@$content->data_values->heading) }}</h3>
-                            <p class="section-heading__desc">{{ __(@$content->data_values->subheading) }}</p>
+                            <h3 class="section-heading__title" s-break="-2">@lang('What You Will Get')</h3>
+                            <p class="section-heading__desc">@lang('Achieve business success with our seamless platform—intuitive dashboards, efficient operations, secure billing, and 24/7 support.')</p>
                         </div>
                         @foreach ($elements as $item)
                             <div class="get-facilities__item">
@@ -40,20 +40,44 @@
                             @endif
 
                             <div class="card-header bg-transparent">
-                                <h4 class="title fw-bold mb-2">{{ __(@$content->data_values->form_title) }}</h4>
-                                <p class="desc fs-14">{{ __(@$content->data_values->form_subtitle) }}</p>
+                                <h4 class="title fw-bold mb-2">@lang('Send Request To Be a Vendor')</h4>
+                                <p class="desc fs-14">@lang('By sending request you can be a vendor and after approved your request you can maintain your own business.')</p>
                             </div>
                             <div class="card-body">
                                 <form action="{{ route('vendor.request.send') }}" method="POST" class="verify-gcaptcha">
                                     @csrf
                                     <div class="row">
-                                        <div class="col-sm-6">
+                                        <div class="col-sm-12">
                                             <div class="form-group">
-                                                <label class="form-label">@lang('Hotel Name')</label>
-                                                <input type="text" class="form--control" name="hotel_name" value="{{ old('hotel_name') }}" required>
+                                                <label class="form-label">@lang('Business Modes') <span class="text--danger">*</span></label>
+                                                <div class="d-flex flex-wrap gap-4 mt-2">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_hotel" value="hotel" checked>
+                                                        <label class="form-check-label" for="mode_hotel">@lang('Hotel / Rooms')</label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_restaurant" value="restaurant">
+                                                        <label class="form-check-label" for="mode_restaurant">@lang('Restaurant / Cafe')</label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_bar" value="bar">
+                                                        <label class="form-check-label" for="mode_bar">@lang('Bar / Lounge')</label>
+                                                    </div>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_banquet" value="banquet">
+                                                        <label class="form-check-label" for="mode_banquet">@lang('Banquet / Events')</label>
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted">@lang('Select all the operations your business provides')</small>
                                             </div>
                                         </div>
                                         <div class="col-sm-6">
+                                            <div class="form-group">
+                                                <label class="form-label">@lang('Business Name') <span class="text--danger">*</span></label>
+                                                <input type="text" class="form--control" name="hotel_name" value="{{ old('hotel_name') }}" required placeholder="@lang('Enter your business name')">
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6" id="starRatingWrapper">
                                             <div class="form-group">
                                                 <label class="form-label">@lang('Star Rating')</label>
                                                 <select name="star_rating" class="form-select form--control">
@@ -355,6 +379,20 @@
                     return new bootstrap.Tooltip(tooltipTriggerEl);
                 });
             }
+
+            // Toggle Star Rating visibility based on Hotel mode selection
+            function toggleStarRating() {
+                if ($('#mode_hotel').is(':checked')) {
+                    $('#starRatingWrapper').slideDown();
+                } else {
+                    $('#starRatingWrapper').slideUp();
+                    $('select[name="star_rating"]').val('');
+                }
+            }
+
+            $('#mode_hotel').on('change', toggleStarRating);
+            toggleStarRating();
+
         })(jQuery);
     </script>
 @endpush

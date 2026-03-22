@@ -11,8 +11,8 @@
                 <div class="col-lg-5">
                     <div class="get-facilities pe-lg-5">
                         <div class="section-heading style-left">
-                            <h3 class="section-heading__title" s-break="-2">{{ __(@$content->data_values->heading) }}</h3>
-                            <p class="section-heading__desc">{{ __(@$content->data_values->subheading) }}</p>
+                            <h3 class="section-heading__title" s-break="-2">@lang('What You Will Get')</h3>
+                            <p class="section-heading__desc">@lang('Achieve business success with our seamless platform—intuitive dashboards, efficient operations, secure billing, and 24/7 support.')</p>
                         </div>
                         @foreach ($elements as $item)
                             <div class="get-facilities__item">
@@ -29,8 +29,8 @@
                     <div class="owner-form">
                         <div class="card custom--card custom--card--lg">
                             <div class="card-header bg-transparent">
-                                <h4 class="title fw-bold mb-2">{{ __(@$content->data_values->form_title) }}</h4>
-                                <p class="desc fs-14">{{ __(@$content->data_values->form_subtitle) }}</p>
+                                <h4 class="title fw-bold mb-2">@lang('Send Request To Be a Vendor')</h4>
+                                <p class="desc fs-14">@lang('Please provide some additional details about your business.')</p>
                             </div>
                             <div class="card-body">
                                 <form action="{{ route('vendor.send.form.data', session()->get('OWNER_ID') ?? 0) }}" method="POST" enctype="multipart/form-data">

@@ -387,7 +387,8 @@
                             </div>
                         </li>
                     @endcan
-                    @if(hasBusinessMode('Restaurant'))
+                    @endif
+                    @if(hasBusinessMode('Restaurant') || hasBusinessMode('Hotel'))
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.restaurant*', 3) }}" href="javascript:void(0)">
                             <i class="menu-icon las la-utensils"></i>
@@ -582,32 +583,31 @@
                             </ul>
                         </div>
                     </li>
+                    @endcan
                     @endif
-
-                @endcan
 
                     @if(hasBusinessMode('Banquet') || hasBusinessMode('Hotel'))
                     <li class="sidebar-menu-item sidebar-dropdown">
-                        <a href="javascript:void(0)" class="{{menuActive('owner.events*',3)}}">
+                        <a href="javascript:void(0)" class="{{menuActive('owner.features.events*',3)}}">
                             <i class="menu-icon las la-glass-cheers"></i>
                             <span class="menu-title">Event & Banquets</span>
                         </a>
-                        <div class="sidebar-submenu {{menuActive('owner.events*',2)}}">
+                        <div class="sidebar-submenu {{menuActive('owner.features.events*',2)}}">
                             <ul>
-                                <li class="sidebar-menu-item {{menuActive('owner.events.bookings.index')}}">
-                                    <a href="{{route('owner.events.bookings.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.features.events.bookings.index')}}">
+                                    <a href="{{route('owner.features.events.bookings.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
                                         <span class="menu-title">Event Bookings</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item {{menuActive('owner.events.venues.index')}}">
-                                    <a href="{{route('owner.events.venues.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.features.events.venues.index')}}">
+                                    <a href="{{route('owner.features.events.venues.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
                                         <span class="menu-title">Manage Venues</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item {{menuActive('owner.events.packages.index')}}">
-                                    <a href="{{route('owner.events.packages.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.features.events.packages.index')}}">
+                                    <a href="{{route('owner.features.events.packages.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
                                         <span class="menu-title">Manage Packages</span>
                                     </a>
@@ -619,20 +619,26 @@
 
                     @if(hasBusinessMode('Bar'))
                     <li class="sidebar-menu-item sidebar-dropdown">
-                        <a href="javascript:void(0)" class="{{menuActive('owner.bar*',3)}}">
+                        <a href="javascript:void(0)" class="{{menuActive('owner.features.bar*',3)}}">
                             <i class="menu-icon las la-glass-martini"></i>
                             <span class="menu-title">Bar Operations</span>
                         </a>
-                        <div class="sidebar-submenu {{menuActive('owner.bar*',2)}}">
+                        <div class="sidebar-submenu {{menuActive('owner.features.bar*',2)}}">
                             <ul>
-                                <li class="sidebar-menu-item {{menuActive('owner.bar.orders.index')}}">
-                                    <a href="{{route('owner.bar.orders.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.features.bar.pos.index')}}">
+                                    <a href="{{route('owner.features.bar.pos.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
                                         <span class="menu-title">Bar POS</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item {{menuActive('owner.bar.items.index')}}">
-                                    <a href="{{route('owner.bar.items.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.features.bar.orders.index')}}">
+                                    <a href="{{route('owner.features.bar.orders.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Bar Orders</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.features.bar.items.index')}}">
+                                    <a href="{{route('owner.features.bar.items.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
                                         <span class="menu-title">Inventory</span>
                                     </a>

@@ -148,13 +148,13 @@
 
         @if(hasBusinessMode('Bar'))
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="dark" icon="la la-glass-martini" icon_style="false" link="owner.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Bar Orders" value="{{ $widget['today_bar_orders'] ?? 0 }}" />
+            <x-widget color="dark" icon="la la-glass-martini" icon_style="false" link="owner.features.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Bar Orders" value="{{ $widget['today_bar_orders'] ?? 0 }}" />
         </div>
         @endif
 
         @if(hasBusinessMode('Banquet') || hasBusinessMode('Hotel'))
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="primary" icon="la la-calendar-check" icon_style="false" link="owner.events.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Events" value="{{ $widget['upcoming_events'] ?? 0 }}" />
+            <x-widget color="primary" icon="la la-calendar-check" icon_style="false" link="owner.features.events.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Events" value="{{ $widget['upcoming_events'] ?? 0 }}" />
         </div>
         @endif
 

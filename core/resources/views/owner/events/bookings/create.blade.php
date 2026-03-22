@@ -4,7 +4,7 @@
     <div class="col-lg-12">
         <div class="card">
             <div class="card-body">
-                <form action="{{ route('owner.events.bookings.store') }}" method="POST">
+                <form action="{{ route('owner.features.events.bookings.store') }}" method="POST">
                     @csrf
                     <h5 class="mb-3">Event Details</h5>
                     <div class="row">
@@ -81,7 +81,7 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <a href="{{ route('owner.events.bookings.index') }}" class="btn btn-sm btn-outline--dark">
+    <a href="{{ route('owner.features.events.bookings.index') }}" class="btn btn-sm btn-outline--dark">
         <i class="las la-undo"></i>Back
     </a>
 @endpush

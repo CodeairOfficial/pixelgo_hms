@@ -18,6 +18,6 @@ class BarOrderItem extends Model
 
     public function item()
     {
-        return $this->belongsTo(BarItem::class, 'product_id');
+        return $this->belongsTo(BarItem::class, 'bar_item_id');
     }
 }

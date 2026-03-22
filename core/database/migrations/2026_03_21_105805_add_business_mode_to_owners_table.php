@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('owners', function (Blueprint $table) {
-            //
+            if (!Schema::hasColumn('owners', 'business_modes')) {
+                $table->text('business_modes')->nullable()->comment('JSON array of selected business modes (hotel, restaurant, bar, banquet)');
+            }
         });
     }
 
@@ -22,7 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('owners', function (Blueprint $table) {
-            //
+            if (Schema::hasColumn('owners', 'business_modes')) {
+                $table->dropColumn('business_modes');
+            }
         });
     }
 };

@@ -13,6 +13,12 @@ return new class extends Migration
     {
         Schema::create('bar_order_items', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('bar_order_id')->nullable();
+            $table->unsignedBigInteger('bar_item_id')->nullable();
+            $table->string('name')->nullable();
+            $table->integer('qty')->default(1);
+            $table->decimal('unit_price', 28, 8)->default(0);
+            $table->decimal('total_price', 28, 8)->default(0);
             $table->timestamps();
         });
     }

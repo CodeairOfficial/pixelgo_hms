@@ -43,7 +43,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('owner.events.bookings.beo', $booking->id) }}" class="btn btn-sm btn-outline--info">
+                                    <a href="{{ route('owner.features.events.bookings.beo', $booking->id) }}" class="btn btn-sm btn-outline--info">
                                         <i class="la la-file-invoice"></i> BEO
                                     </a>
                                 </td>
@@ -68,7 +68,7 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <a href="{{ route('owner.events.bookings.create') }}" class="btn btn-sm btn-outline--primary">
+    <a href="{{ route('owner.features.events.bookings.create') }}" class="btn btn-sm btn-outline--primary">
         <i class="las la-plus"></i>New Booking
     </a>
 @endpush

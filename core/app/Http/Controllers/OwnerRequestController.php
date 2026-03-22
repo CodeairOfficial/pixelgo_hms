@@ -19,7 +19,7 @@ class OwnerRequestController extends Controller
 
     public function ownerRequest()
     {
-        $pageTitle  = "Register Your Hotel";
+        $pageTitle  = "Register Your Business";
 
         $ownerId    = session()->get('OWNER_ID');
         $step       = session()->get('STEP');
@@ -79,18 +79,22 @@ class OwnerRequestController extends Controller
         $locationIds  = Location::active()->pluck('id')->toArray();
 
         $request->validate([
+            'business_modes' => 'required|array|min:1',
+            'business_modes.*' => 'in:hotel,restaurant,bar,banquet',
             'hotel_name'   => 'required|string',
-            'star_rating'  => 'required|integer|max:' . gs('max_star_rating'),
-            'country'      => 'required|in:' . implode(",", $countryIds),
-            'mobile_code'  => 'required|in:' . implode(",", $mobileCodes),
-            'country_code' => 'required|in:' . implode(",", $countryCodes),
+            'star_rating'  => 'nullable|integer|max:' . gs('max_star_rating'),  
+            'country'      => 'required|in:' . implode(",", $countryIds),       
+            'mobile_code'  => 'required|in:' . implode(",", $mobileCodes),      
+            'country_code' => 'required|in:' . implode(",", $countryCodes),     
             'city'         => 'required|in:' . implode(",", $cityIds),
-            'location'     => 'required|in:' . implode(",", $locationIds),
+            'location'     => 'required|in:' . implode(",", $locationIds),      
             'firstname'    => 'required|string',
             'lastname'     => 'required|string',
             'captcha'      => 'sometimes|required',
             'email'        => 'required|email|unique:owners',
             'mobile'       => 'required|regex:/^([0-9]*)$/'
+        ], [
+            'business_modes.required' => 'Please select at least one business mode'
         ]);
 
         if (!verifyCaptcha()) {
@@ -112,6 +116,7 @@ class OwnerRequestController extends Controller
         $owner->country_code = $request->country_code;
         $owner->dial_code    = $request->mobile_code;
         $owner->mobile       = $request->mobile;
+        $owner->business_modes = $request->business_modes;
         $owner->req_step     = 1;
         $owner->status       = 5;
         $owner->save();
@@ -122,7 +127,7 @@ class OwnerRequestController extends Controller
         $hotelSetting              = new HotelSetting();
         $hotelSetting->owner_id    = $owner->id;
         $hotelSetting->name        = $request->hotel_name;
-        $hotelSetting->star_rating = $request->star_rating;
+        $hotelSetting->star_rating = $request->star_rating ?? 0;
         $hotelSetting->country_id  = $request->country;
         $hotelSetting->city_id     = $request->city;
         $hotelSetting->location_id = $request->location;
