@@ -150,6 +150,44 @@ class ChangelogSeeder extends Seeder
             ]);
         }
 
+        if (!isset($blocks['3.0.0'])) {
+            $blocks['3.0.0'] = implode("\n", [
+                'System Update v3.0.0 - Banquet, Bar & Unified HMS Launch',
+                'Release Date: ' . Carbon::now()->format('Y-m-d'),
+                '',
+                'Added',
+                '- Complete Banquet & Lawn Booking Module (Venues, Packages, BEO Workflow)',
+                '- Complete Bar Operations Module (Liquor Inventory, POS Orders, Deductions)',
+                '- Vendor Onboarding & Business Mode Selection (Hotel, Restaurant, Bar, Banquet)',
+                '- Document Upload & KYC for Vendors (GST, FSSAI, Liquor License)',
+                '- Master Guest Ledger (Merge Room, Restaurant, and Bar bills into one folio)',
+                '- Thermal Receipt Printing (ESC/POS compatible 80mm bills for F&B)',
+                '- A4 BEO Invoice Generation for Banquets',
+                '- Flutter Mobile App: Forgot Password Flow & Profile Settings',
+                '',
+                'Fixed',
+                '- Global Timezone issue (now dynamic per vendor hotel settings instead of hardcoded)',
+                '- Missing Flutter API integrations (fully replaced placeholder screens)',
+                '- App state return type errors and linter warnings in Flutter build',
+                '',
+                'Improved',
+                '- Unified Dashboard dynamically adjusts widgets based on active Business Modes',
+                '- Dynamic Sidebar navigation tailored to vendor subscriptions',
+                '- Standardized all API responses to responseSuccess/responseError macros',
+                '',
+                'Technical Details',
+                '- New migrations for Event Venues, Packages, Bookings, Bar Items, Orders',
+                '- Multi-tenant isolation (CurrentOwner trait) strictly enforced across new modules',
+                '- Real-time time-conflict detection for Event Venues using whereBetween',
+                '- Upgraded Flutter app to use SharedPreferences for real settings persistence',
+                '',
+                'Business Impact',
+                '- India\'s first unified HMS + Banquet + POS SaaS ready for production',
+                '- Vendor customizability significantly increased via Onboarding flows',
+                '- Faster F&B checkout via thermal printing and Master Bill integration'
+            ]);
+        }
+
         foreach ($blocks as $ver => $content) {
             $title = null;
             $type = 'minor';

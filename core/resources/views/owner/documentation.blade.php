@@ -366,8 +366,17 @@
 
         <div class="notion-nav-group">
             <div class="notion-nav-header">Operations</div>
+            <a href="#events-banquets" class="notion-nav-item">
+                <span class="notion-nav-icon">🎉</span> Events & Banquets
+            </a>
+            <a href="#bar-operations" class="notion-nav-item">
+                <span class="notion-nav-icon">🍸</span> Bar & Liquor
+            </a>
             <a href="#restaurant-management" class="notion-nav-item">
                 <span class="notion-nav-icon">🍽️</span> Restaurant & POS
+            </a>
+            <a href="#master-bill" class="notion-nav-item">
+                <span class="notion-nav-icon">🧾</span> Master Guest Ledger
             </a>
             <a href="#day-shift" class="notion-nav-item">
                 <span class="notion-nav-icon">🌅</span> Day Shift
@@ -400,6 +409,9 @@
             <div class="notion-nav-header">Admin & Config</div>
             <a href="#reports-analytics" class="notion-nav-item">
                 <span class="notion-nav-icon">📊</span> Reports
+            </a>
+            <a href="#vendor-onboarding" class="notion-nav-item">
+                <span class="notion-nav-icon">🏢</span> Business Modes & KYC
             </a>
             <a href="#system-settings" class="notion-nav-item">
                 <span class="notion-nav-icon">⚙️</span> Settings
@@ -550,6 +562,43 @@
                 </div>
             </section>
 
+            <!-- Events & Banquets -->
+            <section id="events-banquets">
+                <div class="notion-h1">🎉 Events & Banquets</div>
+                <p class="notion-text">Complete management system for Banquets, Lawns, and Meeting Rooms.</p>
+
+                <div class="notion-h2">Setup</div>
+                <ol class="notion-list-ol">
+                    <li><strong>Venues:</strong> Define your spaces (e.g., Grand Ballroom) with capacity, hourly/daily rates.</li>
+                    <li><strong>Packages:</strong> Create F&B + Decor packages (e.g., Wedding Silver Package) with per-pax pricing.</li>
+                </ol>
+
+                <div class="notion-h2">BEO (Banquet Event Order) Workflow</div>
+                <ol class="notion-list-ol">
+                    <li><strong>Check Availability:</strong> Use the Calendar to ensure no overlapping bookings.</li>
+                    <li><strong>Create Booking:</strong> Select Venue, Date, Time Slot, and expected guests.</li>
+                    <li><strong>Add F&B/POS Items:</strong> Add extra items (e.g., Projector, Extra Snacks) directly to the event folio from the Restaurant POS.</li>
+                    <li><strong>Invoicing:</strong> Generate a professional A4 BEO invoice. GST (usually 18%) is automatically calculated.</li>
+                </ol>
+            </section>
+
+            <!-- Bar Operations -->
+            <section id="bar-operations">
+                <div class="notion-h1">🍸 Bar & Liquor Operations</div>
+                <p class="notion-text">Manage liquor inventory, POS orders, and table service.</p>
+
+                <div class="notion-h2">Liquor Inventory</div>
+                <p class="notion-text">Add items specifying Volume (ml), ABV %, and Price. Stock is tracked in real-time.</p>
+
+                <div class="notion-h2">Bar POS</div>
+                <ul class="notion-list-ul">
+                    <li>Place orders for tables or walk-ins.</li>
+                    <li>Stock is automatically deducted when an order is placed.</li>
+                    <li>If an order is cancelled, stock is restored.</li>
+                    <li>Print 80mm thermal BOT (Bar Order Tickets) directly from the dashboard.</li>
+                </ul>
+            </section>
+
             <!-- Restaurant Management -->
             <section id="restaurant-management">
                 <div class="notion-h1">🍽️ Restaurant & POS</div>
@@ -585,6 +634,20 @@
                     <li><strong>Consumption:</strong> Link ingredients to Menu Items. Selling a "Burger" automatically deducts "Bun" and "Patty" from stock.</li>
                     <li><strong>Adjustments:</strong> Manually correct stock for wastage or theft.</li>
                 </ul>
+            </section>
+
+            <!-- Master Bill -->
+            <section id="master-bill">
+                <div class="notion-h1">🧾 Master Guest Ledger</div>
+                <p class="notion-text">Unify guest charges across Hotel, Restaurant, and Bar into a single master invoice.</p>
+
+                <div class="notion-h2">How to use "Charge to Room"</div>
+                <ol class="notion-list-ol">
+                    <li>When a hotel guest orders food or drinks at the Restaurant or Bar, select their active Room during checkout at the POS.</li>
+                    <li>The order status becomes <strong>"Room Charge"</strong>.</li>
+                    <li>During Hotel Checkout, the system automatically pulls all Room Charges, Extra Services, unpaid Restaurant orders, and unpaid Bar orders.</li>
+                    <li>A single, consolidated Master Invoice is generated for the guest to pay.</li>
+                </ol>
             </section>
 
             <!-- Day Shift -->
@@ -744,6 +807,21 @@
                     <li><strong>Payment Report:</strong> Financial log of all income.</li>
                     <li><strong>Expense Report:</strong> Track operational costs.</li>
                 </ul>
+            </section>
+
+            <!-- Vendor Onboarding -->
+            <section id="vendor-onboarding">
+                <div class="notion-h1">🏢 Business Modes & KYC</div>
+                <p class="notion-text">Customize your HMS experience by selecting exactly what your business offers.</p>
+                
+                <div class="notion-h2">Business Modes</div>
+                <ul class="notion-list-ul">
+                    <li>Available modes: <strong>Hotel</strong>, <strong>Restaurant</strong>, <strong>Bar</strong>, <strong>Banquet</strong>.</li>
+                    <li>Select these in your onboarding profile. The dashboard, sidebar, and reports will dynamically update to show only the features you selected.</li>
+                </ul>
+
+                <div class="notion-h2">Document Upload (KYC)</div>
+                <p class="notion-text">Depending on your selected modes, you may need to upload specific licenses (e.g., FSSAI for Restaurant, Liquor License for Bar, GST Certificate). Manage these via the app or settings.</p>
             </section>
 
             <section id="system-settings">
