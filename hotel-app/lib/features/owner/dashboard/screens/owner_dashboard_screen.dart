@@ -16,6 +16,7 @@ import '../../restaurant/screens/restaurant_items_screen.dart';
 import '../../restaurant/screens/restaurant_orders_screen.dart';
 import '../../bar/screens/bar_items_screen.dart';
 import '../../bar/screens/bar_orders_screen.dart';
+import '../../bar/screens/bar_pos_screen.dart';
 import '../../operations/screens/housekeeping_screen.dart';
 import '../../operations/screens/laundry_screen.dart';
 import '../../operations/screens/maintenance_screen.dart';
@@ -117,18 +118,58 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     switch (_currentRoute) {
       case 'Dashboard': bodyContent = const _DashboardHome(); break;
       case 'How to Use': bodyContent = const HowToUseScreen(); break;
+      
+      // Website Builder
+      case 'Website Builder|Dashboard': bodyContent = const WebsiteDashboardScreen(); break;
+      case 'Website Builder|Settings': bodyContent = const WebsiteSettingsScreen(); break;
+      case 'Website Builder|Pages': bodyContent = const WebsitePagesScreen(); break;
+      case 'Website Builder|Features': bodyContent = const WebsiteFeaturesScreen(); break;
+      case 'Website Builder|Testimonials': bodyContent = const WebsiteTestimonialsScreen(); break;
+      case 'Website Builder|Sliders': bodyContent = const WebsiteSlidersScreen(); break;
+      case 'Website Builder|FAQs': bodyContent = const WebsiteFaqsScreen(); break;
+      case 'Website Builder|Brands': bodyContent = const WebsiteBrandsScreen(); break;
+      
+      // Manage Hotel
+      case 'Manage Hotel|Settings': bodyContent = const HotelSettingsScreen(); break;
+      case 'Manage Hotel|Payment Systems': bodyContent = const PaymentSystemsScreen(); break;
+      case 'Manage Hotel|Room Types': bodyContent = const RoomTypesScreen(); break;
+      case 'Manage Hotel|Hotels': bodyContent = const HotelsScreen(); break;
+      case 'Manage Hotel|Room': bodyContent = const OwnerRoomsScreen(); break;
+      case 'Manage Hotel|Premium Services': bodyContent = const PremiumServicesScreen(); break;
+      case 'Manage Hotel|Custom Domains': bodyContent = const CustomDomainsScreen(); break;
+      
+      // HRM
+      case 'HRM|Staff': bodyContent = const HrmScreen(); break;
+      case 'HRM|Roles': bodyContent = const RolesScreen(); break;
+      case 'HRM|Departments': bodyContent = const DepartmentsScreen(); break;
+      case 'HRM|Positions': bodyContent = const PositionsScreen(); break;
+      case 'HRM|Attendance': bodyContent = const AttendanceScreen(); break;
+      case 'HRM|Payroll': bodyContent = const PayrollScreen(); break;
+      case 'HRM|Leave Types': bodyContent = const LeaveTypesScreen(); break;
+      case 'HRM|Leave Requests': bodyContent = const LeaveRequestsScreen(); break;
+      case 'HRM|Holidays': bodyContent = const HolidaysScreen(); break;
+      case 'HRM|Duty Roster': bodyContent = const DutyRosterScreen(); break;
+      
+      // Car Parking
+      case 'Car Parking|Zones': bodyContent = const ParkingZonesScreen(); break;
+      case 'Car Parking|Slots': bodyContent = const ParkingSlotsScreen(); break;
+      case 'Car Parking|Parked Vehicles': bodyContent = const ParkedVehiclesScreen(); break;
+      case 'Car Parking|History': bodyContent = const ParkingHistoryScreen(); break;
+      
+      // Booking
       case 'Booking|Additional Features': bodyContent = const AdditionalFeaturesScreen(); break;
       case 'Booking|Book Room': bodyContent = const BookRoomScreen(); break;
       case 'Booking|Add Service': bodyContent = const AddServiceScreen(); break;
-      case 'Acknowledgement|Booking Requests': bodyContent = const BookingRequestsScreen(); break;
-      case 'Acknowledgement|Todays Booked': bodyContent = const TodaysBookedScreen(); break;
-      case 'Acknowledgement|Todays Checkin': bodyContent = const TodaysCheckinScreen(); break;
-      case 'Acknowledgement|Pending Check-Ins': bodyContent = const PendingCheckInsScreen(); break;
-      case 'Acknowledgement|Todays Checkout': bodyContent = const TodaysCheckoutScreen(); break;
-      case 'Acknowledgement|Delayed Checkouts': bodyContent = const DelayedCheckoutsScreen(); break;
-      case 'Acknowledgement|Upcoming Check-Ins': bodyContent = const UpcomingCheckInsScreen(); break;
-      case 'Acknowledgement|Upcoming Checkouts': bodyContent = const UpcomingCheckoutsScreen(); break;
-      case 'Manage Hotel|Room': bodyContent = const OwnerRoomsScreen(); break;
+      
+      // Manage Bookings
+      case 'Manage Bookings|Active Bookings': bodyContent = const OwnerBookingsScreen(status: 'active'); break;
+      case 'Manage Bookings|All Bookings': bodyContent = const OwnerBookingsScreen(status: 'all'); break;
+      case 'Manage Bookings|Canceled': bodyContent = const OwnerBookingsScreen(status: 'canceled'); break;
+      case 'Manage Bookings|Checked Out': bodyContent = const OwnerBookingsScreen(status: 'checkout'); break;
+      case 'Manage Bookings|Refundable': bodyContent = const RefundableBookingsScreen(); break;
+      case 'Manage Bookings|Delayed Checkout': bodyContent = const DelayedCheckoutScreen(); break;
+      
+      // Manage Restaurant
       case 'Manage Restaurant|Groups': bodyContent = const RestaurantGroupsScreen(); break;
       case 'Manage Restaurant|Variants': bodyContent = const RestaurantVariantsScreen(); break;
       case 'Manage Restaurant|Suppliers': bodyContent = const RestaurantSuppliersScreen(); break;
@@ -145,14 +186,70 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Manage Restaurant|Items': bodyContent = const RestaurantItemsScreen(); break;
       case 'Manage Restaurant|Live Orders': bodyContent = const RestaurantOrdersScreen(isLive: true); break;
       case 'Manage Restaurant|Orders': bodyContent = const RestaurantOrdersScreen(isLive: false); break;
-      case 'HRM|Staff': bodyContent = const HrmScreen(); break;
-      case 'Manage Bookings|Active Bookings': bodyContent = const OwnerBookingsScreen(status: 'active'); break;
-      case 'Manage Bookings|All Bookings': bodyContent = const OwnerBookingsScreen(status: 'all'); break;
-      case 'Manage Bookings|Canceled': bodyContent = const OwnerBookingsScreen(status: 'canceled'); break;
-      case 'Manage Bookings|Checked Out': bodyContent = const OwnerBookingsScreen(status: 'checkout'); break;
+      
+      // Restaurant Reports
+      case 'Restaurant Reports|Daily Sales': bodyContent = const DailySalesScreen(); break;
+      case 'Restaurant Reports|Order Type Summary': bodyContent = const OrderTypeSummaryScreen(); break;
+      case 'Restaurant Reports|Top Items': bodyContent = const TopItemsScreen(); break;
+      case 'Restaurant Reports|Inventory Consumption': bodyContent = const InventoryConsumptionScreen(); break;
+      case 'Restaurant Reports|Stock on Hand': bodyContent = const StockOnHandScreen(); break;
+      case 'Restaurant Reports|Inventory Movement': bodyContent = const InventoryMovementReportScreen(); break;
+      
+      // Event & Banquets
       case 'Event & Banquets|Manage Venues': bodyContent = const EventVenuesScreen(); break;
       case 'Event & Banquets|Manage Packages': bodyContent = const EventPackagesScreen(); break;
       case 'Event & Banquets|Event Bookings': bodyContent = const EventBookingsScreen(); break;
+      
+      // Bar Operations
+      case 'Bar Operations|Bar POS': bodyContent = const BarPosScreen(); break;
+      case 'Bar Operations|Bar Orders': bodyContent = const BarOrdersScreen(); break;
+      case 'Bar Operations|Inventory': bodyContent = const BarItemsScreen(); break;
+      
+      // Operations
+      case 'Operations|Housekeeping': bodyContent = const HousekeepingScreen(); break;
+      case 'Operations|Tasks': bodyContent = const HousekeepingTasksScreen(); break;
+      case 'Operations|Products': bodyContent = const HousekeepingProductsScreen(); break;
+      case 'Operations|Checklist': bodyContent = const HousekeepingChecklistScreen(); break;
+      case 'Operations|Laundry': bodyContent = const LaundryScreen(); break;
+      case 'Operations|Cleaning Workflows': bodyContent = const CleaningWorkflowsScreen(); break;
+      case 'Operations|Maintenance': bodyContent = const MaintenanceScreen(); break;
+      
+      // Analytics
+      case 'Analytics|Financial Reports': bodyContent = const FinancialReportsScreen(); break;
+      case 'Analytics|Guest Analytics': bodyContent = const GuestAnalyticsScreen(); break;
+      
+      // Integrations
+      case 'Integrations|Google Maps': bodyContent = const GoogleMapsIntegrationScreen(); break;
+      case 'Integrations|Weather': bodyContent = const WeatherIntegrationScreen(); break;
+      case 'Integrations|WhatsApp': bodyContent = const WhatsAppIntegrationScreen(); break;
+      
+      // Acknowledgement
+      case 'Acknowledgement|Booking Requests': bodyContent = const BookingRequestsScreen(); break;
+      case 'Acknowledgement|Todays Booked': bodyContent = const TodaysBookedScreen(); break;
+      case 'Acknowledgement|Todays Checkin': bodyContent = const TodaysCheckinScreen(); break;
+      case 'Acknowledgement|Pending Check-Ins': bodyContent = const PendingCheckInsScreen(); break;
+      case 'Acknowledgement|Todays Checkout': bodyContent = const TodaysCheckoutScreen(); break;
+      case 'Acknowledgement|Delayed Checkouts': bodyContent = const DelayedCheckoutsScreen(); break;
+      case 'Acknowledgement|Upcoming Check-Ins': bodyContent = const UpcomingCheckInsScreen(); break;
+      case 'Acknowledgement|Upcoming Checkouts': bodyContent = const UpcomingCheckoutsScreen(); break;
+      
+      // Reports
+      case 'Reports|Bookings': bodyContent = const ReportBookingsScreen(); break;
+      case 'Reports|Booking Actions': bodyContent = const ReportBookingActionsScreen(); break;
+      case 'Reports|Transaction': bodyContent = const ReportTransactionScreen(); break;
+      case 'Reports|Received Payments': bodyContent = const ReportReceivedPaymentsScreen(); break;
+      case 'Reports|Returned Payments': bodyContent = const ReportReturnedPaymentsScreen(); break;
+      case 'Reports|Late Checkouts': bodyContent = const ReportLateCheckoutsScreen(); break;
+      case 'Reports|Waived Amounts': bodyContent = const ReportWaivedAmountsScreen(); break;
+      case 'Reports|Loyalty Tracking': bodyContent = const ReportLoyaltyTrackingScreen(); break;
+      
+      // Other
+      case 'Other|Support tickets': bodyContent = const SupportTicketsScreen(); break;
+      case 'Other|Subscription': bodyContent = const SubscriptionScreen(); break;
+      case 'Other|Withdraw': bodyContent = const WithdrawScreen(); break;
+      case 'Other|KYC Management': bodyContent = const KycManagementScreen(); break;
+      case 'Other|Changelogs': bodyContent = const ChangelogsScreen(); break;
+      
       default: bodyContent = Center(child: Text('Placeholder for $_currentRoute'));
     }
 
@@ -200,7 +297,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             ),
           ),
           _buildNavItem('Dashboard', Icons.dashboard),
-          _buildNavItem('How to Use', Icons.book_open),
+          _buildNavItem('How to Use', Icons.book),
           _buildNavGroup('Website Builder', Icons.public, ['Dashboard', 'Settings', 'Pages', 'Features', 'Testimonials', 'Sliders', 'FAQs', 'Brands']),
           _buildNavGroup('Manage Hotel', Icons.hotel, ['Settings', 'Payment Systems', 'Room Types', 'Hotels', 'Room', 'Premium Services', 'Custom Domains']),
           _buildNavGroup('HRM', Icons.people, ['Staff', 'Roles', 'Departments', 'Positions', 'Attendance', 'Payroll', 'Leave Types', 'Leave Requests', 'Holidays', 'Duty Roster']),
