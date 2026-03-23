@@ -3,117 +3,91 @@
 namespace App\Http\Controllers\Api\Owner\Restaurant;
 
 use App\Http\Controllers\Controller;
+
 use App\Models\Restaurant\RestaurantCategory;
+use App\Services\RestaurantDataService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class RestaurantCategoryController extends Controller
 {
     public function index()
     {
-        $categories = RestaurantCategory::currentOwner()->latest()->paginate(getPaginate());
-        return responseSuccess('categories_fetched', ['Categories fetched successfully'], [
-            'categories' => $categories
-        ]);
-    }
-
-    public function store(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-        ]);
-
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors()->all());
-        }
-
-        $category = new RestaurantCategory();
-        $category->vendor_id = getOwnerParentId();
-        if (\Illuminate\Support\Facades\Schema::hasColumn($category->getTable(), 'hotel_id')) {
-            $category->hotel_id = getCurrentHotelId();
-        }
-        $category->name = $request->name;
-        $category->is_active = 1;
         
-        if ($request->hasFile('image')) {
-            try {
-                $category->image = fileUploader($request->image, getFilePath('restaurantCategory'), getFileSize('restaurantCategory'));
-            } catch (\Exception $exp) {
-                return responseError('image_upload_failed', ['Could not upload the image.']);
+        
+        $categories = RestaurantCategory::currentOwner()->latest()->paginate(getPaginate());
+        $predefinedCategories = RestaurantDataService::getCategories();
+        return responseSuccess('success', ['Data fetched successfully'], ['categories' => $categories, 'predefinedCategories' => $predefinedCategories]);
+    }
+
+    public function generate(Request $request)
+    {
+        $request->validate([
+            'categories' => 'required|array',
+            'categories.*' => 'required|string|max:255',
+        ]);
+
+        $vendorId = getOwnerParentId();
+        $hotelId = getCurrentHotelId();
+        $count = 0;
+
+        foreach ($request->categories as $categoryName) {
+            $exists = RestaurantCategory::where('vendor_id', $vendorId)
+                ->when($hotelId, function ($q) use ($hotelId) {
+                    $q->where('hotel_id', $hotelId);
+                })
+                ->where('name', $categoryName)
+                ->exists();
+
+            if (!$exists) {
+                $category = new RestaurantCategory();
+                $category->vendor_id = $vendorId;
+                if (\Illuminate\Support\Facades\Schema::hasColumn($category->getTable(), 'owner_id')) {
+                    $category->owner_id = $vendorId;
+                }
+                if ($hotelId && \Illuminate\Support\Facades\Schema::hasColumn($category->getTable(), 'hotel_id')) { 
+                    $category->hotel_id = $hotelId; 
+                }
+                $category->name = $categoryName;
+                $category->is_active = 1;
+                $category->save();
+                $count++;
             }
         }
 
-        $category->save();
-
-        return responseSuccess('category_created', ['Category created successfully'], [
-            'category' => $category
-        ]);
+        return responseSuccess('success', ["$count categories generated successfully."]);
     }
 
-    public function update(Request $request, $id)
+    public function save(Request $request, $id = 0)
     {
-        $category = RestaurantCategory::currentOwner()->find($id);
-        if (!$category) {
-            return responseError('category_not_found', ['Category not found'], 404);
-        }
-
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+        $request->validate([
+            'name' => 'required|string|max:255|unique:restaurant_categories,name,' . $id,
         ]);
 
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors()->all());
+        $category = $id ? RestaurantCategory::findOrFail($id) : new RestaurantCategory();
+        if (!$id) {
+            $category->vendor_id = getOwnerParentId();
+            if (\Illuminate\Support\Facades\Schema::hasColumn($category->getTable(), 'hotel_id')) { $category->hotel_id = getCurrentHotelId(); }
         }
-
         $category->name = $request->name;
-
-        if ($request->hasFile('image')) {
-            try {
-                $path = getFilePath('restaurantCategory');
-                $old = $category->image;
-                $category->image = fileUploader($request->image, $path, getFileSize('restaurantCategory'), $old);
-            } catch (\Exception $exp) {
-                return responseError('image_upload_failed', ['Could not upload the image.']);
-            }
-        }
-
         $category->save();
 
-        return responseSuccess('category_updated', ['Category updated successfully'], [
-            'category' => $category
-        ]);
+        return responseSuccess('success', ['Category has been saved.']);
     }
 
-    public function toggleStatus($id)
+    public function status(Request $request, $id)
     {
-        $category = RestaurantCategory::currentOwner()->find($id);
-        if (!$category) {
-            return responseError('category_not_found', ['Category not found'], 404);
-        }
-
+        $category = RestaurantCategory::currentOwner()->findOrFail($id);
         $category->is_active = !$category->is_active;
         $category->save();
 
-        return responseSuccess('status_updated', ['Status updated successfully'], [
-            'category' => $category
-        ]);
+        return responseSuccess('success', ['Status has been updated.']);
     }
 
-    public function destroy($id)
+    public function delete($id)
     {
-        $category = RestaurantCategory::currentOwner()->find($id);
-        if (!$category) {
-            return responseError('category_not_found', ['Category not found'], 404);
-        }
-
-        if ($category->image) {
-            fileManager()->removeFile(getFilePath('restaurantCategory') . '/' . $category->image);
-        }
-        
+        $category = RestaurantCategory::currentOwner()->findOrFail($id);
         $category->delete();
 
-        return responseSuccess('category_deleted', ['Category deleted successfully']);
+        return responseSuccess('success', ['Category has been deleted.']);
     }
 }

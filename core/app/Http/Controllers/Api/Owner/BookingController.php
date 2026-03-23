@@ -3,479 +3,134 @@
 namespace App\Http\Controllers\Api\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Constants\Status;
 use App\Models\Booking;
 use App\Models\BookedRoom;
-use App\Models\Guest;
-use App\Models\Owner;
-use App\Models\PaymentSystem;
-use App\Models\Room;
+use App\Models\BookingActionHistory;
 use App\Models\RoomType;
-use App\Models\User;
+use App\Models\Room;
+use App\Constants\Status;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Validator;
 
 class BookingController extends Controller
 {
-    /**
-     * List bookings (paginated)
-     */
-    public function index(Request $request)
+    public function todaysBooked()
     {
-        $query = Booking::currentOwner();
-
-        if ($request->search) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('booking_number', $search)
-                    ->orWhereHas('user', function ($u) use ($search) {
-                        $u->where('username', 'like', "%$search%")
-                            ->orWhere('email', 'like', "%$search%");
-                    })
-                    ->orWhereHas('guest', function ($g) use ($search) {
-                        $g->where('name', 'like', "%$search%")
-                            ->orWhere('email', 'like', "%$search%");
-                    });
-            });
-        }
-
-        $bookings = $query->with('bookedRooms.room', 'user', 'guest')
-            ->latest()
-            ->paginate(20);
-
-        return responseSuccess('bookings_data', ['Bookings fetched successfully'], [
-            'data' => $bookings->items(),
-            'meta' => [
-                'current_page' => $bookings->currentPage(),
-                'last_page' => $bookings->lastPage(),
-                'total' => $bookings->total(),
-            ]
-        ]);
-    }
-
-    /**
-     * Store a new booking (mirrors BookRoomController@book)
-     */
-    public function store(Request $request)
-    {
-        if (!authOwner()) {
-            return responseError('unauthorized', ['Unauthorized'], 401);
-        }
-
-        $owner = authOwner();
-        $parentOwner = $owner ? $owner->load('hotelSetting') : null;
-        if ($owner && $owner->parent_id) {
-            $parentOwner = \App\Models\Owner::where('id', $owner->parent_id)->with('hotelSetting')->first();
-        }
         
-        $timezone = optional($parentOwner->hotelSetting)->timezone ?? 'UTC';
-        date_default_timezone_set($timezone);
-        $hotelTimezone = new \Carbon\CarbonTimeZone($timezone);
 
-        Log::info('API BookingController@store called', $request->all());
+        $rooms = BookedRoom::whereHas('booking', function ($query) {
+            $query->currentOwner();
+        })->active()
+            ->with([
+                'room:id,room_number,room_type_id',
+                'room.roomType:id,name',
+                'booking:id,user_id,guest_id,booking_number',
+                'booking.guest',
+                'booking.user:id,firstname,lastname',
+                'extraServices.extraService:id,name'
+            ])
+            ->where('booked_for', now()->toDateString())
+            ->get();
 
-        $paymentSystems = PaymentSystem::currentOwner()->active()->pluck('id')->toArray();
+        $disabledRoomTypeIDs = RoomType::currentOwner()->inactive()->pluck('id')->toArray();
+        $bookedRooms         = $rooms->pluck('room_id')->toArray();
+        $emptyRooms          = Room::currentOwner()->active()->whereNotIn('id', $bookedRooms)->whereNotIn('room_type_id', $disabledRoomTypeIDs)->with('roomType:id,name')->select('id', 'room_type_id', 'room_number')->get();
 
-        $validator = Validator::make($request->all(), [
-            'guest_type'        => 'required|in:1,2',
-            'name'              => 'nullable|required_if:guest_type,1',
-            'email'             => 'nullable|email|required_if:guest_type,1',
-            'mobile'            => 'nullable|required_if:guest_type,1|regex:/^([0-9]*)$/',
-            'address'           => 'nullable|required_if:guest_type,1|string',
-            'room_ids'          => 'required|array|min:1',
-            'room_ids.*'        => 'required|integer|exists:rooms,id',
-            'paid_amount'       => 'nullable|numeric|gte:0',
-            'total_adult'       => 'required|integer|gt:0',
-            'total_child'       => 'nullable|integer|gte:0',
-            'payment_system_id' => 'nullable|in:' . implode(',', $paymentSystems),
-            'booking_type'      => 'nullable|in:daily,hourly,monthly',
-            'check_in'          => 'required|date',
-            'check_out'         => 'required|date|after_or_equal:check_in',
-            'id_proof_type'     => 'nullable|in:passport,driving_license,national_id,voter_id,other',
-            'id_proof_number'   => 'nullable|string|min:3|max:50',
-            'id_proof_front'    => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'id_proof_back'     => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-        ]);
-
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors()->all(), 422);
-        }
-
-        $bookingType = $request->booking_type ?? 'daily';
-        $isHourly = $bookingType === 'hourly';
-        $isMonthly = $bookingType === 'monthly';
-        $bookingNumber = getTrx();
-        $guestId = 0;
-        $user = null;
-        $contactInfo = [];
-
-        // Handle guest
-        if ($request->guest_type == 2) {
-            if ($request->filled('guest_id')) {
-                $existingGuest = Guest::find($request->guest_id);
-                if (!$existingGuest) {
-                    return responseError('not_found', ['Selected guest not found'], 404);
-                }
-                $guestId = $existingGuest->id;
-                $contactInfo = ['name' => $existingGuest->name, 'phone' => $existingGuest->mobile];
-            } else {
-                if (!$request->email) {
-                    return responseError('validation_error', ['Email required for registered guest'], 422);
-                }
-                $user = User::where('email', $request->email)->first();
-                if (!$user) {
-                    return responseError('not_found', ['No registered guest found with this email'], 404);
-                }
-                $contactInfo = ['name' => $user->fullname, 'phone' => $user->mobile];
-            }
-        } else {
-            // Walk-in guest
-            $guest = new Guest();
-            $guest->name = $request->name;
-            $guest->email = $request->email;
-            $guest->mobile = $request->mobile;
-            $guest->address = $request->address;
-
-            if ($request->filled('id_proof_type')) {
-                $guest->id_proof_type = $request->id_proof_type;
-            }
-            if ($request->filled('id_proof_number')) {
-                $guest->id_proof_number = $request->id_proof_number;
-            }
-
-            $hotelId = getCurrentHotelId();
-            $folder = "assets/images/guest_identity/{$bookingNumber}";
-
-            if ($request->hasFile('id_proof_front')) {
-                $file = $request->file('id_proof_front');
-                $fullPath = public_path($folder);
-                if (!file_exists($fullPath)) mkdir($fullPath, 0755, true);
-                $filename = 'front.' . $file->getClientOriginalExtension();
-                $file->move($fullPath, $filename);
-                $guest->id_proof_front_image = $folder . '/' . $filename;
-            }
-
-            if ($request->hasFile('id_proof_back')) {
-                $file = $request->file('id_proof_back');
-                $fullPath = public_path($folder);
-                if (!file_exists($fullPath)) mkdir($fullPath, 0755, true);
-                $filename = 'back.' . $file->getClientOriginalExtension();
-                $file->move($fullPath, $filename);
-                $guest->id_proof_back_image = $folder . '/' . $filename;
-            }
-
-            if ($request->filled('id_proof_type') || $request->hasFile('id_proof_front') || $request->hasFile('id_proof_back')) {
-                $guest->id_proof_scanned_at = now();
-            }
-
-            try {
-                $guest->save();
-            } catch (\Throwable $e) {
-                $nextId = (int)(DB::table('guests')->max('id') ?? 0) + 1;
-                $guest->id = $nextId;
-                $guest->save();
-            }
-
-            $guestId = $guest->id;
-            $contactInfo = ['name' => $request->name, 'phone' => $request->mobile];
-        }
-
-        $checkIn = Carbon::parse($request->check_in, $hotelTimezone);
-        $checkOut = Carbon::parse($request->check_out, $hotelTimezone);
-
-        $bookedRoomData = [];
-        $totalFare = 0;
-        $totalDiscount = 0;
-        $totalTax = 0;
-        $tax = optional($parentOwner->hotelSetting)->tax_percentage ?? 0;
-        $totalAdultCapacity = 0;
-        $totalChildCapacity = 0;
-        $durationHours = 0;
-        $durationDays = 0;
-        $durationMonths = 0;
-
-        // Calculate duration
-        if ($isMonthly) {
-            $durationMonths = $request->duration_months ?? max(1, $checkIn->diffInMonths($checkOut));
-        } elseif ($isHourly) {
-            $durationHours = max(1, $checkIn->diffInHours($checkOut));
-        } else {
-            $durationDays = max(1, $checkIn->diffInDays($checkOut));
-        }
-
-        // Generate date range for daily/monthly bookings
-        $dateRange = [];
-        if (!$isHourly) {
-            $current = $checkIn->copy();
-            while ($current->lt($checkOut)) {
-                $dateRange[] = $current->format('Y-m-d');
-                $current->addDay();
-            }
-            if (empty($dateRange)) {
-                $dateRange[] = $checkIn->format('Y-m-d');
-            }
-        } else {
-            $dateRange[] = $checkIn->format('Y-m-d');
-        }
-
-        foreach ($request->room_ids as $roomId) {
-            $room = Room::with('roomType')->find($roomId);
-            if (!$room) {
-                return responseError('not_found', ["Room ID $roomId not found"], 404);
-            }
-
-            $roomType = $room->roomType;
-            $totalAdultCapacity += $roomType->total_adult;
-            $totalChildCapacity += $roomType->total_child;
-
-            foreach ($dateRange as $bookedFor) {
-                // Check if already booked
-                $isBooked = BookedRoom::where('room_id', $roomId)->where('booked_for', $bookedFor)->exists();
-                if ($isBooked) {
-                    return responseError('conflict', ["Room {$room->room_number} is already booked for $bookedFor"], 409);
-                }
-
-                // Calculate fare
-                $unitFare = 0;
-                $discount = 0;
-                $duration = 1;
-
-                if ($isMonthly) {
-                    $unitFare = getAmount($roomType->monthly_price);
-                    $discount = getAmount($roomType->monthly_discount ?? 0);
-                    $fare = ($unitFare - $discount) * ($durationMonths ?: 1);
-                } elseif ($isHourly) {
-                    $unitFare = getAmount($roomType->hourly_price);
-                    $discount = getAmount($roomType->hourly_discount ?? 0);
-                    $fare = ($unitFare - $discount) * ($durationHours ?: 1);
-                } else {
-                    $unitFare = getAmount($roomType->daily_price);
-                    $discount = getAmount($roomType->discount ?? 0);
-                    $fare = $unitFare - $discount;
-                }
-
-                $singleRoomTax = $fare * $tax / 100;
-
-                $totalFare += $unitFare * ($isMonthly ? $durationMonths : ($isHourly ? $durationHours : 1));
-                $totalDiscount += $discount * ($isMonthly ? $durationMonths : ($isHourly ? $durationHours : 1));
-                $totalTax += $singleRoomTax;
-
-                $bookedRoomData[] = [
-                    'booking_id'       => 0,
-                    'hotel_id'         => getCurrentHotelId(),
-                    'room_type_id'     => $room->room_type_id,
-                    'room_id'          => $room->id,
-                    'room_number'      => $room->room_number,
-                    'booked_for'       => $bookedFor,
-                    'fare'             => $fare,
-                    'discount'         => $discount,
-                    'tax_charge'       => $singleRoomTax,
-                    'cancellation_fee' => $roomType->cancellation_fee,
-                    'status'           => Status::ROOM_ACTIVE,
-                    'created_at'       => Carbon::now($hotelTimezone),
-                    'updated_at'       => Carbon::now($hotelTimezone),
-                ];
-            }
-        }
-
-        $totalAmount = ceil($totalFare - $totalDiscount + $totalTax);
-
-        if ($request->paid_amount && ($request->paid_amount - $totalAmount) > 1) {
-            return responseError('validation_error', ['Paid amount cannot exceed total'], 422);
-        }
-
-        // Create booking
-        $booking = new Booking();
-        $booking->owner_id = $parentOwner->id;
-        $booking->hotel_id = getCurrentHotelId();
-        $booking->booking_number = $bookingNumber;
-        $booking->user_id = $user->id ?? 0;
-        $booking->guest_id = $guestId;
-        $booking->contact_info = $contactInfo;
-        $booking->total_adult = $request->total_adult ?? 0;
-        $booking->total_child = $request->total_child ?? 0;
-        $booking->total_discount = $totalDiscount;
-        $booking->tax_charge = $totalTax;
-        $booking->booking_daily_price = $totalFare;
-        $booking->paid_amount = $request->paid_amount ?? 0;
-        $booking->status = Status::BOOKING_ACTIVE;
-        $booking->booking_type = $bookingType;
-        $booking->duration_hours = $durationHours;
-        $booking->duration_days = $durationDays;
-        $booking->duration_months = $durationMonths;
-        $booking->check_in = $checkIn->toDateString();
-        $booking->check_out = $checkOut->toDateString();
-
-        try {
-            $booking->save();
-        } catch (\Illuminate\Database\QueryException $qe) {
-            if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
-                $nextId = (int)DB::table('bookings')->max('id') + 1;
-                $booking->id = $nextId > 0 ? $nextId : 1;
-                $booking->save();
-            } else {
-                throw $qe;
-            }
-        }
-
-        $booking->createActionHistory('book_room');
-
-        // Insert booked rooms
-        foreach ($bookedRoomData as $key => $row) {
-            $bookedRoomData[$key]['booking_id'] = $booking->id;
-        }
-
-        try {
-            BookedRoom::insert($bookedRoomData);
-        } catch (\Illuminate\Database\QueryException $qe) {
-            if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
-                $baseId = (int)DB::table('booked_rooms')->max('id');
-                foreach ($bookedRoomData as $row) {
-                    $row['id'] = ++$baseId;
-                    DB::table('booked_rooms')->insert($row);
-                }
-            } else {
-                throw $qe;
-            }
-        }
-
-        return responseSuccess('room_booked', ['Room booked successfully'], [
-            'booking_id' => $booking->id,
-            'booking_number' => $booking->booking_number,
-            'total_amount' => $totalAmount,
-        ]);
+        return responseSuccess('success', ['Data fetched successfully'], ['rooms' => $rooms, 'emptyRooms' => $emptyRooms]);
     }
 
-    /**
-     * Search available rooms (for the Book Room flow)
-     */
-    public function searchRooms(Request $request)
+    public function todayCheckInBooking()
     {
-        Log::info('API searchRooms called', $request->all());
-
-        $validator = Validator::make($request->all(), [
-            'booking_type'  => 'nullable|in:daily,hourly,monthly',
-            'room_type_id'  => 'required|exists:room_types,id',
-            'check_in'      => 'required|date',
-            'check_out'     => 'required|date|after_or_equal:check_in',
-            'rooms_count'   => 'nullable|integer|min:1',
-        ]);
-
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors()->all(), 422);
-        }
-
-        $bookingType = $request->booking_type ?? 'daily';
-        $roomTypeId = $request->room_type_id;
-        $checkIn = Carbon::parse($request->check_in)->startOfDay();
-        $checkOut = Carbon::parse($request->check_out)->endOfDay();
-        $roomsCount = $request->rooms_count ?? 1;
-
-        $roomType = RoomType::currentOwner()->active()->find($roomTypeId);
-        if (!$roomType) {
-            return responseError('not_found', ['Room type not found or inactive'], 404);
-        }
-
-        // Find booked room IDs in the date range
-        $bookedRoomIds = BookedRoom::where('room_type_id', $roomType->id)
-            ->where(function ($q) use ($checkIn, $checkOut) {
-                $q->whereBetween('booked_for', [$checkIn->toDateString(), $checkOut->toDateString()])
-                    ->orWhere(function ($query) use ($checkIn, $checkOut) {
-                        $query->where('check_in_time', '<=', $checkOut)
-                            ->where('check_out_time', '>=', $checkIn);
-                    });
-            })
-            ->where('status', Status::ROOM_ACTIVE)
-            ->pluck('room_id')
-            ->toArray();
-
-        // Get available rooms
-        $availableRooms = Room::where('room_type_id', $roomType->id)
-            ->where('status', Status::ENABLE)
-            ->whereNotIn('id', $bookedRoomIds)
-            ->get(['id', 'room_number', 'room_type_id']);
-
-        // Calculate pricing
-        $unitFare = 0;
-        $discount = 0;
-        $duration = 1;
-
-        if ($bookingType === 'monthly') {
-            $unitFare = (float)$roomType->monthly_price;
-            $discount = (float)($roomType->monthly_discount ?? 0);
-            $duration = max(1, $checkIn->diffInMonths($checkOut));
-        } elseif ($bookingType === 'hourly') {
-            $unitFare = (float)$roomType->hourly_price;
-            $discount = (float)($roomType->hourly_discount ?? 0);
-            $duration = max(1, $checkIn->diffInHours($checkOut));
-        } else {
-            $unitFare = (float)$roomType->daily_price;
-            $discount = (float)($roomType->discount ?? 0);
-            $duration = max(1, $checkIn->startOfDay()->diffInDays($checkOut->startOfDay()));
-        }
-
-        $tax = optional(optional(authOwner())->hotelSetting)->tax_percentage ?? 0;
-
-        return responseSuccess('rooms_available', ['Available rooms fetched successfully'], [
-            'data' => $availableRooms->map(function ($room) use ($roomType) {
-                return [
-                    'id' => $room->id,
-                    'room_number' => $room->room_number,
-                    'room_type_id' => $room->room_type_id,
-                    'room_type_name' => $roomType->name,
-                ];
-            }),
-            'pricing' => [
-                'unit_fare' => $unitFare,
-                'discount' => $discount,
-                'days' => $duration,
-                'tax_percentage' => $tax,
-                'fare_after_discount' => $unitFare - $discount,
-                'total_per_room' => ($unitFare - $discount) * $duration,
-            ],
-            'meta' => [
-                'available_count' => $availableRooms->count(),
-                'requested_count' => $roomsCount,
-                'room_type' => [
-                    'id' => $roomType->id,
-                    'name' => $roomType->name,
-                    'daily_price' => $roomType->daily_price,
-                    'hourly_price' => $roomType->hourly_price,
-                    'monthly_price' => $roomType->monthly_price,
-                    'total_adult' => $roomType->total_adult,
-                    'total_child' => $roomType->total_child,
-                ],
-            ]
-        ]);
+        
+        $bookings = $this->bookingData('todayCheckIn');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
     }
 
-    /**
-     * Get active bookings
-     */
-    public function active(Request $request)
+    public function todayCheckoutBooking()
     {
-        $bookings = Booking::currentOwner()
-            ->active()
-            ->with('bookedRooms.room', 'user', 'guest')
-            ->latest()
-            ->paginate(20);
-
-        return responseSuccess('active_bookings', ['Active bookings fetched successfully'], [
-            'data' => $bookings->items(),
-            'meta' => [
-                'current_page' => $bookings->currentPage(),
-                'last_page' => $bookings->lastPage(),
-                'total' => $bookings->total(),
-            ]
-        ]);
+        
+        $bookings = $this->bookingData('todayCheckout');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
     }
 
-    /**
-     * Get booking details
-     */
+    public function activeBookings()
+    {
+        
+        $bookings = $this->bookingData('active');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function checkedOutBookingList()
+    {
+        
+        $bookings = $this->bookingData('checkedOut');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function canceledBookingList()
+    {
+        
+        $bookings = $this->bookingData('canceled');
+
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function refundableBooking()
+    {
+        
+        $bookings = $this->bookingData('refundable');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function delayedCheckout()
+    {
+        
+        $bookings = $this->bookingData('delayedCheckOut');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function allBookingList()
+    {
+        
+        $bookings = $this->bookingData('ALL');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function delayedCheckouts()
+    {
+        
+        $bookings     = Booking::currentOwner()->delayedCheckout()->with('user', 'guest')->get();
+        
+        $alertText    = 'The checkout periods for these bookings have passed, but the guests have not checked out yet.';
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings, 'alertText' => $alertText]);
+    }
+
+    public function pendingCheckIn()
+    {
+        
+        $bookings          = Booking::currentOwner()->active()->keyNotGiven()->whereDate('check_in', '<=', now())->with('user', 'guest')->withCount('activeBookedRooms as total_room')->get();
+        
+        $alertText         = 'The check-in periods for these bookings have passed, but the guests have not arrived yet.';
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings, 'alertText' => $alertText]);
+    }
+
+    public function upcomingCheckIn()
+    {
+        
+        $bookings          = Booking::currentOwner()->active()->whereDate('check_in', '>', now())->whereDate('check_in', '<=', now()->addDays((int)hotelSetting('upcoming_checkin_days')))->with('user', 'guest')->withCount('activeBookedRooms as total_room')->orderBy('check_in')->get()->groupBy('check_in');
+        
+
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function upcomingCheckout()
+    {
+        
+        $bookings        = Booking::currentOwner()->active()->whereDate('check_out', '>', now())->whereDate('check_out', '<=', now()->addDays((int)hotelSetting('upcoming_checkout_days')))->with('user', 'guest')->withCount('activeBookedRooms as total_room')->orderBy('check_out')->get()->groupBy('check_out');
+        
+
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
     public function bookingDetails($id)
     {
         $booking = Booking::currentOwner()->with([
@@ -488,14 +143,478 @@ class BookingController extends Controller
             'usedExtraService.extraService',
             'payments',
             'guest'
-        ])->find($id);
+        ])->findOrFail($id);
 
-        if (!$booking) {
-            return responseError('not_found', ['Booking not found'], 404);
+        
+        return responseSuccess('success', ['Data fetched successfully'], ['booking' => $booking]);
+    }
+
+    public function bookedRooms($id)
+    {
+        $booking = Booking::currentOwner()->findOrFail($id);
+        
+        $bookedRooms = BookedRoom::where('booking_id', $id)->with('booking.user', 'room.roomType')->orderBy('booked_for')->get()->groupBy('booked_for');
+        return responseSuccess('success', ['Data fetched successfully'], ['bookedRooms' => $bookedRooms, 'booking' => $booking]);
+    }
+
+    protected function bookingData($scope)
+    {
+        $query = Booking::currentOwner();
+
+        if ($scope != "ALL") {
+            $query = $query->$scope();
         }
 
-        return responseSuccess('booking_details', ['Booking details fetched successfully'], [
-            'booking' => $booking
+        $request = request();
+        if ($request->search) {
+            $search = $request->search;
+            $query = $query->where(function ($bookings) use ($search) {
+                $bookings->where('booking_number', $search)
+                    ->orWhere(function ($bookings) use ($search) {
+                        $bookings->whereHas('user', function ($user) use ($search) {
+                            $user->where('username', 'like', "%$search%")
+                                ->orWhere('email', 'like', "%$search%");
+                        })->orWhere(function ($bookings) use ($search) {
+                            $bookings->whereHas('guest', function ($guest) use ($search) {
+                                $guest->where('name', 'like', "%$search%")->orWhere('email', 'like', "%$search%");
+                            });
+                        });
+                    });
+            });
+        }
+
+        if ($request->check_in) {
+            $query = $query->whereDate('check_in', $request->check_in);
+        }
+
+        if ($request->check_out) {
+            $query = $query->whereDate('check_out', $request->check_out);
+        }
+
+        if ($request->check_in_time) {
+            $query = $query->whereTime('check_in', $request->check_in_time);
+        }
+
+        if ($request->check_out_time) {
+            $query = $query->whereTime('check_out', $request->check_out_time);
+        }
+
+        if ($request->late_checkout) {
+            if ($request->late_checkout == 'yes') {
+                $query = $query->where('late_checkout_type', '!=', null);
+            } elseif ($request->late_checkout == 'no') {
+                $query = $query->where('late_checkout_type', null);
+            }
+        }
+
+        if ($request->waiver_applied) {
+            if ($request->waiver_applied == 'yes') {
+                $query = $query->where('waived_off_amount', '>', 0);
+            } elseif ($request->waiver_applied == 'no') {
+                $query = $query->where(function($q) {
+                    $q->where('waived_off_amount', 0)->orWhereNull('waived_off_amount');
+                });
+            }
+        }
+
+        return $query->with('bookedRooms.room', 'user', 'activeBookedRooms', 'activeBookedRooms.room:id,room_number', 'guest')
+            ->latest()
+            ->orderBy('check_in', 'asc')
+            ->paginate(getPaginate());
+    }
+
+    public function extendBooking($id)
+    {
+        $booking = Booking::currentOwner()->with([
+            'bookedRooms.room.roomType',
+            'user',
+            'guest'
+        ])->findOrFail($id);
+
+        // Check if room extension is allowed based on time limit
+        $roomExtensionLimit = gs()->room_extension_hours_limit ?? 3; // Default to 3 hours if not set
+        $checkoutTime = \Carbon\Carbon::parse($booking->check_out);
+        $currentTime = \Carbon\Carbon::now();
+        $hoursAfterCheckout = $currentTime->diffInHours($checkoutTime, false);
+        
+        if ($hoursAfterCheckout > $roomExtensionLimit) {
+            return responseError('validation_error', ['Room extension is not allowed after ' . $roomExtensionLimit . ' hours from checkout time.']);
+        }
+
+        
+        return responseSuccess('success', ['Data fetched successfully'], ['booking' => $booking]);
+    }
+
+    public function extendBookingStore($id)
+    {
+        $booking = Booking::currentOwner()->with(['bookedRooms.room.roomType'])->findOrFail($id);
+        
+        $request = request();
+        
+        // Validate extension type first
+        $request->validate([
+            'extension_type' => 'required|in:hourly,daily,monthly',
+            'notes' => 'nullable|string|max:500'
         ]);
+        
+        $extensionType = $request->extension_type;
+        
+        // Check if room extension is allowed based on time limit
+        $roomExtensionLimit = gs()->room_extension_hours_limit ?? 3; // Default to 3 hours if not set
+        $checkoutTime = \Carbon\Carbon::parse($booking->check_out);
+        $currentTime = \Carbon\Carbon::now();
+        $hoursAfterCheckout = $currentTime->diffInHours($checkoutTime, false);
+        
+        if ($hoursAfterCheckout > $roomExtensionLimit) {
+            return responseError('validation_error', ['Room extension is not allowed after ' . $roomExtensionLimit . ' hours from checkout time.']);
+        }
+        
+        // Validation based on extension type - matching current booking form field names
+        if ($extensionType == 'hourly') {
+            $request->validate([
+                'extension_hours' => 'required|integer|min:1|max:24',
+                'new_check_out_datetime' => 'required|date|after:' . $booking->check_out
+            ]);
+        } elseif ($extensionType == 'monthly') {
+            $request->validate([
+                'extension_months' => 'required|integer|min:1|max:12',
+                'new_check_out_monthly' => 'required|date|after:' . $booking->check_out
+            ]);
+        } else {
+            $request->validate([
+                'new_check_out' => 'required|date|after:' . $booking->check_out,
+                'new_check_out_time' => 'nullable|date_format:H:i'
+            ]);
+        }
+
+        $totalExtensionAmount = 0;
+        $currentCheckOut = $booking->check_out;
+        
+        // Calculate extension amount and new checkout based on extension type
+        if ($extensionType == 'hourly') {
+            $newCheckOut = $request->new_check_out_datetime;
+            $extensionHours = $request->extension_hours;
+            
+            // Calculate extension amount for all rooms
+            foreach ($booking->bookedRooms as $bookedRoom) {
+                $roomType = $bookedRoom->room->roomType;
+                if ($roomType && $roomType->hourly_price) {
+                    $hourlyRate = $roomType->hourly_price;
+                } else {
+                    // Fallback to calculating from current booking
+                    $totalHours = $booking->check_out->diffInHours($booking->check_in) ?: 1;
+                    $hourlyRate = $bookedRoom->fare / $totalHours;
+                }
+                $totalExtensionAmount += $hourlyRate * $extensionHours;
+            }
+            
+            // Update duration_hours if it exists
+            if ($booking->duration_hours) {
+                $booking->duration_hours += $extensionHours;
+            }
+        } elseif ($extensionType == 'monthly') {
+            $newCheckOut = $request->new_check_out_monthly;
+            $extensionMonths = $request->extension_months;
+            
+            // Calculate extension amount for all rooms
+            foreach ($booking->bookedRooms as $bookedRoom) {
+                $roomType = $bookedRoom->room->roomType;
+                if ($roomType && $roomType->monthly_price) {
+                    $monthlyRate = $roomType->monthly_price;
+                } else {
+                    // Fallback to calculating from current booking
+                    $totalMonths = $booking->duration_months ?: 1;
+                    $monthlyRate = $bookedRoom->fare / $totalMonths;
+                }
+                $totalExtensionAmount += $monthlyRate * $extensionMonths;
+            }
+            
+            // Update duration_months
+            if ($booking->duration_months) {
+                $booking->duration_months += $extensionMonths;
+            }
+        } else {
+            // Daily extension
+            $newCheckOut = $request->new_check_out;
+            if ($request->new_check_out_time) {
+                $newCheckOut .= ' ' . $request->new_check_out_time;
+            } else {
+                $newCheckOut .= ' ' . hotelSetting()->checkout_time;
+            }
+            
+            // Calculate extension days
+            $currentCheckOutDate = \Carbon\Carbon::parse($currentCheckOut)->startOfDay();
+            $newCheckOutDate = \Carbon\Carbon::parse($newCheckOut)->startOfDay();
+            $extensionDays = $newCheckOutDate->diffInDays($currentCheckOutDate);
+            
+            // Calculate extension amount for all rooms
+            foreach ($booking->bookedRooms as $bookedRoom) {
+                $roomType = $bookedRoom->room->roomType;
+                if ($roomType && $roomType->daily_price) {
+                    $dailyRate = $roomType->daily_price;
+                } else {
+                    // Fallback to calculating from current booking
+                    $dailyRate = $bookedRoom->fare / $booking->stayingDays();
+                }
+                $totalExtensionAmount += $dailyRate * $extensionDays;
+            }
+        }
+
+        // Update booking
+        $booking->check_out = $newCheckOut;
+        $booking->booking_daily_price += $totalExtensionAmount;
+        
+        // Calculate and update tax charge for extension
+        $taxCharge = gs('tax_charge') ?? 0;
+        if ($taxCharge > 0) {
+            $extensionTaxAmount = ($totalExtensionAmount * $taxCharge) / 100;
+            $booking->tax_charge += $extensionTaxAmount;
+            $booking->total_amount += $totalExtensionAmount + $extensionTaxAmount;
+        } else {
+            $booking->total_amount += $totalExtensionAmount;
+        }
+        
+        $booking->save();
+
+        // Update booked rooms based on extension type
+        if ($extensionType == 'hourly') {
+            // For hourly bookings, we don't need to create new booked room entries
+            // Just update the existing ones if needed
+        } elseif ($extensionType == 'monthly') {
+            // For monthly bookings, create entries for additional days in the extended months
+            $extensionMonths = $request->extension_months;
+            $startDate = \Carbon\Carbon::parse($currentCheckOut)->addDay();
+            $endDate = \Carbon\Carbon::parse($newCheckOut);
+            
+            foreach ($booking->bookedRooms as $bookedRoom) {
+                $currentDate = $startDate->copy();
+                while ($currentDate->lt($endDate)) {
+                    $newBookedRoom = new BookedRoom();
+                    $newBookedRoom->booking_id = $booking->id;
+                    $newBookedRoom->room_id = $bookedRoom->room_id;
+                    $newBookedRoom->booked_for = $currentDate->format('Y-m-d');
+                    
+                    // Use room type pricing
+                    $roomType = $bookedRoom->room->roomType;
+                    if ($roomType && $roomType->monthly_price) {
+                        $dailyRate = $roomType->monthly_price / 30; // Approximate daily rate from monthly
+                    } else {
+                        $dailyRate = $bookedRoom->fare;
+                    }
+                    
+                    $newBookedRoom->fare = $dailyRate;
+                    $newBookedRoom->tax_charge = ($dailyRate * ($taxCharge ?? 0)) / 100;
+                    $newBookedRoom->cancellation_fee = $bookedRoom->cancellation_fee;
+                    $newBookedRoom->save();
+                    
+                    $currentDate->addDay();
+                }
+            }
+        } else {
+            // Daily booking extension
+            $currentCheckOutDate = \Carbon\Carbon::parse($currentCheckOut)->startOfDay();
+            $newCheckOutDate = \Carbon\Carbon::parse($newCheckOut)->startOfDay();
+            $extensionDays = $newCheckOutDate->diffInDays($currentCheckOutDate);
+            
+            foreach ($booking->bookedRooms as $bookedRoom) {
+                // Create new booked room entries for extension days
+                for ($i = 1; $i <= $extensionDays; $i++) {
+                    $newBookedRoom = new BookedRoom();
+                    $newBookedRoom->booking_id = $booking->id;
+                    $newBookedRoom->room_id = $bookedRoom->room_id;
+                    $newBookedRoom->booked_for = $currentCheckOutDate->copy()->addDays($i)->format('Y-m-d');
+                    
+                    // Use room type pricing
+                    $roomType = $bookedRoom->room->roomType;
+                    if ($roomType && $roomType->daily_price) {
+                        $dailyRate = $roomType->daily_price;
+                    } else {
+                        $dailyRate = $bookedRoom->fare;
+                    }
+                    
+                    $newBookedRoom->fare = $dailyRate;
+                    $newBookedRoom->tax_charge = ($dailyRate * ($taxCharge ?? 0)) / 100;
+                    $newBookedRoom->cancellation_fee = $bookedRoom->cancellation_fee;
+                    $newBookedRoom->save();
+                }
+            }
+        }
+
+        // Log the extension action
+        $actionHistory = new BookingActionHistory();
+        $actionHistory->booking_id = $booking->id;
+        
+        if ($extensionType == 'hourly') {
+            $actionHistory->remark = 'Booking extended by ' . $request->extension_hours . ' hours. New checkout: ' . $newCheckOut;
+            $actionHistory->details = json_encode([
+                'extension_hours' => $request->extension_hours,
+                'extension_amount' => $totalExtensionAmount,
+                'old_checkout' => $currentCheckOut,
+                'new_checkout' => $newCheckOut,
+                'extension_type' => 'hourly'
+            ]);
+        } elseif ($extensionType == 'monthly') {
+            $actionHistory->remark = 'Booking extended by ' . $request->extension_months . ' months. New checkout: ' . $newCheckOut;
+            $actionHistory->details = json_encode([
+                'extension_months' => $request->extension_months,
+                'extension_amount' => $totalExtensionAmount,
+                'old_checkout' => $currentCheckOut,
+                'new_checkout' => $newCheckOut,
+                'extension_type' => 'monthly'
+            ]);
+        } else {
+            $currentCheckOutDate = \Carbon\Carbon::parse($currentCheckOut)->startOfDay();
+            $newCheckOutDate = \Carbon\Carbon::parse($newCheckOut)->startOfDay();
+            $extensionDays = $newCheckOutDate->diffInDays($currentCheckOutDate);
+            
+            $actionHistory->remark = 'Booking extended by ' . $extensionDays . ' days. New checkout: ' . $newCheckOut;
+            $actionHistory->details = json_encode([
+                'extension_days' => $extensionDays,
+                'extension_amount' => $totalExtensionAmount,
+                'old_checkout' => $currentCheckOut,
+                'new_checkout' => $newCheckOut,
+                'extension_type' => 'daily'
+            ]);
+        }
+        
+        if ($request->notes) {
+            $actionHistory->remark .= '. Notes: ' . $request->notes;
+        }
+        
+        $actionHistory->save();
+
+        return responseSuccess('success', ['Booking extended successfully']);
+        return redirect()->route('owner.booking.details', $booking->id)->withNotify($notify);
+    }
+
+    public function checkGracePeriod($id)
+    {
+        $booking = Booking::currentOwner()->findOrFail($id);
+        
+        $response = [
+            'is_within_grace' => $booking->isWithinGracePeriod(),
+            'grace_period_minutes' => $booking->getGracePeriodMinutes(),
+            'late_checkout_minutes' => $booking->getLateCheckoutMinutes(),
+            'late_checkout_charge' => $booking->calculateLateCheckoutCharge()
+        ];
+        
+        return response()->json($response);
+    }
+
+    public function processLateCheckout($id)
+    {
+        $booking = Booking::currentOwner()->findOrFail($id);
+        
+        if ($booking->status != Status::BOOKING_ACTIVE) {
+            return responseError('validation_error', ['Booking is not active']);
+        }
+        
+        if ($booking->isWithinGracePeriod()) {
+            $notify[] = ['info', 'Booking is still within grace period'];
+            return responseSuccess('success', ['Action completed']);
+        }
+        
+        $lateMinutes = $booking->getLateCheckoutMinutes();
+        $lateCharge = $booking->calculateLateCheckoutCharge();
+        
+        if ($lateCharge > 0) {
+            // Determine checkout type based on hours exceeded
+            $lateHours = ceil($lateMinutes / 60);
+            $hourlyLimit = hotelSetting()->late_checkout_hourly_limit ?? 4;
+            
+            $checkoutType = $lateHours <= $hourlyLimit ? 'hourly' : 'daily';
+            
+            // Update booking with late checkout charge
+            $booking->late_checkout_type = $checkoutType;
+            $booking->extra_charge += $lateCharge;
+            $booking->save();
+            
+            // Log the late checkout action
+            $details = [
+                'late_minutes' => $lateMinutes,
+                'late_hours' => $lateHours,
+                'checkout_type' => $checkoutType,
+                'charge_amount' => $lateCharge,
+                'hourly_limit' => $hourlyLimit
+            ];
+            
+            $booking->createActionHistory('late_checkout', 
+                "Late checkout charge of " . showAmount($lateCharge) . " applied ({$checkoutType} rate)");
+            
+            return responseSuccess('success', ["Late checkout charge of " . showAmount($lateCharge) . " applied"]);
+        } else {
+            $notify[] = ['info', 'No late checkout charge applicable'];
+        }
+        
+        return responseSuccess('success', ['Action completed']);
+    }
+
+    public function applyWaiver($id)
+    {
+        $request = request();
+        $request->validate([
+            'waiver_amount' => 'required|numeric|min:0',
+            'waiver_reason' => 'nullable|string|max:500'
+        ]);
+        
+        $booking = Booking::currentOwner()->findOrFail($id);
+        $waiverAmount = $request->waiver_amount;
+        $reason = $request->waiver_reason ?? 'Loyalty waiver applied';
+        
+        // Calculate current receivable amount (total - paid - current waiver)
+        $currentReceivableAmount = $booking->total_amount - $booking->paid_amount;
+        
+        // Validate waiver amount doesn't exceed receivable amount
+        if ($waiverAmount > $currentReceivableAmount) {
+            return responseError('validation_error', ['Waiver amount cannot exceed receivable amount of ' . showAmount($currentReceivableAmount)]);
+        }
+        
+        // Apply waiver
+        $booking->applyWaiver($waiverAmount, $reason);
+        
+        return responseSuccess('success', ['Waiver of ' . showAmount($waiverAmount) . ' applied successfully']);
+    }
+
+    public function lateCheckoutBookings()
+    {
+        
+        $bookings = Booking::currentOwner()
+            ->whereNotNull('late_checkout_type')
+            ->with('user', 'guest', 'lateCheckoutHistory')
+            ->latest()
+            ->paginate(getPaginate());
+            
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function waiverAppliedBookings()
+    {
+        
+        $bookings = Booking::currentOwner()
+            ->where('waived_off_amount', '>', 0)
+            ->with('user', 'guest', 'waiverAppliedHistory')
+            ->latest()
+            ->paginate(getPaginate());
+            
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+    }
+
+    public function addLoyaltyNote(Request $request, $id)
+    {
+        $request->validate([
+            'loyalty_notes' => 'nullable|string|max:1000'
+        ]);
+
+        $booking = Booking::currentOwner()->findOrFail($id);
+        $booking->loyalty_notes = $request->loyalty_notes;
+        $booking->save();
+
+        // Create action history
+        $actionHistory = new ActionHistory();
+        $actionHistory->booking_id = $booking->id;
+        $actionHistory->details = 'Loyalty notes updated: ' . ($request->loyalty_notes ?: 'Notes cleared');
+        $actionHistory->save();
+
+        return responseSuccess('success', ['Loyalty notes updated successfully']);
     }
 }

@@ -13,7 +13,7 @@ class RestaurantFoodGroupController extends Controller
         $pageTitle = 'Food Groups';
         $emptyMessage = 'No food groups found.';
         $groups = RestaurantFoodGroup::latest()->paginate(getPaginate());
-        return view('owner.restaurant.food-group.index', compact('pageTitle', 'emptyMessage', 'groups'));
+        return view('owner.restaurant.group.index', compact('pageTitle', 'emptyMessage', 'groups'));
     }
 
     public function save(Request $request, $id = 0)

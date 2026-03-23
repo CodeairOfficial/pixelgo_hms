@@ -89,7 +89,24 @@
                     </div>
                     <div class="form-group">
                         <label>Category</label>
-                        <input type="text" class="form-control" name="category" required placeholder="e.g. Beer, Wine, Whiskey">
+                        <select class="form-control" name="category" required>
+                            <option value="">Select Category</option>
+                            <option value="Beer">Beer</option>
+                            <option value="Wine">Wine</option>
+                            <option value="Whiskey">Whiskey</option>
+                            <option value="Vodka">Vodka</option>
+                            <option value="Rum">Rum</option>
+                            <option value="Gin">Gin</option>
+                            <option value="Tequila">Tequila</option>
+                            <option value="Cocktail">Cocktail</option>
+                            <option value="Mocktail">Mocktail (Non-Alcoholic)</option>
+                            <option value="Soft Drink">Soft Drink</option>
+                            <option value="Water">Water</option>
+                            <option value="Snacks">Snacks / Starters</option>
+                            <option value="Ice Cubes">Ice Cubes</option>
+                            <option value="Cigarettes">Cigarettes / Tobacco</option>
+                            <option value="Other">Other Extras</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label>Price</label>
@@ -139,13 +156,30 @@
                         <input type="text" class="form-control" name="name" required>
                     </div>
                     <div class="form-group">
-                        <label>Category</label>
-                        <input type="text" class="form-control" name="category" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Price</label>
-                        <input type="number" step="0.01" class="form-control" name="price" required>
-                    </div>
+                                <label>Category</label>
+                                <select class="form-control" name="category" required>
+                                    <option value="">Select Category</option>
+                                    <option value="Beer">Beer</option>
+                                    <option value="Wine">Wine</option>
+                                    <option value="Whiskey">Whiskey</option>
+                                    <option value="Vodka">Vodka</option>
+                                    <option value="Rum">Rum</option>
+                                    <option value="Gin">Gin</option>
+                                    <option value="Tequila">Tequila</option>
+                                    <option value="Cocktail">Cocktail</option>
+                                    <option value="Mocktail">Mocktail (Non-Alcoholic)</option>
+                                    <option value="Soft Drink">Soft Drink</option>
+                                    <option value="Water">Water</option>
+                                    <option value="Snacks">Snacks / Starters</option>
+                                    <option value="Ice Cubes">Ice Cubes</option>
+                                    <option value="Cigarettes">Cigarettes / Tobacco</option>
+                                    <option value="Other">Other Extras</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Price</label>
+                                <input type="number" step="0.01" class="form-control" name="price" required>
+                            </div>
                     <div class="form-group">
                         <label>Stock Quantity</label>
                         <input type="number" class="form-control" name="stock_quantity" required>

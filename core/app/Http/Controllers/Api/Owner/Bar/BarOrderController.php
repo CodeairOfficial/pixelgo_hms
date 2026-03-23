@@ -5,76 +5,130 @@ namespace App\Http\Controllers\Api\Owner\Bar;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\BarOrder;
-use App\Models\BarOrderItem;
-use App\Models\Booking;
-use Illuminate\Support\Facades\Validator;
 
 class BarOrderController extends Controller
 {
-    public function store(Request $request)
+    public function pos()
     {
-        $validator = Validator::make($request->all(), [
-            'items' => 'required|array',
-            'items.*.product_id' => 'required|integer|exists:bar_items,id',
+        
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && auth()->user()) {
+            $owner_id = auth()->user()->id;
+        }
+        $items = \App\Models\BarItem::where('owner_id', $owner_id)->where('status', 1)->get();
+        $categories = $items->pluck('category')->unique();
+        $bookings = \App\Models\Booking::currentOwner()->active()->with(['user', 'guest', 'activeBookedRooms.room'])->get();
+        
+        $tables = \App\Models\Restaurant\RestaurantTable::where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->where('is_active', true)
+            ->orderByRaw("CASE WHEN name REGEXP '.*[0-9]$' THEN CAST(SUBSTRING_INDEX(name, ' ', -1) AS UNSIGNED) ELSE 999999 END")
+            ->orderBy('name')
+            ->get();
+
+        $general = gs();
+        return responseSuccess('success', ['Data fetched successfully'], ['items' => $items, 'categories' => $categories, 'bookings' => $bookings, 'tables' => $tables, 'general' => $general]);
+    }
+
+    public function placeOrder(Request $request)
+    {
+        $request->validate([
+            'table_no' => 'nullable|string',
+            'guest_type' => 'required|in:new,hotel_guest',
+            'booking_id' => 'nullable|exists:bookings,id',
+            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,online',
+            'items' => 'required|array|min:1',
+            'items.*.id' => 'required|exists:bar_items,id',
             'items.*.quantity' => 'required|integer|min:1',
-            'items.*.price' => 'required|numeric',
-            'booking_id' => 'nullable|integer|exists:bookings,id',
-            'guest_name' => 'nullable|string',
-            'table_number' => 'nullable|string'
         ]);
 
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors()->all(), 422);
+        try {
+            \Illuminate\Support\Facades\DB::beginTransaction();
+
+            $order = new \App\Models\BarOrder();
+            $order->owner_id = getOwnerParentId() ?? auth()->user()->id;
+            $order->order_number = getTrx(8);
+            $order->table_no = $request->table_no;
+            
+            if ($request->guest_type === 'hotel_guest') {
+                $order->booking_id = $request->booking_id;
+                $order->payment_status = 'room_charge';
+            } else {
+                $order->payment_status = $request->payment_method == 'online' ? 'paid' : 'pending';
+            }
+            
+            $order->status = 'pending';
+            $order->save();
+
+            $subtotal = 0;
+
+            foreach ($request->items as $cartItem) {
+                $item = \App\Models\BarItem::find($cartItem['id']);
+                if ($item) {
+                    $lineTotal = $item->price * $cartItem['quantity'];
+                    $subtotal += $lineTotal;
+
+                    \App\Models\BarOrderItem::create([
+                        'bar_order_id' => $order->id,
+                        'bar_item_id' => $item->id,
+                        'name' => $item->name,
+                        'qty' => $cartItem['quantity'],
+                        'unit_price' => $item->price,
+                        'total_price' => $lineTotal
+                    ]);
+
+                    if ($item->stock_quantity >= $cartItem['quantity']) {
+                        $item->decrement('stock_quantity', $cartItem['quantity']);
+                    }
+                }
+            }
+
+            $order->subtotal = $subtotal;
+            $order->total_amount = $subtotal; // Add tax logic if needed
+            $order->save();
+
+            \Illuminate\Support\Facades\DB::commit();
+
+            return response()->json([
+                'success' => 'Order placed successfully',
+                'order_id' => $order->id
+            ]);
+
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\DB::rollBack();
+            return response()->json(['message' => $e->getMessage()], 500);
         }
-
-        $owner_id = auth()->user()->id;
-        
-        // Calculate totals
-        $subtotal = 0;
-        foreach ($request->items as $item) {
-            $subtotal += ($item['price'] * $item['quantity']);
-        }
-        $tax = $subtotal * 0.05; // 5% default tax
-        $total = $subtotal + $tax;
-
-        // Determine payment status based on booking_id (Master Bill Merging)
-        $payment_status = 'pending';
-        if ($request->filled('booking_id')) {
-            $payment_status = 'room_charge'; // Route to master hotel folio
-        }
-
-        // Create Order
-        $order = new BarOrder();
-        $order->owner_id = $owner_id;
-        $order->order_number = 'BAR-' . strtoupper(uniqid());
-        $order->subtotal = $subtotal;
-        $order->tax = $tax;
-        $order->total_amount = $total;
-        $order->booking_id = $request->booking_id;
-        $order->guest_name = $request->guest_name;
-        $order->table_number = $request->table_number;
-        $order->payment_status = $payment_status;
-        $order->status = 'completed';
-        $order->save();
-
-        // Save Items
-        foreach ($request->items as $item) {
-            $orderItem = new BarOrderItem();
-            $orderItem->bar_order_id = $order->id;
-            $orderItem->product_id = $item['product_id'];
-            $orderItem->quantity = $item['quantity'];
-            $orderItem->price = $item['price'];
-            $orderItem->save();
-        }
-
-        return responseSuccess('bar_order_created', ['Bar order created successfully'], $order->load('items'));
     }
 
     public function index()
     {
-        $owner_id = auth()->user()->id;
-        $orders = BarOrder::where('owner_id', $owner_id)->with('items')->latest()->get();
         
-        return responseSuccess('bar_orders_data', ['Bar orders fetched successfully'], $orders);
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && auth()->user()) {
+            $owner_id = auth()->user()->id;
+        }
+        $orders = BarOrder::where('owner_id', $owner_id)->with('items')->latest()->paginate(getPaginate());
+        return responseSuccess('success', ['Data fetched successfully'], ['orders' => $orders]);
+    }
+
+    public function status(Request $request, $id)
+    {
+        $request->validate([
+            'status' => 'required|in:pending,served,cancelled',
+            'payment_status' => 'required|in:pending,paid,room_charge'
+        ]);
+
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && auth()->user()) {
+            $owner_id = auth()->user()->id;
+        }
+        $order = BarOrder::where('owner_id', $owner_id)->findOrFail($id);
+        $order->status = $request->status;
+        $order->payment_status = $request->payment_status;
+        $order->save();
+
+        return responseSuccess('success', ['Order status updated successfully.']);
     }
 }

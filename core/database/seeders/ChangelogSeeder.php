@@ -188,6 +188,27 @@ class ChangelogSeeder extends Seeder
             ]);
         }
 
+        if (!isset($blocks['3.1.0'])) {
+            $blocks['3.1.0'] = implode("\n", [
+                'System Update v3.1.0 - Complete Flutter API Parity & Bar POS Enhancements',
+                'Release Date: ' . Carbon::now()->format('Y-m-d'),
+                '',
+                'Added',
+                '- Complete 1:1 Parity between Web Owner Controllers and API Owner Controllers (66+ Controllers synced)',
+                '- Bar POS Table Selection and Occupancy Tracking',
+                '- Comprehensive Bar Item Categorization (Drinks, Snacks, Ice Cubes, Cigarettes)',
+                '- Unified Header POS Dropdown in Owner Dashboard (Restaurant vs Bar)',
+                '- Dedicated "Vendors/Owners" Menu Group in Super Admin Panel',
+                '',
+                'Fixed',
+                '- Missing routes and view integrity errors across the backend',
+                '- Flawed API notifications handling mapped directly to JSON responseErrors',
+                '',
+                'Improved',
+                '- Vendor UX simplified and better structured in Admin sidebar'
+            ]);
+        }
+
         foreach ($blocks as $ver => $content) {
             $title = null;
             $type = 'minor';

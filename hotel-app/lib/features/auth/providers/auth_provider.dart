@@ -1,0 +1,76 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../core/api/api_client.dart';
+
+enum UserRole { admin, owner, guest, none }
+
+class AuthProvider with ChangeNotifier {
+  final ApiClient _api = ApiClient();
+  final _storage = const FlutterSecureStorage();
+  
+  bool _isAuthenticated = false;
+  UserRole _role = UserRole.none;
+  bool _isLoading = false;
+  String? _error;
+
+  bool get isAuthenticated => _isAuthenticated;
+  UserRole get role => _role;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+
+  Future<void> checkAuth() async {
+    final token = await _storage.read(key: 'auth_token');
+    final roleStr = await _storage.read(key: 'user_role');
+    
+    _isAuthenticated = token != null;
+    if (roleStr == 'admin') _role = UserRole.admin;
+    else if (roleStr == 'owner') _role = UserRole.owner;
+    else if (roleStr == 'guest') _role = UserRole.guest;
+    
+    notifyListeners();
+  }
+
+  Future<bool> login(String username, String password, UserRole loginRole) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    String endpoint = '';
+    if (loginRole == UserRole.admin) endpoint = '/api/admin/login';
+    if (loginRole == UserRole.owner) endpoint = '/api/owner/login';
+    if (loginRole == UserRole.guest) endpoint = '/api/user/login';
+
+    try {
+      final response = await _api.postRaw(endpoint, {
+        'username': username,
+        'password': password,
+      });
+
+      final token = response['access_token'] ?? response['token'];
+      if (token != null) {
+        await _storage.write(key: 'auth_token', value: token);
+        await _storage.write(key: 'user_role', value: loginRole.name);
+        
+        _isAuthenticated = true;
+        _role = loginRole;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    await _storage.delete(key: 'auth_token');
+    await _storage.delete(key: 'user_role');
+    _isAuthenticated = false;
+    _role = UserRole.none;
+    notifyListeners();
+  }
+}

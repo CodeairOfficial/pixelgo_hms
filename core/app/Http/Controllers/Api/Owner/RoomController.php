@@ -5,137 +5,72 @@ namespace App\Http\Controllers\Api\Owner;
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\Room;
+use App\Models\RoomType;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
 class RoomController extends Controller
 {
     public function index()
     {
-        $rooms = Room::currentOwner()
-            ->with('roomType')
-            ->orderBy('room_number', 'asc')
-            ->paginate(getPaginate());
-
-        $notify[] = 'Rooms fetched successfully';
-        return responseSuccess('rooms_data', $notify, [
-            'rooms' => $rooms
-        ]);
-    }
-
-    public function show($id)
-    {
-        $room = Room::currentOwner()->with('roomType')->find($id);
         
-        if (!$room) {
-            $notify[] = 'Room not found';
-            return responseError('room_not_found', $notify, 404);
+        $roomTypes = RoomType::currentOwner()->get();
+        $rooms     = Room::currentOwner()->searchable(['room_number', 'roomType:name'])->filter(['room_type_id'])->orderBy('room_number');
+
+        if (request()->status == Status::ENABLE || request()->status == Status::DISABLE) {
+            $rooms = $rooms->filter(['status']);
         }
 
-        $notify[] = 'Room details fetched successfully';
-        return responseSuccess('room_details', $notify, [
-            'room' => $room
-        ]);
+        $rooms =  $rooms->with('roomType.images')->orderBy('room_number', 'asc')->paginate(getPaginate());
+        return responseSuccess('success', ['Data fetched successfully'], ['rooms' => $rooms, 'roomTypes' => $roomTypes]);
     }
 
-    public function store(Request $request)
+    public function status($id)
     {
-        $validator = Validator::make($request->all(), [
-            'room_type_id' => 'required|integer|exists:room_types,id',
-            'room_number'  => 'required|string|max:255',
-            'status'       => 'nullable|integer|in:0,1'
-        ]);
-
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors());
-        }
-
-        $exists = Room::currentOwner()->where('room_number', $request->room_number)->exists();
-        if ($exists) {
-            $notify[] = 'Room number already exists';
-            return responseError('room_exists', $notify, 422);
-        }
-
-        $owner = auth()->user();
-        $hotelId = getCurrentHotelId();
-        if (!$hotelId) {
-             $hotel = $owner->hotels()->orderByDesc('is_default')->first();
-             $hotelId = $hotel ? $hotel->id : 0;
-        }
-
-        $room = new Room();
-        $room->owner_id = $owner->id;
-        $room->hotel_id = $hotelId;
-        $room->room_type_id = $request->room_type_id;
-        $room->room_number = $request->room_number;
-        $room->status = $request->status ?? Status::ENABLE;
+        $room = Room::currentOwner()->findOrFail($id);
+        $room->status = $room->status == Status::ENABLE ? Status::DISABLE : Status::ENABLE;
         $room->save();
 
-        $notify[] = 'Room created successfully';
-        return responseSuccess('room_created', $notify, [
-            'room' => $room
-        ]);
+        return responseSuccess('success', ['Status updated successfully']);
     }
 
-    public function update(Request $request, $id)
+    public function addRoom(Request $request, $id = 0)
     {
-        $validator = Validator::make($request->all(), [
-            'room_type_id' => 'nullable|integer|exists:room_types,id',
-            'room_number'  => 'required|string|max:255',
-            'status'       => 'nullable|integer|in:0,1'
+        $roomFiled=$id ? 'room_number' : 'room_numbers';
+
+        $request->validate([
+            'room_type_id' => 'required|exists:room_types,id',
+            "$roomFiled"   => 'required'
         ]);
 
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors());
+        if ($id) {
+            $existsRoom = Room::currentOwner()->where('room_number', $request->room_number)->where('id', '!=', $id)->exists();
+        } else {
+            $existsRoom = Room::currentOwner()->whereIn('room_number', $request->room_numbers)->count();
         }
 
-        $room = Room::currentOwner()->find($id);
-        if (!$room) {
-            $notify[] = 'Room not found';
-            return responseError('room_not_found', $notify, 404);
+        if($existsRoom){
+            return responseError('validation_error', ["The requested room number already exists"]);
         }
 
-        $exists = Room::currentOwner()
-            ->where('room_number', $request->room_number)
-            ->where('id', '!=', $id)
-            ->exists();
-            
-        if ($exists) {
-            $notify[] = 'Room number already exists';
-            return responseError('room_exists', $notify, 422);
-        }
-
-        if ($request->has('room_type_id')) {
+        if ($id) {
+            $room = Room::currentOwner()->findOrFail($id);
             $room->room_type_id = $request->room_type_id;
-        }
-        $room->room_number = $request->room_number;
-        if ($request->has('status')) {
-            $room->status = $request->status;
-        }
-        $room->save();
+            $room->room_number  = $request->room_number;
+            $room->save();
+            $message = 'Room updated successfully';
+        } else {
+            foreach ($request->room_numbers as $roomNumber) {
+                $room = new Room;
+                $room->owner_id = getOwnerParentId();
+                $room->hotel_id = getCurrentHotelId();
+                $room->room_type_id = $request->room_type_id;
+                $room->room_number = $roomNumber;
+                $room->save();
+            }
 
-        $notify[] = 'Room updated successfully';
-        return responseSuccess('room_updated', $notify, [
-            'room' => $room
-        ]);
-    }
-
-    public function destroy($id)
-    {
-        $room = Room::currentOwner()->find($id);
-        if (!$room) {
-            $notify[] = 'Room not found';
-            return responseError('room_not_found', $notify, 404);
+            $message = 'Room added successfully';
         }
 
-        // Check if room has active bookings?
-        // Usually we shouldn't delete rooms that are booked or have history.
-        // For now, let's allow delete but maybe soft delete is better. 
-        // The model doesn't use SoftDeletes trait in the file I read.
-        
-        $room->delete();
-
-        $notify[] = 'Room deleted successfully';
-        return responseSuccess('room_deleted', $notify);
+        return responseSuccess('success', [$message]);
     }
 }

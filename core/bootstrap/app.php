@@ -35,6 +35,14 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->middleware(['api', 'maintenance'])
                     ->group(base_path('routes/api_owner.php'));
 
+                Route::prefix('api/admin')
+                    ->middleware(['api', 'maintenance'])
+                    ->group(base_path('routes/api_admin.php'));
+
+                Route::prefix('api/user')
+                    ->middleware(['api', 'maintenance'])
+                    ->group(base_path('routes/api_user.php'));
+
                 Route::middleware(['web'])
                     ->namespace('Admin')
                     ->prefix('admin')

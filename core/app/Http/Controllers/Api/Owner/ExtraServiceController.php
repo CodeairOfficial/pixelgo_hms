@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Owner;
 
+use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\ExtraService;
 use Illuminate\Http\Request;
@@ -10,40 +11,46 @@ class ExtraServiceController extends Controller
 {
     public function index()
     {
-        $services = ExtraService::orderBy('id', 'desc')->paginate(getPaginate());
-
-        return responseSuccess('extra_services', ['Extra services fetched'], [
-            'services' => $services
-        ]);
+        
+        $extraServices = ExtraService::currentOwner()->latest()->paginate(getPaginate());
+        return responseSuccess('success', ['Data fetched successfully'], ['extraServices' => $extraServices]);
     }
 
-    public function store(Request $request)
+    public function save(Request $request, $id = 0)
     {
         $request->validate([
-            'name'        => 'required|string|max:255',
-            'cost'        => 'required|numeric|min:0',
-            'description' => 'nullable|string|max:500',
+            'name' => 'required|string|max:255',
+            'cost' => 'required|integer|gt:0'
         ]);
 
-        $service = $request->id ? ExtraService::findOrFail($request->id) : new ExtraService();
-        $service->name        = $request->name;
-        $service->cost        = $request->cost;
-        $service->description = $request->description;
-        $service->save();
+        $exist = ExtraService::currentOwner()->where('id', '!=', $id)->where('name', $request->name)->exists();
+        if ($exist) {
+            return responseError('validation_error', ['Name already exist']);
+        }
 
-        return responseSuccess('service_saved', ['Service saved successfully'], [
-            'service' => $service
-        ]);
+        if ($id) {
+            $extraService         = ExtraService::currentOwner()->findOrFail($id);
+            $notification          = 'Service updated successfully';
+        } else {
+            $extraService = new ExtraService();
+            $extraService->owner_id = getOwnerParentId();
+            $notification  = 'Service added successfully';
+        }
+
+        $extraService->name = $request->name;
+        $extraService->cost = $request->cost;
+
+        $extraService->save();
+
+        return responseSuccess('success', [$notification]);
     }
 
-    public function toggleStatus($id)
+    public function status($id)
     {
-        $service = ExtraService::findOrFail($id);
-        $service->status = $service->status == 1 ? 0 : 1;
-        $service->save();
+        $extraService = ExtraService::currentOwner()->findOrFail($id);
+        $extraService->status = $extraService->status == Status::ENABLE ? Status::DISABLE : Status::ENABLE;
+        $extraService->save();
 
-        return responseSuccess('service_status_updated', ['Service status updated'], [
-            'service' => $service
-        ]);
+        return responseSuccess('success', ['Status updated successfully']);
     }
 }

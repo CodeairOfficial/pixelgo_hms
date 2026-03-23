@@ -1,0 +1,358 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../../auth/providers/auth_provider.dart';
+import '../../rooms/screens/owner_rooms_screen.dart';
+import '../../pos/screens/restaurant_pos_screen.dart';
+import '../../hrm/screens/hrm_screen.dart';
+import '../../bookings/screens/owner_bookings_screen.dart';
+import '../../events/screens/event_venues_screen.dart';
+import '../../events/screens/event_packages_screen.dart';
+import '../../events/screens/event_bookings_screen.dart';
+import '../../restaurant/screens/restaurant_areas_screen.dart';
+import '../../restaurant/screens/restaurant_tables_screen.dart';
+import '../../restaurant/screens/restaurant_categories_screen.dart';
+import '../../restaurant/screens/restaurant_items_screen.dart';
+import '../../restaurant/screens/restaurant_orders_screen.dart';
+import '../../bar/screens/bar_items_screen.dart';
+import '../../bar/screens/bar_orders_screen.dart';
+import '../../operations/screens/housekeeping_screen.dart';
+import '../../operations/screens/laundry_screen.dart';
+import '../../operations/screens/maintenance_screen.dart';
+import '../../website/screens/website_dashboard_screen.dart';
+import '../../website/screens/website_settings_screen.dart';
+import '../../website/screens/website_pages_screen.dart';
+import '../../website/screens/website_features_screen.dart';
+import '../../website/screens/website_testimonials_screen.dart';
+import '../../website/screens/website_sliders_screen.dart';
+import '../../website/screens/website_faqs_screen.dart';
+import '../../website/screens/website_brands_screen.dart';
+import '../../hotel/screens/hotel_settings_screen.dart';
+import '../../hotel/screens/payment_systems_screen.dart';
+import '../../hotel/screens/room_types_screen.dart';
+import '../../hotel/screens/hotels_screen.dart';
+import '../../hotel/screens/premium_services_screen.dart';
+import '../../hotel/screens/custom_domains_screen.dart';
+import '../../hrm/screens/roles_screen.dart';
+import '../../hrm/screens/departments_screen.dart';
+import '../../hrm/screens/positions_screen.dart';
+import '../../hrm/screens/attendance_screen.dart';
+import '../../hrm/screens/payroll_screen.dart';
+import '../../hrm/screens/leave_types_screen.dart';
+import '../../hrm/screens/leave_requests_screen.dart';
+import '../../hrm/screens/holidays_screen.dart';
+import '../../hrm/screens/duty_roster_screen.dart';
+import '../../parking/screens/parking_zones_screen.dart';
+import '../../parking/screens/parking_slots_screen.dart';
+import '../../parking/screens/parked_vehicles_screen.dart';
+import '../../parking/screens/parking_history_screen.dart';
+import '../../bookings/screens/book_room_screen.dart';
+import '../../bookings/screens/add_service_screen.dart';
+import '../../bookings/screens/refundable_bookings_screen.dart';
+import '../../bookings/screens/delayed_checkout_screen.dart';
+import '../../restaurant/screens/restaurant_groups_screen.dart';
+import '../../restaurant/screens/restaurant_variants_screen.dart';
+import '../../restaurant/screens/restaurant_suppliers_screen.dart';
+import '../../restaurant/screens/restaurant_inventory_items_screen.dart';
+import '../../restaurant/screens/restaurant_inventory_movements_screen.dart';
+import '../../restaurant/screens/restaurant_purchase_receipts_screen.dart';
+import '../../restaurant/screens/restaurant_waste_log_screen.dart';
+import '../../restaurant/screens/restaurant_damage_log_screen.dart';
+import '../../restaurant/screens/restaurant_kitchen_screen.dart';
+import '../../restaurant/screens/reports/daily_sales_screen.dart';
+import '../../restaurant/screens/reports/order_type_summary_screen.dart';
+import '../../restaurant/screens/reports/top_items_screen.dart';
+import '../../restaurant/screens/reports/inventory_consumption_screen.dart';
+import '../../restaurant/screens/reports/stock_on_hand_screen.dart';
+import '../../restaurant/screens/reports/inventory_movement_report_screen.dart';
+import '../../operations/screens/housekeeping_tasks_screen.dart';
+import '../../operations/screens/housekeeping_products_screen.dart';
+import '../../operations/screens/housekeeping_checklist_screen.dart';
+import '../../operations/screens/cleaning_workflows_screen.dart';
+import '../../analytics/screens/financial_reports_screen.dart';
+import '../../analytics/screens/guest_analytics_screen.dart';
+import '../../integrations/screens/google_maps_screen.dart';
+import '../../integrations/screens/weather_screen.dart';
+import '../../integrations/screens/whatsapp_screen.dart';
+import '../../reports/screens/report_bookings_screen.dart';
+import '../../reports/screens/report_booking_actions_screen.dart';
+import '../../reports/screens/report_transaction_screen.dart';
+import '../../reports/screens/report_received_payments_screen.dart';
+import '../../reports/screens/report_returned_payments_screen.dart';
+import '../../reports/screens/report_late_checkouts_screen.dart';
+import '../../reports/screens/report_waived_amounts_screen.dart';
+import '../../reports/screens/report_loyalty_tracking_screen.dart';
+import '../../other/screens/support_tickets_screen.dart';
+import '../../other/screens/subscription_screen.dart';
+import '../../other/screens/withdraw_screen.dart';
+import '../../other/screens/kyc_management_screen.dart';
+import '../../other/screens/changelogs_screen.dart';
+
+import '../../how_to_use/screens/how_to_use_screen.dart';
+import '../../bookings/screens/additional_features_screen.dart';
+import '../../acknowledgement/screens/booking_requests_screen.dart';
+import '../../acknowledgement/screens/todays_booked_screen.dart';
+import '../../acknowledgement/screens/todays_checkin_screen.dart';
+import '../../acknowledgement/screens/pending_checkins_screen.dart';
+import '../../acknowledgement/screens/todays_checkout_screen.dart';
+import '../../acknowledgement/screens/delayed_checkouts_screen.dart';
+import '../../acknowledgement/screens/upcoming_checkins_screen.dart';
+import '../../acknowledgement/screens/upcoming_checkouts_screen.dart';
+
+class OwnerDashboardScreen extends StatefulWidget {
+  const OwnerDashboardScreen({super.key});
+
+  @override
+  State<OwnerDashboardScreen> createState() => _OwnerDashboardScreenState();
+}
+
+class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
+  String _currentRoute = 'Dashboard';
+
+  @override
+  Widget build(BuildContext context) {
+    final isDesktop = MediaQuery.of(context).size.width > 800;
+
+    Widget bodyContent;
+    switch (_currentRoute) {
+      case 'Dashboard': bodyContent = const _DashboardHome(); break;
+      case 'How to Use': bodyContent = const HowToUseScreen(); break;
+      case 'Booking|Additional Features': bodyContent = const AdditionalFeaturesScreen(); break;
+      case 'Booking|Book Room': bodyContent = const BookRoomScreen(); break;
+      case 'Booking|Add Service': bodyContent = const AddServiceScreen(); break;
+      case 'Acknowledgement|Booking Requests': bodyContent = const BookingRequestsScreen(); break;
+      case 'Acknowledgement|Todays Booked': bodyContent = const TodaysBookedScreen(); break;
+      case 'Acknowledgement|Todays Checkin': bodyContent = const TodaysCheckinScreen(); break;
+      case 'Acknowledgement|Pending Check-Ins': bodyContent = const PendingCheckInsScreen(); break;
+      case 'Acknowledgement|Todays Checkout': bodyContent = const TodaysCheckoutScreen(); break;
+      case 'Acknowledgement|Delayed Checkouts': bodyContent = const DelayedCheckoutsScreen(); break;
+      case 'Acknowledgement|Upcoming Check-Ins': bodyContent = const UpcomingCheckInsScreen(); break;
+      case 'Acknowledgement|Upcoming Checkouts': bodyContent = const UpcomingCheckoutsScreen(); break;
+      case 'Manage Hotel|Room': bodyContent = const OwnerRoomsScreen(); break;
+      case 'Manage Restaurant|Groups': bodyContent = const RestaurantGroupsScreen(); break;
+      case 'Manage Restaurant|Variants': bodyContent = const RestaurantVariantsScreen(); break;
+      case 'Manage Restaurant|Suppliers': bodyContent = const RestaurantSuppliersScreen(); break;
+      case 'Manage Restaurant|Inventory Items': bodyContent = const RestaurantInventoryItemsScreen(); break;
+      case 'Manage Restaurant|Inventory Movements': bodyContent = const RestaurantInventoryMovementsScreen(); break;
+      case 'Manage Restaurant|Purchase Receipts': bodyContent = const RestaurantPurchaseReceiptsScreen(); break;
+      case 'Manage Restaurant|Waste Log': bodyContent = const RestaurantWasteLogScreen(); break;
+      case 'Manage Restaurant|Damage Log': bodyContent = const RestaurantDamageLogScreen(); break;
+      case 'Manage Restaurant|Kitchen': bodyContent = const RestaurantKitchenScreen(); break;
+      case 'Manage Restaurant|POS': bodyContent = const RestaurantPosScreen(); break;
+      case 'Manage Restaurant|Areas': bodyContent = const RestaurantAreasScreen(); break;
+      case 'Manage Restaurant|Tables': bodyContent = const RestaurantTablesScreen(); break;
+      case 'Manage Restaurant|Categories': bodyContent = const RestaurantCategoriesScreen(); break;
+      case 'Manage Restaurant|Items': bodyContent = const RestaurantItemsScreen(); break;
+      case 'Manage Restaurant|Live Orders': bodyContent = const RestaurantOrdersScreen(isLive: true); break;
+      case 'Manage Restaurant|Orders': bodyContent = const RestaurantOrdersScreen(isLive: false); break;
+      case 'HRM|Staff': bodyContent = const HrmScreen(); break;
+      case 'Manage Bookings|Active Bookings': bodyContent = const OwnerBookingsScreen(status: 'active'); break;
+      case 'Manage Bookings|All Bookings': bodyContent = const OwnerBookingsScreen(status: 'all'); break;
+      case 'Manage Bookings|Canceled': bodyContent = const OwnerBookingsScreen(status: 'canceled'); break;
+      case 'Manage Bookings|Checked Out': bodyContent = const OwnerBookingsScreen(status: 'checkout'); break;
+      case 'Event & Banquets|Manage Venues': bodyContent = const EventVenuesScreen(); break;
+      case 'Event & Banquets|Manage Packages': bodyContent = const EventPackagesScreen(); break;
+      case 'Event & Banquets|Event Bookings': bodyContent = const EventBookingsScreen(); break;
+      default: bodyContent = Center(child: Text('Placeholder for $_currentRoute'));
+    }
+
+    if (isDesktop) {
+      return Scaffold(
+        body: Row(
+          children: [
+            SizedBox(
+              width: 280,
+              child: _buildSidebar(),
+            ),
+            Expanded(child: bodyContent),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_currentRoute.split('|').last),
+        actions: [
+          IconButton(icon: const Icon(Icons.logout), onPressed: () => _logout(context)),
+        ],
+      ),
+      drawer: Drawer(child: _buildSidebar()),
+      body: bodyContent,
+    );
+  }
+
+  Widget _buildSidebar() {
+    return Container(
+      color: Colors.white,
+      child: ListView(
+        children: [
+          const DrawerHeader(
+            decoration: BoxDecoration(color: Colors.blue),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Icon(Icons.hotel, color: Colors.white, size: 48),
+                SizedBox(height: 8),
+                Text('Vendor Workspace', style: TextStyle(color: Colors.white, fontSize: 24)),
+              ],
+            ),
+          ),
+          _buildNavItem('Dashboard', Icons.dashboard),
+          _buildNavItem('How to Use', Icons.book_open),
+          _buildNavGroup('Website Builder', Icons.public, ['Dashboard', 'Settings', 'Pages', 'Features', 'Testimonials', 'Sliders', 'FAQs', 'Brands']),
+          _buildNavGroup('Manage Hotel', Icons.hotel, ['Settings', 'Payment Systems', 'Room Types', 'Hotels', 'Room', 'Premium Services', 'Custom Domains']),
+          _buildNavGroup('HRM', Icons.people, ['Staff', 'Roles', 'Departments', 'Positions', 'Attendance', 'Payroll', 'Leave Types', 'Leave Requests', 'Holidays', 'Duty Roster']),
+          _buildNavGroup('Car Parking', Icons.local_parking, ['Zones', 'Slots', 'Parked Vehicles', 'History']),
+          _buildNavGroup('Booking', Icons.book, ['Book Room', 'Add Service', 'Additional Features']),
+          _buildNavGroup('Manage Bookings', Icons.book_online, ['Active Bookings', 'Checked Out', 'Canceled', 'Refundable', 'Delayed Checkout', 'All Bookings']),
+          _buildNavGroup('Manage Restaurant', Icons.restaurant, ['POS', 'Live Orders', 'Kitchen', 'Orders', 'Areas', 'Tables', 'Categories', 'Groups', 'Items', 'Variants', 'Suppliers', 'Inventory Items', 'Inventory Movements', 'Purchase Receipts', 'Waste Log', 'Damage Log']),
+          _buildNavGroup('Restaurant Reports', Icons.analytics, ['Daily Sales', 'Order Type Summary', 'Top Items', 'Inventory Consumption', 'Stock on Hand', 'Inventory Movement']),
+          _buildNavGroup('Event & Banquets', Icons.event, ['Event Bookings', 'Manage Venues', 'Manage Packages']),
+          _buildNavGroup('Bar Operations', Icons.local_bar, ['Bar POS', 'Bar Orders', 'Inventory']),
+          _buildNavGroup('Operations', Icons.cleaning_services, ['Housekeeping', 'Tasks', 'Products', 'Checklist', 'Laundry', 'Cleaning Workflows', 'Maintenance']),
+          _buildNavGroup('Analytics', Icons.pie_chart, ['Financial Reports', 'Guest Analytics']),
+          _buildNavGroup('Integrations', Icons.integration_instructions, ['Google Maps', 'Weather', 'WhatsApp']),
+          _buildNavGroup('Acknowledgement', Icons.check_circle, ['Booking Requests', 'Todays Booked', 'Todays Checkin', 'Pending Check-Ins', 'Todays Checkout', 'Delayed Checkouts', 'Upcoming Check-Ins', 'Upcoming Checkouts']),
+          _buildNavGroup('Reports', Icons.receipt_long, ['Bookings', 'Booking Actions', 'Transaction', 'Received Payments', 'Returned Payments', 'Late Checkouts', 'Waived Amounts', 'Loyalty Tracking']),
+          _buildNavGroup('Other', Icons.more_horiz, ['Support tickets', 'Subscription', 'Withdraw', 'KYC Management', 'Changelogs']),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text('Logout', style: TextStyle(color: Colors.red)),
+            onTap: () => _logout(context),
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavItem(String title, IconData icon) {
+    return ListTile(
+      leading: Icon(icon, color: _currentRoute == title ? Colors.blue : Colors.grey),
+      title: Text(title, style: TextStyle(color: _currentRoute == title ? Colors.blue : Colors.black, fontWeight: _currentRoute == title ? FontWeight.bold : FontWeight.normal)),
+      onTap: () {
+        setState(() => _currentRoute = title);
+        if (MediaQuery.of(context).size.width <= 800) Navigator.pop(context);
+      },
+    );
+  }
+
+  Widget _buildNavGroup(String title, IconData icon, List<String> children) {
+    return ExpansionTile(
+      leading: Icon(icon),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      children: children.map((child) {
+        final routeKey = '$title|$child';
+        return ListTile(
+          contentPadding: const EdgeInsets.only(left: 56),
+          title: Text(child, style: TextStyle(color: _currentRoute == routeKey || _currentRoute == child ? Colors.blue : Colors.black54)),
+          onTap: () {
+            setState(() => _currentRoute = routeKey);
+            if (MediaQuery.of(context).size.width <= 800) Navigator.pop(context);
+          },
+        );
+      }).toList(),
+    );
+  }
+
+  void _logout(BuildContext context) async {
+    await context.read<AuthProvider>().logout();
+    if (context.mounted) context.go('/login');
+  }
+}
+
+class _DashboardHome extends StatelessWidget {
+  const _DashboardHome();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Overview', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 24),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: MediaQuery.of(context).size.width > 800 ? 4 : (MediaQuery.of(context).size.width > 500 ? 2 : 1),
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+            childAspectRatio: 2,
+            children: const [
+              _StatCard(title: 'Active Bookings', value: '45', icon: Icons.book_online, color: Colors.blue),
+              _StatCard(title: 'Available Rooms', value: '12', icon: Icons.hotel, color: Colors.green),
+              _StatCard(title: 'POS Revenue', value: '\$1,240', icon: Icons.attach_money, color: Colors.orange),
+              _StatCard(title: 'Pending Requests', value: '8', icon: Icons.pending_actions, color: Colors.purple),
+            ],
+          ),
+          const SizedBox(height: 32),
+          const Text('Recent POS Orders', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Card(
+            child: ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: 5,
+              separatorBuilder: (context, index) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: index % 2 == 0 ? Colors.orange.shade100 : Colors.purple.shade100,
+                    child: Icon(index % 2 == 0 ? Icons.restaurant : Icons.local_bar, color: index % 2 == 0 ? Colors.orange : Colors.purple),
+                  ),
+                  title: Text('Order #${1000 + index}'),
+                  subtitle: Text(index % 2 == 0 ? 'Table 4 • 3 Items' : 'Walk-in • 2 Drinks'),
+                  trailing: const Text('\$45.00', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                );
+              },
+            ),
+          )
+        ],
+      ),
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _StatCard({required this.title, required this.value, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: color.withAlpha(25), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: color, size: 32),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(title, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                  const SizedBox(height: 4),
+                  Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -49,8 +49,20 @@
                 </ul>
             </li>
 
-            <li class="d-none d-lg-block">
-                <a class="btn btn--primary" href="{{ route('owner.restaurant.pos.index') }}">POS</a>
+            <li class="d-none d-lg-block dropdown">
+                <button type="button" class="btn btn--primary" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="las la-cash-register"></i> POS
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-0 border-0 box--shadow1">
+                    <a class="dropdown-item d-flex align-items-center px-3 py-2" href="{{ route('owner.restaurant.pos.index') }}">
+                        <i class="dropdown-menu__icon las la-utensils"></i>
+                        <span class="dropdown-menu__caption">@lang('Restaurant POS')</span>
+                    </a>
+                    <a class="dropdown-item d-flex align-items-center px-3 py-2" href="{{ route('owner.features.bar.pos.index') }}">
+                        <i class="dropdown-menu__icon las la-glass-martini"></i>
+                        <span class="dropdown-menu__caption">@lang('Bar POS')</span>
+                    </a>
+                </div>
             </li>
 
             {{-- Mobile More Menu --}}
@@ -81,7 +93,10 @@
                          <a class="dropdown-item" href="{{ route('owner.day_shift.report') }}">Day Reports</a>
                          <div class="dropdown-divider"></div>
                          <a class="dropdown-item fw-bold text--primary" href="{{ route('owner.restaurant.pos.index') }}">
-                            <i class="las la-cash-register"></i> @lang('Go to POS')
+                            <i class="las la-utensils"></i> @lang('Restaurant POS')
+                         </a>
+                         <a class="dropdown-item fw-bold text--info" href="{{ route('owner.features.bar.pos.index') }}">
+                            <i class="las la-glass-martini"></i> @lang('Bar POS')
                          </a>
                     </div>
                 </div>

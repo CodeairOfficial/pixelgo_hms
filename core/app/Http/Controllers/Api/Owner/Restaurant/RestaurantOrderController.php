@@ -3,169 +3,334 @@
 namespace App\Http\Controllers\Api\Owner\Restaurant;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\RestaurantOrderResource;
 use App\Models\Restaurant\RestaurantOrder;
 use App\Models\Restaurant\RestaurantOrderItem;
 use App\Models\Restaurant\RestaurantItem;
-use App\Models\Restaurant\RestaurantTable;
-use App\Models\Restaurant\RestaurantItemVariant;
-use App\Models\OwnerNotification;
-use App\Models\Owner;
-use App\Services\NotificationService;
-use App\Constants\RoleConstants;
+use App\Models\Restaurant\RestaurantInventoryMovement;
+use App\Models\Restaurant\RestaurantInventoryItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
+use PDF;
 
 class RestaurantOrderController extends Controller
 {
-    protected $notificationService;
-
-    public function __construct(NotificationService $notificationService)
+    public function index()
     {
-        $this->notificationService = $notificationService;
-    }
-
-    public function index(Request $request)
-    {
-        $status = $request->status;
-        $orders = RestaurantOrder::currentOwner()
-            ->with(['items.item', 'items.variant', 'table', 'guest'])
-            ->when($status, function ($q) use ($status) {
-                $q->where('status', $status);
+        
+        
+        $orders = RestaurantOrder::with('table')
+            ->where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
             })
             ->latest()
             ->paginate(getPaginate());
-
-        return responseSuccess('orders_fetched', ['Orders fetched successfully'], [
-            'orders' => RestaurantOrderResource::collection($orders)
-        ]);
+        $general = gs();
+        return responseSuccess('success', ['Data fetched successfully'], ['orders' => $orders, 'general' => $general]);
     }
 
-    public function store(Request $request)
+    public function save(Request $request, $id = 0)
     {
-        $validator = Validator::make($request->all(), [
+        $request->validate([
             'table_id' => 'required|exists:restaurant_tables,id',
-            'guest_id' => 'nullable|exists:guests,id',
-            'items' => 'required|array|min:1',
-            'items.*.item_id' => 'required|exists:restaurant_items,id',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.variant_id' => 'nullable|exists:restaurant_item_variants,id',
+            'total_amount' => 'required|numeric|min:0',
         ]);
 
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors()->all());
-        }
-
-        try {
-            DB::beginTransaction();
-
-            $order = new RestaurantOrder();
-            $order->vendor_id = getOwnerParentId();
-            if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'hotel_id')) {
-                $order->hotel_id = getCurrentHotelId();
-            }
-            $order->table_id = $request->table_id;
-            $order->guest_id = $request->guest_id;
-            $order->order_number = getTrx();
-            $order->status = 0; // Pending
-            $order->payment_status = 0; // Unpaid
-            $order->total_amount = 0;
-            $order->save();
-
-            $totalAmount = 0;
-
-            foreach ($request->items as $itemData) {
-                $item = RestaurantItem::currentOwner()->find($itemData['item_id']);
-                if (!$item) continue; // Skip invalid items
-
-                $price = $item->price;
-                $variantId = $itemData['variant_id'] ?? null;
-
-                if ($variantId) {
-                    $variant = RestaurantItemVariant::where('item_id', $item->id)->find($variantId);
-                    if ($variant) {
-                        $price = $variant->price;
-                    }
-                }
-
-                $orderItem = new RestaurantOrderItem();
-                $orderItem->vendor_id = $order->vendor_id;
-                if (\Illuminate\Support\Facades\Schema::hasColumn($orderItem->getTable(), 'hotel_id')) {
-                    $orderItem->hotel_id = $order->hotel_id;
-                }
-                $orderItem->order_id = $order->id;
-                $orderItem->item_id = $item->id;
-                $orderItem->variant_id = $variantId;
-                $orderItem->quantity = $itemData['quantity'];
-                $orderItem->price = $price;
-                $orderItem->total_price = $price * $itemData['quantity'];
-                $orderItem->status = 0; // Pending
-                $orderItem->save();
-
-                $totalAmount += $orderItem->total_price;
-            }
-
-            $order->total_amount = $totalAmount;
-            $order->save();
-
-            // Mark table as occupied
-            $table = RestaurantTable::find($request->table_id);
-            if ($table) {
-                $table->is_occupied = 1;
-                $table->save();
-            }
-
-            // Notification: Notify Kitchen
-            $this->notificationService->notifyByRole(
-                getOwnerParentId(),
-                RoleConstants::getKitchenRoles(),
-                'New Order #' . $order->order_number,
-                'Table ' . ($table->name ?? 'Unknown') . ' has placed a new order.'
-            );
-
-            DB::commit();
-
-            return responseSuccess('order_created', ['Order created successfully'], [
-                'order' => new RestaurantOrderResource($order->load(['items.item', 'items.variant', 'table']))
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return responseError('order_failed', ['Failed to create order: ' . $e->getMessage()]);
-        }
-    }
-
-    public function updateStatus(Request $request, $id)
-    {
-        $validator = Validator::make($request->all(), [
-            'status' => 'required|integer|in:0,1,2,3,9', // 0: Pending, 1: Cooking, 2: Ready, 3: Served, 9: Cancelled
-        ]);
-
-        if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors()->all());
-        }
-
-        $order = RestaurantOrder::currentOwner()->find($id);
-        if (!$order) {
-            return responseError('order_not_found', ['Order not found'], 404);
-        }
-
-        $oldStatus = $order->status;
-        $order->status = $request->status;
+        $order = $id ? RestaurantOrder::findOrFail($id) : new RestaurantOrder();
+        $order->table_id = $request->table_id;
+        $order->total_amount = $request->total_amount;
         $order->save();
 
-        // Notifications
-        if ($request->status == 2 && $oldStatus != 2) { // Ready
-            // Notify Waiters
-            $this->notificationService->notifyByRole(
-                getOwnerParentId(),
-                RoleConstants::getServiceRoles(),
-                'Order Ready #' . $order->order_number,
-                'Order for Table ' . ($order->table->name ?? '') . ' is ready to serve.'
-            );
-        }
+        return responseSuccess('success', ['Order has been saved.']);
+    }
 
-        return responseSuccess('status_updated', ['Order status updated']);
+    public function status(Request $request, $id)
+    {
+        $request->validate([
+            'status' => 'required|in:open,in_kitchen,served,billed,paid,hold,void',
+            'reason' => 'nullable|string',
+        ]);
+        $order = RestaurantOrder::where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })->findOrFail($id);
+        DB::transaction(function() use ($order, $request){
+            $status = $request->status;
+            $order->status = $status;
+            if ($status === 'in_kitchen') {
+                $order->in_kitchen_at = now();
+            }
+            if ($status === 'served') {
+                $order->served_at = now();
+                $lines = RestaurantOrderItem::where('order_id', $order->id)->get();
+                foreach ($lines as $line) {
+                    $item = RestaurantItem::find($line->item_id);
+                    if ($item && $item->primary_inventory_item_id && $item->consumption_qty_per_unit) {
+                        $consumeQty = (float) $item->consumption_qty_per_unit * (int) $line->qty;
+                        RestaurantInventoryMovement::create([
+                            'vendor_id' => getOwnerParentId(),
+                            'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
+                            'inventory_item_id' => $item->primary_inventory_item_id,
+                            'type' => 'sale',
+                            'qty' => $consumeQty,
+                            'reference_order_id' => $order->id,
+                            'notes' => null,
+                        ]);
+                        $line->inventory_consumption_qty = $consumeQty;
+                        $line->save();
+                        $inv = RestaurantInventoryItem::find($item->primary_inventory_item_id);
+                        if ($inv) {
+                            $inv->current_qty = (float) $inv->current_qty - $consumeQty;
+                            $inv->save();
+                        }
+                    }
+                }
+            }
+            if ($status === 'billed') {
+                $order->billed_at = now();
+            }
+            if ($status === 'paid') {
+                $order->paid_at = now();
+                if ($order->table_id) {
+                    $table = \App\Models\Restaurant\RestaurantTable::find($order->table_id);
+                    if ($table) {
+                        $table->is_occupied = false;
+                        $table->save();
+                    }
+                }
+            }
+            if ($status === 'hold') {
+                $order->hold_at = now();
+            }
+            if ($status === 'void') {
+                if ($order->status === 'paid') {
+                    throw new \Exception('Cannot void a paid order.');
+                }
+                $order->void_at = now();
+                $order->void_reason = $request->reason;
+                $sales = RestaurantInventoryMovement::where('vendor_id', getOwnerParentId())
+                    ->where('reference_order_id', $order->id)
+                    ->where('type', 'sale')
+                    ->get();
+                foreach ($sales as $mv) {
+                    RestaurantInventoryMovement::create([
+                        'vendor_id' => getOwnerParentId(),
+                        'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
+                        'inventory_item_id' => $mv->inventory_item_id,
+                        'type' => 'return_in',
+                        'qty' => (float) $mv->qty,
+                        'reference_order_id' => $order->id,
+                        'notes' => 'Void reversal',
+                    ]);
+                    $inv = RestaurantInventoryItem::find($mv->inventory_item_id);
+                    if ($inv) {
+                        $inv->current_qty = (float) $inv->current_qty + (float) $mv->qty;
+                        $inv->save();
+                    }
+                }
+                if ($order->table_id) {
+                    $table = \App\Models\Restaurant\RestaurantTable::find($order->table_id);
+                    if ($table) {
+                        $table->is_occupied = false;
+                        $table->save();
+                    }
+                }
+            }
+            $order->save();
+        });
+
+        return responseSuccess('success', ['Order status has been updated.']);
+    }
+
+    public function extras(Request $request, $id)
+    {
+        $request->validate([
+            'tip_amount' => 'nullable|numeric|min:0',
+            'service_charge_amount' => 'nullable|numeric|min:0',
+        ]);
+        $order = RestaurantOrder::where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })->findOrFail($id);
+        $order->tip_amount = $request->tip_amount ?? null;
+        $order->service_charge_amount = $request->service_charge_amount ?? null;
+        $subtotal = (float) $order->subtotal;
+        $tax = (float) $order->tax_total;
+        $discount = (float) $order->discount_total;
+        $tip = (float) ($order->tip_amount ?? 0);
+        $service = (float) ($order->service_charge_amount ?? 0);
+        $order->grand_total = $subtotal + $tax - $discount + $tip + $service;
+        $order->save();
+        return responseSuccess('success', ['Order extras updated.']);
+    }
+
+    public function details($id)
+    {
+        $order = RestaurantOrder::with(['items.item', 'items.variant', 'table'])
+            ->where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->findOrFail($id);
+
+        return response()->json([
+            'id' => $order->id,
+            'mode' => $order->mode,
+            'status' => $order->status,
+            'table' => optional($order->table)->name,
+            'guest' => $order->guest_name_snapshot,
+            'subtotal' => (float) $order->subtotal,
+            'grand_total' => (float) $order->grand_total,
+            'items' => $order->items->map(function($line){
+                $name = optional($line->item)->name;
+                if ($line->variant) {
+                    $name .= ' - ' . $line->variant->name;
+                }
+                return [
+                    'name' => $name,
+                    'qty' => (int) $line->qty,
+                    'price' => (float) $line->price,
+                    'total' => (float) $line->total,
+                ];
+            }),
+        ]);
+    }
+
+    public function bill($id)
+    {
+        $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
+            ->where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->findOrFail($id);
+        $general = gs();
+        $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
+        return responseSuccess('success', ['Data fetched successfully'], ['order' => $order, 'general' => $general, 'hotel' => $hotel]);
+    }
+
+    public function printBill($id)
+    {
+        $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
+            ->where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->findOrFail($id);
+        $general = gs();
+        $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
+        $pdf = PDF::loadView('owner.restaurant.order.bill', [
+            'order' => $order,
+            'general' => $general,
+            'hotel' => $hotel,
+            'forPdf' => true,
+        ]);
+        return $pdf->download('order_bill_' . $order->id . '.pdf');
+    }
+
+    public function convertToBill($id)
+    {
+        $order = RestaurantOrder::where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->findOrFail($id);
+        if ($order->status !== 'paid') {
+            $order->status = 'billed';
+            if (!$order->billed_at) { $order->billed_at = now(); }
+            $order->save();
+        }
+        return redirect()->route('owner.restaurant.order.bill', $order->id)->withNotify([['success','Bill generated.']]);
+    }
+
+    public function live()
+    {
+        
+        $general = gs();
+        return responseSuccess('success', ['Data fetched successfully'], ['general' => $general]);
+    }
+
+    public function liveData()
+    {
+        $orders = RestaurantOrder::with('table')
+            ->where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->whereIn('status', ['open','in_kitchen','served','billed'])
+            ->latest()
+            ->take(100)
+            ->get();
+        return $orders->map(function($order){
+            return [
+                'id' => $order->id,
+                'mode' => $order->mode,
+                'status' => $order->status,
+                'table' => optional($order->table)->name,
+                'guest' => $order->guest_name_snapshot,
+                'grand_total' => (float) $order->grand_total,
+            ];
+        });
+    }
+
+    public function catalog()
+    {
+        $items = \App\Models\Restaurant\RestaurantItem::currentOwner()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id','name','price']);
+        return $items->map(fn($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (float) $i->price]);
+    }
+
+    public function addItem(Request $request, $id)
+    {
+        $request->validate([
+            'item_id' => 'required|exists:restaurant_items,id',
+            'qty' => 'required|integer|min:1',
+        ]);
+        $order = RestaurantOrder::where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->findOrFail($id);
+        if (in_array($order->status, ['paid'])) {
+            return responseSuccess('success', ['Action completed']);
+        }
+        $item = \App\Models\Restaurant\RestaurantItem::currentOwner()->findOrFail($request->item_id);
+        \DB::transaction(function() use ($order, $item, $request){
+            $lineTotal = (float) $item->price * (int) $request->qty;
+            RestaurantOrderItem::create([
+                'order_id' => $order->id,
+                'item_id' => $item->id,
+                'qty' => (int) $request->qty,
+                'price' => $item->price,
+                'total' => $lineTotal,
+            ]);
+            $order->subtotal = (float) $order->subtotal + $lineTotal;
+            $order->grand_total = (float) $order->subtotal + (float) $order->tax_total - (float) $order->discount_total + (float) ($order->tip_amount ?? 0) + (float) ($order->service_charge_amount ?? 0);
+            $order->save();
+        });
+        return responseSuccess('success', ['Item added to order.']);
+    }
+
+    public function removeItem($id, $lineId)
+    {
+        $order = RestaurantOrder::where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->findOrFail($id);
+        $line = RestaurantOrderItem::where('order_id', $order->id)->findOrFail($lineId);
+        if (in_array($order->status, ['paid'])) {
+            return responseSuccess('success', ['Action completed']);
+        }
+        \DB::transaction(function() use ($order, $line){
+            $lineTotal = (float) $line->total;
+            $line->delete();
+            $order->subtotal = max(0, (float) $order->subtotal - $lineTotal);
+            $order->grand_total = (float) $order->subtotal + (float) $order->tax_total - (float) $order->discount_total + (float) ($order->tip_amount ?? 0) + (float) ($order->service_charge_amount ?? 0);
+            $order->save();
+        });
+        return responseSuccess('success', ['Item removed from order.']);
     }
 }

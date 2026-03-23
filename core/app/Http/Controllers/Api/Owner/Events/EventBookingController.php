@@ -27,7 +27,7 @@ class EventBookingController extends Controller
 
     public function getBookings(Request $request)
     {
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? auth()->user()->id;
         $bookings = EventBooking::where('owner_id', $owner_id)->with('venue', 'package');
 
         if ($request->has('date')) {
@@ -57,7 +57,7 @@ class EventBookingController extends Controller
             return responseError('validation_error', $validator->errors()->all(), 422);
         }
 
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? auth()->user()->id;
 
         // Conflict check
         $conflict = EventBooking::where('venue_id', $request->venue_id)
@@ -114,7 +114,7 @@ class EventBookingController extends Controller
             return responseError('validation_error', $validator->errors()->all(), 422);
         }
 
-        $owner_id = auth()->user()->id;
+        $owner_id = getOwnerParentId() ?? auth()->user()->id;
         $booking = EventBooking::where('owner_id', $owner_id)->findOrFail($id);
 
         $itemTotal = $request->quantity * $request->unit_price;

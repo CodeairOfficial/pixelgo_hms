@@ -84,7 +84,7 @@
         "menu_active": "admin.ads.all"
     },
     "hotel_attributes": {
-        "title": "Hotel Attributes",
+        "title": "Global Attributes",
         "icon": "la la-tools",
         "menu_active": "admin.hotel*",
         "submenu": [
@@ -219,7 +219,7 @@
         ]
     },
     "manage_hotels": {
-        "title": "Hotels",
+        "title": "Vendors / Owners",
         "icon": "las la-hotel",
         "menu_active": "admin.owners*",
         "counters": [
@@ -228,21 +228,21 @@
         "submenu": [
             {
                 "keyword": [
-                    "Active Hotels",
-                    "Manage Hotels",
+                    "Active Vendors",
+                    "Manage Vendors",
                     "Active Owners"
                 ],
-                "title": "Active Hotels",
+                "title": "Active Vendors",
                 "route_name": "admin.owners.active",
                 "menu_active": "admin.owners.active"
             },
             {
                 "keyword": [
-                    "Banned Hotels",
-                    "Manage Hotels",
+                    "Banned Vendors",
+                    "Manage Vendors",
                     "Banned Owners"
                 ],
-                "title": "Banned Hotels",
+                "title": "Banned Vendors",
                 "route_name": "admin.owners.banned",
                 "menu_active": "admin.owners.banned",
                 "counter": [
@@ -251,11 +251,11 @@
             },
             {
                 "keyword": [
-                    "All Hotels",
-                    "Manage Hotels",
+                    "All Vendors",
+                    "Manage Vendors",
                     "All Owners"
                 ],
-                "title": "All Hotels",
+                "title": "All Vendors",
                 "route_name": "admin.owners.all",
                 "menu_active": "admin.owners.all"
             },

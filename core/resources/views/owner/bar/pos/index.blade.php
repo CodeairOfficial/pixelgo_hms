@@ -104,14 +104,14 @@
                             </div>
                         </div>
 
-                        <div class="od-section form-group dinein-fields">
-                            <label for="table_id">@lang('Select Table')</label>
-                            <select id="table_id" class="form-control">
-                                <option value="">@lang('Select Table')</option>
+                        <div class="form-group">
+                            <label>@lang('Table Selection')</label>
+                            <select id="table_no" class="form-control">
+                                <option value="">@lang('Select Table / Walk-in')</option>
                                 @foreach($tables as $table)
-                                <option value="{{ $table->id }}" @if($table->is_occupied) disabled @endif>
-                                    {{ $table->name }} @if($table->is_occupied) — @lang('Occupied') @endif
-                                </option>
+                                    <option value="{{ $table->name }}" @if($table->is_occupied) disabled @endif>
+                                        {{ $table->name }} @if($table->is_occupied) - @lang('Occupied') @endif
+                                    </option>
                                 @endforeach
                             </select>
                         </div>
@@ -388,39 +388,7 @@
                         $('#orderSuccessSummary').html(summaryHtml);
                         $('#orderSuccessPrint').hide(); // Hide print for now
                         $('#orderSuccessPrintKot').hide();
-                        $('#orderSuccessModal').modal('show');
-                    },
-                        });
-                        $('#managePaymentsLink').attr('href', `{{ route('owner.restaurant.order.payments.index', '') }}/${orderId}`);
-                        $('#orderQuickSendKitchen').off('click').on('click', function(){
-                            $.ajax({
-                                url: `{{ route('owner.restaurant.order.status', '') }}/${orderId}`,
-                                method: 'POST',
-                                data: { _token: '{{ csrf_token() }}', status: 'in_kitchen' },
-                                success: function(){ notify('success', "@lang('Sent to kitchen.')"); },
-                                error: function(){ notify('error', "@lang('Failed to send to kitchen.')"); }
-                            });
-                        });
-                        $('#orderStatusSave').off('click').on('click', function(){
-                            const status = $('#orderStatusSelect').val();
-                            let reason = null;
-                            if (status === 'void') {
-                                reason = prompt("{{ __('Enter void reason') }}");
-                                if (!reason) { notify('error', "{{ __('Void reason is required') }}"); return; }
-                            }
-                            $.ajax({
-                                url: `{{ route('owner.restaurant.order.status', '') }}/${orderId}`,
-                                method: 'POST',
-                                data: { _token: '{{ csrf_token() }}', status, reason },
-                                success: function(){
-                                    notify('success', "@lang('Order status updated.')");
-                                },
-                                error: function(xhr){
-                                    const msg = xhr.responseJSON?.message || '@lang('Failed to update status.')';
-                                    notify('error', msg);
-                                }
-                            });
-                        });
+                        
                         $('#orderSuccessModal').modal('show');
 
                         notify('success', response.success);

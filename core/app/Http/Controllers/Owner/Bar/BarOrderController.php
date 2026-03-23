@@ -18,8 +18,18 @@ class BarOrderController extends Controller
         $items = \App\Models\BarItem::where('owner_id', $owner_id)->where('status', 1)->get();
         $categories = $items->pluck('category')->unique();
         $bookings = \App\Models\Booking::currentOwner()->active()->with(['user', 'guest', 'activeBookedRooms.room'])->get();
+        
+        $tables = \App\Models\Restaurant\RestaurantTable::where(function($q){
+                $q->where('owner_id', getOwnerParentId())
+                  ->orWhere('vendor_id', getOwnerParentId());
+            })
+            ->where('is_active', true)
+            ->orderByRaw("CASE WHEN name REGEXP '.*[0-9]$' THEN CAST(SUBSTRING_INDEX(name, ' ', -1) AS UNSIGNED) ELSE 999999 END")
+            ->orderBy('name')
+            ->get();
+
         $general = gs();
-        return view('owner.bar.pos.index', compact('pageTitle', 'items', 'categories', 'bookings', 'general'));
+        return view('owner.bar.pos.index', compact('pageTitle', 'items', 'categories', 'bookings', 'tables', 'general'));
     }
 
     public function placeOrder(Request $request)
