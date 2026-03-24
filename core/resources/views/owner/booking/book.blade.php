@@ -75,8 +75,17 @@
         <div class="col-lg-4">
             <div class="card sticky-card">
                 <div class="card-header">
-                    <div class="card-title mb-0">
-                        <h5>@lang('Book Room')</h5>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="card-title mb-0">
+                            <h5>@lang('Book Room')</h5>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="quickModeToggle" checked>
+                            <label class="form-check-label" for="quickModeToggle">
+                                <span class="quick-mode-label">@lang('Quick Mode')</span>
+                                <span class="full-mode-label d-none">@lang('Full Mode')</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
                 <div class="card-body">
@@ -110,11 +119,11 @@
                                 <label>@lang('Name')</label>
                                 <input type="text" name="name" class="form-control forGuest" required>
                             </div>
-                            <div class="form-group">
+                            <div class="form-group full-mode-field">
                                 <label>@lang('Email')</label>
                                 <input type="email" name="email" class="form-control forGuest" required>
                             </div>
-                            <div class="row">
+                            <div class="row full-mode-field">
                                 <div class="col-md-6">
                                     <div class="form-group">
                                         <label>@lang('Total Adult')</label>
@@ -130,7 +139,7 @@
                             </div>
                             
                             <!-- ID Proof Section -->
-                            <div class="card mt-3">
+                            <div class="card mt-3 full-mode-field">
                                 <div class="card-header">
                                     <h6 class="mb-0">@lang('ID Proof Scanner')</h6>
                                 </div>
@@ -191,7 +200,7 @@
                                 <label>@lang('Phone Number')</label>
                                 <input type="text" name="mobile" class="form-control forGuest" required>
                             </div>
-                            <div class="form-group">
+                            <div class="form-group full-mode-field">
                                 <label>@lang('Address')</label>
                                 <input type="text" name="address" class="form-control forGuest address-autocomplete" placeholder="@lang('Start typing address...')" required>
                                 <small class="text-muted">@lang('Type to search and select your address')</small>
@@ -751,6 +760,42 @@
                     notify('error', 'Failed to reset room search. Please try again.');
                 },
                 contentType: false
+            });
+        });
+
+        // Quick Mode Toggle
+        function toggleQuickMode(isQuick) {
+            if (isQuick) {
+                $('.full-mode-field').addClass('d-none');
+                // Make hidden fields not required
+                $('.full-mode-field input, .full-mode-field select').prop('required', false);
+                $('.quick-mode-label').removeClass('d-none');
+                $('.full-mode-label').addClass('d-none');
+                // Change button text maybe?
+            } else {
+                $('.full-mode-field').removeClass('d-none');
+                // Restore required attributes
+                $('.full-mode-field input, .full-mode-field select').each(function() {
+                    if ($(this).data('original-required') === true) {
+                        $(this).prop('required', true);
+                    }
+                });
+                $('.quick-mode-label').addClass('d-none');
+                $('.full-mode-label').removeClass('d-none');
+            }
+        }
+
+        // Store original required state
+        $(document).ready(function() {
+            $('.full-mode-field input, .full-mode-field select').each(function() {
+                $(this).data('original-required', $(this).prop('required'));
+            });
+
+            // Initial toggle based on checkbox
+            toggleQuickMode($('#quickModeToggle').is(':checked'));
+
+            $('#quickModeToggle').on('change', function() {
+                toggleQuickMode($(this).is(':checked'));
             });
         });
     </script>

@@ -379,7 +379,7 @@ public function book(Request $request)
         'name'            => 'nullable|required_if:guest_type,1',
         'email'           => 'nullable|email|required_if:guest_type,1',
         'mobile'          => 'nullable|required_if:guest_type,1|regex:/^([0-9]*)$/',
-        'address'         => 'nullable|required_if:guest_type,1|string',
+        'address'         => 'nullable|string',
         'room'            => 'required|array',
         'paid_amount'     => 'nullable|numeric|gte:0',
         'total_adult'     => 'required|integer|gt:0',
@@ -404,7 +404,6 @@ public function book(Request $request)
         'name.required_if' => 'Name is required for walk-in guests.',
         'email.required_if' => 'Email is required for walk-in guests.',
         'mobile.required_if' => 'Mobile number is required for walk-in guests.',
-        'address.required_if' => 'Address is required for walk-in guests.',
     ]);
 
     if ($validator->fails()) {
@@ -452,7 +451,7 @@ public function book(Request $request)
         $validator = Validator::make($request->all(), [
             'name'      => 'required',
             'mobile'    => 'required|regex:/^([0-9]*)$/',
-            'address'   => 'required|string',
+            'address'   => 'nullable|string',
         ]);
 
         if ($validator->fails()) {

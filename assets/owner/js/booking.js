@@ -569,7 +569,14 @@ function openRazorpayModal(depositData, bookingId) {
                     e.preventDefault();
                     console.log('Confirm Booking Clicked');
                     if (validateBookingForm()) {
-                        $('#confirmBookingModal').modal('show');
+                        // Check if quick mode is active
+                        const isQuickMode = $('#quickModeToggle').is(':checked');
+                        if (isQuickMode) {
+                            // Skip modal, submit directly
+                            handleBookingSubmission();
+                        } else {
+                            $('#confirmBookingModal').modal('show');
+                        }
                     }
                 });
                 
