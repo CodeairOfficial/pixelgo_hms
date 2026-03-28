@@ -21,10 +21,10 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
 
   Future<void> _fetchTestimonials() async {
     try {
-      final response = await _api.post('/website-builder/testimonials-index', {});
+      final response = await _api.get('/website/testimonials');
       if (mounted) {
         setState(() {
-          _testimonials = response['testimonials']['data'] ?? response['testimonials'] ?? [];
+          _testimonials = response['testimonials'] ?? [];
           _isLoading = false;
         });
       }
@@ -105,8 +105,8 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
                   onPressed: () async {
                     try {
                       final endpoint = testimonial == null 
-                          ? '/website-builder/store-testimonial' 
-                          : '/website-builder/update-testimonial/\${testimonial['id']}';
+                          ? '/website/testimonials/store' 
+                          : '/website/testimonials/update/${testimonial['id']}';
                       await _api.post(endpoint, {
                         'guest_name': guestNameController.text,
                         'guest_email': guestEmailController.text,
@@ -137,7 +137,7 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
 
   void _deleteTestimonial(int id) async {
     try {
-      await _api.delete('/website-builder/delete-testimonial/$id');
+      await _api.post('/website/testimonials/delete/$id', {});
       _fetchTestimonials();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -146,7 +146,7 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
 
   void _toggleApproval(int id) async {
     try {
-      await _api.post('/website-builder/approve-testimonial/$id', {});
+      await _api.post('/website/testimonials/approve/$id', {});
       _fetchTestimonials();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -183,7 +183,7 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
                         child: Icon(Icons.comment, color: isApproved ? Colors.green : Colors.orange),
                       ),
                       title: Text(t['title'] ?? 'No Title'),
-                      subtitle: Text('\${t['guest_name'] ?? 'Anonymous'} • \${t['rating']} Stars\\n\${t['review_text']}'),
+                      subtitle: Text("${t['guest_name'] ?? 'Anonymous'} • ${t['rating']} Stars\n${t['review_text']}"),
                       isThreeLine: true,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

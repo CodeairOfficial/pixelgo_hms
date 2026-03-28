@@ -1,0 +1,4 @@
+[2026-03-28T02:10:30.598280] App Started successfully. Permissions granted.
+
+[2026-03-28T09:51:21.709396] App Started successfully. Permissions checked. Log stored safely at: /data/user/0/com.example.hotel_app/app_flutter/PixelGo_log.txt
+

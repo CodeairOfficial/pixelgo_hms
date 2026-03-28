@@ -20,18 +20,43 @@ class _LaundryScreenState extends State<LaundryScreen> {
   }
 
   Future<void> _fetchLaundry() async {
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
-      final response = await _api.get('/operations/operations-api/laundry'); // Adjust endpoint if needed
+      final response = await _api.get('/operations/laundry');
       if (mounted) {
         setState(() {
-          _laundryItems = response['data'] ?? response['laundry'] ?? [];
+          _laundryItems = response['orders'] ?? [];
           _isLoading = false;
         });
       }
     } catch (e) {
+      // If endpoint fails, show error instead of silent mock
       if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to fetch laundry: $e')),
+        );
         setState(() => _isLoading = false);
-        // Silently handle if endpoint doesn't exist yet for this mock
+      }
+    }
+  }
+
+  void _updateStatus(int id, String newStatus) async {
+    try {
+      await _api.postRaw('/api/owner/operations/laundry/$id/status', {'status': newStatus});
+      _fetchLaundry(); // Refresh list
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Status updated successfully')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update status: $e')),
+        );
       }
     }
   }

@@ -105,7 +105,7 @@ class _WebsiteDashboardScreenState extends State<WebsiteDashboardScreen> {
                         onPressed: () {},
                       ),
                       ActionChip(
-                        avatar: const Icon(Icons.add_page_capacity),
+                        avatar: const Icon(Icons.note_add),
                         label: const Text('Add New Page'),
                         onPressed: () {},
                       ),

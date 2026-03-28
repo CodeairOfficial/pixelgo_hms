@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/providers/auth_provider.dart';
+import 'owner_notifications_screen.dart';
 import '../../rooms/screens/owner_rooms_screen.dart';
 import '../../pos/screens/restaurant_pos_screen.dart';
 import '../../hrm/screens/hrm_screen.dart';
@@ -100,6 +101,17 @@ import '../../acknowledgement/screens/delayed_checkouts_screen.dart';
 import '../../acknowledgement/screens/upcoming_checkins_screen.dart';
 import '../../acknowledgement/screens/upcoming_checkouts_screen.dart';
 
+import '../reports/screens/bar/bar_daily_sales_screen.dart';
+import '../reports/screens/bar/bar_top_items_screen.dart';
+import '../reports/screens/bar/bar_inventory_consumption_screen.dart';
+import '../reports/screens/banquet/banquet_bookings_screen.dart';
+import '../reports/screens/banquet/banquet_revenue_screen.dart';
+import '../reports/screens/gst/gstr1_screen.dart';
+import '../reports/screens/gst/gstr3b_screen.dart';
+import '../reports/screens/gst/gstr9_screen.dart';
+import '../reports/screens/gst/cmp08_screen.dart';
+import '../reports/screens/gst/gstr4_screen.dart';
+
 class OwnerDashboardScreen extends StatefulWidget {
   const OwnerDashboardScreen({super.key});
 
@@ -187,14 +199,6 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Manage Restaurant|Live Orders': bodyContent = const RestaurantOrdersScreen(isLive: true); break;
       case 'Manage Restaurant|Orders': bodyContent = const RestaurantOrdersScreen(isLive: false); break;
       
-      // Restaurant Reports
-      case 'Restaurant Reports|Daily Sales': bodyContent = const DailySalesScreen(); break;
-      case 'Restaurant Reports|Order Type Summary': bodyContent = const OrderTypeSummaryScreen(); break;
-      case 'Restaurant Reports|Top Items': bodyContent = const TopItemsScreen(); break;
-      case 'Restaurant Reports|Inventory Consumption': bodyContent = const InventoryConsumptionScreen(); break;
-      case 'Restaurant Reports|Stock on Hand': bodyContent = const StockOnHandScreen(); break;
-      case 'Restaurant Reports|Inventory Movement': bodyContent = const InventoryMovementReportScreen(); break;
-      
       // Event & Banquets
       case 'Event & Banquets|Manage Venues': bodyContent = const EventVenuesScreen(); break;
       case 'Event & Banquets|Manage Packages': bodyContent = const EventPackagesScreen(); break;
@@ -233,15 +237,39 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Acknowledgement|Upcoming Check-Ins': bodyContent = const UpcomingCheckInsScreen(); break;
       case 'Acknowledgement|Upcoming Checkouts': bodyContent = const UpcomingCheckoutsScreen(); break;
       
-      // Reports
-      case 'Reports|Bookings': bodyContent = const ReportBookingsScreen(); break;
-      case 'Reports|Booking Actions': bodyContent = const ReportBookingActionsScreen(); break;
-      case 'Reports|Transaction': bodyContent = const ReportTransactionScreen(); break;
-      case 'Reports|Received Payments': bodyContent = const ReportReceivedPaymentsScreen(); break;
-      case 'Reports|Returned Payments': bodyContent = const ReportReturnedPaymentsScreen(); break;
-      case 'Reports|Late Checkouts': bodyContent = const ReportLateCheckoutsScreen(); break;
-      case 'Reports|Waived Amounts': bodyContent = const ReportWaivedAmountsScreen(); break;
-      case 'Reports|Loyalty Tracking': bodyContent = const ReportLoyaltyTrackingScreen(); break;
+      // Reports - Hotel Bookings
+      case 'Reports|Hotel Bookings|Bookings': bodyContent = const ReportBookingsScreen(); break;
+      case 'Reports|Hotel Bookings|Booking Actions': bodyContent = const ReportBookingActionsScreen(); break;
+      case 'Reports|Hotel Bookings|Transaction': bodyContent = const ReportTransactionScreen(); break;
+      case 'Reports|Hotel Bookings|Received Payments': bodyContent = const ReportReceivedPaymentsScreen(); break;
+      case 'Reports|Hotel Bookings|Returned Payments': bodyContent = const ReportReturnedPaymentsScreen(); break;
+      case 'Reports|Hotel Bookings|Late Checkouts': bodyContent = const ReportLateCheckoutsScreen(); break;
+      case 'Reports|Hotel Bookings|Waived Amounts': bodyContent = const ReportWaivedAmountsScreen(); break;
+      case 'Reports|Hotel Bookings|Loyalty Tracking': bodyContent = const ReportLoyaltyTrackingScreen(); break;
+
+      // Reports - Restaurant
+      case 'Reports|Restaurant|Daily Sales': bodyContent = const DailySalesScreen(); break;
+      case 'Reports|Restaurant|Order Type Summary': bodyContent = const OrderTypeSummaryScreen(); break;
+      case 'Reports|Restaurant|Top Items': bodyContent = const TopItemsScreen(); break;
+      case 'Reports|Restaurant|Inventory Consumption': bodyContent = const InventoryConsumptionScreen(); break;
+      case 'Reports|Restaurant|Stock on Hand': bodyContent = const StockOnHandScreen(); break;
+      case 'Reports|Restaurant|Inventory Movement': bodyContent = const InventoryMovementReportScreen(); break;
+
+      // Reports - Bar
+      case 'Reports|Bar|Daily Sales': bodyContent = const BarDailySalesScreen(); break;
+      case 'Reports|Bar|Top Items': bodyContent = const BarTopItemsScreen(); break;
+      case 'Reports|Bar|Inventory Consumption': bodyContent = const BarInventoryConsumptionScreen(); break;
+
+      // Reports - Banquet
+      case 'Reports|Banquet Halls & Lawns|Booking Reports': bodyContent = const BanquetBookingsScreen(); break;
+      case 'Reports|Banquet Halls & Lawns|Revenue Reports': bodyContent = const BanquetRevenueScreen(); break;
+
+      // Reports - GST
+      case 'Reports|GST Reports|GSTR-1 (Sales)': bodyContent = const OwnerGstr1Screen(); break;
+      case 'Reports|GST Reports|GSTR-3B (Summary)': bodyContent = const OwnerGstr3bScreen(); break;
+      case 'Reports|GST Reports|GSTR-9 (Annual)': bodyContent = const OwnerGstr9Screen(); break;
+      case 'Reports|GST Reports|CMP-08 (Composition)': bodyContent = const OwnerCmp08Screen(); break;
+      case 'Reports|GST Reports|GSTR-4 (Composition)': bodyContent = const OwnerGstr4Screen(); break;
       
       // Other
       case 'Other|Support tickets': bodyContent = const SupportTicketsScreen(); break;
@@ -271,6 +299,15 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       appBar: AppBar(
         title: Text(_currentRoute.split('|').last),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const OwnerNotificationsScreen()),
+              );
+            },
+          ),
           IconButton(icon: const Icon(Icons.logout), onPressed: () => _logout(context)),
         ],
       ),
@@ -305,14 +342,19 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           _buildNavGroup('Booking', Icons.book, ['Book Room', 'Add Service', 'Additional Features']),
           _buildNavGroup('Manage Bookings', Icons.book_online, ['Active Bookings', 'Checked Out', 'Canceled', 'Refundable', 'Delayed Checkout', 'All Bookings']),
           _buildNavGroup('Manage Restaurant', Icons.restaurant, ['POS', 'Live Orders', 'Kitchen', 'Orders', 'Areas', 'Tables', 'Categories', 'Groups', 'Items', 'Variants', 'Suppliers', 'Inventory Items', 'Inventory Movements', 'Purchase Receipts', 'Waste Log', 'Damage Log']),
-          _buildNavGroup('Restaurant Reports', Icons.analytics, ['Daily Sales', 'Order Type Summary', 'Top Items', 'Inventory Consumption', 'Stock on Hand', 'Inventory Movement']),
           _buildNavGroup('Event & Banquets', Icons.event, ['Event Bookings', 'Manage Venues', 'Manage Packages']),
           _buildNavGroup('Bar Operations', Icons.local_bar, ['Bar POS', 'Bar Orders', 'Inventory']),
           _buildNavGroup('Operations', Icons.cleaning_services, ['Housekeeping', 'Tasks', 'Products', 'Checklist', 'Laundry', 'Cleaning Workflows', 'Maintenance']),
           _buildNavGroup('Analytics', Icons.pie_chart, ['Financial Reports', 'Guest Analytics']),
           _buildNavGroup('Integrations', Icons.integration_instructions, ['Google Maps', 'Weather', 'WhatsApp']),
           _buildNavGroup('Acknowledgement', Icons.check_circle, ['Booking Requests', 'Todays Booked', 'Todays Checkin', 'Pending Check-Ins', 'Todays Checkout', 'Delayed Checkouts', 'Upcoming Check-Ins', 'Upcoming Checkouts']),
-          _buildNavGroup('Reports', Icons.receipt_long, ['Bookings', 'Booking Actions', 'Transaction', 'Received Payments', 'Returned Payments', 'Late Checkouts', 'Waived Amounts', 'Loyalty Tracking']),
+          _buildNestedNavGroup('Reports', Icons.receipt_long, {
+            'Hotel Bookings': ['Bookings', 'Booking Actions', 'Transaction', 'Received Payments', 'Returned Payments', 'Late Checkouts', 'Waived Amounts', 'Loyalty Tracking'],
+            'Restaurant': ['Daily Sales', 'Order Type Summary', 'Top Items', 'Inventory Consumption', 'Stock on Hand', 'Inventory Movement'],
+            'Bar': ['Daily Sales', 'Top Items', 'Inventory Consumption'],
+            'Banquet Halls & Lawns': ['Booking Reports', 'Revenue Reports'],
+            'GST Reports': ['GSTR-1 (Sales)', 'GSTR-3B (Summary)', 'GSTR-9 (Annual)', 'CMP-08 (Composition)', 'GSTR-4 (Composition)'],
+          }),
           _buildNavGroup('Other', Icons.more_horiz, ['Support tickets', 'Subscription', 'Withdraw', 'KYC Management', 'Changelogs']),
           const Divider(),
           ListTile(
@@ -337,22 +379,48 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   }
 
   Widget _buildNavGroup(String title, IconData icon, List<String> children) {
-    return ExpansionTile(
-      leading: Icon(icon),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-      children: children.map((child) {
-        final routeKey = '$title|$child';
-        return ListTile(
-          contentPadding: const EdgeInsets.only(left: 56),
-          title: Text(child, style: TextStyle(color: _currentRoute == routeKey || _currentRoute == child ? Colors.blue : Colors.black54)),
-          onTap: () {
-            setState(() => _currentRoute = routeKey);
-            if (MediaQuery.of(context).size.width <= 800) Navigator.pop(context);
-          },
-        );
-      }).toList(),
-    );
-  }
+      return ExpansionTile(
+        leading: Icon(icon),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        children: children.map((child) {
+          final routeKey = '$title|$child';
+          return ListTile(
+            contentPadding: const EdgeInsets.only(left: 56),
+            title: Text(child, style: TextStyle(color: _currentRoute == routeKey || _currentRoute == child ? Colors.blue : Colors.black54)),
+            onTap: () {
+              setState(() => _currentRoute = routeKey);
+              if (MediaQuery.of(context).size.width <= 800) Navigator.pop(context);
+            },
+          );
+        }).toList(),
+      );
+    }
+
+    Widget _buildNestedNavGroup(String title, IconData icon, Map<String, List<String>> nestedChildren) {
+      return ExpansionTile(
+        leading: Icon(icon),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        children: nestedChildren.entries.map((entry) {
+          final groupTitle = entry.key;
+          final items = entry.value;
+          return ExpansionTile(
+            tilePadding: const EdgeInsets.only(left: 56, right: 16),
+            title: Text(groupTitle, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
+            children: items.map((child) {
+              final routeKey = '$title|$groupTitle|$child';
+              return ListTile(
+                contentPadding: const EdgeInsets.only(left: 72),
+                title: Text(child, style: TextStyle(fontSize: 13, color: _currentRoute == routeKey ? Colors.blue : Colors.black54)),
+                onTap: () {
+                  setState(() => _currentRoute = routeKey);
+                  if (MediaQuery.of(context).size.width <= 800) Navigator.pop(context);
+                },
+              );
+            }).toList(),
+          );
+        }).toList(),
+      );
+    }
 
   void _logout(BuildContext context) async {
     await context.read<AuthProvider>().logout();

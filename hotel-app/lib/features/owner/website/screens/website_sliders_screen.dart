@@ -21,10 +21,10 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
 
   Future<void> _fetchSliders() async {
     try {
-      final response = await _api.post('/website-builder/sliders-index', {});
+      final response = await _api.get('/website/sliders');
       if (mounted) {
         setState(() {
-          _sliders = response['sliders']['data'] ?? response['sliders'] ?? [];
+          _sliders = response['sliders'] ?? [];
           _isLoading = false;
         });
       }
@@ -101,8 +101,8 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
                   onPressed: () async {
                     try {
                       final endpoint = slider == null 
-                          ? '/website-builder/store-slider' 
-                          : '/website-builder/update-slider/\${slider['id']}';
+                          ? '/website/sliders/store' 
+                          : '/website/sliders/update/${slider['id']}';
                       await _api.post(endpoint, {
                         'name': nameController.text,
                         'title': titleController.text,
@@ -133,7 +133,7 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
 
   void _deleteSlider(int id) async {
     try {
-      await _api.delete('/website-builder/delete-slider/$id');
+      await _api.post('/website/sliders/delete/$id', {});
       _fetchSliders();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -169,7 +169,7 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
                         child: Icon(Icons.view_carousel, color: slider['is_active'] == 1 ? Colors.green : Colors.red),
                       ),
                       title: Text(slider['name'] ?? 'Unnamed Slider'),
-                      subtitle: Text('Type: \${slider['slider_type']?.toUpperCase() ?? 'N/A'} • Images: \${slider['images']?.length ?? 0}'),
+                      subtitle: Text("Type: ${ (slider['slider_type'] ?? 'N/A').toString().toUpperCase() } • Images: ${ (slider['images'] is List) ? (slider['images'] as List).length : 0 }"),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

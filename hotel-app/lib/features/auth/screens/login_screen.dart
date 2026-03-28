@@ -104,6 +104,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? const CircularProgressIndicator()
                     : const Text('LOGIN', style: TextStyle(fontSize: 16)),
               ),
+              const SizedBox(height: 16),
+              TextButton(
+                onPressed: () {
+                  context.push('/register');
+                },
+                child: const Text('Don\'t have an account? Sign up here'),
+              ),
             ],
           ),
         ),

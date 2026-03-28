@@ -21,10 +21,10 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
 
   Future<void> _fetchFaqs() async {
     try {
-      final response = await _api.post('/website-builder/faq-index', {});
+      final response = await _api.get('/website/faqs');
       if (mounted) {
         setState(() {
-          _faqs = response['faqs']['data'] ?? response['faqs'] ?? [];
+          _faqs = response['faqs'] ?? [];
           _isLoading = false;
         });
       }
@@ -77,8 +77,8 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
                   onPressed: () async {
                     try {
                       final endpoint = faq == null 
-                          ? '/website-builder/store-faq' 
-                          : '/website-builder/update-faq/\${faq['id']}';
+                          ? '/website/faqs/store' 
+                          : '/website/faqs/update/${faq['id']}';
                       await _api.post(endpoint, {
                         'question': questionController.text,
                         'answer': answerController.text,
@@ -106,7 +106,7 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
 
   void _deleteFaq(int id) async {
     try {
-      await _api.delete('/website-builder/delete-faq/$id');
+      await _api.post('/website/faqs/delete/$id', {});
       _fetchFaqs();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));

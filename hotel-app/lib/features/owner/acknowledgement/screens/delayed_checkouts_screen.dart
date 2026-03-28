@@ -1,25 +1,74 @@
 import 'package:flutter/material.dart';
+import '../../../../core/api/api_client.dart';
 
-class DelayedCheckoutsScreen extends StatelessWidget {
+class DelayedCheckoutsScreen extends StatefulWidget {
   const DelayedCheckoutsScreen({super.key});
 
   @override
+  State<DelayedCheckoutsScreen> createState() => _DelayedCheckoutsScreenState();
+}
+
+class _DelayedCheckoutsScreenState extends State<DelayedCheckoutsScreen> {
+  final ApiClient _api = ApiClient();
+  bool _loading = true;
+  List<dynamic> _items = [];
+  String? _alertText;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  Future<void> _fetch() async {
+    try {
+      final res = await _api.get('/booking/checkout/delayed');
+      if (mounted) {
+        setState(() {
+          _items = res['bookings']['data'] ?? res['bookings'] ?? [];
+          _alertText = res['alertText'];
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
     return Scaffold(
-      body: Center(
+      body: Padding(
+        padding: const EdgeInsets.all(24.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.build, size: 64, color: Colors.grey),
-            const SizedBox(height: 16),
-            const Text(
-              'Delayed Checkouts',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
+            const Text('Delayed Checkouts', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            if (_alertText != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8.0), child: Text(_alertText!, style: const TextStyle(color: Colors.red))),
             const SizedBox(height: 8),
-            const Text(
-              'This view is currently under development.',
-              style: TextStyle(color: Colors.grey),
+            Expanded(
+              child: Card(
+                child: _items.isEmpty
+                    ? const Center(child: Text('No delayed checkouts'))
+                    : ListView.separated(
+                        itemCount: _items.length,
+                        separatorBuilder: (c, i) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final b = _items[index];
+                          final guest = b['guest']?['name'] ?? b['guest_name'] ?? 'Guest';
+                          final rooms = b['total_room'] ?? b['activeBookedRooms']?.length ?? 0;
+                          return ListTile(
+                            leading: const CircleAvatar(child: Icon(Icons.timer_off)),
+                            title: Text(guest),
+                            subtitle: Text('Check-out: ${b['check_out'] ?? '--'} • Rooms: $rooms'),
+                          );
+                        },
+                      ),
+              ),
             ),
           ],
         ),

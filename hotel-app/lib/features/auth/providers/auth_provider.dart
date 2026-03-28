@@ -30,7 +30,7 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login(String username, String password, UserRole loginRole) async {
+  Future<bool> login(String loginId, String password, UserRole loginRole) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -42,7 +42,7 @@ class AuthProvider with ChangeNotifier {
 
     try {
       final response = await _api.postRaw(endpoint, {
-        'username': username,
+        'username': loginId, // Laravel expects 'username' in the payload
         'password': password,
       });
 
@@ -63,6 +63,40 @@ class AuthProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<void> registerGuest(String firstName, String lastName, String email, String password) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final requestData = {
+        'firstname': firstName,
+        'lastname': lastName,
+        'email': email,
+        'password': password,
+        'password_confirmation': password,
+        'agree': 'true', // Required if terms agreement is enabled on backend
+      };
+
+      final response = await _api.postRaw('/api/register', requestData);
+      
+      final token = response['access_token'] ?? response['token'];
+      if (token != null) {
+        // Since we only allow this for guests, force role to guest
+        _role = UserRole.guest;
+        await _storage.write(key: 'user_role', value: UserRole.guest.name);
+        await _storage.write(key: 'auth_token', value: token);
+        _isAuthenticated = true;
+      }
+    } catch (e) {
+      _error = e.toString();
+      throw Exception(_error);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 

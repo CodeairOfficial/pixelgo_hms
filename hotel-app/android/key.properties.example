@@ -1,0 +1,4 @@
+storeFile=e:/hotel/keystores/pixelgo-release.jks
+storePassword=REPLACE_WITH_STRONG_PASSWORD
+keyAlias=pixelgo
+keyPassword=REPLACE_WITH_STRONG_PASSWORD

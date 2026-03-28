@@ -1,29 +1,111 @@
 import 'package:flutter/material.dart';
+import '../../../../core/api/api_client.dart';
 
-class PremiumServicesScreen extends StatelessWidget {
+class PremiumServicesScreen extends StatefulWidget {
   const PremiumServicesScreen({super.key});
+
+  @override
+  State<PremiumServicesScreen> createState() => _PremiumServicesScreenState();
+}
+
+class _PremiumServicesScreenState extends State<PremiumServicesScreen> {
+  final ApiClient _api = ApiClient();
+  bool _loading = true;
+  List<dynamic> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  Future<void> _fetch() async {
+    try {
+      final data = await _api.get('/hotel/premium-service');
+      setState(() {
+        _items = (data['extraServices']?['data']) ?? data['extraServices'] ?? [];
+        _loading = false;
+      });
+    } catch (e) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _openForm({Map<String, dynamic>? item}) async {
+    final nameCtrl = TextEditingController(text: item?['name']?.toString() ?? '');
+    final costCtrl = TextEditingController(text: item?['cost']?.toString() ?? '');
+    await showDialog(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(item == null ? 'Add Service' : 'Edit Service'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
+            TextField(controller: costCtrl, decoration: const InputDecoration(labelText: 'Cost'), keyboardType: TextInputType.number),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              if (nameCtrl.text.trim().isEmpty || costCtrl.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('All fields are required')));
+                return;
+              }
+              try {
+                if (item == null) {
+                  await _api.post('/hotel/premium-service/save', {
+                    'name': nameCtrl.text.trim(),
+                    'cost': int.tryParse(costCtrl.text.trim()) ?? 0,
+                  });
+                } else {
+                  await _api.post('/hotel/premium-service/save/${item['id']}', {
+                    'name': nameCtrl.text.trim(),
+                    'cost': int.tryParse(costCtrl.text.trim()) ?? 0,
+                  });
+                }
+                if (mounted) Navigator.pop(c);
+                await _fetch();
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+              }
+            },
+            child: Text(item == null ? 'Add' : 'Save'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.build, size: 64, color: Colors.grey),
-            const SizedBox(height: 16),
-            const Text(
-              'Premium Services',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'This view is currently under development.',
-              style: TextStyle(color: Colors.grey),
-            ),
-          ],
-        ),
+      appBar: AppBar(
+        title: const Text('Premium Services'),
+        actions: [
+          IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add)),
+        ],
       ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _fetch,
+              child: ListView.separated(
+                itemCount: _items.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (ctx, i) {
+                  final it = _items[i];
+                  final active = (it['status'] ?? 1) == 1;
+                  return ListTile(
+                    title: Text(it['name'] ?? ''),
+                    subtitle: Text('Cost: ${it['cost']}'),
+                    trailing: IconButton(onPressed: () => _openForm(item: it), icon: const Icon(Icons.edit)),
+                  );
+                },
+              ),
+            ),
     );
   }
 }

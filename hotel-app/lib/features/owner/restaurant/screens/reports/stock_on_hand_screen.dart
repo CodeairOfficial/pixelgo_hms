@@ -1,28 +1,72 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/api/api_client.dart';
 
-class StockOnHandScreen extends StatelessWidget {
+class StockOnHandScreen extends StatefulWidget {
   const StockOnHandScreen({super.key});
 
   @override
+  State<StockOnHandScreen> createState() => _StockOnHandScreenState();
+}
+
+class _StockOnHandScreenState extends State<StockOnHandScreen> {
+  final ApiClient _api = ApiClient();
+  bool _loading = true;
+  List<Map<String, dynamic>> _rows = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  Future<void> _fetch() async {
+    try {
+      final res = await _api.get('/restaurant/report/stock-on-hand');
+      if (mounted) {
+        setState(() {
+          _rows = List<Map<String, dynamic>>.from(res['rows'] ?? res['items'] ?? []);
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.build, size: 64, color: Colors.grey),
-            const SizedBox(height: 16),
-            const Text(
-              'Stock on Hand',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'This view is currently under development.',
-              style: TextStyle(color: Colors.grey),
-            ),
-          ],
-        ),
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    return Padding(
+      padding: const EdgeInsets.all(24.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Stock On Hand', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Card(
+            child: _rows.isEmpty
+                ? const Padding(padding: EdgeInsets.all(24.0), child: Text('No data available'))
+                : DataTable(
+                    columns: const [
+                      DataColumn(label: Text('Item')),
+                      DataColumn(label: Text('On Hand')),
+                      DataColumn(label: Text('Unit')),
+                    ],
+                    rows: _rows
+                        .map(
+                          (r) => DataRow(cells: [
+                            DataCell(Text(r['item_name']?.toString() ?? '')),
+                            DataCell(Text(r['qty_on_hand']?.toString() ?? '0')),
+                            DataCell(Text(r['unit']?.toString() ?? '')),
+                          ]),
+                        )
+                        .toList(),
+                  ),
+          ),
+        ],
       ),
     );
   }

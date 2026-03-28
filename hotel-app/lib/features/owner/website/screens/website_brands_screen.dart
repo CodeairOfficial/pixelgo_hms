@@ -21,10 +21,10 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
 
   Future<void> _fetchBrands() async {
     try {
-      final response = await _api.post('/website-builder/brands-index', {});
+      final response = await _api.get('/website/brands');
       if (mounted) {
         setState(() {
-          _brands = response['brands']['data'] ?? response['brands'] ?? [];
+          _brands = response['brands'] ?? [];
           _isLoading = false;
         });
       }
@@ -83,8 +83,8 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                   onPressed: () async {
                     try {
                       final endpoint = brand == null 
-                          ? '/website-builder/store-brand' 
-                          : '/website-builder/update-brand/\${brand['id']}';
+                          ? '/website/brands/store' 
+                          : '/website/brands/update/${brand['id']}';
                       await _api.post(endpoint, {
                         'name': nameController.text,
                         'url': urlController.text,
@@ -113,7 +113,7 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
 
   void _deleteBrand(int id) async {
     try {
-      await _api.delete('/website-builder/delete-brand/$id');
+      await _api.post('/website/brands/delete/$id', {});
       _fetchBrands();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
