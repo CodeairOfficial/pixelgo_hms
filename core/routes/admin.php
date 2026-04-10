@@ -114,6 +114,7 @@ Route::middleware('admin')->group(function () {
         Route::post('restore/{id}', 'restoreDeletedUser')->name('restore');
 
         Route::get('detail/{id}', 'detail')->name('detail');
+        Route::get('analytics/{id}', 'analytics')->name('analytics');
         Route::post('update/{id}', 'update')->name('update');
         Route::get('send-notification/{id}', 'showNotificationSingleForm')->name('notification.single');
         Route::post('send-notification/{id}', 'sendNotificationSingle')->name('notification.single.send');

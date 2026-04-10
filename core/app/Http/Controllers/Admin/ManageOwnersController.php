@@ -68,6 +68,16 @@ class ManageOwnersController extends Controller
         $widget['total_room_type'] = \App\Models\RoomType::where('owner_id', $owner->id)->count();
         $widget['total_booking']   = \App\Models\Booking::active()->where('owner_id', $owner->id)->count();
         $widget['total_staff']     = Owner::where('parent_id', $owner->id)->count();
+
+        $countries = \App\Models\Country::active()->orderBy('name')->get();
+        return view('admin.owners.detail', compact('pageTitle', 'owner', 'widget', 'countries'));
+    }
+
+    public function analytics($id)
+    {
+        $owner = Owner::owner()->whereNotIn('status', [2, 5])->findOrFail($id);
+        $pageTitle = 'Business Analytics & Growth: ' . $owner->fullname;
+
         $totalTransaction = \App\Models\Transaction::where('owner_id', $owner->id)->count();
         
         // Business Analytics Metrics
@@ -84,8 +94,20 @@ class ManageOwnersController extends Controller
             'total_resort_revenue' => \App\Models\ResortBooking::where('owner_id', $owner->id)->sum('paid_amount'),
         ];
 
-        $countries = \App\Models\Country::active()->orderBy('name')->get();
-        return view('admin.owners.detail', compact('pageTitle', 'owner', 'widget', 'countries', 'analytics', 'totalTransaction'));
+        // Monthly Revenue Data for Chart
+        $monthlyRevenue = [];
+        $months = [];
+        for ($i = 11; $i >= 0; $i--) {
+            $month = now()->subMonths($i);
+            $months[] = $month->format('M Y');
+            $monthlyRevenue[] = \App\Models\Booking::active()
+                ->where('owner_id', $owner->id)
+                ->whereMonth('created_at', $month->month)
+                ->whereYear('created_at', $month->year)
+                ->sum('paid_amount');
+        }
+
+        return view('admin.owners.analytics', compact('pageTitle', 'owner', 'analytics', 'totalTransaction', 'months', 'monthlyRevenue'));
     }
 
     public function update(Request $request, $id)
