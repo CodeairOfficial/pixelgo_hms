@@ -143,6 +143,7 @@ Route::middleware('admin')->group(function () {
         Route::get('banned', 'bannedOwners')->name('banned');
 
         Route::get('detail/{id}', 'detail')->name('detail');
+        Route::get('analytics/{id}', 'analytics')->name('analytics');
         Route::post('update/{id}', 'update')->name('update');
 
         Route::get('setting/{id}', 'hotelSetting')->name('hotel.setting');
