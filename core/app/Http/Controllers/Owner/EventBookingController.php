@@ -22,7 +22,8 @@ class EventBookingController extends Controller
             $owner_id = authOwner()->id;
         }
         $bookings = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->latest()->paginate(getPaginate());
-        return view('owner.events.bookings.index', compact('pageTitle', 'bookings'));
+        $venues = EventVenue::where('owner_id', $owner_id)->where('status', 1)->get();
+        return view('owner.events.bookings.index', compact('pageTitle', 'bookings', 'venues'));
     }
 
     public function create()
@@ -39,12 +40,14 @@ class EventBookingController extends Controller
         $request->validate([
             'venue_id' => 'required|exists:event_venues,id',
             'package_id' => 'nullable|exists:event_packages,id',
-            'event_name' => 'required|string|max:255',
+            'event_name' => 'nullable|string|max:255',
+            'guest_name' => 'nullable|string|max:255',
+            'guest_phone' => 'nullable|string|max:255',
             'event_date' => 'required|date|after_or_equal:today',
-            'start_time' => 'required|date_format:H:i',
-            'end_time' => 'required|date_format:H:i|after:start_time',
+            'start_time' => 'nullable|date_format:H:i',
+            'end_time' => 'nullable|date_format:H:i|after:start_time',
             'guest_count' => 'required|integer|min:1',
-            'hall_price' => 'required|numeric|min:0',
+            'hall_price' => 'nullable|numeric|min:0',
             'catering_price' => 'nullable|numeric|min:0',
             'decoration_price' => 'nullable|numeric|min:0',
             'discount' => 'nullable|numeric|min:0',
@@ -52,21 +55,30 @@ class EventBookingController extends Controller
 
         $owner_id = getOwnerParentId();
 
-        // Check for double booking
-        $conflict = EventBooking::where('venue_id', $request->venue_id)
-            ->where('event_date', $request->event_date)
-            ->where(function ($query) use ($request) {
-                $query->whereBetween('start_time', [$request->start_time, $request->end_time])
-                      ->orWhereBetween('end_time', [$request->start_time, $request->end_time]);
-            })
-            ->exists();
+        // Check for double booking only if start and end times are provided
+        if ($request->filled('start_time') && $request->filled('end_time')) {
+            $conflict = EventBooking::where('venue_id', $request->venue_id)
+                ->where('event_date', $request->event_date)
+                ->where(function ($query) use ($request) {
+                    $query->whereBetween('start_time', [$request->start_time, $request->end_time])
+                          ->orWhereBetween('end_time', [$request->start_time, $request->end_time]);
+                })
+                ->exists();
 
-        if ($conflict) {
-            $notify[] = ['error', 'The selected venue is already booked for this time slot.'];
-            return back()->withNotify($notify)->withInput();
+            if ($conflict) {
+                $notify[] = ['error', 'The selected venue is already booked for this time slot.'];
+                return back()->withNotify($notify)->withInput();
+            }
         }
 
-        $subtotal = $request->hall_price + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
+        // Calculate pricing
+        $hallPrice = $request->hall_price;
+        if (!$hallPrice) {
+            $venue = EventVenue::find($request->venue_id);
+            $hallPrice = $venue ? $venue->price : 0;
+        }
+
+        $subtotal = $hallPrice + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
         $discount = $request->discount ?? 0;
         $tax = ($subtotal - $discount) * 0.18; // 18% GST default
         $total = ($subtotal - $discount) + $tax;
@@ -78,11 +90,13 @@ class EventBookingController extends Controller
         $booking->venue_id = $request->venue_id;
         $booking->package_id = $request->package_id;
         $booking->event_name = $request->event_name;
+        $booking->guest_name = $request->guest_name;
+        $booking->guest_phone = $request->guest_phone;
         $booking->event_date = $request->event_date;
-        $booking->start_time = $request->start_time;
-        $booking->end_time = $request->end_time;
+        $booking->start_time = $request->start_time ?? '09:00:00';
+        $booking->end_time = $request->end_time ?? '18:00:00';
         $booking->guest_count = $request->guest_count;
-        $booking->hall_price = $request->hall_price;
+        $booking->hall_price = $hallPrice;
         $booking->catering_price = $request->catering_price ?? 0;
         $booking->decoration_price = $request->decoration_price ?? 0;
         $booking->subtotal = $subtotal;

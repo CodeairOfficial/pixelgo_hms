@@ -79,8 +79,13 @@ Route::middleware('admin')->group(function () {
         Route::post('delete/{id}', 'delete')->name('delete');
     });
 
-    // Plan Management
-    Route::controller('PlanController')->prefix('plans')->name('plans.')->group(function(){
+    // Subscriber List
+    Route::controller('OwnerSubscriptionController')->prefix('subscribers')->name('subscribers.')->group(function(){
+        Route::get('/', 'index')->name('index');
+        Route::post('notify', 'notifyVendor')->name('notify');
+        Route::post('assign', 'assignPlan')->name('assign');
+    });
+    Route::controller('BusinessPlanController')->prefix('business-plans')->name('business-plans.')->group(function(){
         Route::get('/', 'index')->name('index');
         Route::post('store', 'store')->name('store');
         Route::post('update/{id}', 'update')->name('update');
@@ -286,6 +291,17 @@ Route::middleware('admin')->group(function () {
         Route::get('login/owner/ipHistory/{ip}', 'ownerLoginIpHistory')->name('owner.login.ipHistory');
 
         Route::get('email/detail/{id}', 'emailDetails')->name('email.details');
+    });
+
+    // GST Reports
+    Route::controller('GstReportController')->prefix('gst/report')->name('gst.report.')->group(function () {
+        Route::get('gstr1', 'gstr1')->name('gstr1');
+        Route::get('gstr3b', 'gstr3b')->name('gstr3b');
+        Route::get('gstr9', 'gstr9')->name('gstr9');
+        Route::get('gstr9c', 'gstr9c')->name('gstr9c');
+        Route::get('gstr8', 'gstr8')->name('gstr8');
+        Route::get('gstr7', 'gstr7')->name('gstr7');
+        Route::get('gstr5a', 'gstr5a')->name('gstr5a');
     });
 
 

@@ -57,9 +57,63 @@ class _BarPosScreenState extends State<BarPosScreen> {
   Future<void> _checkout() async {
     if (_selectedTable == null && _cart.isEmpty) return;
 
+    // Show Payment Dialog
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (ctx) {
+        String paymentMethod = 'cash';
+        String roomNumber = '';
+        return StatefulBuilder(
+          builder: (context, setStateSB) {
+            return AlertDialog(
+              title: const Text('Complete Order'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Total Amount: \$$_totalAmount', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: paymentMethod,
+                    items: const [
+                      DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                      DropdownMenuItem(value: 'card', child: Text('Card')),
+                      DropdownMenuItem(value: 'room', child: Text('Charge to Room')),
+                    ],
+                    onChanged: (val) => setStateSB(() => paymentMethod = val!),
+                    decoration: const InputDecoration(labelText: 'Payment Method'),
+                  ),
+                  if (paymentMethod == 'room') ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      onChanged: (val) => roomNumber = val,
+                      decoration: const InputDecoration(labelText: 'Room Number', border: OutlineInputBorder()),
+                    ),
+                  ]
+                ],
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                ElevatedButton(
+                  onPressed: () {
+                    if (paymentMethod == 'room' && roomNumber.isEmpty) return;
+                    Navigator.pop(ctx, {'method': paymentMethod, 'room': roomNumber});
+                  },
+                  child: const Text('Confirm'),
+                ),
+              ],
+            );
+          }
+        );
+      }
+    );
+
+    if (result == null) return;
+
     try {
       final orderData = {
         'table': _selectedTable,
+        'payment_method': result['method'],
+        'room_number': result['room'],
         'items': _cart.entries.map((e) => {
           'item_id': e.key,
           'quantity': e.value,

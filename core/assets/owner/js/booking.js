@@ -205,7 +205,20 @@
             e.preventDefault();
             
             if (validateBookingForm()) {
-                $('#confirmBookingModal').modal('show');
+                if ($('#quickModeToggle').is(':checked')) {
+                    // Quick mode: submit directly with spinner
+                    var $btn = $(this);
+                    var originalText = $btn.html();
+                    $btn.prop('disabled', true).html('<i class="las la-spinner la-spin"></i> @lang("Booking...")');
+                    
+                    if (handleBookingSubmission()) {
+                        $('#bookingForm').submit();
+                    } else {
+                        $btn.prop('disabled', false).html(originalText);
+                    }
+                } else {
+                    $('#confirmBookingModal').modal('show');
+                }
             }
         });
         

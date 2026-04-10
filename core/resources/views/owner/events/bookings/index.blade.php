@@ -65,10 +65,85 @@
         </div>
     </div>
 </div>
+
+<!-- Quick Book Modal -->
+<div class="modal fade" id="quickBookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Quick Book Event</h5>
+                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                    <i class="las la-times"></i>
+                </button>
+            </div>
+            <form action="{{ route('owner.features.events.bookings.store') }}" method="POST">
+                @csrf
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Venue</label>
+                        <select name="venue_id" id="quickVenueId" class="form-control" required>
+                            <option value="">Select Venue</option>
+                            @foreach($venues as $venue)
+                                <option value="{{ $venue->id }}" data-price="{{ $venue->price }}">{{ $venue->name }} ({{ getAmount($venue->price) }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Event Date</label>
+                        <input type="date" name="event_date" class="form-control" required min="{{ date('Y-m-d') }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Guest Name</label>
+                        <input type="text" name="guest_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" name="guest_phone" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Guest Count</label>
+                        <input type="number" name="guest_count" class="form-control" required min="1">
+                    </div>
+                    <div class="mt-3">
+                        <p class="mb-1 text-muted">Estimated Price (incl. 18% GST)</p>
+                        <h4 id="quickPriceEstimate">{{ gs()->cur_sym }}0.00</h4>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn--dark" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn--primary">Book Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('breadcrumb-plugins')
+    <button class="btn btn-sm btn-outline--success" data-bs-toggle="modal" data-bs-target="#quickBookModal">
+        <i class="las la-bolt"></i>Quick Book
+    </button>
     <a href="{{ route('owner.features.events.bookings.create') }}" class="btn btn-sm btn-outline--primary">
         <i class="las la-plus"></i>New Booking
     </a>
+@endpush
+
+@push('script')
+<script>
+    (function($){
+        "use strict";
+        
+        $('#quickVenueId').on('change', function() {
+            let price = $(this).find(':selected').data('price');
+            if (price) {
+                let gst = price * 0.18;
+                let total = parseFloat(price) + parseFloat(gst);
+                $('#quickPriceEstimate').text('{{ gs()->cur_sym }}' + total.toFixed(2));
+            } else {
+                $('#quickPriceEstimate').text('{{ gs()->cur_sym }}0.00');
+            }
+        });
+        
+    })(jQuery);
+</script>
 @endpush

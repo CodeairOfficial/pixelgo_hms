@@ -11,6 +11,10 @@ class Facility extends Model
     use GlobalStatus;
     protected $appends = ['image_url'];
 
+    protected $casts = [
+        'business_modes' => 'array',
+    ];
+
     public function roomTypes()
     {
         return $this->belongsToMany(RoomType::class, 'room_type_facilities');

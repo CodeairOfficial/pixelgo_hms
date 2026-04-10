@@ -57,6 +57,10 @@
                                             <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_banquet" value="banquet" {{ in_array('banquet', $currentModes) ? 'checked' : '' }}>
                                             <label class="form-check-label" for="mode_banquet">@lang('Banquet / Events')</label>
                                         </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_resort" value="resort" {{ in_array('resort', $currentModes) ? 'checked' : '' }}>
+                                            <label class="form-check-label" for="mode_resort">@lang('Resort')</label>
+                                        </div>
                                     </div>
                                     <small class="text-muted d-block mt-1">@lang('Select all the operations your business provides. This will instantly customize your dashboard.')</small>
                                 </div>

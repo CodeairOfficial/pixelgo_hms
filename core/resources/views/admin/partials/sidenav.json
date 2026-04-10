@@ -67,11 +67,23 @@
         "route_name": "admin.domains.index",
         "menu_active": "admin.domains.index"
     },
-    "plans": {
-        "title": "Subscription Plans",
-        "icon": "las la-tags",
-        "route_name": "admin.plans.index",
-        "menu_active": "admin.plans.index"
+    "plans_group": {
+        "header": "Subscription & Plans",
+        "title": "Plans",
+        "icon": "las la-project-diagram",
+        "menu_active": ["admin.business-plans.*", "admin.subscribers.*"],
+        "submenu": [
+            {
+                "title": "Subscription Plans",
+                "route_name": "admin.business-plans.index",
+                "menu_active": "admin.business-plans.*"
+            },
+            {
+                "title": "Subscriber List",
+                "route_name": "admin.subscribers.index",
+                "menu_active": "admin.subscribers.*"
+            }
+        ]
     },
     "ads": {
         "keyword": [
@@ -438,6 +450,55 @@
                 "params": {
                     "user_id": ""
                 }
+            }
+        ]
+    },
+    "gst_reports": {
+        "title": "GST Reports",
+        "icon": "las la-file-invoice-dollar",
+        "menu_active": "admin.gst.report*",
+        "submenu": [
+            {
+                "keyword": ["GSTR-1", "GST", "Sales", "Report"],
+                "title": "GSTR-1 (Sales)",
+                "route_name": "admin.gst.report.gstr1",
+                "menu_active": "admin.gst.report.gstr1"
+            },
+            {
+                "keyword": ["GSTR-3B", "GST", "Summary", "Report"],
+                "title": "GSTR-3B (Summary)",
+                "route_name": "admin.gst.report.gstr3b",
+                "menu_active": "admin.gst.report.gstr3b"
+            },
+            {
+                "keyword": ["GSTR-9", "GST", "Annual", "Report"],
+                "title": "GSTR-9 (Annual)",
+                "route_name": "admin.gst.report.gstr9",
+                "menu_active": "admin.gst.report.gstr9"
+            },
+            {
+                "keyword": ["GSTR-9C", "GST", "Audit", "Report"],
+                "title": "GSTR-9C (Audit)",
+                "route_name": "admin.gst.report.gstr9c",
+                "menu_active": "admin.gst.report.gstr9c"
+            },
+            {
+                "keyword": ["GSTR-8", "GST", "TCS", "Report", "Marketplace"],
+                "title": "GSTR-8 (TCS)",
+                "route_name": "admin.gst.report.gstr8",
+                "menu_active": "admin.gst.report.gstr8"
+            },
+            {
+                "keyword": ["GSTR-7", "GST", "TDS", "Report", "Government"],
+                "title": "GSTR-7 (TDS)",
+                "route_name": "admin.gst.report.gstr7",
+                "menu_active": "admin.gst.report.gstr7"
+            },
+            {
+                "keyword": ["GSTR-5A", "GST", "Foreign", "Report", "SaaS"],
+                "title": "GSTR-5A (Foreign)",
+                "route_name": "admin.gst.report.gstr5a",
+                "menu_active": "admin.gst.report.gstr5a"
             }
         ]
     },

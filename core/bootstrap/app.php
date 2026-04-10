@@ -28,18 +28,22 @@ return Application::configure(basePath: dirname(__DIR__))
         using: function () {
             Route::namespace('App\Http\Controllers')->group(function () {
                 Route::prefix('api')
+                    ->namespace('Api')
                     ->middleware(['api', 'maintenance'])
                     ->group(base_path('routes/api.php'));
 
                 Route::prefix('api/owner')
+                    ->namespace('Api\Owner')
                     ->middleware(['api', 'maintenance'])
                     ->group(base_path('routes/api_owner.php'));
 
                 Route::prefix('api/admin')
+                    ->namespace('Api\Admin')
                     ->middleware(['api', 'maintenance'])
                     ->group(base_path('routes/api_admin.php'));
 
                 Route::prefix('api/user')
+                    ->namespace('Api\User')
                     ->middleware(['api', 'maintenance'])
                     ->group(base_path('routes/api_user.php'));
 

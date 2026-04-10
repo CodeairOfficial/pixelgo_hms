@@ -95,6 +95,7 @@ Route::middleware('owner')->group(function () {
 
         Route::controller(OwnerController::class)->group(function () {
             Route::get('dashboard', 'dashboard')->name('dashboard');
+            Route::post('switch-mode', 'switchMode')->name('switch.mode');
             Route::get('documentation', 'documentation')->name('documentation');
             Route::get('hotels/switch/{id}', 'switchHotel')->name('hotels.switch');
 
@@ -112,6 +113,24 @@ Route::middleware('owner')->group(function () {
 
             Route::post('update/auto-payment-status', 'updateAutoPaymentStatus')->name('update.auto.payment.status');
             Route::post('changelog/hide-popup', 'hideChangelogPopup')->name('changelog.hide-popup');
+        });
+
+        // Subscriptions
+        Route::controller(\App\Http\Controllers\Owner\SubscriptionController::class)->prefix('subscriptions')->name('subscriptions.')->group(function(){
+            Route::get('/', 'index')->name('index');
+            Route::post('/purchase', 'purchase')->name('purchase');
+        });
+
+        // Payment Gateways
+        Route::controller(\App\Http\Controllers\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->name('payment-gateways.')->group(function(){
+            Route::get('/', 'index')->name('index');
+            Route::post('/update', 'update')->name('update');
+        });
+
+        // Transactions
+        Route::controller(\App\Http\Controllers\Owner\TransactionController::class)->prefix('transactions')->name('transactions.')->group(function(){
+            Route::get('/', 'index')->name('index');
+            Route::post('/{id}/status', 'updateStatus')->name('status');
         });
 
         Route::middleware('owner.validity')->group(function () {
@@ -164,7 +183,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('create', 'create')->name('create');
                     Route::get('edit/{id}', 'edit')->name('edit');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                 });
 
                 //Room
@@ -179,7 +198,7 @@ Route::middleware('owner')->group(function () {
                 Route::controller(ExtraServiceController::class)->name('extra_services.')->prefix('premium-service')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                 });
 
                 // Custom Domain
@@ -188,7 +207,7 @@ Route::middleware('owner')->group(function () {
                     Route::post('store', 'store')->name('store');
                     Route::post('update', 'update')->name('update');
                     Route::post('verify/{id}', 'verify')->name('verify');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::delete('delete/{id}', 'delete')->name('delete');
                 });
             });
@@ -205,7 +224,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
                     Route::post('generate', 'generate')->name('generate');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                 });
 
@@ -213,7 +232,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
                     Route::post('generate', 'generate')->name('generate');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                 });
 
@@ -221,7 +240,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
                     Route::post('generate', 'generate')->name('generate');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                 });
 
@@ -234,7 +253,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
                     Route::post('generate', 'generate')->name('generate');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                 });
 
@@ -242,7 +261,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
                     Route::post('generate', 'generate')->name('generate');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                 });
 
@@ -250,14 +269,14 @@ Route::middleware('owner')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
                     Route::post('generate', 'generate')->name('generate');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                 });
 
                 Route::controller(RestaurantInventoryItemController::class)->name('inventory.item.')->prefix('inventory-item')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                     Route::get('alerts', 'alerts')->name('alerts');
                     Route::post('seed-from-menu', 'seedFromMenu')->name('seed.menu');
@@ -266,25 +285,25 @@ Route::middleware('owner')->group(function () {
                 Route::controller(RestaurantInventoryMovementController::class)->name('inventory.movement.')->prefix('inventory-movement')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                 });
 
                 Route::controller(RestaurantWasteLogController::class)->name('waste.log.')->prefix('waste-log')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                 });
 
                 Route::controller(RestaurantDamageController::class)->name('damage.')->prefix('damage')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                 });
 
                 Route::controller(RestaurantReturnController::class)->name('return.')->prefix('return')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                 });
 
                 Route::controller(\App\Http\Controllers\Owner\Restaurant\RestaurantPurchaseController::class)->name('purchase.')->prefix('purchase')->group(function () {
@@ -299,7 +318,7 @@ Route::middleware('owner')->group(function () {
                 Route::controller(\App\Http\Controllers\Owner\Restaurant\RestaurantSupplierController::class)->name('supplier.')->prefix('supplier')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('delete/{id}', 'delete')->name('delete');
                 });
 
@@ -309,7 +328,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('bill/{id}', 'bill')->name('bill');
                     Route::get('print/{id}', 'printBill')->name('print');
                     Route::post('convert/{id}', 'convertToBill')->name('convert');
-                    // Route::post('status/{id}', 'status')->name('status');
+                    Route::post('status/{id}', 'status')->name('status');
                     Route::post('extras/{id}', 'extras')->name('extras');
                     Route::get('live', 'live')->name('live');
                     Route::get('live/data', 'liveData')->name('live.data');
@@ -433,6 +452,7 @@ Route::middleware('owner')->group(function () {
 
                 // Pricing Logs Route
                 Route::get('logs', [OwnerController::class, 'pricingLogs'])->name('logs');
+                Route::get('logs/details/{id}', [OwnerController::class, 'pricingLogDetails'])->name('logs.details');
                 
                 // Pricing Preview Route
                 Route::post('preview', [\App\Http\Controllers\PricingController::class, 'getPricingPreview'])->name('preview');
@@ -667,7 +687,7 @@ Route::middleware('owner')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('create', 'create')->name('create');
                 Route::post('store', 'store')->name('store');
-                // Route::post('status/{id}', 'updateStatus')->name('status');
+                Route::post('status/{id}', 'updateStatus')->name('status');
                 // Products
                 Route::get('products', 'productIndex')->name('product.index');
                 Route::post('products/store', 'productStore')->name('product.store');
@@ -786,6 +806,33 @@ Route::middleware('owner')->group(function () {
                 Route::get('history', 'history')->name('history');
             });
 
+            // Resort Reports
+            Route::controller(\App\Http\Controllers\Owner\ResortBookingController::class)->prefix('resort/booking')->name('resort.booking.')->group(function () {
+                Route::get('', 'index')->name('index');
+                Route::get('detail/{id}', 'detail')->name('detail');
+            });
+
+            Route::controller(\App\Http\Controllers\Owner\ResortPackageController::class)->prefix('resort/package')->name('resort.package.')->group(function () {
+                Route::get('', 'index')->name('index');
+                Route::get('create', 'create')->name('create');
+                Route::post('store', 'store')->name('store');
+                Route::get('edit/{id}', 'edit')->name('edit');
+                Route::post('update/{id}', 'update')->name('update');
+                Route::post('status/{id}', 'status')->name('status');
+            });
+
+            Route::controller(\App\Http\Controllers\Owner\ResortActivityController::class)->prefix('resort/activity')->name('resort.activity.')->group(function () {
+                Route::get('', 'index')->name('index');
+                Route::post('store/{id?}', 'store')->name('store');
+                Route::post('status/{id}', 'status')->name('status');
+            });
+
+            // Resort Reports
+            Route::controller(\App\Http\Controllers\Owner\ResortReportController::class)->prefix('resort/report')->name('resort.report.')->group(function () {
+                Route::get('bookings', 'bookings')->name('bookings');
+                Route::get('revenue', 'revenue')->name('revenue');
+            });
+
             // Report
             Route::controller(ReportController::class)->prefix('report')->name('report.')->group(function () {
                 Route::get('transaction', 'transaction')->name('transaction');
@@ -799,6 +846,28 @@ Route::middleware('owner')->group(function () {
                 Route::get('loyalty-tracking', 'loyaltyTracking')->name('loyalty.tracking');
                 Route::get('aggregated/overview', 'aggregatedOverview')->name('aggregated.overview');
                 Route::get('aggregated/hotel-comparison', 'hotelComparison')->name('aggregated.hotels');
+            });
+
+            // Bar Reports
+            Route::controller(\App\Http\Controllers\Owner\BarReportController::class)->prefix('bar/report')->name('bar.report.')->group(function () {
+                Route::get('daily-sales', 'dailySales')->name('daily');
+                Route::get('top-items', 'topItems')->name('top');
+                Route::get('inventory-consumption', 'inventoryConsumption')->name('inventory');
+            });
+
+            // Banquet Reports
+            Route::controller(\App\Http\Controllers\Owner\BanquetReportController::class)->prefix('banquet/report')->name('banquet.report.')->group(function () {
+                Route::get('bookings', 'bookings')->name('bookings');
+                Route::get('revenue', 'revenue')->name('revenue');
+            });
+
+            // GST Reports
+            Route::controller(\App\Http\Controllers\Owner\GstReportController::class)->prefix('gst/report')->name('gst.report.')->group(function () {
+                Route::get('gstr1', 'gstr1')->name('gstr1');
+                Route::get('gstr3b', 'gstr3b')->name('gstr3b');
+                Route::get('gstr9', 'gstr9')->name('gstr9');
+                Route::get('cmp08', 'cmp08')->name('cmp08');
+                Route::get('gstr4', 'gstr4')->name('gstr4');
             });
 
             Route::controller('PermissionController')->prefix('permissions')->name('permissions.')->group(function () {
@@ -879,6 +948,9 @@ Route::middleware('owner')->group(function () {
             Route::get('razorpay/confirm/{trx}', 'razorpayConfirm')->name('razorpay.confirm');
             Route::post('razorpay/verify', 'verify')->name('razorpay.verify');
             Route::get('success', 'success')->name('success');
+            // Banquet Quick Booking
+            Route::post('banquet/quick-book', [\App\Http\Controllers\Owner\BanquetController::class, 'quickBook'])->name('banquet.quick.book');
+
             // Event & Banquet Module
             Route::prefix('events')->name('events.')->group(function () {
                 Route::controller(\App\Http\Controllers\Owner\EventVenueController::class)->prefix('venues')->name('venues.')->group(function () {

@@ -49,6 +49,34 @@
                 <span class="text-end">+{{ showAmount($booking->cancellation_fee) }}</span>
             </div>
 
+            @if($booking->restaurantOrders && $booking->restaurantOrders->count() > 0)
+                <div class="list-item">
+                    <span>@lang('Restaurant Charges')</span>
+                    <span class="text-end">+{{ showAmount($booking->restaurantOrders->sum(function($q){ return $q->grand_total - $q->paid_amount; })) }}</span>
+                </div>
+            @endif
+
+            @if($booking->barOrders && $booking->barOrders->count() > 0)
+                <div class="list-item">
+                    <span>@lang('Bar Charges')</span>
+                    <span class="text-end">+{{ showAmount($booking->barOrders->sum(function($q){ return $q->total_amount - $q->paid_amount; })) }}</span>
+                </div>
+            @endif
+
+            @if($booking->eventBookings && $booking->eventBookings->count() > 0)
+                <div class="list-item">
+                    <span>@lang('Banquet/Event Charges')</span>
+                    <span class="text-end">+{{ showAmount($booking->eventBookings->sum(function($q){ return $q->total_amount - $q->paid_amount; })) }}</span>
+                </div>
+            @endif
+
+            @if($booking->resortBookings && $booking->resortBookings->count() > 0)
+                <div class="list-item">
+                    <span>@lang('Resort Activity Charges')</span>
+                    <span class="text-end">+{{ showAmount($booking->resortBookings->sum(function($q){ return $q->total_amount - $q->paid_amount; })) }}</span>
+                </div>
+            @endif
+
             <div class="list-item">
                 <span class="fw-bold">@lang('Total Amount')</span>
                 <span class="fw-bold text-end"> = {{ showAmount($booking->total_amount) }}</span>

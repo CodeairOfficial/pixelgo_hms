@@ -2,10 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::post('login', [\App\Http\Controllers\Api\User\Auth\LoginController::class, 'login']);
 
 
-use Illuminate\Support\Facades\Route;
+Route::post('login', [\App\Http\Controllers\Api\Auth\LoginController::class, 'login']);
 
 Route::namespace('User\Auth')->middleware('guest')->group(function () {
     Route::controller('\\App\\Http\\Controllers\\User\\Auth\\SocialiteController')->group(function () {
@@ -16,6 +15,12 @@ Route::namespace('User\Auth')->middleware('guest')->group(function () {
 
 Route::name('user.')->group(function () {
     Route::middleware(['auth:sanctum'])->group(function () {
+        
+        // Banquets
+        Route::controller(\App\Http\Controllers\Api\User\BanquetController::class)->prefix('banquets')->group(function () {
+            Route::get('venues', 'venues')->name('venues');
+            Route::post('quick-book', 'quickBook')->name('quick.book');
+        });
 
         Route::middleware(['check.status'])->group(function () {
             // Payment

@@ -105,6 +105,11 @@ class Booking extends Model
         return $this->hasMany(\App\Models\EventBooking::class, 'booking_id');
     }
 
+    public function resortBookings()
+    {
+        return $this->hasMany(\App\Models\ResortBooking::class, 'booking_id');
+    }
+
     public function usedExtraService()
     {
         return $this->hasMany(UsedExtraService::class);
@@ -231,7 +236,25 @@ class Booking extends Model
     {
         return new Attribute(
             function () {
-                return getAmount($this->booking_daily_price + $this->tax_charge + $this->service_cost + $this->extra_charge + $this->cancellation_fee - $this->extra_charge_subtracted - $this->total_discount);
+                $baseAmount = $this->booking_daily_price + $this->tax_charge + $this->service_cost + $this->extra_charge + $this->cancellation_fee - $this->extra_charge_subtracted - $this->total_discount;
+                
+                $restaurantCharge = $this->relationLoaded('restaurantOrders') 
+                    ? $this->restaurantOrders->where('charge_to_room', 1)->sum(function($q) { return $q->grand_total - $q->paid_amount; })
+                    : $this->restaurantOrders()->where('charge_to_room', 1)->sum(\DB::raw('grand_total - paid_amount'));
+
+                $barCharge = $this->relationLoaded('barOrders') 
+                    ? $this->barOrders->where('charge_to_room', 1)->sum(function($q) { return $q->total_amount - $q->paid_amount; })
+                    : $this->barOrders()->where('charge_to_room', 1)->sum(\DB::raw('total_amount - paid_amount'));
+
+                $eventCharge = $this->relationLoaded('eventBookings') 
+                    ? $this->eventBookings->where('charge_to_room', 1)->sum(function($q) { return $q->total_amount - $q->paid_amount; })
+                    : $this->eventBookings()->where('charge_to_room', 1)->sum(\DB::raw('total_amount - paid_amount'));
+
+                $resortCharge = $this->relationLoaded('resortBookings') 
+                    ? $this->resortBookings->where('charge_to_room', 1)->sum(function($q) { return $q->total_amount - $q->paid_amount; })
+                    : $this->resortBookings()->where('charge_to_room', 1)->sum(\DB::raw('total_amount - paid_amount'));
+
+                return getAmount($baseAmount + $restaurantCharge + $barCharge + $eventCharge + $resortCharge);
             }
         );
     }

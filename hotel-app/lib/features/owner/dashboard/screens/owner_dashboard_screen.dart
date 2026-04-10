@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/providers/auth_provider.dart';
+import '../providers/active_module_provider.dart';
 import 'owner_notifications_screen.dart';
 import '../../rooms/screens/owner_rooms_screen.dart';
 import '../../pos/screens/restaurant_pos_screen.dart';
@@ -89,6 +90,8 @@ import '../../other/screens/subscription_screen.dart';
 import '../../other/screens/withdraw_screen.dart';
 import '../../other/screens/kyc_management_screen.dart';
 import '../../other/screens/changelogs_screen.dart';
+import '../../other/screens/payment_gateway_screen.dart';
+import '../../other/screens/owner_transactions_screen.dart';
 
 import '../../how_to_use/screens/how_to_use_screen.dart';
 import '../../bookings/screens/additional_features_screen.dart';
@@ -112,6 +115,8 @@ import '../reports/screens/gst/gstr9_screen.dart';
 import '../reports/screens/gst/cmp08_screen.dart';
 import '../reports/screens/gst/gstr4_screen.dart';
 
+import '../../../core/api/api_client.dart';
+
 class OwnerDashboardScreen extends StatefulWidget {
   const OwnerDashboardScreen({super.key});
 
@@ -121,10 +126,52 @@ class OwnerDashboardScreen extends StatefulWidget {
 
 class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   String _currentRoute = 'Dashboard';
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchUserInfo();
+  }
+
+  Future<void> _fetchUserInfo() async {
+    try {
+      final ApiClient api = ApiClient();
+      final response = await api.get('/user-info');
+      if (response != null && response['user'] != null) {
+        final user = response['user'];
+        List<String> modes = [];
+        if (user['business_modes'] != null) {
+          if (user['business_modes'] is List) {
+            modes = List<String>.from(user['business_modes'].map((x) => x.toString()));
+          }
+        }
+        if (modes.isEmpty) modes = ['hotel']; // fallback
+        
+        if (mounted) {
+          context.read<ActiveModuleProvider>().setModules(modes);
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to fetch user info: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    
     final isDesktop = MediaQuery.of(context).size.width > 800;
+    final activeModuleProvider = context.watch<ActiveModuleProvider>();
+    final activeMode = activeModuleProvider.activeModule;
 
     Widget bodyContent;
     switch (_currentRoute) {
@@ -274,6 +321,8 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       // Other
       case 'Other|Support tickets': bodyContent = const SupportTicketsScreen(); break;
       case 'Other|Subscription': bodyContent = const SubscriptionScreen(); break;
+      case 'Other|Payment Gateways': bodyContent = const PaymentGatewayScreen(); break;
+      case 'Other|Pending Transactions': bodyContent = const OwnerTransactionsScreen(); break;
       case 'Other|Withdraw': bodyContent = const WithdrawScreen(); break;
       case 'Other|KYC Management': bodyContent = const KycManagementScreen(); break;
       case 'Other|Changelogs': bodyContent = const ChangelogsScreen(); break;
@@ -281,8 +330,59 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       default: bodyContent = Center(child: Text('Placeholder for $_currentRoute'));
     }
 
+    final appBar = AppBar(
+      title: Text(_currentRoute.split('|').last),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: activeMode,
+              icon: const Icon(Icons.arrow_drop_down, color: Colors.blue),
+              items: activeModuleProvider.availableModules.map((String mode) {
+                return DropdownMenuItem<String>(
+                  value: mode,
+                  child: Row(
+                    children: [
+                      Icon(
+                        mode == 'hotel' ? Icons.hotel :
+                        mode == 'restaurant' ? Icons.restaurant :
+                        mode == 'bar' ? Icons.local_bar :
+                        mode == 'banquet' ? Icons.event : Icons.pool,
+                        size: 16,
+                        color: Colors.blue,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(mode.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    ],
+                  ),
+                );
+              }).toList(),
+              onChanged: (String? newValue) {
+                if (newValue != null) {
+                  activeModuleProvider.switchModule(newValue);
+                  setState(() => _currentRoute = 'Dashboard');
+                }
+              },
+            ),
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.notifications_outlined),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const OwnerNotificationsScreen()),
+            );
+          },
+        ),
+        IconButton(icon: const Icon(Icons.logout), onPressed: () => _logout(context)),
+      ],
+    );
+
     if (isDesktop) {
       return Scaffold(
+        appBar: appBar,
         body: Row(
           children: [
             SizedBox(
@@ -296,27 +396,16 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_currentRoute.split('|').last),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const OwnerNotificationsScreen()),
-              );
-            },
-          ),
-          IconButton(icon: const Icon(Icons.logout), onPressed: () => _logout(context)),
-        ],
-      ),
+      appBar: appBar,
       drawer: Drawer(child: _buildSidebar()),
       body: bodyContent,
     );
   }
 
   Widget _buildSidebar() {
+    final activeModuleProvider = context.watch<ActiveModuleProvider>();
+    final activeMode = activeModuleProvider.activeModule;
+
     return Container(
       color: Colors.white,
       child: ListView(
@@ -327,35 +416,73 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Icon(Icons.hotel, color: Colors.white, size: 48),
+                Icon(Icons.business_center, color: Colors.white, size: 48),
                 SizedBox(height: 8),
                 Text('Vendor Workspace', style: TextStyle(color: Colors.white, fontSize: 24)),
               ],
             ),
           ),
           _buildNavItem('Dashboard', Icons.dashboard),
-          _buildNavItem('How to Use', Icons.book),
-          _buildNavGroup('Website Builder', Icons.public, ['Dashboard', 'Settings', 'Pages', 'Features', 'Testimonials', 'Sliders', 'FAQs', 'Brands']),
-          _buildNavGroup('Manage Hotel', Icons.hotel, ['Settings', 'Payment Systems', 'Room Types', 'Hotels', 'Room', 'Premium Services', 'Custom Domains']),
-          _buildNavGroup('HRM', Icons.people, ['Staff', 'Roles', 'Departments', 'Positions', 'Attendance', 'Payroll', 'Leave Types', 'Leave Requests', 'Holidays', 'Duty Roster']),
-          _buildNavGroup('Car Parking', Icons.local_parking, ['Zones', 'Slots', 'Parked Vehicles', 'History']),
-          _buildNavGroup('Booking', Icons.book, ['Book Room', 'Add Service', 'Additional Features']),
-          _buildNavGroup('Manage Bookings', Icons.book_online, ['Active Bookings', 'Checked Out', 'Canceled', 'Refundable', 'Delayed Checkout', 'All Bookings']),
-          _buildNavGroup('Manage Restaurant', Icons.restaurant, ['POS', 'Live Orders', 'Kitchen', 'Orders', 'Areas', 'Tables', 'Categories', 'Groups', 'Items', 'Variants', 'Suppliers', 'Inventory Items', 'Inventory Movements', 'Purchase Receipts', 'Waste Log', 'Damage Log']),
-          _buildNavGroup('Event & Banquets', Icons.event, ['Event Bookings', 'Manage Venues', 'Manage Packages']),
-          _buildNavGroup('Bar Operations', Icons.local_bar, ['Bar POS', 'Bar Orders', 'Inventory']),
-          _buildNavGroup('Operations', Icons.cleaning_services, ['Housekeeping', 'Tasks', 'Products', 'Checklist', 'Laundry', 'Cleaning Workflows', 'Maintenance']),
-          _buildNavGroup('Analytics', Icons.pie_chart, ['Financial Reports', 'Guest Analytics']),
-          _buildNavGroup('Integrations', Icons.integration_instructions, ['Google Maps', 'Weather', 'WhatsApp']),
-          _buildNavGroup('Acknowledgement', Icons.check_circle, ['Booking Requests', 'Todays Booked', 'Todays Checkin', 'Pending Check-Ins', 'Todays Checkout', 'Delayed Checkouts', 'Upcoming Check-Ins', 'Upcoming Checkouts']),
-          _buildNestedNavGroup('Reports', Icons.receipt_long, {
-            'Hotel Bookings': ['Bookings', 'Booking Actions', 'Transaction', 'Received Payments', 'Returned Payments', 'Late Checkouts', 'Waived Amounts', 'Loyalty Tracking'],
-            'Restaurant': ['Daily Sales', 'Order Type Summary', 'Top Items', 'Inventory Consumption', 'Stock on Hand', 'Inventory Movement'],
-            'Bar': ['Daily Sales', 'Top Items', 'Inventory Consumption'],
-            'Banquet Halls & Lawns': ['Booking Reports', 'Revenue Reports'],
-            'GST Reports': ['GSTR-1 (Sales)', 'GSTR-3B (Summary)', 'GSTR-9 (Annual)', 'CMP-08 (Composition)', 'GSTR-4 (Composition)'],
-          }),
-          _buildNavGroup('Other', Icons.more_horiz, ['Support tickets', 'Subscription', 'Withdraw', 'KYC Management', 'Changelogs']),
+          if (activeMode == 'hotel') ...[
+            _buildNavItem('How to Use', Icons.book),
+            _buildNavGroup('Website Builder', Icons.public, ['Dashboard', 'Settings', 'Pages', 'Features', 'Testimonials', 'Sliders', 'FAQs', 'Brands']),
+            _buildNavGroup('Manage Hotel', Icons.hotel, ['Settings', 'Payment Systems', 'Room Types', 'Hotels', 'Room', 'Premium Services', 'Custom Domains']),
+            _buildNavGroup('HRM', Icons.people, ['Staff', 'Roles', 'Departments', 'Positions', 'Attendance', 'Payroll', 'Leave Types', 'Leave Requests', 'Holidays', 'Duty Roster']),
+            _buildNavGroup('Car Parking', Icons.local_parking, ['Zones', 'Slots', 'Parked Vehicles', 'History']),
+            _buildNavGroup('Booking', Icons.book, ['Book Room', 'Add Service', 'Additional Features']),
+            _buildNavGroup('Manage Bookings', Icons.book_online, ['Active Bookings', 'Checked Out', 'Canceled', 'Refundable', 'Delayed Checkout', 'All Bookings']),
+          ],
+          if (activeMode == 'restaurant') ...[
+            _buildNavGroup('Manage Restaurant', Icons.restaurant, ['POS', 'Live Orders', 'Kitchen', 'Orders', 'Areas', 'Tables', 'Categories', 'Groups', 'Items', 'Variants', 'Suppliers', 'Inventory Items', 'Inventory Movements', 'Purchase Receipts', 'Waste Log', 'Damage Log']),
+          ],
+          if (activeMode == 'banquet') ...[
+            _buildNavGroup('Event & Banquets', Icons.event, ['Event Bookings', 'Manage Venues', 'Manage Packages']),
+          ],
+          if (activeMode == 'bar') ...[
+            _buildNavGroup('Bar Operations', Icons.local_bar, ['Bar POS', 'Bar Orders', 'Inventory']),
+          ],
+          if (activeMode == 'resort') ...[
+            // Assuming resort has similar bookings or its own
+            // We don't have all resort screens built in this file, but we can list some.
+          ],
+          
+          if (activeMode == 'hotel' || activeMode == 'resort') ...[
+            _buildNavGroup('Acknowledgement', Icons.check_circle, ['Booking Requests', 'Todays Booked', 'Todays Checkin', 'Pending Check-Ins', 'Todays Checkout', 'Delayed Checkouts', 'Upcoming Check-Ins', 'Upcoming Checkouts']),
+          ],
+
+          if (activeMode == 'hotel') ...[
+            _buildNavGroup('Operations', Icons.cleaning_services, ['Housekeeping', 'Tasks', 'Products', 'Checklist', 'Laundry', 'Cleaning Workflows', 'Maintenance']),
+            _buildNavGroup('Analytics', Icons.pie_chart, ['Financial Reports', 'Guest Analytics']),
+            _buildNavGroup('Integrations', Icons.integration_instructions, ['Google Maps', 'Weather', 'WhatsApp']),
+          ],
+
+          // Reports based on active mode
+          if (activeMode == 'hotel') ...[
+            _buildNestedNavGroup('Reports', Icons.receipt_long, {
+              'Hotel Bookings': ['Bookings', 'Booking Actions', 'Transaction', 'Received Payments', 'Returned Payments', 'Late Checkouts', 'Waived Amounts', 'Loyalty Tracking'],
+              'GST Reports': ['GSTR-1 (Sales)', 'GSTR-3B (Summary)', 'GSTR-9 (Annual)', 'CMP-08 (Composition)', 'GSTR-4 (Composition)'],
+            }),
+          ],
+          if (activeMode == 'restaurant') ...[
+            _buildNestedNavGroup('Reports', Icons.receipt_long, {
+              'Restaurant': ['Daily Sales', 'Order Type Summary', 'Top Items', 'Inventory Consumption', 'Stock on Hand', 'Inventory Movement'],
+              'GST Reports': ['GSTR-1 (Sales)', 'GSTR-3B (Summary)', 'GSTR-9 (Annual)', 'CMP-08 (Composition)', 'GSTR-4 (Composition)'],
+            }),
+          ],
+          if (activeMode == 'bar') ...[
+            _buildNestedNavGroup('Reports', Icons.receipt_long, {
+              'Bar': ['Daily Sales', 'Top Items', 'Inventory Consumption'],
+              'GST Reports': ['GSTR-1 (Sales)', 'GSTR-3B (Summary)', 'GSTR-9 (Annual)', 'CMP-08 (Composition)', 'GSTR-4 (Composition)'],
+            }),
+          ],
+          if (activeMode == 'banquet') ...[
+            _buildNestedNavGroup('Reports', Icons.receipt_long, {
+              'Banquet Halls & Lawns': ['Booking Reports', 'Revenue Reports'],
+              'GST Reports': ['GSTR-1 (Sales)', 'GSTR-3B (Summary)', 'GSTR-9 (Annual)', 'CMP-08 (Composition)', 'GSTR-4 (Composition)'],
+            }),
+          ],
+
+          _buildNavGroup('Other', Icons.more_horiz, ['Support tickets', 'Subscription', 'Payment Gateways', 'Pending Transactions', 'Withdraw', 'KYC Management', 'Changelogs']),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),

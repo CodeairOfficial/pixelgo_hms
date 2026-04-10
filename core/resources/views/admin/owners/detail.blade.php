@@ -1,20 +1,103 @@
 @extends('admin.layouts.app')
 
 @section('panel')
+    <div class="row gy-4 mb-4">
+        <div class="col-12">
+            <h5 class="mb-2">@lang('Business Analytics & Growth')</h5>
+            <div class="row gy-4">
+                <div class="col-xxl-3 col-sm-6">
+                    <x-widget bg="primary" icon="las la-chart-bar" style="3" title="Total Lifetime Revenue" value="{{ showAmount($analytics['total_revenue']) }} {{ gs('cur_text') }}" />
+                </div>
+                <div class="col-xxl-3 col-sm-6">
+                    <x-widget bg="success" icon="las la-calendar-check" style="3" title="This Month's Revenue" value="{{ showAmount($analytics['this_month_revenue']) }} {{ gs('cur_text') }}" />
+                </div>
+                <div class="col-xxl-3 col-sm-6">
+                    <x-widget bg="info" icon="las la-exchange-alt" style="3" title="Total Transactions" value="{{ $totalTransaction }}" />
+                </div>
+                <div class="col-xxl-3 col-sm-6">
+                    <x-widget bg="warning" icon="las la-hotel" style="3" title="Hotel Room Bookings" value="{{ $widget['total_booking'] }}" />
+                </div>
+            </div>
+            
+            <div class="row gy-4 mt-1">
+                @if(in_array('restaurant', $owner->business_modes ?? []))
+                <div class="col-xxl-3 col-sm-6">
+                    <div class="widget-two box--shadow2 b-radius--5 bg--white">
+                        <i class="las la-utensils overlay-icon text--primary"></i>
+                        <div class="widget-two__icon b-radius--5 bg--primary">
+                            <i class="las la-utensils"></i>
+                        </div>
+                        <div class="widget-two__content">
+                            <h3 class="text-white mb-2">{{ $analytics['total_restaurant_orders'] }}</h3>
+                            <p class="text-white">@lang('Restaurant Orders')</p>
+                            <small class="text-white">Rev: {{ showAmount($analytics['total_restaurant_revenue']) }} {{ gs('cur_text') }}</small>
+                        </div>
+                    </div>
+                </div>
+                @endif
+                
+                @if(in_array('bar', $owner->business_modes ?? []))
+                <div class="col-xxl-3 col-sm-6">
+                    <div class="widget-two box--shadow2 b-radius--5 bg--dark">
+                        <i class="las la-glass-martini overlay-icon text--dark"></i>
+                        <div class="widget-two__icon b-radius--5 bg--dark">
+                            <i class="las la-glass-martini"></i>
+                        </div>
+                        <div class="widget-two__content">
+                            <h3 class="text-white mb-2">{{ $analytics['total_bar_orders'] }}</h3>
+                            <p class="text-white">@lang('Bar Orders')</p>
+                            <small class="text-white">Rev: {{ showAmount($analytics['total_bar_revenue']) }} {{ gs('cur_text') }}</small>
+                        </div>
+                    </div>
+                </div>
+                @endif
+                
+                @if(in_array('banquet', $owner->business_modes ?? []))
+                <div class="col-xxl-3 col-sm-6">
+                    <div class="widget-two box--shadow2 b-radius--5 bg--19">
+                        <i class="las la-glass-cheers overlay-icon text--19"></i>
+                        <div class="widget-two__icon b-radius--5 bg--19">
+                            <i class="las la-glass-cheers"></i>
+                        </div>
+                        <div class="widget-two__content">
+                            <h3 class="text-white mb-2">{{ $analytics['total_event_bookings'] }}</h3>
+                            <p class="text-white">@lang('Banquet Events')</p>
+                            <small class="text-white">Rev: {{ showAmount($analytics['total_event_revenue']) }} {{ gs('cur_text') }}</small>
+                        </div>
+                    </div>
+                </div>
+                @endif
+                
+                @if(in_array('resort', $owner->business_modes ?? []))
+                <div class="col-xxl-3 col-sm-6">
+                    <div class="widget-two box--shadow2 b-radius--5 bg--12">
+                        <i class="las la-umbrella-beach overlay-icon text--12"></i>
+                        <div class="widget-two__icon b-radius--5 bg--12">
+                            <i class="las la-umbrella-beach"></i>
+                        </div>
+                        <div class="widget-two__content">
+                            <h3 class="text-white mb-2">{{ $analytics['total_resort_bookings'] }}</h3>
+                            <p class="text-white">@lang('Resort Bookings')</p>
+                            <small class="text-white">Rev: {{ showAmount($analytics['total_resort_revenue']) }} {{ gs('cur_text') }}</small>
+                        </div>
+                    </div>
+                </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
     <div class="row gy-4">
         <div class="col-12">
             <div class="row gy-4">
-                <div class="col-xxl-3 col-sm-6">
+                <div class="col-xxl-4 col-sm-6">
                     <x-widget bg="primary" icon="las la-wallet" style="3" title="Balance" value="{{ showAmount($owner->balance) }}" />
                 </div>
-                <div class="col-xxl-3 col-sm-6">
+                <div class="col-xxl-4 col-sm-6">
                     <x-widget bg="dark" icon="las la-users" style="3" title="Total Staff" value="{{ $widget['total_staff'] }}" />
                 </div>
-                <div class="col-xxl-3 col-sm-6">
+                <div class="col-xxl-4 col-sm-6">
                     <x-widget bg="info" icon="las la-hotel" style="3" title="Total Room Type" value="{{ $widget['total_room_type'] }}" />
-                </div>
-                <div class="col-xxl-3 col-sm-6">
-                    <x-widget bg="3" icon="las la-list" style="3" title="Total Bookings" value="{{ $widget['total_booking'] }}" />
                 </div>
             </div>
         </div>

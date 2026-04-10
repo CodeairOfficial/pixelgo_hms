@@ -58,6 +58,21 @@
                             <label> @lang('Bed Type')</label>
                             <input class="form-control" name="name" required type="text" value="{{ old('type_name') }}">
                         </div>
+                        
+                        <div class="form-group">
+                            <label class="fw-bold">@lang('Business Modes')</label>
+                            <div class="d-flex flex-wrap gap-3 mt-2">
+                                @php $modes = ['hotel', 'resort']; @endphp
+                                @foreach($modes as $mode)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="business_modes[]" id="bed_mode_{{ $mode }}" value="{{ $mode }}">
+                                    <label class="form-check-label" for="bed_mode_{{ $mode }}">{{ ucfirst($mode) }}</label>
+                                </div>
+                                @endforeach
+                            </div>
+                            <small class="text-muted d-block mt-1">@lang('Select which business models this bed type applies to.')</small>
+                        </div>
+
                         <div class="status"></div>
                     </div>
 
@@ -74,4 +89,28 @@
     <button class="btn btn-sm btn-outline--primary cuModalBtn" data-modal_title="@lang('Add New Bed Type')" type="button">
         <i class="las la-plus"></i>@lang('Add New ')
     </button>
+@endpush
+
+@push('script')
+<script>
+    (function($) {
+        "use strict";
+
+        $('.cuModalBtn').on('click', function() {
+            let resource = $(this).data('resource');
+            let modal = $('#cuModal');
+            
+            modal.find('input[name="business_modes[]"]').prop('checked', false);
+            
+            if(resource && resource.business_modes && Array.isArray(resource.business_modes)) {
+                resource.business_modes.forEach(function(mode) {
+                    modal.find('#bed_mode_' + mode).prop('checked', true);
+                });
+            } else if(!resource) {
+                // Default for new
+                modal.find('#bed_mode_hotel').prop('checked', true);
+            }
+        });
+    })(jQuery);
+</script>
 @endpush

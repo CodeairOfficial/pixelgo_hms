@@ -11,6 +11,44 @@
     <div class="navbar__right">
         <ul class="navbar__action-list">
 
+            @php
+                $owner = authOwner();
+                $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+                $activeMode = activeBusinessMode();
+                $modeIcons = [
+                    'hotel' => 'la-hotel',
+                    'restaurant' => 'la-utensils',
+                    'bar' => 'la-glass-martini',
+                    'banquet' => 'la-glass-cheers',
+                    'resort' => 'la-umbrella-beach'
+                ];
+            @endphp
+
+            @if(count($modes) > 1)
+            <li class="dropdown me-2 d-none d-lg-block">
+                <button type="button" class="btn btn--outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> {{ ucfirst($activeMode) }} Operations
+                </button>
+                <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 box--shadow1 border-0">
+                    <div class="dropdown-menu__header px-2 py-1 mb-2">
+                        <span class="caption text-muted" style="font-size: 0.8rem; text-transform: uppercase;">Switch Context</span>
+                    </div>
+                    <ul class="list-unstyled mb-0">
+                        @foreach($modes as $mode)
+                            <li>
+                                <a class="dropdown-item d-flex justify-content-between align-items-center rounded py-2 px-3 {{ $activeMode === $mode ? 'bg--primary text-white' : '' }}" href="javascript:void(0)" onclick="switchBusinessMode('{{ $mode }}')">
+                                    <span><i class="las {{ $modeIcons[$mode] ?? 'la-briefcase' }} me-2"></i>{{ ucfirst($mode) }}</span>
+                                    @if($activeMode === $mode)
+                                        <i class="las la-check-circle"></i>
+                                    @endif
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </li>
+            @endif
+
             @php($hotels = \App\Models\Hotel::currentOwner()->orderByDesc('is_default')->orderBy('id')->get())
             @php($activeHotelId = session()->get('active_hotel_id'))
             @php($activeHotel = $hotels->firstWhere('id', $activeHotelId) ?? $hotels->first())
@@ -73,6 +111,21 @@
                         <span class="caption">@lang('Quick Actions')</span>
                     </div>
                     <div class="dropdown-menu__body p-2">
+                         @if(count($modes) > 1)
+                         <h6 class="dropdown-header px-2">@lang('Switch Context')</h6>
+                         <div style="max-height: 200px; overflow-y: auto;">
+                            @foreach($modes as $mode)
+                                <a class="dropdown-item d-flex justify-content-between align-items-center {{ $activeMode === $mode ? 'fw-bold text--primary' : '' }}" href="javascript:void(0)" onclick="switchBusinessMode('{{ $mode }}')">
+                                    <span><i class="las {{ $modeIcons[$mode] ?? 'la-briefcase' }} me-1"></i> {{ ucfirst($mode) }}</span>
+                                    @if($activeMode === $mode)
+                                        <i class="las la-check-circle text--primary"></i>
+                                    @endif
+                                </a>
+                            @endforeach
+                         </div>
+                         <div class="dropdown-divider"></div>
+                         @endif
+
                          <h6 class="dropdown-header px-2">@lang('Select Hotel')</h6>
                          <div style="max-height: 200px; overflow-y: auto;">
                             @forelse($hotels as $hotel)
@@ -205,6 +258,29 @@
   </div>
 </div>
 <script>
+function switchBusinessMode(mode) {
+    fetch('{{ route('owner.switch.mode') }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ mode: mode })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            window.location.href = data.redirect;
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while switching modes.');
+    });
+}
+
 function openDayShiftModal(){
   fetch('{{ route('owner.day_shift.status') }}').then(r=>r.json()).then(j=>{
     const s = document.getElementById('dayShiftStatus');

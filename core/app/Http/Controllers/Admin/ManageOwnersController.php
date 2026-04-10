@@ -64,13 +64,27 @@ class ManageOwnersController extends Controller
         $owner     = Owner::owner()->whereNotIn('status', [2, 5])->with('hotelSetting', 'hotelSetting.country', 'hotelSetting.city', 'hotelSetting.location')->findOrFail($id);
         $pageTitle = 'Vendor\'s Detail';
 
-        $widget['total_room_type'] = RoomType::where('owner_id', $owner->id)->count();
-        $widget['total_booking']   = Booking::active()->where('owner_id', $owner->id)->count();
+        $widget['total_room_type'] = \App\Models\RoomType::where('owner_id', $owner->id)->count();
+        $widget['total_booking']   = \App\Models\Booking::active()->where('owner_id', $owner->id)->count();
         $widget['total_staff']     = Owner::where('parent_id', $owner->id)->count();
-        $totalTransaction = Transaction::where('owner_id', $owner->id)->count();
+        $totalTransaction = \App\Models\Transaction::where('owner_id', $owner->id)->count();
+        
+        // Business Analytics Metrics
+        $analytics = [
+            'total_revenue' => \App\Models\Booking::active()->where('owner_id', $owner->id)->sum('paid_amount'),
+            'this_month_revenue' => \App\Models\Booking::active()->where('owner_id', $owner->id)->whereMonth('created_at', now()->month)->sum('paid_amount'),
+            'total_restaurant_orders' => \App\Models\Order::where('owner_id', $owner->id)->count(),
+            'total_restaurant_revenue' => \App\Models\Order::where('owner_id', $owner->id)->where('payment_status', 1)->sum('total_amount'),
+            'total_bar_orders' => \App\Models\BarOrder::where('owner_id', $owner->id)->count(),
+            'total_bar_revenue' => \App\Models\BarOrder::where('owner_id', $owner->id)->where('payment_status', 1)->sum('total_amount'),
+            'total_event_bookings' => \App\Models\EventBooking::where('owner_id', $owner->id)->count(),
+            'total_event_revenue' => \App\Models\EventBooking::where('owner_id', $owner->id)->sum('paid_amount'),
+            'total_resort_bookings' => \App\Models\ResortBooking::where('owner_id', $owner->id)->count(),
+            'total_resort_revenue' => \App\Models\ResortBooking::where('owner_id', $owner->id)->sum('paid_amount'),
+        ];
 
-        $countries = Country::active()->orderBy('name')->get();
-        return view('admin.owners.detail', compact('pageTitle', 'owner', 'widget', 'countries'));
+        $countries = \App\Models\Country::active()->orderBy('name')->get();
+        return view('admin.owners.detail', compact('pageTitle', 'owner', 'widget', 'countries', 'analytics', 'totalTransaction'));
     }
 
     public function update(Request $request, $id)

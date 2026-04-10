@@ -203,35 +203,62 @@
 
 @push('script')
 <script>
-    function viewLogDetails(logId) {
-        // Reset modal content
-        document.getElementById('logDetailsContent').innerHTML = `
-            <div class="text-center py-3">
-                <div class="spinner-border" role="status">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-        `;
-        
-        // For now, show a placeholder message
-        // In a real implementation, you would fetch the log details via AJAX
-        setTimeout(() => {
-            document.getElementById('logDetailsContent').innerHTML = `
-                <div class="alert alert-info">
-                    <i class="las la-info-circle"></i>
-                    <strong>Log Details Feature</strong><br>
-                    This feature would show detailed pricing calculation breakdown for log ID: ${logId}
-                    <br><br>
-                    <small>Implementation would include:</small>
-                    <ul class="mb-0 mt-2">
-                        <li>Applied pricing rules breakdown</li>
-                        <li>Step-by-step calculation details</li>
-                        <li>Rule priorities and conflicts</li>
-                        <li>Final price computation</li>
-                    </ul>
+        function viewLogDetails(logId) {
+            // Reset modal content
+            const contentDiv = document.getElementById('logDetailsContent');
+            contentDiv.innerHTML = `
+                <div class="text-center py-3">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
                 </div>
             `;
-        }, 500);
-    }
-</script>
+
+            // Fetch actual log details via AJAX
+            $.ajax({
+                url: `{{ url('owner/pricing/logs/details') }}/${logId}`,
+                type: 'GET',
+                success: function(response) {
+                    if (response.status === 'success') {
+                        let html = `<div class="table-responsive">
+                                        <table class="table table-bordered">
+                                            <thead>
+                                                <tr>
+                                                    <th>@lang('Rule Type')</th>
+                                                    <th>@lang('Name')</th>
+                                                    <th>@lang('Effect')</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>`;
+                        
+                        if (response.rules && response.rules.length > 0) {
+                            response.rules.forEach(rule => {
+                                html += `<tr>
+                                            <td><span class="badge badge--primary">${rule.type || 'N/A'}</span></td>
+                                            <td>${rule.name || 'Unknown Rule'}</td>
+                                            <td>${rule.effect || '-'}</td>
+                                         </tr>`;
+                            });
+                        } else {
+                            html += `<tr><td colspan="3" class="text-center text-muted">@lang('No specific rules applied. Base price used.')</td></tr>`;
+                        }
+                        
+                        html += `</tbody></table></div>`;
+                        
+                        html += `<div class="mt-3">
+                                    <strong>@lang('Final Calculation'):</strong>
+                                    <p class="mb-0 text-success" style="font-size: 1.2rem;">${response.log.final_price}</p>
+                                 </div>`;
+                                 
+                        contentDiv.innerHTML = html;
+                    } else {
+                        contentDiv.innerHTML = `<div class="alert alert-danger">@lang('Failed to load log details.')</div>`;
+                    }
+                },
+                error: function(xhr) {
+                    contentDiv.innerHTML = `<div class="alert alert-danger">@lang('An error occurred while fetching data.')</div>`;
+                }
+            });
+        }
+    </script>
 @endpush

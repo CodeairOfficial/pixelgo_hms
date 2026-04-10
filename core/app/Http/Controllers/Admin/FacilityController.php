@@ -28,6 +28,8 @@ class FacilityController extends Controller
         $request->validate([
             'name'     => 'required|string|unique:facilities,name,' . $id,
             'image'     => [$imageValidation, 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
+            'business_modes' => 'nullable|array',
+            'business_modes.*' => 'in:hotel,restaurant,bar,banquet,resort'
         ]);
 
         if ($id) {
@@ -39,6 +41,7 @@ class FacilityController extends Controller
         }
 
         $facility->name   = $request->name;
+        $facility->business_modes = $request->business_modes ? array_values($request->business_modes) : ['hotel'];
 
         if ($request->hasFile('image')) {
             try {

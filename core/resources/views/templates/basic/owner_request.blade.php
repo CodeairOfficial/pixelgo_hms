@@ -20,9 +20,9 @@
                                     <h6 class="get-facilities__title">{{ __($item->data_values->title) }}</h6>
                                     <p class="get-facilities__desc">{{ __($item->data_values->description) }}</p>
                                 </div>
-                            </div>
-                        @endforeach
-                    </div>
+                             </div>
+                         @endforeach
+                     </div>
                 </div>
                 <div class="col-lg-7">
                     <div class="owner-form @if (!gs('is_enable_owner_request')) form-disabled @endif">
@@ -64,10 +64,14 @@
                                                         <label class="form-check-label" for="mode_bar">@lang('Bar / Lounge')</label>
                                                     </div>
                                                     <div class="form-check">
-                                                        <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_banquet" value="banquet">
-                                                        <label class="form-check-label" for="mode_banquet">@lang('Banquet / Events')</label>
-                                                    </div>
-                                                </div>
+                                                          <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_banquet" value="banquet">
+                                                          <label class="form-check-label" for="mode_banquet">@lang('Banquet / Events')</label>
+                                                      </div>
+                                                      <div class="form-check">
+                                                          <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_resort" value="resort">
+                                                          <label class="form-check-label" for="mode_resort">@lang('Resort')</label>
+                                                      </div>
+                                                  </div>
                                                 <small class="text-muted">@lang('Select all the operations your business provides')</small>
                                             </div>
                                         </div>
@@ -277,14 +281,42 @@
                 const button = $(this);
                 const originalHtml = button.html();
                 
-                // Check if geolocation is supported
-                if (!navigator.geolocation) {
-                    showToast('error', '@lang("Geolocation is not supported by this browser")');
-                    return;
-                }
-                
                 // Show loading state
                 button.html('<i class="fas fa-spinner fa-spin"></i>').prop('disabled', true);
+
+                function fallbackToIpLocation() {
+                    $.getJSON('https://ipapi.co/json/', function(data) {
+                        if (data && data.country_name) {
+                            selectCountry(data.country_name);
+                            button.html(originalHtml).prop('disabled', false);
+                        } else {
+                            showToast('error', '@lang("Could not determine location from IP")');
+                            button.html(originalHtml).prop('disabled', false);
+                        }
+                    }).fail(function() {
+                        showToast('error', '@lang("Location information is unavailable")');
+                        button.html(originalHtml).prop('disabled', false);
+                    });
+                }
+
+                function selectCountry(countryName) {
+                    const countryOption = $('select[name="country"] option').filter(function() {
+                        return $(this).text().toLowerCase().includes(countryName.toLowerCase());
+                    });
+                    
+                    if (countryOption.length > 0) {
+                        $('select[name="country"]').val(countryOption.val()).trigger('change');
+                        showToast('success', '@lang("Location detected successfully! Country set to") ' + countryName);
+                    } else {
+                        showToast('warning', '@lang("Country not found in the list:") ' + countryName);
+                    }
+                }
+                
+                // Check if geolocation is supported
+                if (!navigator.geolocation) {
+                    fallbackToIpLocation();
+                    return;
+                }
                 
                 navigator.geolocation.getCurrentPosition(
                     function(position) {
@@ -310,51 +342,29 @@
                                     }
                                     
                                     if (country) {
-                                        // Find and select the country in dropdown
-                                        const countryOption = $('select[name="country"] option').filter(function() {
-                                            return $(this).text().toLowerCase().includes(country.toLowerCase());
-                                        });
-                                        
-                                        if (countryOption.length > 0) {
-                                            $('select[name="country"]').val(countryOption.val()).trigger('change');
-                                            showToast('success', '@lang("Location detected successfully! Country set to") ' + country);
-                                        } else {
-                                            showToast('warning', '@lang("Country not found in the list:") ' + country);
-                                        }
+                                        selectCountry(country);
                                     } else {
-                                        showToast('error', '@lang("Could not determine country from your location")');
+                                        fallbackToIpLocation();
                                     }
                                 } else {
-                                    showToast('error', '@lang("Could not get address from your location")');
+                                    fallbackToIpLocation();
                                 }
                                 
                                 // Restore button state
                                 button.html(originalHtml).prop('disabled', false);
                             });
                         } else {
-                            showToast('error', '@lang("Google Maps is not loaded. Please refresh the page and try again.")');
-                            button.html(originalHtml).prop('disabled', false);
+                            // If Google Maps isn't loaded, fallback to IP
+                            fallbackToIpLocation();
                         }
                     },
                     function(error) {
-                        let errorMessage = '@lang("Unable to get your location")';
-                        switch(error.code) {
-                            case error.PERMISSION_DENIED:
-                                errorMessage = '@lang("Location access denied by user")';
-                                break;
-                            case error.POSITION_UNAVAILABLE:
-                                errorMessage = '@lang("Location information is unavailable")';
-                                break;
-                            case error.TIMEOUT:
-                                errorMessage = '@lang("Location request timed out")';
-                                break;
-                        }
-                        showToast('error', errorMessage);
-                        button.html(originalHtml).prop('disabled', false);
+                        // Fallback to IP if GPS fails
+                        fallbackToIpLocation();
                     },
                     {
                         enableHighAccuracy: true,
-                        timeout: 10000,
+                        timeout: 5000,
                         maximumAge: 60000
                     }
                 );

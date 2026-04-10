@@ -63,4 +63,20 @@ class NotificationController extends Controller
 
         return responseSuccess('all_read', ['All notifications marked as read']);
     }
+
+    public function updateFcmToken(Request $request)
+    {
+        $request->validate([
+            'token' => 'required|string'
+        ]);
+
+        $owner = auth()->user();
+
+        \App\Models\DeviceToken::updateOrCreate(
+            ['owner_id' => $owner->id, 'token' => $request->token],
+            ['is_app' => 1]
+        );
+
+        return responseSuccess('fcm_token_updated', ['FCM token updated successfully']);
+    }
 }

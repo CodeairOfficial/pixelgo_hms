@@ -94,7 +94,7 @@
                         <input type="hidden" name="checkin_date">
                         <input type="hidden" name="checkout_date">
                         <input type="hidden" name="booking_type" value="{{ request('booking_type', 'daily') }}">
-                        <div class="form-group">
+                        <div class="form-group full-mode-field">
                             <label>@lang('Guest Type')</label>
                             <select class="form-control" name="guest_type">
                                 <option value="1" selected>@lang('Walk-in Guest')</option>
@@ -147,7 +147,7 @@
                                     <div class="row">
                                         <div class="col-md-6">
                                             <div class="form-group">
-                                                <label>@lang('ID Proof Type') <span class="text-danger">*</span></label>
+                                                <label>@lang('ID Proof Type')</label>
                                                 <select class="form-control forGuest" name="id_proof_type">
                                                     <option value="">@lang('Select ID Type')</option>
                                                     <option value="passport">@lang('Passport')</option>
@@ -160,40 +160,34 @@
                                         </div>
                                         <div class="col-md-6">
                                             <div class="form-group">
-                                                <label>@lang('ID Number') <span class="text-danger">*</span></label>
+                                                <label>@lang('ID Number')</label>
                                                 <input type="text" name="id_proof_number" class="form-control forGuest" placeholder="@lang('Enter ID number')" minlength="3" maxlength="50">
                                             </div>
                                         </div>
                                     </div>
                                     
                                     <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label>@lang('Front Side') <span class="text-danger">*</span></label>
-                                                <div class="scanner-container">
-                                                    <input type="file" name="id_proof_front" class="form-control forGuest" accept="image/jpeg,image/jpg,image/png">
-                                                    <button type="button" class="btn btn--primary btn-sm mt-2 scan-btn" data-target="front">
-                                                        <i class="las la-scanner"></i> @lang('Scan from Network Printer')
-                                                    </button>
-                                                    <div class="preview-container mt-2" id="front-preview"></div>
-                                                </div>
-                                                <small class="text-muted">@lang('Accepted formats: JPG, JPEG, PNG. Max size: 2MB')</small>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="form-group">
-                                                <label>@lang('Back Side') <span class="text-danger">*</span></label>
-                                                <div class="scanner-container">
-                                                    <input type="file" name="id_proof_back" class="form-control forGuest" accept="image/jpeg,image/jpg,image/png">
-                                                    <button type="button" class="btn btn--primary btn-sm mt-2 scan-btn" data-target="back">
-                                                        <i class="las la-scanner"></i> @lang('Scan from Network Printer')
-                                                    </button>
-                                                    <div class="preview-container mt-2" id="back-preview"></div>
-                                                </div>
-                                                <small class="text-muted">@lang('Accepted formats: JPG, JPEG, PNG. Max size: 2MB')</small>
-                                            </div>
-                                        </div>
-                                    </div>
+                                          <div class="col-md-6">
+                                              <div class="form-group">
+                                                  <label>@lang('Front Side')</label>
+                                                  <div class="scanner-container">
+                                                      <input type="file" name="id_proof_front" class="form-control forGuest" accept="image/jpeg,image/jpg,image/png">
+                                                      <div class="preview-container mt-2" id="front-preview"></div>
+                                                  </div>
+                                                  <small class="text-muted">@lang('Accepted formats: JPG, JPEG, PNG. Max size: 2MB')</small>
+                                              </div>
+                                          </div>
+                                          <div class="col-md-6">
+                                              <div class="form-group">
+                                                  <label>@lang('Back Side')</label>
+                                                  <div class="scanner-container">
+                                                      <input type="file" name="id_proof_back" class="form-control forGuest" accept="image/jpeg,image/jpg,image/png">
+                                                      <div class="preview-container mt-2" id="back-preview"></div>
+                                                  </div>
+                                                  <small class="text-muted">@lang('Accepted formats: JPG, JPEG, PNG. Max size: 2MB')</small>
+                                              </div>
+                                          </div>
+                                      </div>
                                 </div>
                             </div>
                             <div class="form-group">
@@ -255,6 +249,103 @@
             </div>
         </div>
     </div>
+    
+    <!-- Quick Banquet Booking Modal -->
+    <div class="modal fade" id="quickBanquetModal" role="dialog" tabindex="-1">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@lang('Quick Banquet Booking')</h5>
+                    <button aria-label="Close" class="close" data-bs-dismiss="modal" type="button">
+                        <i class="las la-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form id="quickBanquetForm">
+                        @csrf
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Event Name')</label>
+                                    <input type="text" class="form-control" name="event_name" placeholder="@lang('Enter event name')" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Event Type')</label>
+                                    <select class="form-control" name="event_type" required>
+                                        <option value="">@lang('Select event type')</option>
+                                        <option value="wedding">@lang('Wedding')</option>
+                                        <option value="conference">@lang('Conference')</option>
+                                        <option value="birthday">@lang('Birthday Party')</option>
+                                        <option value="corporate">@lang('Corporate Event')</option>
+                                        <option value="other">@lang('Other')</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Event Date')</label>
+                                    <input type="text" class="form-control datepicker-here bg--white" name="event_date" placeholder="@lang('Select event date')" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Number of Guests')</label>
+                                    <input type="number" class="form-control" name="guest_count" placeholder="@lang('Enter number of guests')" min="1" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Contact Person')</label>
+                                    <input type="text" class="form-control" name="contact_person" placeholder="@lang('Enter contact person name')" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Contact Phone')</label>
+                                    <input type="text" class="form-control" name="contact_phone" placeholder="@lang('Enter contact phone')" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>@lang('Special Requirements')</label>
+                            <textarea class="form-control" name="special_requirements" placeholder="@lang('Any special requirements or notes')" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn--dark" data-bs-dismiss="modal" type="button">@lang('Cancel')</button>
+                    <button class="btn btn--primary" id="submitBanquetBooking" type="button">@lang('Book Banquet')</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Banquet Booking Trigger Button (can be placed in Event & Banquets section) -->
+    <div class="row mt-4">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">@lang('Event & Banquets')</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">@lang('Need to book a banquet or event space? Use our quick booking form.')</p>
+                    <button class="btn btn--success" data-bs-toggle="modal" data-bs-target="#quickBanquetModal" type="button">
+                        <i class="las la-calendar-plus"></i> @lang('Quick Banquet Booking')
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <div class="modal fade" id="confirmBookingModal" role="dialog" tabindex="-1">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -597,31 +688,13 @@
             });
         });
 
-        // ID Proof Scanner Functionality
-        $('.scan-btn').on('click', function() {
-            const target = $(this).data('target');
-            const button = $(this);
-            
-            button.prop('disabled', true).html('<i class="las la-spinner la-spin"></i> @lang("Scanning...")');
-            
-            // Simulate network printer scanning
-            setTimeout(() => {
-                // In a real implementation, this would connect to network printers
-                // For now, we'll show a file picker as fallback
-                const fileInput = $(`[name="id_proof_${target}"]`);
-                fileInput.click();
-                
-                button.prop('disabled', false).html('<i class="las la-scanner"></i> @lang("Scan from Network Printer")');
-            }, 1000);
-        });
+        // ID Proof File preview functionality
+          $('[name="id_proof_front"], [name="id_proof_back"]').on('change', function() {
+              const file = this.files[0];
+              const target = $(this).attr('name').includes('front') ? 'front' : 'back';
+              const previewContainer = $(`#${target}-preview`);
 
-        // File preview functionality
-        $('[name="id_proof_front"], [name="id_proof_back"]').on('change', function() {
-            const file = this.files[0];
-            const target = $(this).attr('name').includes('front') ? 'front' : 'back';
-            const previewContainer = $(`#${target}-preview`);
-            
-            if (file) {
+              if (file) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     previewContainer.html(`
@@ -796,6 +869,158 @@
 
             $('#quickModeToggle').on('change', function() {
                 toggleQuickMode($(this).is(':checked'));
+            });
+
+            // Auto-trigger room search in quick mode when all required fields are filled
+            setupAutoSearch();
+        });
+
+        // Auto-search functionality for quick mode
+        function setupAutoSearch() {
+            let searchDebounceTimer;
+            
+            // Function to check if all required search fields are filled
+            function areSearchFieldsFilled() {
+                const bookingType = $('#bookingType').val();
+                const roomType = $('[name="room_type"]').val();
+                const rooms = $('[name="rooms"]').val();
+                
+                // Check basic required fields
+                if (!roomType || !rooms) {
+                    return false;
+                }
+                
+                // Check date/time fields based on booking type
+                if (bookingType === 'monthly') {
+                    const startDate = $('[name="start_date"]').val();
+                    const durationMonths = $('[name="duration_months"]').val();
+                    return !!(startDate && durationMonths);
+                } else if (bookingType === 'hourly') {
+                    const time = $('[name="time"]').val();
+                    return !!(time && time.includes(' - '));
+                } else {
+                    const date = $('[name="date"]').val();
+                    return !!(date && date.includes(' - '));
+                }
+            }
+            
+            // Function to trigger search
+            function triggerAutoSearch() {
+                // Only trigger in quick mode
+                if (!$('#quickModeToggle').is(':checked')) {
+                    return;
+                }
+                
+                // Check if all required fields are filled
+                if (areSearchFieldsFilled()) {
+                    console.log('Auto-triggering room search in quick mode...');
+                    
+                    // Check if search is already in progress
+                    if ($('.search').prop('disabled')) {
+                        console.log('Search already in progress, skipping auto-trigger');
+                        return;
+                    }
+                    
+                    // Check if rooms are already displayed
+                    if ($('.booking-wrapper').hasClass('d-none')) {
+                        // Trigger the search form submission
+                        $('.formRoomSearch').trigger('submit');
+                    }
+                }
+            }
+            
+            // Debounced search trigger
+            function debouncedSearch() {
+                clearTimeout(searchDebounceTimer);
+                searchDebounceTimer = setTimeout(triggerAutoSearch, 500);
+            }
+            
+            // Listen to changes on search form fields
+            $('#bookingType, [name="room_type"], [name="rooms"], [name="date"], [name="time"], [name="start_date"], [name="duration_months"]').on('change input', function() {
+                // Only auto-search in quick mode
+                if ($('#quickModeToggle').is(':checked')) {
+                    debouncedSearch();
+                }
+            });
+            
+            // Also trigger when quick mode is enabled with filled fields
+            $('#quickModeToggle').on('change', function() {
+                if ($(this).is(':checked')) {
+                    setTimeout(triggerAutoSearch, 100);
+                }
+            });
+        }
+        
+        // Quick Banquet Booking functionality
+        $(document).ready(function() {
+            // Initialize datepicker for banquet event date
+            $('[name="event_date"]').datepicker({
+                language: 'en',
+                autoClose: true,
+                dateFormat: 'mm/dd/yyyy',
+                minDate: new Date()
+            });
+            
+            // Handle banquet booking submission
+            $('#submitBanquetBooking').on('click', function(e) {
+                e.preventDefault();
+                
+                const form = $('#quickBanquetForm');
+                const submitBtn = $(this);
+                const originalText = submitBtn.html();
+                
+                // Basic validation
+                let isValid = true;
+                form.find('[required]').each(function() {
+                    if (!$(this).val().trim()) {
+                        isValid = false;
+                        $(this).addClass('is-invalid');
+                    } else {
+                        $(this).removeClass('is-invalid');
+                    }
+                });
+                
+                if (!isValid) {
+                    notify('error', '@lang("Please fill in all required fields")');
+                    return;
+                }
+                
+                // Show loading state
+                submitBtn.prop('disabled', true).html('<i class="las la-spinner la-spin"></i> @lang("Processing...")');
+                
+                // Actual implementation would be:
+                
+                $.ajax({
+                    url: '{{ route("owner.features.banquet.quick.book") }}',
+                    type: 'POST',
+                    data: form.serialize(),
+                    success: function(response) {
+                        if (response.status) {
+                            notify('success', response.message);
+                            $('#quickBanquetModal').modal('hide');
+                            form[0].reset();
+                        } else {
+                            notify('error', response.message || '@lang("Failed to submit banquet booking")');
+                        }
+                    },
+                    error: function(xhr) {
+                        notify('error', '@lang("An error occurred. Please try again.")');
+                    },
+                    complete: function() {
+                        submitBtn.prop('disabled', false).html(originalText);
+                    }
+                });
+                
+            });
+            
+            // Clear validation errors when modal is hidden
+            $('#quickBanquetModal').on('hidden.bs.modal', function() {
+                $('#quickBanquetForm').find('.is-invalid').removeClass('is-invalid');
+            });
+            
+            // Auto-focus first field when modal opens
+            $('#quickBanquetModal').on('shown.bs.modal', function() {
+                $(this).find('[name="event_name"]').focus();
             });
         });
     </script>

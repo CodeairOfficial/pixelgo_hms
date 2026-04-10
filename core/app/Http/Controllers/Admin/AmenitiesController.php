@@ -27,6 +27,8 @@ class AmenitiesController extends Controller
         $request->validate([
             'title'     => 'required|string|unique:amenities,title,' . $id,
             'image'     => [$imageValidation, 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
+            'business_modes' => 'nullable|array',
+            'business_modes.*' => 'in:hotel,restaurant,bar,banquet,resort'
         ]);
 
         if ($id) {
@@ -37,6 +39,7 @@ class AmenitiesController extends Controller
             $notification       = 'Amenity added successfully';
         }
         $amenity->title   = $request->title;
+        $amenity->business_modes = $request->business_modes ? array_values($request->business_modes) : ['hotel'];
 
         if ($request->hasFile('image')) {
             try {

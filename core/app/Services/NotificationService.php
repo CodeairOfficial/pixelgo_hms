@@ -6,13 +6,16 @@ use App\Models\Owner;
 use App\Models\OwnerNotification;
 use App\Models\Role;
 use App\Constants\RoleConstants;
+use App\Models\DeviceToken;
+use Illuminate\Support\Facades\Http;
+use Google_Client;
 
 class NotificationService
 {
     /**
      * Send notification to a specific owner/staff member
      */
-    public function notifyUser($userId, $title, $message, $clickUrl = null)
+    public function notifyUser($userId, $title, $message, $clickUrl = null)     
     {
         try {
             $notif = new OwnerNotification();
@@ -22,10 +25,9 @@ class NotificationService
             $notif->click_url = $clickUrl;
             $notif->is_read = 0;
             $notif->save();
-            
-            // Here you can integrate FCM or other push services
-            // $this->sendPushNotification($userId, $title, $message);
-            
+
+            $this->sendPushNotification($userId, $title, $message);
+
             return true;
         } catch (\Exception $e) {
             \Log::error('Notification Error: ' . $e->getMessage());
@@ -34,7 +36,64 @@ class NotificationService
     }
 
     /**
-     * Notify all staff with specific roles belonging to an owner (hotel)
+     * Send FCM Push Notification using HTTP v1 API
+     */
+    protected function sendPushNotification($userId, $title, $message)
+    {
+        try {
+            $tokens = DeviceToken::where('owner_id', $userId)->pluck('token')->toArray();
+            if (empty($tokens)) return;
+
+            $credentialsFilePath = storage_path('app/firebase_credentials.json');
+            
+            if (!file_exists($credentialsFilePath)) {
+                \Log::info("FCM v1 Notification skipped: Missing firebase_credentials.json at $credentialsFilePath");
+                return;
+            }
+
+            $client = new Google_Client();
+            $client->setAuthConfig($credentialsFilePath);
+            $client->addScope('https://www.googleapis.com/auth/firebase.messaging');
+            $client->fetchAccessTokenWithAssertion();
+            
+            $token = $client->getAccessToken();
+            if (!isset($token['access_token'])) {
+                throw new \Exception("Failed to obtain FCM access token");
+            }
+            $access_token = $token['access_token'];
+
+            // We need the project ID from the JSON file to construct the endpoint
+            $credentials = json_decode(file_get_contents($credentialsFilePath), true);
+            $projectId = $credentials['project_id'];
+
+            foreach ($tokens as $deviceToken) {
+                $data = [
+                    "message" => [
+                        "token" => $deviceToken,
+                        "notification" => [
+                            "title" => $title,
+                            "body" => $message,
+                        ]
+                    ]
+                ];
+
+                $response = Http::withHeaders([
+                    'Authorization' => 'Bearer ' . $access_token,
+                    'Content-Type' => 'application/json',
+                ])->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", $data);
+
+                if (!$response->successful()) {
+                    \Log::error("FCM Send Failed: " . $response->body());
+                }
+            }
+
+        } catch (\Exception $e) {
+            \Log::error('Push Notification Error: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Notify all staff with specific roles belonging to an owner (hotel)       
      */
     public function notifyByRole($ownerParentId, array $roles, $title, $message)
     {
@@ -46,10 +105,6 @@ class NotificationService
         foreach ($staff as $user) {
             $this->notifyUser($user->id, $title, $message);
         }
-        
-        // Also notify the Owner themselves if they have one of these roles or if it's a management notification?
-        // Usually owner wants to know everything or specific things.
-        // For now, let's keep it to staff roles + owner if explicitly requested.
     }
 
     /**
@@ -62,5 +117,21 @@ class NotificationService
 
         // Notify managers and receptionists
         $this->notifyByRole($ownerId, RoleConstants::getManagementRoles(), $title, $message);
+    }
+    
+    /**
+     * Notify Housekeeping Staff
+     */
+    public function notifyHousekeeping($ownerId, $title, $message)
+    {
+        $this->notifyByRole($ownerId, ['Housekeeping', 'Housekeeper'], $title, $message);
+    }
+
+    /**
+     * Notify Restaurant Staff
+     */
+    public function notifyRestaurant($ownerId, $title, $message)
+    {
+        $this->notifyByRole($ownerId, ['Restaurant', 'Waiter', 'Chef'], $title, $message);
     }
 }

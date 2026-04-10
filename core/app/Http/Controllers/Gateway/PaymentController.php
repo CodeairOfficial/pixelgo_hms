@@ -27,6 +27,58 @@ class PaymentController extends Controller
         $this->razorpay = new Api(env('RAZORPAY_KEY'), env('RAZORPAY_SECRET'));
     }
 
+    public function vendorWebhook(Request $request, $gateway, $owner_id)
+    {
+        $vendorGateway = \App\Models\OwnerPaymentGateway::where('owner_id', $owner_id)
+            ->where('gateway_name', $gateway)
+            ->where('is_active', 1)
+            ->first();
+
+        if (!$vendorGateway) {
+            return response()->json(['status' => 'error', 'message' => 'Gateway not active or found'], 404);
+        }
+
+        // Here you would implement specific signature verification for each gateway
+        // e.g. for Razorpay, verify webhook signature using $vendorGateway->credentials['webhook_secret']
+        
+        // This is a placeholder for actual verification logic
+        $isValid = true; // Implement actual check
+        
+        if (!$isValid) {
+             return response()->json(['status' => 'error', 'message' => 'Invalid signature'], 400);
+        }
+
+        // Extract transaction ID and booking reference from webhook payload
+        // This structure varies wildly by gateway
+        $transactionId = $request->input('payload.payment.entity.id'); // Example Razorpay
+        $bookingId = $request->input('payload.payment.entity.notes.booking_id'); // Example Razorpay
+        $amount = $request->input('payload.payment.entity.amount') / 100; // Example Razorpay
+        
+        if ($bookingId) {
+             $booking = Booking::where('id', $bookingId)->where('owner_id', $owner_id)->first();
+             if ($booking) {
+                 // Check if payment log already exists
+                 $existingLog = \App\Models\PaymentLog::where('transaction_id', $transactionId)->first();
+                 
+                 if (!$existingLog) {
+                     $paymentLog = new \App\Models\PaymentLog();
+                     $paymentLog->booking_id = $booking->id;
+                     $paymentLog->amount = $amount;
+                     $paymentLog->type = 'RECEIVED';
+                     $paymentLog->gateway_name = $gateway;
+                     $paymentLog->transaction_id = $transactionId;
+                     $paymentLog->status = 'completed';
+                     $paymentLog->save();
+                     
+                     $booking->paid_amount += $amount;
+                     $booking->save();
+                 }
+             }
+        }
+
+        return response()->json(['status' => 'success']);
+    }
+
     public function deposit()
     {
         $gatewayCurrency = GatewayCurrency::whereHas('method', function ($gate) {

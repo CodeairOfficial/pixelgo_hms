@@ -3,3 +3,7 @@ Docs/
 test.md
 ui-kit/
 *.zip
+v3.2.0_release_notes.md
+.agents/
+.roo/
+.skills/

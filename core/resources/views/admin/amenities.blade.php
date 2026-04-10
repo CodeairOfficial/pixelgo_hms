@@ -76,6 +76,21 @@
                             <label> @lang('Title')</label>
                             <input class="form-control" name="title" required type="text" value="{{ old('title') }}">
                         </div>
+                        
+                        <div class="form-group">
+                            <label class="fw-bold">@lang('Business Modes')</label>
+                            <div class="d-flex flex-wrap gap-3 mt-2">
+                                @php $modes = ['hotel', 'restaurant', 'bar', 'banquet', 'resort']; @endphp
+                                @foreach($modes as $mode)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="business_modes[]" id="mode_{{ $mode }}" value="{{ $mode }}">
+                                    <label class="form-check-label" for="mode_{{ $mode }}">{{ ucfirst($mode) }}</label>
+                                </div>
+                                @endforeach
+                            </div>
+                            <small class="text-muted d-block mt-1">@lang('Select which business models this amenity applies to.')</small>
+                        </div>
+
                         <div class="form-group">
                             <label> @lang('Image')</label>
                             <div class="input-group">
@@ -116,6 +131,8 @@
             $('.addBtn').on('click', function() {
                 $('#cuModal').find("[for=image]").addClass('required');
                 $('#cuModal').find('[name=image]').attr('required', true);
+                $('#cuModal').find('input[name="business_modes[]"]').prop('checked', false);
+                $('#cuModal').find('#mode_hotel').prop('checked', true); // default
             });
 
             $('.editBtn').on('click', function() {
@@ -123,6 +140,13 @@
                 $('#cuModal').find("[for=image]").removeClass('required');
                 $('#cuModal').find('[name=image]').attr('required', false);
                 $('#cuModal').find('.imagePreview').html(`<img src="${resource.image_url}" alt=""/>`);
+                
+                $('#cuModal').find('input[name="business_modes[]"]').prop('checked', false);
+                if(resource.business_modes && Array.isArray(resource.business_modes)) {
+                    resource.business_modes.forEach(function(mode) {
+                        $('#cuModal').find('#mode_' + mode).prop('checked', true);
+                    });
+                }
             });
 
             $('.image-input').on('change', function(e) {

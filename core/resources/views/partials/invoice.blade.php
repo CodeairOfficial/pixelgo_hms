@@ -477,7 +477,13 @@
             $taxCharge = $booking->tax_charge;
             $cancellationFee = $booking->cancellation_fee;
             $otherCharges = $booking->service_cost + $booking->extra_charge;
-            $totalAmount = $subtotal - $discount + $taxCharge + $cancellationFee + $otherCharges;
+            
+            $restaurantCharge = $booking->restaurantOrders ? $booking->restaurantOrders->sum(function($q){ return $q->grand_total - $q->paid_amount; }) : 0;
+            $barCharge = $booking->barOrders ? $booking->barOrders->sum(function($q){ return $q->total_amount - $q->paid_amount; }) : 0;
+            $eventCharge = $booking->eventBookings ? $booking->eventBookings->sum(function($q){ return $q->total_amount - $q->paid_amount; }) : 0;
+            $resortCharge = $booking->resortBookings ? $booking->resortBookings->sum(function($q){ return $q->total_amount - $q->paid_amount; }) : 0;
+            
+            $totalAmount = $subtotal - $discount + $taxCharge + $cancellationFee + $otherCharges + $restaurantCharge + $barCharge + $eventCharge + $resortCharge;
             $paidAmount = $booking->paid_amount;
             $dueAmount = $totalAmount - $paidAmount;
         @endphp
@@ -492,6 +498,34 @@
                 <tr>
                     <td class="summary-label">Service Charges:</td>
                     <td class="summary-value">₹{{ number_format($serviceCharge, 2) }}</td>
+                </tr>
+                @endif
+                
+                @if($restaurantCharge > 0)
+                <tr>
+                    <td class="summary-label">Restaurant Charges:</td>
+                    <td class="summary-value">₹{{ number_format($restaurantCharge, 2) }}</td>
+                </tr>
+                @endif
+
+                @if($barCharge > 0)
+                <tr>
+                    <td class="summary-label">Bar Charges:</td>
+                    <td class="summary-value">₹{{ number_format($barCharge, 2) }}</td>
+                </tr>
+                @endif
+
+                @if($eventCharge > 0)
+                <tr>
+                    <td class="summary-label">Banquet/Event Charges:</td>
+                    <td class="summary-value">₹{{ number_format($eventCharge, 2) }}</td>
+                </tr>
+                @endif
+
+                @if($resortCharge > 0)
+                <tr>
+                    <td class="summary-label">Resort Charges:</td>
+                    <td class="summary-value">₹{{ number_format($resortCharge, 2) }}</td>
                 </tr>
                 @endif
                 

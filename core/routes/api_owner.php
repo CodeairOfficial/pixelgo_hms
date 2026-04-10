@@ -58,6 +58,13 @@ use App\Http\Controllers\Api\Owner\Restaurant\ReportController as RestoReportCon
 
 Route::middleware(['auth:sanctum'])->group(function () {
 
+    Route::controller(App\Http\Controllers\Api\Owner\NotificationController::class)->prefix('notifications')->group(function () {
+        Route::get('', 'index');
+        Route::post('read/{id}', 'read');
+        Route::post('read-all', 'readAll');
+        Route::post('update-fcm-token', 'updateFcmToken');
+    });
+
     Route::controller(AuthorizationController::class)->group(function () {
         Route::get('authorization', 'authorizeForm');
         Route::get('resend-verify/{type}', 'sendVerifyCode');
@@ -75,6 +82,29 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('template', 'showTemplate');
         Route::post('template', 'storeTemplate');
     });
+
+    Route::get('user-info', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'userInfo']);
+
+    // Subscriptions
+    Route::controller(\App\Http\Controllers\Api\Owner\SubscriptionController::class)->prefix('subscriptions')->group(function () {
+        Route::get('/', 'index');
+        Route::post('purchase', 'purchase');
+    });
+
+    // Payment Gateways
+    Route::controller(\App\Http\Controllers\Api\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->group(function () {
+        Route::get('/', 'index');
+        Route::post('update', 'update');
+    });
+
+    // Transactions
+    Route::controller(\App\Http\Controllers\Api\Owner\TransactionController::class)->prefix('transactions')->group(function () {
+        Route::get('/', 'index');
+        Route::post('{id}/status', 'updateStatus');
+    });
+
+    // Unified Billing
+    Route::post('verify-room', [\App\Http\Controllers\Api\Owner\UnifiedBillingController::class, 'verifyRoom']);
 
     Route::group([], function () {
 
@@ -514,6 +544,26 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::post('assign-room', 'assignRoom');
             });
 
+            // New Report Routes
+            Route::controller(\App\Http\Controllers\Api\Owner\BarReportController::class)->prefix('bar/report')->group(function () {
+                Route::get('daily-sales', 'dailySales');
+                Route::get('top-items', 'topItems');
+                Route::get('inventory-consumption', 'inventoryConsumption');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\BanquetReportController::class)->prefix('banquet/report')->group(function () {
+                Route::get('bookings', 'bookings');
+                Route::get('revenue', 'revenue');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\GstReportController::class)->prefix('gst/report')->group(function () {
+                Route::get('gstr1', 'gstr1');
+                Route::get('gstr3b', 'gstr3b');
+                Route::get('gstr9', 'gstr9');
+                Route::get('cmp08', 'cmp08');
+                Route::get('gstr4', 'gstr4');
+            });
+
             // Operations
 
             Route::controller(\App\Http\Controllers\Api\Owner\CleaningWorkflowController::class)->prefix('cleaning')->group(function () {
@@ -676,6 +726,15 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::get('qr-codes', 'qrCodeIndex');
                 Route::post('qr-scan', 'qrCodeScan');
                 Route::get('qr-scan/{id}', 'qrCodeScanAction');
+
+                Route::get('requests', 'index');
+                Route::post('requests/{id}/status', 'updateStatus');
+            });
+
+            // Laundry Operations
+            Route::controller(\App\Http\Controllers\Api\Owner\LaundryController::class)->prefix('operations/laundry')->group(function () {
+                Route::get('', 'index');
+                Route::post('{id}/status', 'updateStatus');
             });
 
             // WhatsApp

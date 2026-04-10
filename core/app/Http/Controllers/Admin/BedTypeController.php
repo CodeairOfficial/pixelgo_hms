@@ -18,7 +18,9 @@ class BedTypeController extends Controller
     public function save(Request $request, $id = 0)
     {
         $request->validate([
-            'name'        => 'required|string|unique:bed_types,name,' . $id
+            'name'        => 'required|string|unique:bed_types,name,' . $id,
+            'business_modes' => 'nullable|array',
+            'business_modes.*' => 'in:hotel,resort'
         ]);
 
         $exist = BedType::where('id', '!=', $id)->where('name', $request->name)->exists();
@@ -36,6 +38,7 @@ class BedTypeController extends Controller
         }
 
         $bedType->name = $request->name;
+        $bedType->business_modes = $request->business_modes ? array_values($request->business_modes) : ['hotel'];
         $bedType->save();
 
         $notify[] = ['success', $notification];

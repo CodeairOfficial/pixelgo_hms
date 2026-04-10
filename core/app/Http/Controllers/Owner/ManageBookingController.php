@@ -197,13 +197,16 @@ class ManageBookingController extends Controller
             'user', 
             'guest',
             'restaurantOrders' => function($q) {
-                $q->where('payment_status', 'room_charge');
+                $q->where('charge_to_room', 1);
             },
             'barOrders' => function($q) {
-                $q->where('payment_status', 'room_charge');
+                $q->where('charge_to_room', 1);
             },
             'eventBookings' => function($q) {
-                $q->where('payment_status', 'room_charge');
+                $q->where('charge_to_room', 1);
+            },
+            'resortBookings' => function($q) {
+                $q->where('charge_to_room', 1);
             }
         ])->findOrFail($id);
         
@@ -247,6 +250,20 @@ class ManageBookingController extends Controller
         $booking->checked_out_at = now();
 
         $booking->save();
+
+        try {
+            $notificationService = new \App\Services\NotificationService();
+            $roomNumbers = $booking->bookedRooms->where('status', Status::BOOKING_CHECKOUT)->pluck('room.room_number')->join(', ');
+            
+            // Notify Housekeeping
+            $notificationService->notifyHousekeeping(
+                $booking->owner_id,
+                'Room Cleaning Required',
+                "Guest checked out. Please clean and prepare room(s) $roomNumbers."
+            );
+        } catch (\Exception $e) {
+            \Log::error("Failed to send checkout notifications: " . $e->getMessage());
+        }
 
         $notify[] = ['success', 'Booking checked out successfully'];
         return redirect()->route('owner.booking.all')->withNotify($notify);

@@ -335,5 +335,50 @@ class ChangelogSeeder extends Seeder
                 'updated_at' => Carbon::now(),
             ]);
         }
+
+        if (!Changelog::where('version', '3.2.0')->exists()) {
+            Changelog::create([
+                'version' => '3.2.0',
+                'title' => 'System Update v3.2.0 - Comprehensive Reports & GST Compliance',
+                'summary' => 'Introduced new comprehensive reports for all modules including Bar, Banquet, and GST. Upgraded UI with export features and mobile responsiveness.',
+                'content' => 'Full details included below in structured sections.',
+                'features_added' => [
+                    'Comprehensive GST Reports (GSTR-1, GSTR-3B, GSTR-9, CMP-08, GSTR-4) for regular and composition schemes',
+                    'SaaS Admin GST Compliance Reports (GSTR-9C, GSTR-8, GSTR-7, GSTR-5A)',
+                    'New dedicated Bar Operations Reports (Daily Sales, Top Items, Inventory Consumption)',
+                    'New dedicated Banquet Halls & Lawns Reports (Bookings, Revenue)',
+                    'Export options (Print, PDF, Excel, CSV, Email) added to all report views',
+                    'Nested Report groupings in Vendor sidebar and Flutter Owner Dashboard'
+                ],
+                'features_fixed' => [
+                    'Duplicate page titles on all report views resolved',
+                    '500 Internal Server Error on quick banquet booking page resolved',
+                    'Flutter compilation and legacy Firebase local notification errors fixed'
+                ],
+                'features_improved' => [
+                    'Upgraded all FCM notifications to use the modern HTTP v1 API',
+                    'Role-based staff notification synchronization across all 4 businesses',
+                    'Mobile responsiveness on all report pages including export button groups',
+                    'SEO engine capabilities expanded with JSON-LD schema integration'
+                ],
+                'technical_details' => [
+                    'Integrated google/apiclient for dynamic FCM v1 OAuth2 tokens',
+                    'Removed all testing files/directories to clean up production build',
+                    'Added nested ExpansionTile routing capabilities to Flutter Owner app'
+                ],
+                'impact_details' => [
+                    'Fully GST compliant reporting architecture for both vendors and platform admins',
+                    'Unified analytics and export capabilities across all business modules',
+                    'Reliable and future-proof push notification delivery'
+                ],
+                'type' => 'major',
+                'status' => 'published',
+                'show_popup' => true,
+                'is_critical' => false,
+                'release_date' => Carbon::now(),
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ]);
+        }
     }
 }

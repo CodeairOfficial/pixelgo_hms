@@ -27,11 +27,16 @@ class PaymentController extends Controller
             $gate->where('status', Status::ENABLE);
         })->with('method')->orderby('name')->get();
 
+        $vendorGateways = \App\Models\OwnerPaymentGateway::where('owner_id', $booking->owner_id)
+                            ->where('is_active', 1)
+                            ->get();
+
         $notify[] = 'Payment Methods';
 
         return responseSuccess('payment_methods', $notify, [
             'booking' => $booking,
             'methods' => $gatewayCurrency,
+            'vendor_gateways' => $vendorGateways,
             'image_path' => getFilePath('gateway')
         ]);
     }
@@ -42,7 +47,9 @@ class PaymentController extends Controller
             'amount' => 'required|numeric|gt:0',
             'method_code' => 'required',
             'currency' => 'required',
-            'booking_id'  => 'required'
+            'booking_id'  => 'required',
+            'is_vendor_gateway' => 'nullable|boolean',
+            'transaction_id' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
@@ -60,6 +67,51 @@ class PaymentController extends Controller
         if ($request->amount > $booking->due_amount) {
             $notify[] = 'Amount should be less than or equal to due amount';
             return responseError('validation_error', $notify);
+        }
+
+        if ($request->is_vendor_gateway) {
+            $vendorGateway = \App\Models\OwnerPaymentGateway::where('owner_id', $booking->owner_id)
+                ->where('gateway_name', $request->method_code)
+                ->where('is_active', 1)
+                ->first();
+                
+            if (!$vendorGateway) {
+                $notify[] = 'Invalid vendor gateway';
+                return responseError('validation_error', $notify);
+            }
+            
+            $paymentProofPath = null;
+            if ($request->hasFile('payment_proof')) {
+                $paymentProofPath = fileUploader($request->payment_proof, getFilePath('payment_proofs'));
+            }
+
+            // Save to PaymentLog directly instead of Deposit
+            $paymentLog = new \App\Models\PaymentLog();
+            $paymentLog->booking_id = $booking->id;
+            $paymentLog->amount = $request->amount;
+            $paymentLog->type = 'RECEIVED';
+            $paymentLog->gateway_name = $request->method_code;
+            $paymentLog->transaction_id = $request->transaction_id;
+            $paymentLog->payment_proof = $paymentProofPath;
+            
+            if (in_array($request->method_code, ['upi', 'bank_transfer'])) {
+                $paymentLog->status = 'pending';
+                $paymentLog->save();
+                
+                $notify[] = 'Manual payment submitted successfully. Waiting for vendor approval.';
+                return responseSuccess('payment_submitted', $notify, [
+                    'payment_log' => $paymentLog,
+                    'status' => 'pending'
+                ]);
+            } else {
+                // For other automated vendor gateways, logic will redirect to checkout view
+                // For API we'll just return the gateway details so the app can handle it
+                return responseSuccess('vendor_payment_initiated', ['Proceed to gateway'], [
+                    'gateway' => $vendorGateway,
+                    'amount' => $request->amount,
+                    'booking' => $booking
+                ]);
+            }
         }
 
         $gate = GatewayCurrency::whereHas('method', function ($gate) {

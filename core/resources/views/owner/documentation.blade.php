@@ -346,37 +346,40 @@
     <div class="notion-sidebar" id="notionSidebar">
         <div class="notion-nav-group">
             <div class="notion-nav-header">Getting Started</div>
-            <a href="#intro" class="notion-nav-item active">
+            <a href="#intro" class="notion-nav-item active" id="nav-intro">
                 <span class="notion-nav-icon">👋</span> Introduction
             </a>
-            <a href="#dashboard" class="notion-nav-item">
+            <a href="#dashboard" class="notion-nav-item" id="nav-dashboard">
                 <span class="notion-nav-icon">📊</span> Dashboard
             </a>
         </div>
 
         <div class="notion-nav-group">
             <div class="notion-nav-header">Front Office</div>
-            <a href="#booking-management" class="notion-nav-item">
+            <a href="#booking-management" class="notion-nav-item" id="nav-booking">
                 <span class="notion-nav-icon">📅</span> Booking Mgmt
             </a>
-            <a href="#room-management" class="notion-nav-item">
+            <a href="#room-management" class="notion-nav-item" id="nav-room">
                 <span class="notion-nav-icon">🔑</span> Room Mgmt
             </a>
         </div>
 
         <div class="notion-nav-group">
             <div class="notion-nav-header">Operations</div>
-            <a href="#events-banquets" class="notion-nav-item">
+            <a href="#events-banquets" class="notion-nav-item" id="nav-banquet">
                 <span class="notion-nav-icon">🎉</span> Events & Banquets
             </a>
-            <a href="#bar-operations" class="notion-nav-item">
+            <a href="#bar-operations" class="notion-nav-item" id="nav-bar">
                 <span class="notion-nav-icon">🍸</span> Bar & Liquor
             </a>
-            <a href="#restaurant-management" class="notion-nav-item">
+            <a href="#restaurant-management" class="notion-nav-item" id="nav-restaurant">
                 <span class="notion-nav-icon">🍽️</span> Restaurant & POS
             </a>
-            <a href="#master-bill" class="notion-nav-item">
+            <a href="#master-bill" class="notion-nav-item" id="nav-master-bill">
                 <span class="notion-nav-icon">🧾</span> Master Guest Ledger
+            </a>
+            <a href="#resort-management" class="notion-nav-item" id="nav-resort">
+                <span class="notion-nav-icon">🏖️</span> Resort Management
             </a>
             <a href="#day-shift" class="notion-nav-item">
                 <span class="notion-nav-icon">🌅</span> Day Shift
@@ -428,6 +431,10 @@
     <div class="notion-content">
         <div class="notion-page-width">
             
+            <div class="d-flex justify-content-end mb-4">
+                <button class="btn btn-outline--primary btn-sm" id="start-tour"><i class="las la-route"></i> @lang('Start Feature Tour')</button>
+            </div>
+
             <!-- Introduction -->
             <section id="intro">
                 <div class="notion-title">Hotel Management Documentation</div>
@@ -650,6 +657,18 @@
                 </ol>
             </section>
 
+            <!-- Resort Management -->
+            <section id="resort-management">
+                <div class="notion-h1">🏖️ Resort Management</div>
+                <p class="notion-text">Manage large-scale multi-night bookings, spa services, and outdoor activities.</p>
+
+                <div class="notion-h2">Activity Booking</div>
+                <ul class="notion-list-ul">
+                    <li>Create custom activities (e.g., Scuba Diving, Safari, Spa Session) with capacity limits and time slots.</li>
+                    <li><strong>Charge to Room:</strong> If a guest books an activity, you can charge it directly to their hotel room instead of taking immediate payment.</li>
+                </ul>
+            </section>
+
             <!-- Day Shift -->
             <section id="day-shift">
                 <div class="notion-h1">🌅 Day Shift Management</div>
@@ -811,17 +830,18 @@
 
             <!-- Vendor Onboarding -->
             <section id="vendor-onboarding">
-                <div class="notion-h1">🏢 Business Modes & KYC</div>
-                <p class="notion-text">Customize your HMS experience by selecting exactly what your business offers.</p>
+                <div class="notion-h1">🏢 Subscriptions & Add-ons</div>
+                <p class="notion-text">Customize your HMS experience by purchasing exact modules you need.</p>
                 
-                <div class="notion-h2">Business Modes</div>
+                <div class="notion-h2">Business Modes (Modules)</div>
                 <ul class="notion-list-ul">
-                    <li>Available modes: <strong>Hotel</strong>, <strong>Restaurant</strong>, <strong>Bar</strong>, <strong>Banquet</strong>.</li>
-                    <li>Select these in your onboarding profile. The dashboard, sidebar, and reports will dynamically update to show only the features you selected.</li>
+                    <li>Available modules: <strong>Hotel</strong>, <strong>Restaurant</strong>, <strong>Bar</strong>, <strong>Banquet</strong>, and <strong>Resort</strong>.</li>
+                    <li>You can purchase new modules dynamically from the <strong>Subscription</strong> menu. The dashboard, sidebar, and reports will instantly update to show the features you purchased.</li>
+                    <li>You can also configure your own <strong>Payment Gateways</strong> (PayU, Cashfree, UPI, Bank Transfer) directly in the app.</li>
                 </ul>
 
                 <div class="notion-h2">Document Upload (KYC)</div>
-                <p class="notion-text">Depending on your selected modes, you may need to upload specific licenses (e.g., FSSAI for Restaurant, Liquor License for Bar, GST Certificate). Manage these via the app or settings.</p>
+                <p class="notion-text">Depending on your selected modes, you may need to upload specific licenses (e.g., FSSAI for Restaurant, Liquor License for Bar, GST Certificate). Manage these via the KYC menu.</p>
             </section>
 
             <section id="system-settings">
@@ -852,6 +872,9 @@
         </div>
     </div>
 </div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intro.js/7.2.0/introjs.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/intro.js/7.2.0/intro.min.js"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -904,6 +927,44 @@
                 }
             });
         });
+
+        // Start Intro.js Tour if requested
+        const startTourBtn = document.getElementById('start-tour');
+        if (startTourBtn) {
+            startTourBtn.addEventListener('click', function() {
+                introJs().setOptions({
+                    steps: [
+                        {
+                            element: document.querySelector('#intro'),
+                            title: 'Welcome to the New Update!',
+                            intro: 'Let us show you around the new Multi-Business features we have added in v3.3.0.',
+                            position: 'bottom'
+                        },
+                        {
+                            element: document.querySelector('#nav-master-bill'),
+                            title: 'Unified Master Billing',
+                            intro: 'Learn how to charge Bar, Banquet, and Resort bills directly to a Hotel Room!',
+                            position: 'right'
+                        },
+                        {
+                            element: document.querySelector('#nav-resort'),
+                            title: 'Resort Management',
+                            intro: 'Check out the new Resort features, including activity bookings and Spa services.',
+                            position: 'right'
+                        },
+                        {
+                            element: document.querySelector('#vendor-onboarding'),
+                            title: 'Subscriptions & Gateways',
+                            intro: 'You can now dynamically purchase add-ons and configure your own Payment Gateways (PayU, Cashfree, UPI, Bank Transfer) directly in the app!',
+                            position: 'top'
+                        }
+                    ],
+                    showProgress: true,
+                    showBullets: false,
+                    doneLabel: 'End Tour'
+                }).start();
+            });
+        }
     });
 </script>
 @endsection

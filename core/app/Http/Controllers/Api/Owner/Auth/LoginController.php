@@ -28,7 +28,7 @@ class LoginController extends Controller
         $validator = $this->validateLogin($request);
 
         if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors());
+            return responseError('validation_error', $validator->errors());  
         }
 
         $credentials = [
@@ -36,12 +36,15 @@ class LoginController extends Controller
             'password' => $request->password,
         ];
 
-        if (!Auth::guard('owner')->attempt($credentials)) {
+        $owner = Owner::where($this->username, $request->{$this->username})->first();
+
+        if (!$owner || !Hash::check($request->password, $owner->password)) { 
             $notify[] = 'Unauthorized owner';
             return responseError('unauthorized_user', $notify);
         }
 
-        $owner = Auth::guard('owner')->user();
+        // Auth::guard('owner')->attempt() uses sessions which might fail in stateless API contexts 
+        // without proper guard configuration, so we manually check and log them in via Sanctum.
         
         // Check if owner is active
         if ($owner->status != 1) { // Assuming 1 is active, check constants later

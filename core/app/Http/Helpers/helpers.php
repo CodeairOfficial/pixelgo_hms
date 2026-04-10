@@ -19,14 +19,14 @@ use App\Notify\Notify;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Laramin\Utility\VugiChugi;
+
 use App\Services\VendorContext;
 
 function systemDetails()
 {
     $system['name'] = 'PixelGo HMS';
-    $system['version'] = '3.1.0';
-    $system['build_version'] = '6.0.8';
+    $system['version'] = '3.3.0';
+    $system['build_version'] = '6.1.0';
     return $system;
 }
 
@@ -871,7 +871,23 @@ function hasBusinessMode($mode)
 
     // Check if it's already an array (because of Eloquent casting) or a JSON string
     $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-    
+
     // Normalize mode string to lowercase for checking
     return in_array(strtolower($mode), array_map('strtolower', $modes));
+}
+
+function activeBusinessMode()
+{
+    if (session()->has('active_mode')) {
+        return session('active_mode');
+    }
+
+    $owner = authOwner();
+    if (!$owner || empty($owner->business_modes)) return 'hotel';
+
+    $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+    $default = count($modes) > 0 ? strtolower($modes[0]) : 'hotel';
+    
+    session(['active_mode' => $default]);
+    return $default;
 }

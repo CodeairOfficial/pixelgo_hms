@@ -590,6 +590,9 @@ Route::get('debug/fix-booking-action-histories', function () {
 });
 }
 
+// Vendor Payment Webhooks
+Route::post('webhook/payment/{gateway}/{owner_id}', [\App\Http\Controllers\Gateway\PaymentController::class, 'vendorWebhook'])->name('webhook.payment');
+
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::post('/contact', 'contactSubmit');

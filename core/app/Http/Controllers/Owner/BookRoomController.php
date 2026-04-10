@@ -377,7 +377,7 @@ public function book(Request $request)
     $validator = Validator::make($request->all(), [
         'guest_type'      => 'required|in:1,2',
         'name'            => 'nullable|required_if:guest_type,1',
-        'email'           => 'nullable|email|required_if:guest_type,1',
+        'email'           => 'nullable|email',
         'mobile'          => 'nullable|required_if:guest_type,1|regex:/^([0-9]*)$/',
         'address'         => 'nullable|string',
         'room'            => 'required|array',
@@ -402,7 +402,6 @@ public function book(Request $request)
         'id_proof_front.max' => 'Front ID proof image size must not exceed 2MB.',
         'id_proof_back.max' => 'Back ID proof image size must not exceed 2MB.',
         'name.required_if' => 'Name is required for walk-in guests.',
-        'email.required_if' => 'Email is required for walk-in guests.',
         'mobile.required_if' => 'Mobile number is required for walk-in guests.',
     ]);
 
@@ -701,11 +700,33 @@ if ($isMonthly) {
         $msg = "Dear " . ($contactInfo['name'] ?? 'Guest') . ", your booking #{$booking->booking_number} at " . ($parentOwner->hotelSetting->name ?? 'our hotel') . " is confirmed. Check-in: {$booking->check_in}. Thank you!";
         $waService->sendTextMessage($contactInfo['phone'], $msg);
     } catch (\Exception $e) {
-        \Log::error("Failed to send WhatsApp notification: " . $e->getMessage());
-    }
+            \Log::error("Failed to send WhatsApp notification: " . $e->getMessage());
+        }
 
-    return response()->json([
-        'success' => 'Room booked successfully',
+        try {
+            $notificationService = new \App\Services\NotificationService();
+            $hotelOwnerId = $booking->owner_id;
+            
+            // Notify Management
+            $notificationService->notifyManagement(
+                $hotelOwnerId,
+                'New Booking Received',
+                "Booking #{$booking->booking_number} received for {$booking->guest_details->name}."
+            );
+
+            // Notify Housekeeping
+            $roomNumbers = $booking->activeBookedRooms->pluck('room.room_number')->join(', ');
+            $notificationService->notifyHousekeeping(
+                $hotelOwnerId,
+                'Room Setup Required',
+                "Please clean and setup room(s) $roomNumbers for Booking #{$booking->booking_number}."
+            );
+        } catch (\Exception $e) {
+            \Log::error("Failed to send staff notifications: " . $e->getMessage());
+        }
+
+        return response()->json([
+            'success' => 'Room booked successfully',
         'booking_id' => $booking->id,
         'booking_number' => $booking->booking_number,
         'total_amount' => $totalAmount,

@@ -16,6 +16,9 @@
                     </li>
                 @endcan
 
+                @php $activeMode = activeBusinessMode(); @endphp
+
+                @if($activeMode === 'hotel')
                 @can('owner.dashboard')
                     <li class="sidebar-menu-item {{ menuActive('owner.documentation') }}">
                         <a class="nav-link" href="{{ route('owner.documentation') }}">
@@ -84,9 +87,10 @@
                         </ul>
                     </div>
                 </li>
+                @endif
 
 
-                @if(hasBusinessMode('Hotel'))
+                @if($activeMode === 'hotel')
                 @can(['owner.hotel.setting.index', 'owner.hotel.setting.payment.systems', 'owner.hotel.room.type.all', 'owner.hotel.room.all', 'owner.hotel.extra_services.all'])
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.hotel*', 3) }}" href="javascript:void(0)">
@@ -272,7 +276,7 @@
                     </div>
                 </li>
 
-                @if(hasBusinessMode('Hotel'))
+                @if($activeMode === 'hotel')
                 @php
                     $manageBookingMenus = ['owner.booking.active', 'owner.booking.checked.out.list', 'owner.booking.canceled.list', 'owner.booking.refundable', 'owner.booking.checkout.delayed', 'owner.booking.all'];
                 @endphp
@@ -388,7 +392,7 @@
                         </li>
                     @endcan
                     @endif
-                    @if(hasBusinessMode('Restaurant') || hasBusinessMode('Hotel'))
+                    @if($activeMode === 'restaurant')
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.restaurant*', 3) }}" href="javascript:void(0)">
                             <i class="menu-icon las la-utensils"></i>
@@ -531,62 +535,13 @@
                                         <span class="menu-title">@lang('POS')</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item sidebar-dropdown">
-                                    <a class="{{ menuActive('owner.restaurant.report.*', 3) }}" href="javascript:void(0)">
-                                        <i class="menu-icon las la-chart-bar"></i>
-                                        <span class="menu-title">@lang('Restaurant Reports')</span>
-                                    </a>
-                                    <div class="sidebar-submenu {{ menuActive('owner.restaurant.report.*', 2) }}">
-                                        <ul>
-                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.daily') }}">
-                                                <a class="nav-link" href="{{ route('owner.restaurant.report.daily') }}">
-                                                    <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('Daily Sales')</span>
-                                                    @if(isset($todayRestaurantOrdersCount) && $todayRestaurantOrdersCount)
-                                                        <span class="menu-badge pill bg--danger ms-auto">{{ $todayRestaurantOrdersCount }}</span>
-                                                    @endif
-                                                </a>
-                                            </li>
-                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.types') }}">
-                                                <a class="nav-link" href="{{ route('owner.restaurant.report.types') }}">
-                                                    <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('Order Type Summary')</span>
-                                                </a>
-                                            </li>
-                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.top') }}">
-                                                <a class="nav-link" href="{{ route('owner.restaurant.report.top') }}">
-                                                    <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('Top Items')</span>
-                                                </a>
-                                            </li>
-                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.inventory') }}">
-                                                <a class="nav-link" href="{{ route('owner.restaurant.report.inventory') }}">
-                                                    <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('Inventory Consumption')</span>
-                                                </a>
-                                            </li>
-                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.stock') }}">
-                                                <a class="nav-link" href="{{ route('owner.restaurant.report.stock') }}">
-                                                    <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('Stock on Hand')</span>
-                                                </a>
-                                            </li>
-                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.movement') }}">
-                                                <a class="nav-link" href="{{ route('owner.restaurant.report.movement') }}">
-                                                    <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('Inventory Movement')</span>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </li>
                             </ul>
                         </div>
                     </li>
                     @endcan
                     @endif
 
-                    @if(hasBusinessMode('Banquet') || hasBusinessMode('Hotel'))
+                    @if($activeMode === 'banquet')
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a href="javascript:void(0)" class="{{menuActive('owner.features.events*',3)}}">
                             <i class="menu-icon las la-glass-cheers"></i>
@@ -617,7 +572,38 @@
                     </li>
                     @endif
 
-                    @if(hasBusinessMode('Bar'))
+                    @if($activeMode === 'resort')
+                    <li class="sidebar-menu-item sidebar-dropdown">
+                        <a href="javascript:void(0)" class="{{menuActive('owner.resort.*',3)}}">
+                            <i class="menu-icon las la-swimming-pool"></i>
+                            <span class="menu-title">Resort Operations</span>
+                        </a>
+                        <div class="sidebar-submenu {{menuActive('owner.resort.*',2)}}">
+                            <ul>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.booking.index')}}">
+                                    <a href="{{route('owner.resort.booking.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Resort Bookings</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.package.index')}}">
+                                    <a href="{{route('owner.resort.package.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Manage Packages</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.activity.index')}}">
+                                    <a href="{{route('owner.resort.activity.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Manage Activities</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    @endif
+
+                    @if($activeMode === 'bar')
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a href="javascript:void(0)" class="{{menuActive('owner.features.bar*',3)}}">
                             <i class="menu-icon las la-glass-martini"></i>
@@ -765,6 +751,7 @@
 
                 
 
+                @if($activeMode === 'hotel' || $activeMode === 'resort')
                 @can(['owner.request.booking.all', 'owner.booking.todays.booked', 'owner.booking.todays.checkin', 'owner.pending.booking.checkin', 'owner.booking.todays.checkout', 'owner.delayed.booking.checkout', 'owner.upcoming.booking.checkin', 'owner.upcoming.booking.checkout'])
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive(['owner.request.booking.all', 'owner.booking.todays.booked', 'owner.booking.todays.checkin', 'owner.pending.booking.checkin', 'owner.booking.todays.checkout', 'owner.delayed.booking.checkout', 'owner.upcoming.booking.checkin', 'owner.upcoming.booking.checkout'], 3) }}" href="javascript:void(0)">
@@ -866,87 +853,285 @@
                         </div>
                     </li>
                 @endcan
+                @endif
 
 
-                @can(['owner.report*'])
+                @can(['owner.report*', 'owner.restaurant.report*', 'owner.bar.report*', 'owner.banquet.report*', 'owner.gst.report*'])
                     <li class="sidebar-menu-item sidebar-dropdown">
-                        <a class="{{ menuActive('owner.report*', 3) }}" href="javascript:void(0)">
-                            <i class="menu-icon las la-file-invoice"></i>
-                            <span class="menu-title">@lang('Report')</span>
+                        <a class="{{ menuActive(['owner.report*', 'owner.restaurant.report*', 'owner.bar.report*', 'owner.banquet.report*', 'owner.gst.report*'], 3) }}" href="javascript:void(0)">
+                            <i class="menu-icon las la-chart-bar"></i>
+                            <span class="menu-title">@lang('Reports')</span>
                         </a>
-                        <div class="sidebar-submenu {{ menuActive('owner.report*', 2) }}">
+                        <div class="sidebar-submenu {{ menuActive(['owner.report*', 'owner.restaurant.report*', 'owner.bar.report*', 'owner.banquet.report*', 'owner.gst.report*'], 2) }}">
                             <ul>
-                    @can('owner.report.bookings')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.bookings') }}">
-                            <a class="nav-link" href="{{ route('owner.report.bookings') }}">
-                                <i class="menu-icon las la-list-alt"></i>
-                                <span class="menu-title">@lang('Bookings')</span>
-                            </a>
-                        </li>
-                    @endcan
+                                @if($activeMode === 'hotel')
+                                <li class="sidebar-menu-item sidebar-dropdown">
+                                    <a class="{{ menuActive('owner.report*', 3) }}" href="javascript:void(0)">
+                                        <i class="menu-icon las la-hotel"></i>
+                                        <span class="menu-title">@lang('Hotel Bookings')</span>
+                                    </a>
+                                    <div class="sidebar-submenu {{ menuActive('owner.report*', 2) }}">
+                                        <ul>
+                                            @can('owner.report.bookings')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.bookings') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.bookings') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Bookings')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                        
+                                            @can('owner.report.action.history')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.action.history') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.action.history') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Booking Actions')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                        
+                                            @can('owner.report.transaction')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.transaction') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.transaction') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Transaction')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                        
+                                            @can('owner.report.payments.received')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.payments.received') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.payments.received') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Received Payments')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                        
+                                            @can('owner.report.payments.returned')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.payments.returned') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.payments.returned') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Returned Payments')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                        
+                                            @can('owner.report.late.checkouts')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.late.checkouts') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.late.checkouts') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Late Checkouts')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                        
+                                            @can('owner.report.waived.amounts')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.waived.amounts') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.waived.amounts') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Waived Amounts')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                        
+                                            @can('owner.report.loyalty.tracking')
+                                                <li class="sidebar-menu-item {{ menuActive('owner.report.loyalty.tracking') }}">
+                                                    <a class="nav-link" href="{{ route('owner.report.loyalty.tracking') }}">
+                                                        <i class="menu-icon las la-dot-circle"></i>
+                                                        <span class="menu-title">@lang('Loyalty Tracking')</span>
+                                                    </a>
+                                                </li>
+                                            @endcan
+                                        </ul>
+                                    </div>
+                                </li>
+                                @endif
 
-                    @can('owner.report.action.history')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.action.history') }}">
-                            <a class="nav-link" href="{{ route('owner.report.action.history') }}">
-                                <i class="menu-icon las la-history"></i>
-                                <span class="menu-title">@lang('Booking Actions')</span>
-                            </a>
-                        </li>
-                    @endcan
+                                @if($activeMode === 'restaurant')
+                                @can('owner.restaurant.report.*')
+                                <li class="sidebar-menu-item sidebar-dropdown">
+                                    <a class="{{ menuActive('owner.restaurant.report.*', 3) }}" href="javascript:void(0)">
+                                        <i class="menu-icon las la-utensils"></i>
+                                        <span class="menu-title">@lang('Restaurant')</span>
+                                    </a>
+                                    <div class="sidebar-submenu {{ menuActive('owner.restaurant.report.*', 2) }}">
+                                        <ul>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.daily') }}">
+                                                <a class="nav-link" href="{{ route('owner.restaurant.report.daily') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Daily Sales')</span>
+                                                    @if(isset($todayRestaurantOrdersCount) && $todayRestaurantOrdersCount)
+                                                        <span class="menu-badge pill bg--danger ms-auto">{{ $todayRestaurantOrdersCount }}</span>
+                                                    @endif
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.types') }}">
+                                                <a class="nav-link" href="{{ route('owner.restaurant.report.types') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Order Type Summary')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.top') }}">
+                                                <a class="nav-link" href="{{ route('owner.restaurant.report.top') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Top Items')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.inventory') }}">
+                                                <a class="nav-link" href="{{ route('owner.restaurant.report.inventory') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Inventory Consumption')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.stock') }}">
+                                                <a class="nav-link" href="{{ route('owner.restaurant.report.stock') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Stock on Hand')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.restaurant.report.movement') }}">
+                                                <a class="nav-link" href="{{ route('owner.restaurant.report.movement') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Inventory Movement')</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                @endcan
+                                @endif
 
-                    @can('owner.report.transaction')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.transaction') }}">
-                            <a class="nav-link" href="{{ route('owner.report.transaction') }}">
-                                <i class="menu-icon las la-exchange-alt"></i>
-                                <span class="menu-title">@lang('Transaction')</span>
-                            </a>
-                        </li>
-                    @endcan
+                                @if($activeMode === 'bar')
+                                @can('owner.bar.report.*')
+                                <li class="sidebar-menu-item sidebar-dropdown">
+                                    <a class="{{ menuActive('owner.bar.report.*', 3) }}" href="javascript:void(0)">
+                                        <i class="menu-icon las la-glass-martini"></i>
+                                        <span class="menu-title">@lang('Bar')</span>
+                                    </a>
+                                    <div class="sidebar-submenu {{ menuActive('owner.bar.report.*', 2) }}">
+                                        <ul>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.bar.report.daily') }}">
+                                                <a class="nav-link" href="{{ route('owner.bar.report.daily') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Daily Sales')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.bar.report.top') }}">
+                                                <a class="nav-link" href="{{ route('owner.bar.report.top') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Top Items')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.bar.report.inventory') }}">
+                                                <a class="nav-link" href="{{ route('owner.bar.report.inventory') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Inventory Consumption')</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                @endcan
+                                @endif
 
-                    @can('owner.report.payments.received')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.payments.received') }}">
-                            <a class="nav-link" href="{{ route('owner.report.payments.received') }}">
-                                <i class="menu-icon las la-money-bill"></i>
-                                <span class="menu-title">@lang('Received Payments')</span>
-                            </a>
-                        </li>
-                    @endcan
+                                @if($activeMode === 'banquet')
+                                @can('owner.banquet.report.*')
+                                <li class="sidebar-menu-item sidebar-dropdown">
+                                    <a class="{{ menuActive('owner.banquet.report.*', 3) }}" href="javascript:void(0)">
+                                        <i class="menu-icon las la-glass-cheers"></i>
+                                        <span class="menu-title">@lang('Banquet Halls & Lawns')</span>
+                                    </a>
+                                    <div class="sidebar-submenu {{ menuActive('owner.banquet.report.*', 2) }}">
+                                        <ul>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.banquet.report.bookings') }}">
+                                                <a class="nav-link" href="{{ route('owner.banquet.report.bookings') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Booking Reports')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.banquet.report.revenue') }}">
+                                                <a class="nav-link" href="{{ route('owner.banquet.report.revenue') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Revenue Reports')</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                @endcan
+                                @endif
 
-                    @can('owner.report.payments.returned')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.payments.returned') }}">
-                            <a class="nav-link" href="{{ route('owner.report.payments.returned') }}">
-                                <i class="menu-icon las la-money-check"></i>
-                                <span class="menu-title">@lang('Returned Payments')</span>
-                            </a>
-                        </li>
-                    @endcan
+                                @if($activeMode === 'resort')
+                                @can('owner.resort.report.*')
+                                <li class="sidebar-menu-item sidebar-dropdown">
+                                    <a class="{{ menuActive('owner.resort.report.*', 3) }}" href="javascript:void(0)">
+                                        <i class="menu-icon las la-swimming-pool"></i>
+                                        <span class="menu-title">@lang('Resort Operations')</span>
+                                    </a>
+                                    <div class="sidebar-submenu {{ menuActive('owner.resort.report.*', 2) }}">
+                                        <ul>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.resort.report.bookings') }}">
+                                                <a class="nav-link" href="{{ route('owner.resort.report.bookings') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Booking Reports')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.resort.report.revenue') }}">
+                                                <a class="nav-link" href="{{ route('owner.resort.report.revenue') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('Revenue Reports')</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                @endcan
+                                @endif
 
-                    @can('owner.report.late.checkouts')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.late.checkouts') }}">
-                            <a class="nav-link" href="{{ route('owner.report.late.checkouts') }}">
-                                <i class="menu-icon las la-clock"></i>
-                                <span class="menu-title">@lang('Late Checkouts')</span>
-                            </a>
-                        </li>
-                    @endcan
+                                @can('owner.gst.report.*')
+                                <li class="sidebar-menu-item sidebar-dropdown">
+                                    <a class="{{ menuActive('owner.gst.report.*', 3) }}" href="javascript:void(0)">
+                                        <i class="menu-icon las la-file-invoice-dollar"></i>
+                                        <span class="menu-title">@lang('GST Reports')</span>
+                                    </a>
+                                    <div class="sidebar-submenu {{ menuActive('owner.gst.report.*', 2) }}">
+                                        <ul>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr1') }}">
+                                                <a class="nav-link" href="{{ route('owner.gst.report.gstr1') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('GSTR-1 (Sales)')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr3b') }}">
+                                                <a class="nav-link" href="{{ route('owner.gst.report.gstr3b') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('GSTR-3B (Summary)')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr9') }}">
+                                                <a class="nav-link" href="{{ route('owner.gst.report.gstr9') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('GSTR-9 (Annual)')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.gst.report.cmp08') }}">
+                                                <a class="nav-link" href="{{ route('owner.gst.report.cmp08') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('CMP-08 (Composition)')</span>
+                                                </a>
+                                            </li>
+                                            <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr4') }}">
+                                                <a class="nav-link" href="{{ route('owner.gst.report.gstr4') }}">
+                                                    <i class="menu-icon las la-dot-circle"></i>
+                                                    <span class="menu-title">@lang('GSTR-4 (Composition)')</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                @endcan
 
-                    @can('owner.report.waived.amounts')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.waived.amounts') }}">
-                            <a class="nav-link" href="{{ route('owner.report.waived.amounts') }}">
-                                <i class="menu-icon las la-hand-holding-usd"></i>
-                                <span class="menu-title">@lang('Waived Amounts')</span>
-                            </a>
-                        </li>
-                    @endcan
-
-                    @can('owner.report.loyalty.tracking')
-                        <li class="sidebar-menu-item {{ menuActive('owner.report.loyalty.tracking') }}">
-                            <a class="nav-link" href="{{ route('owner.report.loyalty.tracking') }}">
-                                <i class="menu-icon las la-star"></i>
-                                <span class="menu-title">@lang('Loyalty Tracking')</span>
-                            </a>
-                        </li>
-                    @endcan
                             </ul>
                         </div>
                     </li>
@@ -971,12 +1156,26 @@
 
                     @can('owner.deposit.index')
                         <li class="sidebar-menu-item {{ menuActive(['owner.deposit.index', 'owner.payment.history']) }}">
-                            <a class="nav-link" href="{{ route('owner.deposit.index') }}">
+                            <a class="nav-link" href="{{ route('owner.subscriptions.index') }}">
                                 <i class="menu-icon las la-money-bill"></i>
                                 <span class="menu-title">@lang('Subscription')</span>
                             </a>
                         </li>
                     @endcan
+                    
+                    <li class="sidebar-menu-item {{ menuActive(['owner.payment-gateways.*']) }}">
+                        <a class="nav-link" href="{{ route('owner.payment-gateways.index') }}">
+                            <i class="menu-icon las la-credit-card"></i>
+                            <span class="menu-title">@lang('Payment Gateways')</span>
+                        </a>
+                    </li>
+
+                    <li class="sidebar-menu-item {{ menuActive(['owner.transactions.*']) }}">
+                        <a class="nav-link" href="{{ route('owner.transactions.index') }}">
+                            <i class="menu-icon las la-exchange-alt"></i>
+                            <span class="menu-title">@lang('Transactions')</span>
+                        </a>
+                    </li>
 
                     @can(['owner.withdraw', 'owner.withdraw.history'])
                         <li class="sidebar-menu-item {{ menuActive('owner.withdraw*') }}">

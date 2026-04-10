@@ -94,17 +94,34 @@ class OwnerController extends Controller
     public function pricingLogs()
     {
         $pageTitle = 'Pricing Logs';
-        
+
         // Get pricing logs for the current owner
         $logs = \App\Models\PricingLog::forOwner(auth()->guard('owner')->id())
             ->with(['booking', 'roomType'])
             ->orderBy('created_at', 'desc')
             ->paginate(20);
-        
+
         // Get room types for filtering
         $roomTypes = \App\Models\RoomType::currentOwner()->active()->get();
-        
+
         return view('owner.pricing.logs', compact('pageTitle', 'logs', 'roomTypes'));
+    }
+
+    public function pricingLogDetails($id)
+    {
+        $log = \App\Models\PricingLog::forOwner(auth()->guard('owner')->id())->findOrFail($id);
+        
+        // Ensure applied_rules is an array or object
+        $rules = is_string($log->applied_rules) ? json_decode($log->applied_rules, true) : $log->applied_rules;
+        if (!$rules) {
+            $rules = [];
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'log' => $log,
+            'rules' => $rules
+        ]);
     }
 
     public function documentation()
@@ -317,7 +334,7 @@ class OwnerController extends Controller
             'lastname' => 'required|max:40',
             'image' => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
             'business_modes' => 'required|array|min:1',
-            'business_modes.*' => 'in:hotel,restaurant,bar,banquet',
+            'business_modes.*' => 'in:hotel,restaurant,bar,banquet,resort',
         ], [
             'business_modes.required' => 'You must select at least one business mode to operate.'
         ]);
@@ -460,5 +477,30 @@ class OwnerController extends Controller
 
         $notify[] = ['success', 'Switched to hotel: ' . $hotel->name];
         return back()->withNotify($notify);
+    }
+
+    public function switchMode(Request $request)
+    {
+        $request->validate([
+            'mode' => 'required|in:hotel,restaurant,bar,banquet,resort,combined'
+        ]);
+
+        $owner = authOwner();
+        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+
+        if (!in_array($request->mode, $modes)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'You do not have access to this module'
+            ], 403);
+        }
+
+        session(['active_mode' => $request->mode]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Module switched successfully',
+            'redirect' => route('owner.dashboard')
+        ]);
     }
 }

@@ -104,6 +104,13 @@ Route::name('api.')->group(function () {
                     Route::post('insert', 'paymentInsert');
                 });
 
+                // Resort Bookings
+                Route::controller(\App\Http\Controllers\Api\ResortBookingController::class)->prefix('resorts')->group(function () {
+                    Route::get('', 'getResorts');
+                    Route::get('{ownerId}/packages', 'getPackages');
+                    Route::post('book', 'book')->middleware('auth:sanctum');
+                });
+
                 Route::controller('App\Http\Controllers\Api\TicketController')->prefix('ticket')->group(function () {
                     Route::get('/', 'supportTicket');
                     Route::post('create', 'storeSupportTicket');

@@ -5,9 +5,6 @@ use Illuminate\Support\Facades\Route;
 Route::post('login', [\App\Http\Controllers\Api\Admin\Auth\LoginController::class, 'login']);
 
 
-use Illuminate\Support\Facades\Route;
-
-
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::controller('AdminController')->group(function () {
         Route::get('dashboard', 'dashboard');
@@ -268,6 +265,17 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('login/owner/ipHistory/{ip}', 'ownerLoginIpHistory');
 
         Route::get('email/detail/{id}', 'emailDetails');
+    });
+
+    // GST Reports
+    Route::controller(\App\Http\Controllers\Api\Admin\GstReportController::class)->prefix('gst/report')->group(function () {
+        Route::get('gstr1', 'gstr1');
+        Route::get('gstr3b', 'gstr3b');
+        Route::get('gstr9', 'gstr9');
+        Route::get('gstr9c', 'gstr9c');
+        Route::get('gstr8', 'gstr8');
+        Route::get('gstr7', 'gstr7');
+        Route::get('gstr5a', 'gstr5a');
     });
 
 
