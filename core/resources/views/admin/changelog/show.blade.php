@@ -26,7 +26,6 @@
                     <!-- Header Information -->
                     <div class="row mb-4">
                         <div class="col-md-8">
-                            <h4 class="text-primary">{{ $changelog->title }}</h4>
                             <p class="text-muted mb-3">{{ $changelog->summary }}</p>
                         </div>
                         <div class="col-md-4">
@@ -297,6 +296,7 @@
         padding: 20px;
         border-radius: 8px;
         border-left: 4px solid #007bff;
+        color: #333;
     }
 </style>
 @endpush

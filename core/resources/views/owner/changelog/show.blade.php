@@ -24,7 +24,6 @@
                 <div class="card-body">
                     <!-- Title and Summary -->
                     <div class="mb-4">
-                        <h4 class="text-primary">{{ $changelog->title }}</h4>
                         @if($changelog->summary)
                             <p class="lead text-muted">{{ $changelog->summary }}</p>
                         @endif
@@ -257,6 +256,7 @@
         padding: 1rem;
         border-radius: 0.375rem;
         border-left: 4px solid #007bff;
+        color: #333;
     }
     
     .list-group-item {

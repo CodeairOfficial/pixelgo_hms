@@ -13,6 +13,7 @@ use App\Models\Location;
 use App\Models\NotificationLog;
 use App\Models\NotificationTemplate;
 use App\Models\Owner;
+use App\Models\RestaurantOrder;
 use App\Models\RoomType;
 use App\Models\Transaction;
 use App\Rules\FileTypeValidate;
@@ -73,8 +74,8 @@ class ManageOwnersController extends Controller
         $analytics = [
             'total_revenue' => \App\Models\Booking::active()->where('owner_id', $owner->id)->sum('paid_amount'),
             'this_month_revenue' => \App\Models\Booking::active()->where('owner_id', $owner->id)->whereMonth('created_at', now()->month)->sum('paid_amount'),
-            'total_restaurant_orders' => \App\Models\Order::where('owner_id', $owner->id)->count(),
-            'total_restaurant_revenue' => \App\Models\Order::where('owner_id', $owner->id)->where('payment_status', 1)->sum('total_amount'),
+            'total_restaurant_orders' => \App\Models\RestaurantOrder::where('owner_id', $owner->id)->count(),
+            'total_restaurant_revenue' => \App\Models\RestaurantOrder::where('owner_id', $owner->id)->where('payment_status', 1)->sum('total_amount'),
             'total_bar_orders' => \App\Models\BarOrder::where('owner_id', $owner->id)->count(),
             'total_bar_revenue' => \App\Models\BarOrder::where('owner_id', $owner->id)->where('payment_status', 1)->sum('total_amount'),
             'total_event_bookings' => \App\Models\EventBooking::where('owner_id', $owner->id)->count(),
