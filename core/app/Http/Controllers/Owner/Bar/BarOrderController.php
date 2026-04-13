@@ -15,7 +15,7 @@ class BarOrderController extends Controller
         if (!$owner_id && authOwner()) {
             $owner_id = authOwner()->id;
         }
-        $items = \App\Models\BarItem::where('owner_id', $owner_id)->where('status', 1)->with('category', 'variants')->get();
+        $items = \App\Models\BarItem::where('owner_id', $owner_id)->where('status', 1)->with('barCategory', 'variants')->get();
         $categories = \App\Models\Bar\BarCategory::currentOwner()->where('status', 1)->get();
         $bookings = \App\Models\Booking::currentOwner()->active()->with(['user', 'guest', 'activeBookedRooms.room'])->get();
         
