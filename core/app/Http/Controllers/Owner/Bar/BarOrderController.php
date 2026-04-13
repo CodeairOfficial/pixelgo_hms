@@ -51,9 +51,9 @@ class BarOrderController extends Controller
             
             if ($request->guest_type === 'hotel_guest') {
                 $order->booking_id = $request->booking_id;
-                // $order->payment_status = 'room_charge'; // Removed: column doesn't exist
+                $order->payment_status = 'room_charge'; 
             } else {
-                // $order->payment_status = $request->payment_method == 'online' ? 'paid' : 'pending'; // Removed: column doesn't exist
+                $order->payment_status = $request->payment_method == 'online' ? 'paid' : 'pending';
             }
             
             $order->status = 'pending';
