@@ -83,5 +83,17 @@
                 </li>
             </ul>
         </div>
+        <div class="sidebar__footer text-uppercase text-center" style="position: absolute; bottom: 0; width: 100%; padding: 15px 0; background: inherit; border-top: 1px solid rgba(255,255,255,0.05); z-index: 10;">
+            <span class="text--primary fw-bold">{{ __(systemDetails()['name']) }}</span>
+            <span class="text--success fw-bold">@lang('V'){{ systemDetails()['version'] }} </span>
+        </div>
     </div>
 </div>
+
+@push('style')
+<style>
+    .sidebar__menu-wrapper {
+        padding-bottom: 50px;
+    }
+</style>
+@endpush

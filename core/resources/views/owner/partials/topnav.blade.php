@@ -34,7 +34,7 @@
                 }
             </style>
             <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn-outline-light business-mode-btn dropdown-toggle fw-normal d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+                <button type="button" class="btn btn-outline-light business-mode-btn dropdown-toggle fw-normal d-flex align-items-center gap-2 h-45" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> 
                     <span>{{ ucfirst($activeMode) }} Operations</span>
                 </button>
@@ -63,7 +63,7 @@
             @php($activeHotel = $hotels->firstWhere('id', $activeHotelId) ?? $hotels->first())
             {{-- Desktop Items --}}
             <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn--primary" data-bs-toggle="dropdown" aria-expanded="false">
+                <button type="button" class="btn btn--primary h-45" data-bs-toggle="dropdown" aria-expanded="false">
                     {{ $activeHotel ? $activeHotel->name : 'Select Hotel' }}
                 </button>
                 <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2" style="min-width:260px;max-width:80vw;max-height:320px;overflow:auto">
@@ -88,7 +88,7 @@
             </li>
 
             <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn--info" data-bs-toggle="dropdown" aria-expanded="false">Links</button>
+                <button type="button" class="btn btn--info h-45" data-bs-toggle="dropdown" aria-expanded="false">Links</button>
                 <ul class="dropdown-menu dropdown-menu--md p-2">
                     <li><a class="dropdown-item" href="#" onclick="openDayShiftModal();return false;">Day Open/Close</a></li>
                     <li><a class="dropdown-item" href="{{ route('owner.day_shift.history') }}">Day History</a></li>
@@ -97,7 +97,7 @@
             </li>
 
             <li class="d-none d-lg-block dropdown">
-                <button type="button" class="btn btn--primary" data-bs-toggle="dropdown" aria-expanded="false">
+                <button type="button" class="btn btn--primary h-45" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="las la-cash-register"></i> POS
                 </button>
                 <div class="dropdown-menu dropdown-menu-end p-0 border-0 box--shadow1">

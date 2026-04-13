@@ -76,13 +76,21 @@
                 @endforeach
             </ul>
         </div>
-        <div class="version-info text-center text-uppercase">
-            <span class="text--primary">PixelGo HMS</span>
-            <span class="text--success">@lang('V'){{systemDetails()['version']}} </span>
+        <div class="version-info text-center text-uppercase" style="position: absolute; bottom: 0; width: 100%; padding: 15px 0; background: inherit; border-top: 1px solid rgba(255,255,255,0.05); z-index: 10;">
+            <span class="text--primary fw-bold">PixelGo HMS</span>
+            <span class="text--success fw-bold">@lang('V'){{systemDetails()['version']}} </span>
         </div>
     </div>
 </div>
 <!-- sidebar end -->
+
+@push('style')
+<style>
+    .sidebar__menu-wrapper {
+        padding-bottom: 50px;
+    }
+</style>
+@endpush
 
 @push('script')
     <script>

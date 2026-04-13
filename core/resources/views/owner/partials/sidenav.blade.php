@@ -1213,10 +1213,10 @@
 
                 
             </ul>
-            <div class="text-uppercase mb-3 text-center">
-                <span class="text--primary">{{ __(systemDetails()['name']) }}</span>
-                <span class="text--success">@lang('V'){{ systemDetails()['version'] }} </span>
-            </div>
+        </div>
+        <div class="sidebar__footer text-uppercase text-center" style="position: absolute; bottom: 0; width: 100%; padding: 15px 0; background: inherit; border-top: 1px solid rgba(255,255,255,0.05); z-index: 10;">
+            <span class="text--primary fw-bold">{{ __(systemDetails()['name']) }}</span>
+            <span class="text--success fw-bold">@lang('V'){{ systemDetails()['version'] }} </span>
         </div>
     </div>
 </div>
@@ -1230,6 +1230,7 @@
         #sidebar__menuWrapper {
             overflow-y: auto;
             max-height: calc(100vh - 150px);
+            padding-bottom: 50px;
         }
         #sidebar__menuWrapper::-webkit-scrollbar {
             width: 5px;
