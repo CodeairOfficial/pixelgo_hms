@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
+use App\Traits\CurrentOwner;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ResortBooking extends Model
 {
-    use HasFactory;
+    use HasFactory, CurrentOwner;
 
     protected $guarded = ['id'];
+
     
     protected $casts = [
         'date' => 'date',
