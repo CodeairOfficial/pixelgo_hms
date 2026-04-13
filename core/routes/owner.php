@@ -918,6 +918,12 @@ Route::middleware('owner')->group(function () {
             });
         });
 
+        // Business Settings
+        Route::controller(\App\Http\Controllers\Owner\BusinessSettingController::class)->prefix('business-settings')->name('business.settings.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/update', 'update')->name('update');
+        });
+
         //Support ticket
         Route::controller(TicketController::class)->prefix('ticket')->name('ticket.')->group(function () {
             Route::get('/', 'supportTicket')->name('index');

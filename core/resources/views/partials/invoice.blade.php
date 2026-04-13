@@ -281,11 +281,11 @@
                 <td>
                     <div class="details-box">
                         <h3>Hotel Details</h3>
-                        <p><span class="label">Name:</span> {{ $booking->owner->hotelSetting->name ?? 'N/A' }}</p>
-                        <p><span class="label">Phone:</span> {{ $booking->owner->mobile ?: 'N/A' }}</p>
-                        <p><span class="label">Email:</span> {{ gs('email_from') ?: 'N/A' }}</p>
-                        <p><span class="label">Address:</span> {{ $booking->owner->hotelSetting->hotel_address ?? gs('address') ?: 'N/A' }}</p>
-                        <p><span class="label">GSTIN:</span> {{ $booking->owner->hotelSetting->gstin ?? 'N/A' }}</p>
+                        <p><span class="label">Name:</span> {{ isset($moduleSetting) && $moduleSetting->business_name ? $moduleSetting->business_name : ($booking->owner->hotelSetting->name ?? 'N/A') }}</p>
+                        <p><span class="label">Phone:</span> {{ isset($moduleSetting) && $moduleSetting->phone ? $moduleSetting->phone : ($booking->owner->mobile ?: 'N/A') }}</p>
+                        <p><span class="label">Email:</span> {{ isset($moduleSetting) && $moduleSetting->email ? $moduleSetting->email : (gs('email_from') ?: 'N/A') }}</p>
+                        <p><span class="label">Address:</span> {{ isset($moduleSetting) && $moduleSetting->address ? $moduleSetting->address : ($booking->owner->hotelSetting->hotel_address ?? gs('address') ?: 'N/A') }}</p>
+                        <p><span class="label">GSTIN:</span> {{ isset($moduleSetting) && $moduleSetting->gst_number ? $moduleSetting->gst_number : ($booking->owner->hotelSetting->gstin ?? 'N/A') }}</p>
                     </div>
                 </td>
                 <td>

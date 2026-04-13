@@ -19,8 +19,24 @@
                 <hr>
                 <div class="row">
                     <div class="col-md-6">
-                        <div>@lang('Hotel'): {{ $hotel?->hotel_name }}</div>
-                        <div>@lang('Table'): {{ optional($order->table)->name ?: 'N/A' }}</div>
+                        <div>
+                            @if(isset($moduleSetting) && $moduleSetting->business_name)
+                                <strong>{{ $moduleSetting->business_name }}</strong>
+                            @else
+                                <strong>{{ $hotel?->hotel_name ?? 'Restaurant' }}</strong>
+                            @endif
+                        </div>
+                        @if(isset($moduleSetting) && $moduleSetting->address)
+                            <div>{{ $moduleSetting->address }}</div>
+                        @endif
+                        @if(isset($moduleSetting) && $moduleSetting->phone)
+                            <div>@lang('Phone'): {{ $moduleSetting->phone }}</div>
+                        @endif
+                        @if(isset($moduleSetting) && $moduleSetting->gst_number)
+                            <div>@lang('GST No'): {{ $moduleSetting->gst_number }}</div>
+                        @endif
+                        
+                        <div class="mt-2">@lang('Table'): {{ optional($order->table)->name ?: 'N/A' }}</div>
                         <div>@lang('Customer'): {{ $order->guest_name_snapshot ?: 'N/A' }}</div>
                     </div>
                     <div class="col-md-6 text-end">

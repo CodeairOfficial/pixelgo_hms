@@ -209,7 +209,8 @@ class RestaurantOrderController extends Controller
             ->findOrFail($id);
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
-        return view('owner.restaurant.order.bill', compact('order', 'general', 'hotel'));
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', getOwnerParentId() ?? authOwner()->id)->where('module', 'restaurant')->first();
+        return view('owner.restaurant.order.bill', compact('order', 'general', 'hotel', 'moduleSetting'));
     }
 
     public function printBill($id)
@@ -222,10 +223,12 @@ class RestaurantOrderController extends Controller
             ->findOrFail($id);
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', getOwnerParentId() ?? authOwner()->id)->where('module', 'restaurant')->first();
         $pdf = PDF::loadView('owner.restaurant.order.bill', [
             'order' => $order,
             'general' => $general,
             'hotel' => $hotel,
+            'moduleSetting' => $moduleSetting,
             'forPdf' => true,
         ]);
         return $pdf->download('order_bill_' . $order->id . '.pdf');

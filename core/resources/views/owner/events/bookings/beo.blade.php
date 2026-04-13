@@ -12,9 +12,32 @@
                         <p class="mb-0">Status: <span class="text-uppercase text--info">{{ $booking->status }}</span></p>
                     </div>
                     <div class="col-sm-6 text-sm-right mt-sm-0 mt-3">
-                        <h5 class="fw-bold">{{ auth()->user()->business_name ?? 'PixelGo HMS Banquet' }}</h5>
-                        <p class="mb-0">{{ auth()->user()->address ?? 'N/A' }}</p>
-                        <p class="mb-0">Phone: {{ auth()->user()->mobile ?? 'N/A' }}</p>
+                        @if(isset($moduleSetting) && $moduleSetting->business_name)
+                            <h5 class="fw-bold">{{ $moduleSetting->business_name }}</h5>
+                        @else
+                            <h5 class="fw-bold">{{ authOwner()->hotelSetting->hotel_name ?? authOwner()->business_name ?? 'Hotel / Banquet' }}</h5>
+                        @endif
+                        
+                        @if(isset($moduleSetting) && $moduleSetting->address)
+                            <p class="mb-0">{{ $moduleSetting->address }}</p>
+                        @elseif(isset(authOwner()->address) && is_object(authOwner()->address))
+                            <p class="mb-0">{{ authOwner()->address->address ?? '' }} {{ authOwner()->address->city ?? '' }}</p>
+                        @else
+                            <p class="mb-0">{{ authOwner()->address ?? 'Address Not Provided' }}</p>
+                        @endif
+                        
+                        @if(isset($moduleSetting) && $moduleSetting->phone)
+                            <p class="mb-0">Phone: {{ $moduleSetting->phone }}</p>
+                        @else
+                            <p class="mb-0">Phone: {{ authOwner()->mobile ?? authOwner()->phone ?? 'N/A' }}</p>
+                        @endif
+                        
+                        @if(isset($moduleSetting) && $moduleSetting->email)
+                            <p class="mb-0">Email: {{ $moduleSetting->email }}</p>
+                        @endif
+                        @if(isset($moduleSetting) && $moduleSetting->gst_number)
+                            <p class="mb-0">GST No: {{ $moduleSetting->gst_number }}</p>
+                        @endif
                     </div>
                 </div>
                 

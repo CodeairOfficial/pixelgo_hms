@@ -1168,6 +1168,13 @@
                     </li>
                 @endcan
 
+                <li class="sidebar-menu-item {{ menuActive('owner.business.settings.index') }}">
+                    <a class="nav-link" href="{{ route('owner.business.settings.index') }}">
+                        <i class="menu-icon las la-building"></i>
+                        <span class="menu-title">@lang('Business Profiles')</span>
+                    </a>
+                </li>
+
                 <li class="sidebar-menu-item {{ menuActive(['owner.payment-gateways.*']) }}">
                     <a class="nav-link" href="{{ route('owner.payment-gateways.index') }}">
                         <i class="menu-icon las la-credit-card"></i>

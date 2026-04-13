@@ -44,15 +44,35 @@
 </head>
 <body onload="window.print();">
     <div class="header text-center">
-        <h2 style="margin: 0;">{{ $vendor->hotelSetting->hotel_name ?? $vendor->business_name ?? 'Hotel / Bar / Restaurant' }}</h2>
+        <h2 style="margin: 0;">
+            @if(isset($moduleSetting) && $moduleSetting->business_name)
+                {{ $moduleSetting->business_name }}
+            @else
+                {{ $vendor->hotelSetting->hotel_name ?? $vendor->business_name ?? 'Hotel / Bar / Restaurant' }}
+            @endif
+        </h2>
         <p style="margin: 2px 0;">
-            @if(isset($vendor->address) && is_object($vendor->address))
+            @if(isset($moduleSetting) && $moduleSetting->address)
+                {{ $moduleSetting->address }}
+            @elseif(isset($vendor->address) && is_object($vendor->address))
                 {{ $vendor->address->address ?? '' }} {{ $vendor->address->city ?? '' }}
             @else
                 {{ $vendor->address ?? 'Address Not Provided' }}
             @endif
         </p>
-        <p style="margin: 2px 0;">Phone: {{ $vendor->mobile ?? $vendor->phone ?? 'N/A' }}</p>
+        <p style="margin: 2px 0;">Phone: 
+            @if(isset($moduleSetting) && $moduleSetting->phone)
+                {{ $moduleSetting->phone }}
+            @else
+                {{ $vendor->mobile ?? $vendor->phone ?? 'N/A' }}
+            @endif
+        </p>
+        @if(isset($moduleSetting) && $moduleSetting->email)
+            <p style="margin: 2px 0;">Email: {{ $moduleSetting->email }}</p>
+        @endif
+        @if(isset($moduleSetting) && $moduleSetting->gst_number)
+            <p style="margin: 2px 0;">GST No: {{ $moduleSetting->gst_number }}</p>
+        @endif
     </div>
     
     <div class="divider"></div>

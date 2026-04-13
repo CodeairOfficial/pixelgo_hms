@@ -292,7 +292,9 @@ class ManageBookingController extends Controller
             'owner.hotelSetting:id,owner_id,name,hotel_address,image,gstin'
         ])->findOrFail($bookingId);
 
-        $data = ['booking' => $booking];
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', getOwnerParentId() ?? authOwner()->id)->where('module', 'hotel')->first();
+
+        $data = ['booking' => $booking, 'moduleSetting' => $moduleSetting];
 
         $pdf = PDF::loadView('partials.invoice', $data);
 
