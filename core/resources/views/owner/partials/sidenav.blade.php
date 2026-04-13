@@ -1168,13 +1168,20 @@
                     </li>
                 @endcan
 
+                <li class="sidebar-menu-item {{ menuActive(['owner.payment-gateways.*']) }}">
+                    <a class="nav-link" href="{{ route('owner.payment-gateways.index') }}">
+                        <i class="menu-icon las la-credit-card"></i>
+                        <span class="menu-title">@lang('Payment Gateways')</span>
+                    </a>
+                </li>
+
                 @can(['owner.ticket.index', 'owner.ticket.open', 'owner.ticket.view', 'owner.deposit.index', 'owner.withdraw', 'owner.withdraw.history'])
                     <li class="sidebar-menu-item sidebar-dropdown">
-                        <a class="{{ menuActive(['owner.ticket.index', 'owner.ticket.open', 'owner.ticket.view', 'owner.deposit.index', 'owner.withdraw', 'owner.withdraw.history'], 3) }}" href="javascript:void(0)">
+                        <a class="{{ menuActive(['owner.ticket.index', 'owner.ticket.open', 'owner.ticket.view', 'owner.deposit.index', 'owner.withdraw', 'owner.withdraw.history', 'owner.payment-gateways.*'], 3) }}" href="javascript:void(0)">
                             <i class="menu-icon las la-ellipsis-h"></i>
                             <span class="menu-title">@lang('Other')</span>
                         </a>
-                        <div class="sidebar-submenu {{ menuActive(['owner.ticket.index', 'owner.ticket.open', 'owner.ticket.view', 'owner.deposit.index', 'owner.withdraw', 'owner.withdraw.history'], 2) }}">
+                        <div class="sidebar-submenu {{ menuActive(['owner.ticket.index', 'owner.ticket.open', 'owner.ticket.view', 'owner.deposit.index', 'owner.withdraw', 'owner.withdraw.history', 'owner.payment-gateways.*'], 2) }}">
                             <ul>
                     @can('owner.ticket.index')
                         <li class="sidebar-menu-item {{ menuActive(['owner.ticket.index', 'owner.ticket.open', 'owner.ticket.view']) }}">
@@ -1193,13 +1200,6 @@
                             </a>
                         </li>
                     @endcan
-                    
-                    <li class="sidebar-menu-item {{ menuActive(['owner.payment-gateways.*']) }}">
-                        <a class="nav-link" href="{{ route('owner.payment-gateways.index') }}">
-                            <i class="menu-icon las la-credit-card"></i>
-                            <span class="menu-title">@lang('Payment Gateways')</span>
-                        </a>
-                    </li>
 
                     <li class="sidebar-menu-item {{ menuActive(['owner.transactions.*']) }}">
                         <a class="nav-link" href="{{ route('owner.transactions.index') }}">
