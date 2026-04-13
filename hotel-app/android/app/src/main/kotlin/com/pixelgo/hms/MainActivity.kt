@@ -1,4 +1,4 @@
-package com.example.hotel_app
+package com.pixelgo.hms
 
 import io.flutter.embedding.android.FlutterActivity
 

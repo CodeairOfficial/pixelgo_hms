@@ -1,0 +1,227 @@
+{
+  "project_info": {
+    "project_number": "1002286704211",
+    "project_id": "codeair-tech",
+    "storage_bucket": "codeair-tech.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:872fc9d868961b3c2d48a6",
+        "android_client_info": {
+          "package_name": "com.nita.kitchenware"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-ep5h222ofp8eke2de7dq23qnt6rvrlco.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nita.kitchenware",
+            "certificate_hash": "3df5523ccb6361cc8727b0cb756e98e8cbdf8ee4"
+          }
+        },
+        {
+          "client_id": "1002286704211-kshh60u82cgd5c1pmj7hc3vb78o1lnmo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nita.kitchenware",
+            "certificate_hash": "454c137f53d1ba6e386919878c56e894160a3dec"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:5843141344b318ea2d48a6",
+        "android_client_info": {
+          "package_name": "com.pixelgo.hms"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-8joibf2dj55rsg9d0kb0nv8nk86trj91.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pixelgo.hms",
+            "certificate_hash": "d52a3c7e867e7930c8185d97e55d53c430b31b63"
+          }
+        },
+        {
+          "client_id": "1002286704211-g44vrfbpp21i46v9hrgsgs2ro2ahs1en.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pixelgo.hms",
+            "certificate_hash": "fd668d6108be1322528418054c1df3f559feb4ff"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:8a044919107c4a202d48a6",
+        "android_client_info": {
+          "package_name": "com.printless.digicard"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-elf0k4mhkd4to06i08p2cmpb6mp5a2he.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.printless.digicard",
+            "certificate_hash": "b159140389ef9a379f5510eff6c2e47721118520"
+          }
+        },
+        {
+          "client_id": "1002286704211-rebcpptf21fofkovlti02vmjl46vqrp5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.printless.digicard",
+            "certificate_hash": "d82d28e0d1b3400dec97a719b3c996fc0929eebc"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:c700d95c6576b0e32d48a6",
+        "android_client_info": {
+          "package_name": "com.zynero.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-84b07vt612ksnh0977glf34hbecemj7g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zynero.app",
+            "certificate_hash": "fe3ca5017558afd9c09f7aeab1fff273d0ef2e98"
+          }
+        },
+        {
+          "client_id": "1002286704211-k7aqhfrmf2eipekh0edc4ulj6n7vtk0g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zynero.app",
+            "certificate_hash": "454c137f53d1ba6e386919878c56e894160a3dec"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:bb6404b9ce133c342d48a6",
+        "android_client_info": {
+          "package_name": "com.zynero.games"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-i2v95mfdm07n9ji778dqsnc446p5kcej.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zynero.games",
+            "certificate_hash": "b5633b4bc3db3ca37dc6368227034f901cb0eff8"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

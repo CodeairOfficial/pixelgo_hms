@@ -25,27 +25,51 @@ class OwnerController extends Controller
     {
         $pageTitle = 'Dashboard';
         $aggregate = (bool) $request->get('aggregate');
-        $bookedRoomsQuery = $aggregate ? BookedRoom::active()->ownerOnly('booking') : BookedRoom::active()->currentOwner('booking');
-        $todaysBookedRoomIds = $bookedRoomsQuery->where('booked_for', todaysDate())->pluck('room_id')->toArray();
-        $widget['today_booked'] = count($todaysBookedRoomIds);
+        $activeMode = activeBusinessMode();
 
-        $widget['today_available'] = ($aggregate ? Room::ownerOnly() : Room::currentOwner())->active()->whereNotIn('id', $todaysBookedRoomIds)->count();
-        $bookingQuery = $aggregate ? Booking::ownerOnly() : Booking::currentOwner();
-        $widget['total'] = $bookingQuery->count();
-        $widget['active'] = (clone $bookingQuery)->active()->count();
-        $widget['pending_checkin'] = (clone $bookingQuery)->active()->KeyNotGiven()->whereDate('check_in', '<=', now())->count();
-        $widget['delayed_checkout'] = (clone $bookingQuery)->delayedCheckout()->count();
-        $widget['upcoming_checkin'] = (clone $bookingQuery)->active()->whereDate('check_in', '>', now())->whereDate('check_in', '<=', now()->addDays((int) hotelSetting('upcoming_checkin_days')))->count();
-        $widget['upcoming_checkout'] = (clone $bookingQuery)->active()->whereDate('check_out', '>', now())->whereDate('check_out', '<=', now()->addDays((int) hotelSetting('upcoming_checkout_days')))->count();
-        $widget['low_stock'] = ($aggregate ? RestaurantInventoryItem::ownerOnly() : RestaurantInventoryItem::currentOwner())->whereNotNull('min_stock_alert')->whereColumn('current_qty', '<=', 'min_stock_alert')->count();
-        $widget['today_restaurant_orders'] = ($aggregate ? RestaurantOrder::ownerOnly() : RestaurantOrder::currentOwner())->whereDate('created_at', todaysDate())->count();
-        $recentRoomPayments = ($aggregate ? RestaurantOrderPayment::ownerOnly() : RestaurantOrderPayment::currentOwner())->where('method', 'room')->latest()->limit(5)->get();
-        
-        // Add Bar and Banquet metrics
-        $widget['today_bar_orders'] = ($aggregate ? \App\Models\BarOrder::ownerOnly() : \App\Models\BarOrder::currentOwner())->whereDate('created_at', todaysDate())->count();
-        $widget['upcoming_events'] = ($aggregate ? \App\Models\EventBooking::ownerOnly() : \App\Models\EventBooking::currentOwner())->where('event_date', '>=', todaysDate())->count();
+        if ($activeMode === 'hotel') {
+            $bookedRoomsQuery = $aggregate ? BookedRoom::active()->ownerOnly('booking') : BookedRoom::active()->currentOwner('booking');
+            $todaysBookedRoomIds = $bookedRoomsQuery->where('booked_for', todaysDate())->pluck('room_id')->toArray();
+            $widget['today_booked'] = count($todaysBookedRoomIds);
 
-        return view('owner.dashboard', compact('pageTitle', 'widget', 'recentRoomPayments', 'aggregate'));
+            $widget['today_available'] = ($aggregate ? Room::ownerOnly() : Room::currentOwner())->active()->whereNotIn('id', $todaysBookedRoomIds)->count();
+            $bookingQuery = $aggregate ? Booking::ownerOnly() : Booking::currentOwner();
+            $widget['total'] = $bookingQuery->count();
+            $widget['active'] = (clone $bookingQuery)->active()->count();
+            $widget['pending_checkin'] = (clone $bookingQuery)->active()->KeyNotGiven()->whereDate('check_in', '<=', now())->count();
+            $widget['delayed_checkout'] = (clone $bookingQuery)->delayedCheckout()->count();
+            $widget['upcoming_checkin'] = (clone $bookingQuery)->active()->whereDate('check_in', '>', now())->whereDate('check_in', '<=', now()->addDays((int) hotelSetting('upcoming_checkin_days')))->count();
+            $widget['upcoming_checkout'] = (clone $bookingQuery)->active()->whereDate('check_out', '>', now())->whereDate('check_out', '<=', now()->addDays((int) hotelSetting('upcoming_checkout_days')))->count();
+        }
+
+        $recentRoomPayments = [];
+
+        if ($activeMode === 'restaurant') {
+            $widget['low_stock'] = ($aggregate ? RestaurantInventoryItem::ownerOnly() : RestaurantInventoryItem::currentOwner())->whereNotNull('min_stock_alert')->whereColumn('current_qty', '<=', 'min_stock_alert')->count();
+            $widget['today_restaurant_orders'] = ($aggregate ? RestaurantOrder::ownerOnly() : RestaurantOrder::currentOwner())->whereDate('created_at', todaysDate())->count();
+            $widget['today_restaurant_revenue'] = ($aggregate ? RestaurantOrder::ownerOnly() : RestaurantOrder::currentOwner())->whereDate('created_at', todaysDate())->sum('paid_amount');
+            $recentRoomPayments = ($aggregate ? RestaurantOrderPayment::ownerOnly() : RestaurantOrderPayment::currentOwner())->where('method', 'room')->latest()->limit(5)->get();
+        }
+
+        if ($activeMode === 'bar') {
+            $widget['today_bar_orders'] = ($aggregate ? \App\Models\BarOrder::ownerOnly() : \App\Models\BarOrder::currentOwner())->whereDate('created_at', todaysDate())->count();
+            $widget['today_bar_revenue'] = ($aggregate ? \App\Models\BarOrder::ownerOnly() : \App\Models\BarOrder::currentOwner())->whereDate('created_at', todaysDate())->sum('paid_amount');
+            $widget['low_stock_liquor'] = ($aggregate ? \App\Models\BarInventoryItem::ownerOnly() : \App\Models\BarInventoryItem::currentOwner())->whereNotNull('min_stock_alert')->whereColumn('current_qty', '<=', 'min_stock_alert')->count();
+        }
+
+        if ($activeMode === 'banquet') {
+            $widget['upcoming_events'] = ($aggregate ? \App\Models\EventBooking::ownerOnly() : \App\Models\EventBooking::currentOwner())->where('event_date', '>=', todaysDate())->count();
+            $widget['today_events'] = ($aggregate ? \App\Models\EventBooking::ownerOnly() : \App\Models\EventBooking::currentOwner())->whereDate('event_date', todaysDate())->count();
+            $widget['total_event_revenue'] = ($aggregate ? \App\Models\EventBooking::ownerOnly() : \App\Models\EventBooking::currentOwner())->sum('paid_amount');
+        }
+
+        if ($activeMode === 'resort') {
+            $widget['active_resort_bookings'] = ($aggregate ? \App\Models\ResortBooking::ownerOnly() : \App\Models\ResortBooking::currentOwner())->where('date', '>=', todaysDate())->count();
+            $widget['today_resort_guests'] = ($aggregate ? \App\Models\ResortBooking::ownerOnly() : \App\Models\ResortBooking::currentOwner())->whereDate('date', todaysDate())->sum(\DB::raw('total_adults + total_kids'));
+            $widget['total_resort_revenue'] = ($aggregate ? \App\Models\ResortBooking::ownerOnly() : \App\Models\ResortBooking::currentOwner())->sum('paid_amount');
+        }
+
+        return view('owner.dashboard', compact('pageTitle', 'widget', 'recentRoomPayments', 'aggregate', 'activeMode'));
     }
 
     public function pricingDashboard()

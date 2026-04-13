@@ -4,7 +4,7 @@ import 'banquet_booking_screen.dart';
 import 'resort_booking_screen.dart';
 
 class BookingOptionsScreen extends StatelessWidget {
-  const BookingOptionsScreen({Key? key}) : super(key: key);
+  const BookingOptionsScreen({super.key});
 
   Widget _buildOptionCard(BuildContext context, String title, String subtitle, IconData icon, Color color, VoidCallback onTap) {
     return Card(
@@ -19,7 +19,7 @@ class BookingOptionsScreen extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(15),
             gradient: LinearGradient(
-              colors: [color.withOpacity(0.8), color],
+              colors: [color.withValues(alpha: 0.8), color],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -91,7 +91,7 @@ class BookingOptionsScreen extends StatelessWidget {
             'Perfect for events & weddings', 
             Icons.celebration, 
             Colors.purple.shade500,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BanquetBookingScreen()))
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BanquetBookingScreen(venue: {})))
           ),
         ],
       ),

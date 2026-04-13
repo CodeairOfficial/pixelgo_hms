@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
-import '../../../../core/utils/snackbar_utils.dart';
 
 class ResortCheckoutScreen extends StatefulWidget {
   final int ownerId;
   final Map<String, dynamic> package;
   final List<dynamic> activities;
 
-  const ResortCheckoutScreen({Key? key, required this.ownerId, required this.package, required this.activities}) : super(key: key);
+  const ResortCheckoutScreen({super.key, required this.ownerId, required this.package, required this.activities});
 
   @override
   State<ResortCheckoutScreen> createState() => _ResortCheckoutScreenState();
@@ -43,7 +42,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
 
   void _submitBooking() async {
     if (_selectedDate == null) {
-      SnackBarUtils.showError(context, 'Please select a date');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a date')));
       return;
     }
 
@@ -64,14 +63,16 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
         'activities': activitiesList,
       });
 
+      if (!mounted) return;
+
       if (response['status'] == 'success') {
-        SnackBarUtils.showSuccess(context, 'Booking successful!');
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking successful!')));
         Navigator.of(context).popUntil((route) => route.isFirst);
       } else {
-        SnackBarUtils.showError(context, response['message'] ?? 'Failed to book package');
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(response['message'] ?? 'Failed to book package')));
       }
     } catch (e) {
-      SnackBarUtils.showError(context, 'An error occurred during booking.');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('An error occurred during booking.')));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -208,7 +209,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                           ],
                         ),
                       );
-                    }).toList(),
+                    }),
                   ],
                 ],
               ),
@@ -219,7 +220,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))],
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -241,6 +241,7 @@
                     </div>
                 </li>
 
+                @if(in_array($activeMode, ['hotel', 'resort', 'banquet']))
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive('owner.parking.*', 3) }}" href="javascript:void(0)">
                         <i class="menu-icon las la-car"></i>
@@ -275,8 +276,9 @@
                         </ul>
                     </div>
                 </li>
+                @endif
 
-                @if($activeMode === 'hotel')
+                @if($activeMode === 'hotel' || $activeMode === 'resort')
                 @php
                     $manageBookingMenus = ['owner.booking.active', 'owner.booking.checked.out.list', 'owner.booking.canceled.list', 'owner.booking.refundable', 'owner.booking.checkout.delayed', 'owner.booking.all'];
                 @endphp
@@ -634,6 +636,7 @@
                     </li>
                     @endif
 
+                    @if(in_array($activeMode, ['hotel', 'resort']))
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive(['owner.housekeeping.*','owner.cleaning.*','owner.maintenance.*'], 3) }}" href="javascript:void(0)">
                         <i class="menu-icon las la-cogs"></i>
@@ -690,6 +693,8 @@
                         </ul>
                     </div>
                 </li>
+                @endif
+                @endif
 
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive(['owner.financial.*','owner.analytics.*'], 3) }}" href="javascript:void(0)">
@@ -714,6 +719,7 @@
                     </div>
                 </li>
 
+                @if(in_array($activeMode, ['hotel', 'resort']))
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive(['owner.maps.*','owner.weather.*','owner.social.reviews','owner.whatsapp.*','owner.transport.*'], 3) }}" href="javascript:void(0)">
                         <i class="menu-icon las la-plug"></i>
@@ -748,6 +754,7 @@
                         </ul>
                     </div>
                 </li>
+                @endif
 
                 
 

@@ -103,61 +103,39 @@
             </div>
         </div>
         
-        @if(hasBusinessMode('Hotel'))
+        @if($activeMode === 'hotel')
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="danger" icon="la la-sign-out transform-rotate-180" overlay_icon="0" cover_cursor="1" link="owner.delayed.booking.checkout" style="2" title="Delayed Checkout" value="{{ $widget['delayed_checkout'] }}" />
+            <x-widget color="danger" icon="la la-sign-out transform-rotate-180" overlay_icon="0" cover_cursor="1" link="owner.delayed.booking.checkout" style="2" title="Delayed Checkout" value="{{ $widget['delayed_checkout'] ?? 0 }}" />
         </div>
 
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="warning" icon="la la-sign-in" link="owner.pending.booking.checkin" style="2" overlay_icon="0" cover_cursor="1" title="Pending Check-In" value="{{ $widget['pending_checkin'] }}" />
+            <x-widget color="warning" icon="la la-sign-in" link="owner.pending.booking.checkin" style="2" overlay_icon="0" cover_cursor="1" title="Pending Check-In" value="{{ $widget['pending_checkin'] ?? 0 }}" />
         </div>
 
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="info" icon="la la-sign-in" link="owner.upcoming.booking.checkin" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Check-In" value="{{ $widget['upcoming_checkin'] }}" />
+            <x-widget color="info" icon="la la-sign-in" link="owner.upcoming.booking.checkin" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Check-In" value="{{ $widget['upcoming_checkin'] ?? 0 }}" />
         </div>
 
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="info" icon="la la-sign-out transform-rotate-180" link="owner.upcoming.booking.checkout" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Checkout" value="{{ $widget['upcoming_checkout'] }}" />
+            <x-widget color="info" icon="la la-sign-out transform-rotate-180" link="owner.upcoming.booking.checkout" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Checkout" value="{{ $widget['upcoming_checkout'] ?? 0 }}" />
         </div>
 
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="dark" icon="la la-check-circle" icon_style="false" link="owner.booking.todays.booked" style="2" overlay_icon="0" cover_cursor="1" title="Today's Booked Rooms" value="{{ $widget['today_booked'] }}" />
+            <x-widget color="dark" icon="la la-check-circle" icon_style="false" link="owner.booking.todays.booked" style="2" overlay_icon="0" cover_cursor="1" title="Today's Booked Rooms" value="{{ $widget['today_booked'] ?? 0 }}" />
         </div>
 
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="info" icon="la la-hospital-alt" icon_style="false" link="owner.booking.todays.booked" query_string="type=not_booked" style="2" overlay_icon="0" cover_cursor="1" title="Today's Available Rooms" value="{{ $widget['today_available'] }}" />
+            <x-widget color="info" icon="la la-hospital-alt" icon_style="false" link="owner.booking.todays.booked" query_string="type=not_booked" style="2" overlay_icon="0" cover_cursor="1" title="Today's Available Rooms" value="{{ $widget['today_available'] ?? 0 }}" />
         </div>
 
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="success" icon="la la-clipboard-check" icon_style="false" link="owner.booking.active" style="2" overlay_icon="0" cover_cursor="1" title="Active Booking" value="{{ $widget['active'] }}" />
+            <x-widget color="success" icon="la la-clipboard-check" icon_style="false" link="owner.booking.active" style="2" overlay_icon="0" cover_cursor="1" title="Active Booking" value="{{ $widget['active'] ?? 0 }}" />
         </div>
 
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="primary" icon="la la-city" icon_style="false" link="owner.booking.all" style="2" overlay_icon="0" cover_cursor="1" title="Total Bookings" value="{{ $widget['total'] }}" />
+            <x-widget color="primary" icon="la la-city" icon_style="false" link="owner.booking.all" style="2" overlay_icon="0" cover_cursor="1" title="Total Bookings" value="{{ $widget['total'] ?? 0 }}" />
         </div>
-        @endif
-
-        @if(hasBusinessMode('Restaurant'))
-        <div class="col-xxl-3 col-sm-6">
-            <x-widget color="warning" icon="la la-utensils" icon_style="false" link="owner.restaurant.order.all" style="2" overlay_icon="0" cover_cursor="1" title="Today's Food Orders" value="{{ $widget['today_restaurant_orders'] ?? 0 }}" />
-        </div>
-        <div class="col-xxl-3 col-sm-6">
-            <x-widget color="danger" icon="la la-exclamation-triangle" icon_style="false" link="owner.restaurant.inventory.item.alerts" style="2" overlay_icon="0" cover_cursor="1" title="Low Stock Items" value="{{ $widget['low_stock'] ?? 0 }}" />   
-        </div>
-        @endif
-
-        @if(hasBusinessMode('Bar'))
-        <div class="col-xxl-3 col-sm-6">
-            <x-widget color="dark" icon="la la-glass-martini" icon_style="false" link="owner.features.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Bar Orders" value="{{ $widget['today_bar_orders'] ?? 0 }}" />
-        </div>
-        @endif
-
-        @if(hasBusinessMode('Banquet') || hasBusinessMode('Hotel'))
-        <div class="col-xxl-3 col-sm-6">
-            <x-widget color="primary" icon="la la-calendar-check" icon_style="false" link="owner.features.events.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Events" value="{{ $widget['upcoming_events'] ?? 0 }}" />
-        </div>
-        @endif
-
+        
         <div class="row mb-none-30 mt-30">
             <div class="col-xl-6 mb-30">
                 <div class="card">
@@ -193,8 +171,24 @@
                 </div>
             </div>
         </div>
+        @endif
+
+        @if($activeMode === 'restaurant')
+        <div class="col-xxl-3 col-sm-6">
+            <x-widget color="warning" icon="la la-utensils" icon_style="false" link="owner.restaurant.order.all" style="2" overlay_icon="0" cover_cursor="1" title="Today's Food Orders" value="{{ $widget['today_restaurant_orders'] ?? 0 }}" />
+        </div>
+        <div class="col-xxl-3 col-sm-6">
+            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.restaurant.order.all" style="2" overlay_icon="0" cover_cursor="1" title="Today's Revenue" value="{{ showAmount($widget['today_restaurant_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
+        </div>
+        <div class="col-xxl-3 col-sm-6">
+            <x-widget color="danger" icon="la la-exclamation-triangle" icon_style="false" link="owner.restaurant.inventory.item.alerts" style="2" overlay_icon="0" cover_cursor="1" title="Low Stock Items" value="{{ $widget['low_stock'] ?? 0 }}" />   
+        </div>
+        <div class="col-xxl-3 col-sm-6">
+            <x-widget color="info" icon="la la-credit-card" icon_style="false" link="owner.restaurant.report.guest.room.payments" style="2" overlay_icon="0" cover_cursor="1" title="Room Charges" value="{{ count($recentRoomPayments ?? []) }}" />
+        </div>
+
         <div class="row mb-none-30 mt-30">
-            <div class="col-xl-6 mb-30">
+            <div class="col-xl-12 mb-30">
                 <div class="card">
                     <div class="card-body">
                         <div class="d-flex flex-wrap justify-content-between">
@@ -211,7 +205,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @forelse($recentRoomPayments as $rp)
+                                    @forelse($recentRoomPayments ?? [] as $rp)
                                         <tr>
                                             <td>{{ $rp->order_id }}</td>
                                             <td>{{ showAmount($rp->amount) }}</td>
@@ -229,6 +223,44 @@
                 </div>
             </div>
         </div>
+        @endif
+
+        @if($activeMode === 'bar')
+        <div class="col-xxl-3 col-sm-6">
+            <x-widget color="dark" icon="la la-glass-martini" icon_style="false" link="owner.features.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Bar Orders" value="{{ $widget['today_bar_orders'] ?? 0 }}" />
+        </div>
+        <div class="col-xxl-3 col-sm-6">
+            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.features.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Revenue" value="{{ showAmount($widget['today_bar_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
+        </div>
+        <div class="col-xxl-3 col-sm-6">
+            <x-widget color="danger" icon="la la-exclamation-triangle" icon_style="false" link="owner.features.bar.inventory.index" style="2" overlay_icon="0" cover_cursor="1" title="Low Stock Liquor" value="{{ $widget['low_stock_liquor'] ?? 0 }}" />   
+        </div>
+        @endif
+
+        @if($activeMode === 'banquet')
+        <div class="col-xxl-4 col-sm-6">
+            <x-widget color="primary" icon="la la-calendar-check" icon_style="false" link="owner.features.events.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Upcoming Events" value="{{ $widget['upcoming_events'] ?? 0 }}" />
+        </div>
+        <div class="col-xxl-4 col-sm-6">
+            <x-widget color="warning" icon="la la-glass-cheers" icon_style="false" link="owner.features.events.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Events" value="{{ $widget['today_events'] ?? 0 }}" />
+        </div>
+        <div class="col-xxl-4 col-sm-6">
+            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.features.events.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Total Event Revenue" value="{{ showAmount($widget['total_event_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
+        </div>
+        @endif
+
+        @if($activeMode === 'resort')
+        <div class="col-xxl-4 col-sm-6">
+            <x-widget color="info" icon="la la-umbrella-beach" icon_style="false" link="owner.features.resort.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Active Packages" value="{{ $widget['active_resort_bookings'] ?? 0 }}" />
+        </div>
+        <div class="col-xxl-4 col-sm-6">
+            <x-widget color="warning" icon="la la-users" icon_style="false" link="owner.features.resort.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Guests" value="{{ $widget['today_resort_guests'] ?? 0 }}" />
+        </div>
+        <div class="col-xxl-4 col-sm-6">
+            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.features.resort.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Total Resort Revenue" value="{{ showAmount($widget['total_resort_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
+        </div>
+        @endif
+
     </div>
 @endsection
 

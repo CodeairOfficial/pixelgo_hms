@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/providers/auth_provider.dart';
-import '../providers/active_module_provider.dart';
+import '../../providers/active_module_provider.dart';
 import 'owner_notifications_screen.dart';
 import '../../rooms/screens/owner_rooms_screen.dart';
 import '../../pos/screens/restaurant_pos_screen.dart';
@@ -104,18 +104,18 @@ import '../../acknowledgement/screens/delayed_checkouts_screen.dart';
 import '../../acknowledgement/screens/upcoming_checkins_screen.dart';
 import '../../acknowledgement/screens/upcoming_checkouts_screen.dart';
 
-import '../reports/screens/bar/bar_daily_sales_screen.dart';
-import '../reports/screens/bar/bar_top_items_screen.dart';
-import '../reports/screens/bar/bar_inventory_consumption_screen.dart';
-import '../reports/screens/banquet/banquet_bookings_screen.dart';
-import '../reports/screens/banquet/banquet_revenue_screen.dart';
-import '../reports/screens/gst/gstr1_screen.dart';
-import '../reports/screens/gst/gstr3b_screen.dart';
-import '../reports/screens/gst/gstr9_screen.dart';
-import '../reports/screens/gst/cmp08_screen.dart';
-import '../reports/screens/gst/gstr4_screen.dart';
+import '../../reports/screens/bar/bar_daily_sales_screen.dart';
+import '../../reports/screens/bar/bar_top_items_screen.dart';
+import '../../reports/screens/bar/bar_inventory_consumption_screen.dart';
+import '../../reports/screens/banquet/banquet_bookings_screen.dart';
+import '../../reports/screens/banquet/banquet_revenue_screen.dart';
+import '../../reports/screens/gst/gstr1_screen.dart';
+import '../../reports/screens/gst/gstr3b_screen.dart';
+import '../../reports/screens/gst/gstr9_screen.dart';
+import '../../reports/screens/gst/cmp08_screen.dart';
+import '../../reports/screens/gst/gstr4_screen.dart';
 
-import '../../../core/api/api_client.dart';
+import '../../../../core/api/api_client.dart';
 
 class OwnerDashboardScreen extends StatefulWidget {
   const OwnerDashboardScreen({super.key});
