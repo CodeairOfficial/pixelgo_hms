@@ -542,7 +542,6 @@
                             </ul>
                         </div>
                     </li>
-                    @endcan
                     @endif
 
                     @if($activeMode === 'banquet')
