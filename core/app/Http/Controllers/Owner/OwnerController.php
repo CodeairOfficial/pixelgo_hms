@@ -72,6 +72,24 @@ class OwnerController extends Controller
         return view('owner.dashboard', compact('pageTitle', 'widget', 'recentRoomPayments', 'aggregate', 'activeMode'));
     }
 
+    public function switchMode(Request $request)
+    {
+        $request->validate([
+            'mode' => 'required|string'
+        ]);
+
+        $owner = authOwner();
+        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+        
+        $mode = strtolower($request->mode);
+        if (in_array($mode, array_map('strtolower', $modes))) {
+            session(['active_mode' => $mode]);
+            return response()->json(['status' => 'success', 'message' => 'Workspace switched successfully', 'redirect' => route('owner.dashboard')]);
+        }
+
+        return response()->json(['status' => 'error', 'message' => 'Invalid workspace mode']);
+    }
+
     public function pricingDashboard()
     {
         $pageTitle = 'Pricing Management';

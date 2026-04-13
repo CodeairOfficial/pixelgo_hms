@@ -86,6 +86,24 @@
         window.AppRoutes.bookingPaymentInitiate = "{{ route('booking.payment.initiate') }}";
         window.AppRoutes.bookingPaymentVerify = "{{ route('booking.payment.verify') }}";
         window.AppRoutes.bookingApproved = "{{ route('owner.booking.active') }}";
+
+        function switchBusinessMode(mode) {
+            $.ajax({
+                url: "{{ route('owner.switch.mode') }}",
+                type: "POST",
+                data: {
+                    mode: mode,
+                    _token: "{{ csrf_token() }}"
+                },
+                success: function(response) {
+                    if(response.status === 'success') {
+                        window.location.href = response.redirect;
+                    } else {
+                        notify('error', response.message);
+                    }
+                }
+            });
+        }
     </script>
 
     @stack('script')
