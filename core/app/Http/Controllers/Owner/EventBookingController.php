@@ -116,7 +116,7 @@ class EventBookingController extends Controller
         $pageTitle = 'Banquet Event Order';
         $owner_id = getOwnerParentId();
         $booking = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->findOrFail($id);
-        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $owner_id)->where('module', 'events')->first();
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $owner_id)->where('hotel_id', $booking->hotel_id)->where('module', 'events')->first();
         return view('owner.events.bookings.beo', compact('pageTitle', 'booking', 'moduleSetting'));
     }
 }

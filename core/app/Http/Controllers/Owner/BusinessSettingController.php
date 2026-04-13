@@ -18,9 +18,12 @@ class BusinessSettingController extends Controller
             $activeModes = ['hotel']; // fallback
         }
         
-        $settings = OwnerBusinessSetting::where('owner_id', $vendor->id)->get()->keyBy('module');
+        $hotelId = getCurrentHotelId();
+        $settings = OwnerBusinessSetting::where('owner_id', $vendor->id)
+            ->where('hotel_id', $hotelId)
+            ->get()->keyBy('module');
 
-        return view('owner.business_settings.index', compact('pageTitle', 'activeModes', 'settings'));
+        return view('owner.business_settings.index', compact('pageTitle', 'activeModes', 'settings', 'hotelId'));
     }
 
     public function update(Request $request)
@@ -35,9 +38,11 @@ class BusinessSettingController extends Controller
         ]);
 
         $vendorId = authOwner()->id;
+        $hotelId = getCurrentHotelId();
 
         $setting = OwnerBusinessSetting::firstOrNew([
             'owner_id' => $vendorId,
+            'hotel_id' => $hotelId,
             'module' => $request->module
         ]);
 

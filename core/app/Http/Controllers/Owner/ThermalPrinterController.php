@@ -13,7 +13,7 @@ class ThermalPrinterController extends Controller
     {
         $vendor = authOwner();
         $order = BarOrder::where('owner_id', $vendor->id)->with('items')->findOrFail($id);
-        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $vendor->id)->where('module', 'bar')->first();
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $vendor->id)->where('hotel_id', $order->hotel_id)->where('module', 'bar')->first();
         
         return view('owner.partials.thermal_receipt', compact('vendor', 'order', 'moduleSetting'));
     }
@@ -22,7 +22,7 @@ class ThermalPrinterController extends Controller
     {
         $vendor = authOwner();
         $order = RestaurantOrder::where('owner_id', $vendor->id)->with('items')->findOrFail($id);
-        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $vendor->id)->where('module', 'restaurant')->first();
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $vendor->id)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
         
         return view('owner.partials.thermal_receipt', compact('vendor', 'order', 'moduleSetting'));
     }
