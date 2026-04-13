@@ -26,7 +26,7 @@
 
             @if(count($modes) > 1)
             <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn--outline-primary dropdown-toggle fw-normal" data-bs-toggle="dropdown" aria-expanded="false">
+                <button type="button" class="btn btn-outline-light dropdown-toggle fw-normal" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> {{ ucfirst($activeMode) }} Operations
                 </button>
                 <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 box--shadow1 border-0">
