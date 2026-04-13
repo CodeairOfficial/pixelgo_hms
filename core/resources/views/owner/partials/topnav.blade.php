@@ -25,13 +25,22 @@
             @endphp
 
             @if(count($modes) > 1)
+            <style>
+                .business-mode-btn:hover {
+                    color: #000 !important;
+                }
+                .business-mode-btn:hover i.las {
+                    color: #000 !important;
+                }
+            </style>
             <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn-outline-light dropdown-toggle fw-normal" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> {{ ucfirst($activeMode) }} Operations
+                <button type="button" class="btn btn-outline-light business-mode-btn dropdown-toggle fw-normal d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> 
+                    <span>{{ ucfirst($activeMode) }} Operations</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 box--shadow1 border-0">
                     <div class="dropdown-menu__header px-2 py-1 mb-2">
-                        <span class="caption text-muted" style="font-size: 0.8rem; text-transform: uppercase;">Switch Context</span>
+                        <span class="caption text-muted" style="font-size: 0.8rem; text-transform: uppercase;">@lang('Select Business Model')</span>
                     </div>
                     <ul class="list-unstyled mb-0">
                         @foreach($modes as $mode)
@@ -112,7 +121,7 @@
                     </div>
                     <div class="dropdown-menu__body p-2">
                          @if(count($modes) > 1)
-                         <h6 class="dropdown-header px-2">@lang('Switch Context')</h6>
+                         <h6 class="dropdown-header px-2">@lang('Select Business Model')</h6>
                          <div style="max-height: 200px; overflow-y: auto;">
                             @foreach($modes as $mode)
                                 <a class="dropdown-item d-flex justify-content-between align-items-center {{ $activeMode === $mode ? 'fw-bold text--primary' : '' }}" href="javascript:void(0)" onclick="switchBusinessMode('{{ $mode }}')">
