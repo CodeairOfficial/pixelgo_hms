@@ -19,11 +19,8 @@ class BarOrderController extends Controller
         $categories = \App\Models\Bar\BarCategory::currentOwner()->where('status', 1)->get();
         $bookings = \App\Models\Booking::currentOwner()->active()->with(['user', 'guest', 'activeBookedRooms.room'])->get();
         
-        $tables = \App\Models\Restaurant\RestaurantTable::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
-            ->where('is_active', true)
+        $tables = \App\Models\Bar\BarTable::where('owner_id', getOwnerParentId())
+            ->where('status', 1)
             ->orderByRaw("CASE WHEN name REGEXP '.*[0-9]$' THEN CAST(SUBSTRING_INDEX(name, ' ', -1) AS UNSIGNED) ELSE 999999 END")
             ->orderBy('name')
             ->get();

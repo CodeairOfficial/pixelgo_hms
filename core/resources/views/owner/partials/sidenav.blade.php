@@ -626,6 +626,12 @@
                                         <span class="menu-title">Bar Orders</span>
                                     </a>
                                 </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.bar.tables.index')}}">
+                                    <a href="{{route('owner.bar.tables.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Tables</span>
+                                    </a>
+                                </li>
                                 <li class="sidebar-menu-item {{menuActive('owner.bar.categories.index')}}">
                                     <a href="{{route('owner.bar.categories.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
