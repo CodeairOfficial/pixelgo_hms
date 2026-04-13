@@ -36,12 +36,6 @@ class RestaurantItemController extends Controller
         $vendorId = getOwnerParentId();
         $hotelId = getCurrentHotelId();
 
-        $existingItems = RestaurantItem::currentOwner()->count();
-        if ($existingItems > 0) {
-            $notify[] = ['error', 'Restaurant data already exists! Cannot duplicate.'];
-            return back()->withNotify($notify);
-        }
-        
         $areas = RestaurantDataService::getAreas();
         $categories = RestaurantDataService::getCategories();
         $groups = RestaurantDataService::getGroups();
@@ -171,7 +165,11 @@ class RestaurantItemController extends Controller
             }
         }
 
-        $notify[] = ['success', "Seeded $countArea Areas, $countTable Tables, $countCategory Categories, $countGroup Groups, $countItem Items, and $countVariant Variants."];
+        if ($countArea == 0 && $countTable == 0 && $countCategory == 0 && $countGroup == 0 && $countItem == 0) {
+            $notify[] = ['info', 'All data already exists. No missing items to add.'];
+        } else {
+            $notify[] = ['success', "Seeded $countArea Areas, $countTable Tables, $countCategory Categories, $countGroup Groups, $countItem Items, and $countVariant Variants."];
+        }
         return back()->withNotify($notify);
     }
 

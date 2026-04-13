@@ -24,7 +24,7 @@
                                     <span class="fw-bold">{{ $item->name }}</span>
                                     @if($item->is_alcohol) <span class="badge badge--danger ms-1" style="font-size:0.6rem">A</span> @endif
                                 </td>
-                                <td>{{ $item->category->name ?? 'N/A' }}</td>
+                                <td>{{ $item->barCategory->name ?? 'N/A' }}</td>
                                 <td>{{ $item->volume_ml }}ml ({{ $item->abv_percent }}%)</td>
                                 <td>{{ getAmount($item->price) }}</td>
                                 <td>

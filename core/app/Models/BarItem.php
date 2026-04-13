@@ -12,7 +12,7 @@ class BarItem extends Model
 
     protected $guarded = ['id'];
 
-    public function category()
+    public function barCategory()
     {
         return $this->belongsTo(\App\Models\Bar\BarCategory::class, 'category_id');
     }

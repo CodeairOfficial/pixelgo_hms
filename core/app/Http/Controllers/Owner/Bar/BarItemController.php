@@ -13,7 +13,7 @@ class BarItemController extends Controller
     {
         $pageTitle = 'Bar Inventory';
         $owner_id = getOwnerParentId() ?? authOwner()->id;
-        $items = BarItem::where('owner_id', $owner_id)->with('category')->latest()->paginate(getPaginate());
+        $items = BarItem::where('owner_id', $owner_id)->with('barCategory')->latest()->paginate(getPaginate());
         $categories = \App\Models\Bar\BarCategory::currentOwner()->where('status', 1)->get();
         return view('owner.bar.items.index', compact('pageTitle', 'items', 'categories'));
     }
@@ -120,12 +120,6 @@ class BarItemController extends Controller
     public function seedDefaultMenu(Request $request)
     {
         $ownerId = getOwnerParentId() ?? authOwner()->id;
-        
-        $existingItems = BarItem::where('owner_id', $ownerId)->count();
-        if ($existingItems > 0) {
-            $notify[] = ['error', 'Bar data already exists! Cannot duplicate.'];
-            return back()->withNotify($notify);
-        }
 
         $categories = \App\Services\BarDataService::getCategories();
         $items = \App\Services\BarDataService::getItems();
@@ -139,25 +133,31 @@ class BarItemController extends Controller
         // 1. Seed 20 Tables
         for ($i = 1; $i <= 20; $i++) {
             $tableName = 'Table ' . $i;
-            $table = new \App\Models\Bar\BarTable();
-            $table->owner_id = $ownerId;
-            $table->name = $tableName;
-            $table->capacity = 4;
-            $table->status = 1;
-            $table->save();
-            $countTable++;
+            $table = \App\Models\Bar\BarTable::where('owner_id', $ownerId)->where('name', $tableName)->first();
+            if (!$table) {
+                $table = new \App\Models\Bar\BarTable();
+                $table->owner_id = $ownerId;
+                $table->name = $tableName;
+                $table->capacity = 4;
+                $table->status = 1;
+                $table->save();
+                $countTable++;
+            }
         }
 
         // 2. Seed Categories, Items, Variants
         $dbCategories = [];
         foreach ($categories as $catName) {
-            $cat = new \App\Models\Bar\BarCategory();
-            $cat->owner_id = $ownerId;
-            $cat->name = $catName;
-            $cat->status = 1;
-            $cat->save();
+            $cat = \App\Models\Bar\BarCategory::where('owner_id', $ownerId)->where('name', $catName)->first();
+            if (!$cat) {
+                $cat = new \App\Models\Bar\BarCategory();
+                $cat->owner_id = $ownerId;
+                $cat->name = $catName;
+                $cat->status = 1;
+                $cat->save();
+                $countCategory++;
+            }
             $dbCategories[$catName] = $cat;
-            $countCategory++;
         }
 
         foreach ($items as $categoryName => $catItems) {
@@ -166,35 +166,45 @@ class BarItemController extends Controller
             $isAlcohol = !in_array($categoryName, ['Mocktails', 'Soft Drinks', 'Bar Snacks', 'Cigarettes']);
 
             foreach ($catItems as $itemName => $itemPrice) {
-                $item = new BarItem();
-                $item->owner_id = $ownerId;
-                $item->name = $itemName;
-                $item->category_id = $dbCategories[$categoryName]->id;
-                $item->is_alcohol = $isAlcohol ? 1 : 0;
-                $item->price = $itemPrice;
-                $item->stock_qty = 100;
-                $item->status = 1;
-                $item->save();
-                $countItem++;
+                $item = BarItem::where('owner_id', $ownerId)
+                            ->where('category_id', $dbCategories[$categoryName]->id)
+                            ->where('name', $itemName)
+                            ->first();
+                if (!$item) {
+                    $item = new BarItem();
+                    $item->owner_id = $ownerId;
+                    $item->name = $itemName;
+                    $item->category_id = $dbCategories[$categoryName]->id;
+                    $item->is_alcohol = $isAlcohol ? 1 : 0;
+                    $item->price = $itemPrice;
+                    $item->stock_qty = 100;
+                    $item->status = 1;
+                    $item->save();
+                    $countItem++;
 
-                // Apply variants based on rules
-                if (isset($variantRules[$categoryName])) {
-                    foreach ($variantRules[$categoryName] as $vName => $vMultiplier) {
-                        $vPrice = $itemPrice * $vMultiplier;
-                        $variant = new \App\Models\Bar\BarVariant();
-                        $variant->item_id = $item->id;
-                        $variant->owner_id = $ownerId;
-                        $variant->name = $vName;
-                        $variant->price = $vPrice;
-                        $variant->status = 1;
-                        $variant->save();
-                        $countVariant++;
+                    // Apply variants based on rules
+                    if (isset($variantRules[$categoryName])) {
+                        foreach ($variantRules[$categoryName] as $vName => $vMultiplier) {
+                            $vPrice = $itemPrice * $vMultiplier;
+                            $variant = new \App\Models\Bar\BarVariant();
+                            $variant->item_id = $item->id;
+                            $variant->owner_id = $ownerId;
+                            $variant->name = $vName;
+                            $variant->price = $vPrice;
+                            $variant->status = 1;
+                            $variant->save();
+                            $countVariant++;
+                        }
                     }
                 }
             }
         }
 
-        $notify[] = ['success', "Seeded $countTable Tables, $countCategory Categories, $countItem Items, and $countVariant Variants."];
+        if ($countTable == 0 && $countCategory == 0 && $countItem == 0) {
+            $notify[] = ['info', 'All data already exists. No missing items to add.'];
+        } else {
+            $notify[] = ['success', "Seeded $countTable Tables, $countCategory Categories, $countItem Items, and $countVariant Variants."];
+        }
         return back()->withNotify($notify);
     }
 }
