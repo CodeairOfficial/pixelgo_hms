@@ -193,28 +193,13 @@ hotel-app/linux        <div class="card">
         </button>
       </div>
       <div class="modal-body">
-        <p class="mb-2">@lang('Order placed successfully.')</p>
         <div id="orderSuccessSummary"></div>
-        <hr>
-        <div class="form-group mt-2">
-          <label for="orderStatusSelect">@lang('Set Status')</label>
-          <select id="orderStatusSelect" class="form-control">
-            <option value="open">@lang('Open')</option>
-            <option value="in_kitchen" selected>@lang('In Kitchen')</option>
-            <option value="served">@lang('Served')</option>
-            <option value="billed">@lang('Billed')</option>
-            <option value="paid">@lang('Paid')</option>
-            <option value="hold">@lang('Hold')</option>
-            <option value="void">@lang('Void')</option>
-          </select>
-        </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn--dark" id="orderSuccessPrintKot">@lang('Print KOT')</button>
-        <button type="button" class="btn btn--primary" id="orderSuccessPrint">@lang('Print Bill')</button>
-        <a class="btn btn--success" id="managePaymentsLink" target="_blank">@lang('Manage Payments')</a>
-        <button type="button" class="btn btn--primary" id="orderQuickSendKitchen">@lang('Send to Kitchen')</button>
-        <button type="button" class="btn btn--dark" id="orderStatusSave">@lang('Save Status')</button>
+        <button type="button" class="btn btn--dark" data-bs-dismiss="modal">@lang('Close')</button>
+        <a href="#" class="btn btn--primary" id="orderSuccessPrintBot" target="_blank">
+            <i class="la la-print"></i> @lang('Print BOT')
+        </a>
       </div>
     </div>
   </div>
@@ -448,8 +433,9 @@ hotel-app/linux        <div class="card">
                         summaryHtml += `<hr><p class=\"fw-bold\">@lang('Total'): {{ $general->cur_sym }}${total.toFixed(2)}</p>`;
 
                         $('#orderSuccessSummary').html(summaryHtml);
-                        $('#orderSuccessPrint').hide(); // Hide print for now
-                        $('#orderSuccessPrintKot').hide();
+                        
+                        let printUrl = `{{ route('owner.print.bot', '') }}/${orderId}`;
+                        $('#orderSuccessPrintBot').attr('href', printUrl);
                         
                         $('#orderSuccessModal').modal('show');
 

@@ -60,9 +60,9 @@
         <tbody>
             @foreach($order->items as $item)
             <tr>
-                <td class="text-left">{{ $item->name }}</td>
-                <td class="text-center">{{ $item->quantity }}</td>
-                <td class="text-right">{{ number_format($item->price * $item->quantity, 2) }}</td>
+                <td class="text-left">{{ $item->name ?? $item->item->name ?? 'Item' }}</td>
+                <td class="text-center">{{ $item->quantity ?? $item->qty ?? 1 }}</td>
+                <td class="text-right">{{ number_format(($item->price ?? $item->unit_price ?? 0) * ($item->quantity ?? $item->qty ?? 1), 2) }}</td>
             </tr>
             @endforeach
         </tbody>
