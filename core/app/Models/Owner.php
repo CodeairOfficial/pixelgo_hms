@@ -132,6 +132,11 @@ class Owner extends Authenticatable
         return $this->hasMany(DeviceToken::class);
     }
 
+    public function outlets()
+    {
+        return $this->belongsToMany(\App\Models\Hotel::class, 'staff_outlets', 'staff_id', 'hotel_id');
+    }
+
     public function mobileNumber(): Attribute
     {
         return new Attribute(

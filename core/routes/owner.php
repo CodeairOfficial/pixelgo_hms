@@ -679,6 +679,7 @@ Route::middleware('owner')->group(function () {
 
             Route::controller(\App\Http\Controllers\Owner\FinancialReportController::class)->prefix('financial')->name('financial.')->group(function () {
                 Route::get('/', 'index')->name('index');
+                Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
             });
 
             

@@ -78,6 +78,13 @@ class StaffController extends Controller
         }
 
         $staff->save();
+
+        if (isset($validIds)) {
+            $staff->outlets()->sync($validIds);
+        } else {
+            $staff->outlets()->sync([]);
+        }
+
         $notify[] = ['success', $message];
         return back()->withNotify($notify);
     }
