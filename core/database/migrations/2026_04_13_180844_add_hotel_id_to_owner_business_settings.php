@@ -11,11 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('owner_business_settings', function (Blueprint $table) {
-            $table->dropUnique(['owner_id', 'module']);
-            $table->unsignedBigInteger('hotel_id')->nullable()->after('owner_id');
-            $table->unique(['owner_id', 'hotel_id', 'module'], 'obs_owner_hotel_module_unique');
-        });
+        if (!Schema::hasColumn('owner_business_settings', 'hotel_id')) {
+            Schema::table('owner_business_settings', function (Blueprint $table) {
+                $table->index('owner_id'); // Add an explicit index to satisfy FK before dropping unique
+                $table->dropUnique(['owner_id', 'module']);
+                $table->unsignedBigInteger('hotel_id')->nullable()->after('owner_id');
+                $table->unique(['owner_id', 'hotel_id', 'module'], 'obs_owner_hotel_module_unique');
+            });
+        }
     }
 
     /**
@@ -27,6 +30,7 @@ return new class extends Migration
             $table->dropUnique('obs_owner_hotel_module_unique');
             $table->dropColumn('hotel_id');
             $table->unique(['owner_id', 'module']);
+            $table->dropIndex(['owner_id']);
         });
     }
 };
