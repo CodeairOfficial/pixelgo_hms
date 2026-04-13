@@ -1012,6 +1012,9 @@ Route::middleware('owner')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/store', 'store')->name('store');
                 Route::post('/update/{id}', 'update')->name('update');
+                Route::get('/stock-logs', 'stockLogs')->name('stock.logs');
+                Route::post('/add-stock/{id}', 'addStock')->name('add.stock');
+                Route::post('/seed', 'seedDefaultMenu')->name('seed');
             });
 
             Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('orders')->name('orders.')->group(function () {

@@ -55,6 +55,13 @@
                                         data-bs-toggle="modal" data-bs-target="#editModal">
                                         <i class="la la-pencil"></i> Edit
                                     </button>
+                                    <button class="btn btn-sm btn-outline--success addStockBtn"
+                                        data-id="{{ $item->id }}"
+                                        data-name="{{ $item->name }}"
+                                        data-stock="{{ $item->stock_qty }}"
+                                        data-bs-toggle="modal" data-bs-target="#addStockModal">
+                                        <i class="la la-plus"></i> Stock
+                                    </button>
                                 </td>
                             </tr>
                             @empty
@@ -201,9 +208,63 @@
     </div>
 </div>
 
+{{-- Add Stock Modal --}}
+<div id="addStockModal" class="modal fade" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Update Inventory Stock</h5>
+                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form action="" method="POST" id="stockForm">
+                @csrf
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Item Name</label>
+                        <input type="text" class="form-control" name="item_name" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Current Stock</label>
+                        <input type="text" class="form-control" name="current_stock" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Action</label>
+                        <select class="form-control" name="type" required>
+                            <option value="add">Add Stock</option>
+                            <option value="subtract">Subtract Stock</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity</label>
+                        <input type="number" class="form-control" name="quantity" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Remark (Optional)</label>
+                        <input type="text" class="form-control" name="remark">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn--primary w-100 h-45">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @push('breadcrumb-plugins')
+    <form action="{{ route('owner.bar.items.seed') }}" method="POST" class="d-inline">
+        @csrf
+        <button type="submit" class="btn btn-sm btn--warning box--shadow1" onclick="return confirm('This will generate 20 tables and a full Indian bar menu. Are you sure?')">
+            <i class="las la-seedling"></i> Seed Bar Data
+        </button>
+    </form>
+    <a href="{{ route('owner.bar.items.stock.logs') }}" class="btn btn-sm btn-outline--dark">
+        <i class="las la-list"></i> Stock Logs
+    </a>
     <button class="btn btn-sm btn-outline--primary" data-bs-toggle="modal" data-bs-target="#addModal">
         <i class="las la-plus"></i> Add Item
     </button>
@@ -233,6 +294,21 @@
             
             var formAction = `{{ route('owner.bar.items.update', 0) }}`.replace('/0', '/' + data.id);
             $('#editForm').attr('action', formAction);
+            
+            modal.modal('show');
+        });
+
+        $('.addStockBtn').on('click', function() {
+            var modal = $('#addStockModal');
+            var data = $(this).data();
+            
+            modal.find('input[name=item_name]').val(data.name);
+            modal.find('input[name=current_stock]').val(data.stock);
+            modal.find('input[name=quantity]').val('');
+            modal.find('input[name=remark]').val('');
+            
+            var formAction = `{{ route('owner.bar.items.add.stock', 0) }}`.replace('/0', '/' + data.id);
+            $('#stockForm').attr('action', formAction);
             
             modal.modal('show');
         });

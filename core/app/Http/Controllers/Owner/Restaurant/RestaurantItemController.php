@@ -35,6 +35,12 @@ class RestaurantItemController extends Controller
     {
         $vendorId = getOwnerParentId();
         $hotelId = getCurrentHotelId();
+
+        $existingItems = RestaurantItem::currentOwner()->count();
+        if ($existingItems > 0) {
+            $notify[] = ['error', 'Restaurant data already exists! Cannot duplicate.'];
+            return back()->withNotify($notify);
+        }
         
         $areas = RestaurantDataService::getAreas();
         $categories = RestaurantDataService::getCategories();

@@ -644,6 +644,12 @@
                                         <span class="menu-title">Inventory Items</span>
                                     </a>
                                 </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.bar.items.stock.logs')}}">
+                                    <a href="{{route('owner.bar.items.stock.logs')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Stock Logs</span>
+                                    </a>
+                                </li>
                                 <li class="sidebar-menu-item {{menuActive('owner.bar.variants.index')}}">
                                     <a href="{{route('owner.bar.variants.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
