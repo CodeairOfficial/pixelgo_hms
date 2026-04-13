@@ -21,7 +21,11 @@ return new class extends Migration
         foreach ($tables as $t) {
             if (Schema::hasTable($t) && !Schema::hasColumn($t, 'hotel_id')) {
                 Schema::table($t, function (Blueprint $table) use ($t) {
-                    $table->unsignedBigInteger('hotel_id')->nullable()->after('owner_id');
+                    if (Schema::hasColumn($t, 'owner_id')) {
+                        $table->unsignedBigInteger('hotel_id')->nullable()->after('owner_id');
+                    } else {
+                        $table->unsignedBigInteger('hotel_id')->nullable();
+                    }
                     $table->index(['hotel_id']);
                 });
             }
