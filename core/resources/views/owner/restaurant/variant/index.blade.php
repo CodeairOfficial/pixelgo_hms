@@ -3,13 +3,61 @@
 @section('panel')
 <div class="row">
     <div class="col-lg-12">
+        <div class="show-filter mb-3 text-end">
+            <button type="button" class="btn btn-outline--primary showFilterBtn btn-sm"><i class="las la-filter"></i> @lang('Filter')</button>
+        </div>
+        <div class="card responsive-filter-card mb-4" style="display:none;">
+            <div class="card-body">
+                <form action="">
+                    <div class="d-flex flex-wrap gap-4">
+                        <div class="flex-grow-1">
+                            <label>@lang('Search')</label>
+                            <input type="text" name="search" value="{{ request()->search }}" class="form-control" placeholder="@lang('Variant or Item Name')">
+                        </div>
+                        <div class="flex-grow-1">
+                            <label>@lang('Category')</label>
+                            <select name="category_id" class="form-control">
+                                <option value="">@lang('All Categories')</option>
+                                @foreach($categories as $category)
+                                <option value="{{ $category->id }}" @selected(request()->category_id == $category->id)>{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="flex-grow-1">
+                            <label>@lang('Group')</label>
+                            <select name="group_id" class="form-control">
+                                <option value="">@lang('All Groups')</option>
+                                @foreach($groups as $group)
+                                <option value="{{ $group->id }}" @selected(request()->group_id == $group->id)>{{ $group->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="flex-grow-1">
+                            <label>@lang('Item')</label>
+                            <select name="item_id" class="form-control">
+                                <option value="">@lang('All Items')</option>
+                                @foreach($items as $item)
+                                <option value="{{ $item->id }}" @selected(request()->item_id == $item->id)>{{ $item->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="flex-grow-1 align-self-end">
+                            <button class="btn btn--primary w-100 h-45"><i class="fas fa-filter"></i> @lang('Filter')</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <div class="card b-radius--10 ">
             <div class="card-body p-0">
                 <div class="table-responsive--sm table-responsive">
                     <table class="table table--light style--two">
                         <thead>
                             <tr>
-                                <th>@lang('Name')</th>
+                                <th>@lang('Item Name')</th>
+                                <th>@lang('Variant Name')</th>
+                                <th>@lang('Category') / @lang('Group')</th>
                                 <th>@lang('Price')</th>
                                 <th>@lang('Status')</th>
                                 <th>@lang('Action')</th>
@@ -18,8 +66,13 @@
                         <tbody>
                             @forelse($variants as $variant)
                             <tr>
-                                <td data-label="@lang('Name')">{{ $variant->name }}</td>
-                                <td data-label="@lang('Price')">{{ showAmount($variant->price) }}</td>
+                                <td data-label="@lang('Item Name')"><span class="fw-bold">{{ $variant->item->name }}</span></td>
+                                <td data-label="@lang('Variant Name')">{{ $variant->name }}</td>
+                                <td data-label="@lang('Category') / @lang('Group')">
+                                    <span class="d-block">{{ $variant->item->category->name ?? 'N/A' }}</span>
+                                    <span class="text--small text-muted">{{ $variant->item->group->name ?? 'N/A' }}</span>
+                                </td>
+                                <td data-label="@lang('Price')">{{ showAmount($variant->price) }} {{ __($general->cur_text) }}</td>
                                 <td data-label="@lang('Status')">
                                     @if($variant->is_active)
                                     <span class="text--small badge font-weight-normal badge--success">@lang('Active')</span>
@@ -291,6 +344,15 @@
             modal.modal('show');
         });
 
+    })(jQuery);
+</script>
+
+<script>
+    (function ($) {
+        "use strict";
+        $('.showFilterBtn').on('click', function () {
+            $('.responsive-filter-card').slideToggle();
+        });
     })(jQuery);
 </script>
 @endpush

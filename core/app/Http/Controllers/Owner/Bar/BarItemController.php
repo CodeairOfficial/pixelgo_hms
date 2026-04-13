@@ -12,17 +12,18 @@ class BarItemController extends Controller
     {
         $pageTitle = 'Bar Inventory';
         $owner_id = getOwnerParentId() ?? authOwner()->id;
-        $items = BarItem::where('owner_id', $owner_id)->latest()->paginate(getPaginate());
-        return view('owner.bar.items.index', compact('pageTitle', 'items'));
+        $items = BarItem::where('owner_id', $owner_id)->with('category')->latest()->paginate(getPaginate());
+        $categories = \App\Models\Bar\BarCategory::currentOwner()->where('status', 1)->get();
+        return view('owner.bar.items.index', compact('pageTitle', 'items', 'categories'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'category' => 'required|string|max:100',
+            'category_id' => 'required|exists:bar_categories,id',
             'price' => 'required|numeric|min:0',
-            'stock_quantity' => 'required|integer|min:0',
+            'stock_qty' => 'required|integer|min:0',
             'volume_ml' => 'nullable|integer',
             'abv_percent' => 'nullable|numeric'
         ]);
@@ -30,9 +31,10 @@ class BarItemController extends Controller
         $item = new BarItem();
         $item->owner_id = getOwnerParentId() ?? authOwner()->id;
         $item->name = $request->name;
-        $item->category = $request->category;
+        $item->category_id = $request->category_id;
+        $item->is_alcohol = $request->is_alcohol ? 1 : 0;
         $item->price = $request->price;
-        $item->stock_quantity = $request->stock_quantity;
+        $item->stock_qty = $request->stock_qty;
         $item->volume_ml = $request->volume_ml;
         $item->abv_percent = $request->abv_percent;
         $item->status = $request->status ? 1 : 0;
@@ -46,18 +48,19 @@ class BarItemController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'category' => 'required|string|max:100',
+            'category_id' => 'required|exists:bar_categories,id',
             'price' => 'required|numeric|min:0',
-            'stock_quantity' => 'required|integer|min:0',
+            'stock_qty' => 'required|integer|min:0',
             'volume_ml' => 'nullable|integer',
             'abv_percent' => 'nullable|numeric'
         ]);
 
         $item = BarItem::where('owner_id', getOwnerParentId() ?? authOwner()->id)->findOrFail($id);
         $item->name = $request->name;
-        $item->category = $request->category;
+        $item->category_id = $request->category_id;
+        $item->is_alcohol = $request->is_alcohol ? 1 : 0;
         $item->price = $request->price;
-        $item->stock_quantity = $request->stock_quantity;
+        $item->stock_qty = $request->stock_qty;
         $item->volume_ml = $request->volume_ml;
         $item->abv_percent = $request->abv_percent;
         $item->status = $request->status ? 1 : 0;

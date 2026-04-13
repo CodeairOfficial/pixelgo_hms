@@ -15,8 +15,8 @@ class BarOrderController extends Controller
         if (!$owner_id && authOwner()) {
             $owner_id = authOwner()->id;
         }
-        $items = \App\Models\BarItem::where('owner_id', $owner_id)->where('status', 1)->get();
-        $categories = $items->pluck('category')->unique();
+        $items = \App\Models\BarItem::where('owner_id', $owner_id)->where('status', 1)->with('category', 'variants')->get();
+        $categories = \App\Models\Bar\BarCategory::currentOwner()->where('status', 1)->get();
         $bookings = \App\Models\Booking::currentOwner()->active()->with(['user', 'guest', 'activeBookedRooms.room'])->get();
         
         $tables = \App\Models\Restaurant\RestaurantTable::where(function($q){
@@ -67,20 +67,30 @@ class BarOrderController extends Controller
             foreach ($request->items as $cartItem) {
                 $item = \App\Models\BarItem::find($cartItem['id']);
                 if ($item) {
-                    $lineTotal = $item->price * $cartItem['quantity'];
+                    $variantName = '';
+                    $itemPrice = $item->price;
+                    if (isset($cartItem['variant_id']) && $cartItem['variant_id']) {
+                        $variant = \App\Models\Bar\BarVariant::find($cartItem['variant_id']);
+                        if ($variant) {
+                            $variantName = ' - ' . $variant->name;
+                            $itemPrice = $variant->price;
+                        }
+                    }
+
+                    $lineTotal = $itemPrice * $cartItem['quantity'];
                     $subtotal += $lineTotal;
 
                     \App\Models\BarOrderItem::create([
                         'bar_order_id' => $order->id,
                         'bar_item_id' => $item->id,
-                        'name' => $item->name,
+                        'name' => $item->name . $variantName,
                         'qty' => $cartItem['quantity'],
-                        'unit_price' => $item->price,
+                        'unit_price' => $itemPrice,
                         'total_price' => $lineTotal
                     ]);
 
-                    if ($item->stock_quantity >= $cartItem['quantity']) {
-                        $item->decrement('stock_quantity', $cartItem['quantity']);
+                    if ($item->stock_qty >= $cartItem['quantity']) {
+                        $item->decrement('stock_qty', $cartItem['quantity']);
                     }
                 }
             }

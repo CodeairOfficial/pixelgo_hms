@@ -11,4 +11,14 @@ class BarItem extends Model
     use HasFactory, CurrentOwner;
 
     protected $guarded = ['id'];
+
+    public function category()
+    {
+        return $this->belongsTo(\App\Models\Bar\BarCategory::class, 'category_id');
+    }
+
+    public function variants()
+    {
+        return $this->hasMany(\App\Models\Bar\BarVariant::class, 'item_id');
+    }
 }

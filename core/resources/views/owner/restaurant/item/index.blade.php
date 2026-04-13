@@ -233,6 +233,10 @@
 @endsection
 
 @push('breadcrumb-plugins')
+<form action="{{ route('owner.restaurant.seed.default.menu') }}" method="POST" class="d-inline">
+    @csrf
+    <button type="submit" class="btn btn--warning box--shadow1" onclick="return confirm('This will generate default areas, tables, categories, groups, items, and variants. Are you sure?')"><i class="las la-seedling"></i> @lang('Seed Default Data')</button>
+</form>
 <button type="button" class="btn btn--info box--shadow1" data-bs-toggle="modal" data-bs-target="#generateModal"><i class="las la-magic"></i> @lang('Generate')</button>
 <button type="button" class="btn btn--primary box--shadow1" data-toggle="modal" data-target="#addModal"><i class="fa fa-fw fa-plus"></i>@lang('Add New')</button>
 <form action="{{ route('owner.restaurant.item.all') }}" method="GET" class="form-inline float-sm-right bg--white">

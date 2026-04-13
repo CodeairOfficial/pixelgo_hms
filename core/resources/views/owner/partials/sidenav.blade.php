@@ -608,28 +608,40 @@
 
                     @if($activeMode === 'bar')
                     <li class="sidebar-menu-item sidebar-dropdown">
-                        <a href="javascript:void(0)" class="{{menuActive('owner.features.bar*',3)}}">
+                        <a href="javascript:void(0)" class="{{menuActive('owner.bar*',3)}}">
                             <i class="menu-icon las la-glass-martini"></i>
                             <span class="menu-title">Bar Operations</span>
                         </a>
-                        <div class="sidebar-submenu {{menuActive('owner.features.bar*',2)}}">
+                        <div class="sidebar-submenu {{menuActive('owner.bar*',2)}}">
                             <ul>
-                                <li class="sidebar-menu-item {{menuActive('owner.features.bar.pos.index')}}">
-                                    <a href="{{route('owner.features.bar.pos.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.bar.pos.index')}}">
+                                    <a href="{{route('owner.bar.pos.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
                                         <span class="menu-title">Bar POS</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item {{menuActive('owner.features.bar.orders.index')}}">
-                                    <a href="{{route('owner.features.bar.orders.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.bar.orders.index')}}">
+                                    <a href="{{route('owner.bar.orders.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
                                         <span class="menu-title">Bar Orders</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item {{menuActive('owner.features.bar.items.index')}}">
-                                    <a href="{{route('owner.features.bar.items.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.bar.categories.index')}}">
+                                    <a href="{{route('owner.bar.categories.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
-                                        <span class="menu-title">Inventory</span>
+                                        <span class="menu-title">Categories</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.bar.items.index')}}">
+                                    <a href="{{route('owner.bar.items.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Inventory Items</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.bar.variants.index')}}">
+                                    <a href="{{route('owner.bar.variants.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">Item Variants</span>
                                     </a>
                                 </li>
                             </ul>

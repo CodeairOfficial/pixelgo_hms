@@ -12,16 +12,47 @@ use Illuminate\Http\Request;
 
 class RestaurantItemVariantController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $pageTitle = 'Restaurant Item Variants';
         $emptyMessage = 'No variants found.';
         $allowed = RestaurantDataService::getVariants();
-        $variants = RestaurantItemVariant::currentOwner('item')->whereIn('name', $allowed)->latest()->paginate(getPaginate());
+        
+        $query = RestaurantItemVariant::currentOwner('item')
+                    ->whereIn('name', $allowed)
+                    ->with('item.category', 'item.group');
+
+        if ($request->search) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%$search%")
+                  ->orWhereHas('item', function($itemQ) use ($search) {
+                      $itemQ->where('name', 'like', "%$search%");
+                  });
+            });
+        }
+
+        if ($request->category_id) {
+            $query->whereHas('item', function($q) use ($request) {
+                $q->where('category_id', $request->category_id);
+            });
+        }
+
+        if ($request->group_id) {
+            $query->whereHas('item', function($q) use ($request) {
+                $q->where('group_id', $request->group_id);
+            });
+        }
+
+        if ($request->item_id) {
+            $query->where('item_id', $request->item_id);
+        }
+
+        $variants = $query->latest()->paginate(getPaginate());
         $general = gs();
-        $items = RestaurantItem::currentOwner()->get();
-        $categories = RestaurantCategory::currentOwner()->get();
-        $groups = RestaurantGroup::currentOwner()->get();
+        $items = RestaurantItem::currentOwner()->orderBy('name')->get();
+        $categories = RestaurantCategory::currentOwner()->orderBy('name')->get();
+        $groups = RestaurantGroup::currentOwner()->orderBy('name')->get();
         return view('owner.restaurant.variant.index', compact('pageTitle', 'emptyMessage', 'variants', 'general', 'items', 'allowed', 'categories', 'groups'));
     }
 

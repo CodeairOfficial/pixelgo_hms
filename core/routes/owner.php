@@ -220,6 +220,8 @@ Route::middleware('owner')->group(function () {
 
             // Restaurant
             Route::name('restaurant.')->prefix('restaurant')->group(function () {
+                Route::post('seed-default-menu', [\App\Http\Controllers\Owner\Restaurant\RestaurantItemController::class, 'seedDefaultMenu'])->name('seed.default.menu');
+
                 Route::controller(RestaurantAreaController::class)->name('area.')->prefix('area')->group(function () {
                     Route::get('', 'index')->name('all');
                     Route::post('save/{id?}', 'save')->name('save');
@@ -979,6 +981,20 @@ Route::middleware('owner')->group(function () {
 
             // Bar Module
             Route::prefix('bar')->name('bar.')->group(function () {
+                Route::controller(\App\Http\Controllers\Owner\Bar\BarCategoryController::class)->prefix('categories')->name('categories.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/store', 'store')->name('store');
+                    Route::post('/update/{id}', 'update')->name('update');
+                    Route::post('/status/{id}', 'status')->name('status');
+                });
+
+                Route::controller(\App\Http\Controllers\Owner\Bar\BarVariantController::class)->prefix('variants')->name('variants.')->group(function () {
+                    Route::get('/', 'index')->name('index');
+                    Route::post('/store', 'store')->name('store');
+                    Route::post('/update/{id}', 'update')->name('update');
+                    Route::post('/status/{id}', 'status')->name('status');
+                });
+
                 Route::controller(\App\Http\Controllers\Owner\Bar\BarItemController::class)->prefix('items')->name('items.')->group(function () {
                     Route::get('/', 'index')->name('index');
                     Route::post('/store', 'store')->name('store');

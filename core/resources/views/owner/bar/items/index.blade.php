@@ -20,15 +20,18 @@
                         <tbody>
                             @forelse($items as $item)
                             <tr>
-                                <td><span class="fw-bold">{{ $item->name }}</span></td>
-                                <td>{{ $item->category }}</td>
+                                <td>
+                                    <span class="fw-bold">{{ $item->name }}</span>
+                                    @if($item->is_alcohol) <span class="badge badge--danger ms-1" style="font-size:0.6rem">A</span> @endif
+                                </td>
+                                <td>{{ $item->category->name ?? 'N/A' }}</td>
                                 <td>{{ $item->volume_ml }}ml ({{ $item->abv_percent }}%)</td>
                                 <td>{{ getAmount($item->price) }}</td>
                                 <td>
-                                    @if($item->stock_quantity > 10)
-                                        <span class="badge badge--success">{{ $item->stock_quantity }}</span>
+                                    @if($item->stock_qty > 10)
+                                        <span class="badge badge--success">{{ $item->stock_qty }}</span>
                                     @else
-                                        <span class="badge badge--danger">{{ $item->stock_quantity }}</span>
+                                        <span class="badge badge--danger">{{ $item->stock_qty }}</span>
                                     @endif
                                 </td>
                                 <td>
@@ -42,12 +45,14 @@
                                     <button class="btn btn-sm btn-outline--primary editBtn" 
                                         data-id="{{ $item->id }}" 
                                         data-name="{{ $item->name }}"
-                                        data-category="{{ $item->category }}"
+                                        data-category="{{ $item->category_id }}"
+                                        data-is_alcohol="{{ $item->is_alcohol }}"
                                         data-price="{{ getAmount($item->price) }}"
-                                        data-stock="{{ $item->stock_quantity }}"
+                                        data-stock="{{ $item->stock_qty }}"
                                         data-volume="{{ $item->volume_ml }}"
                                         data-abv="{{ $item->abv_percent }}"
-                                        data-status="{{ $item->status }}">
+                                        data-status="{{ $item->status }}"
+                                        data-bs-toggle="modal" data-bs-target="#editModal">
                                         <i class="la la-pencil"></i> Edit
                                     </button>
                                 </td>
@@ -80,7 +85,7 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <form action="{{ route('owner.features.bar.items.store') }}" method="POST">
+            <form action="{{ route('owner.bar.items.store') }}" method="POST">
                 @csrf
                 <div class="modal-body">
                     <div class="form-group">
@@ -89,23 +94,18 @@
                     </div>
                     <div class="form-group">
                         <label>Category</label>
-                        <select class="form-control" name="category" required>
+                        <select class="form-control" name="category_id" required>
                             <option value="">Select Category</option>
-                            <option value="Beer">Beer</option>
-                            <option value="Wine">Wine</option>
-                            <option value="Whiskey">Whiskey</option>
-                            <option value="Vodka">Vodka</option>
-                            <option value="Rum">Rum</option>
-                            <option value="Gin">Gin</option>
-                            <option value="Tequila">Tequila</option>
-                            <option value="Cocktail">Cocktail</option>
-                            <option value="Mocktail">Mocktail (Non-Alcoholic)</option>
-                            <option value="Soft Drink">Soft Drink</option>
-                            <option value="Water">Water</option>
-                            <option value="Snacks">Snacks / Starters</option>
-                            <option value="Ice Cubes">Ice Cubes</option>
-                            <option value="Cigarettes">Cigarettes / Tobacco</option>
-                            <option value="Other">Other Extras</option>
+                            @foreach($categories as $category)
+                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select class="form-control" name="is_alcohol" required>
+                            <option value="1">Alcoholic</option>
+                            <option value="0">Non-Alcoholic</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -114,7 +114,7 @@
                     </div>
                     <div class="form-group">
                         <label>Stock Quantity</label>
-                        <input type="number" class="form-control" name="stock_quantity" required>
+                        <input type="number" class="form-control" name="stock_qty" required>
                     </div>
                     <div class="form-group">
                         <label>Volume (ml)</label>
@@ -156,33 +156,28 @@
                         <input type="text" class="form-control" name="name" required>
                     </div>
                     <div class="form-group">
-                                <label>Category</label>
-                                <select class="form-control" name="category" required>
-                                    <option value="">Select Category</option>
-                                    <option value="Beer">Beer</option>
-                                    <option value="Wine">Wine</option>
-                                    <option value="Whiskey">Whiskey</option>
-                                    <option value="Vodka">Vodka</option>
-                                    <option value="Rum">Rum</option>
-                                    <option value="Gin">Gin</option>
-                                    <option value="Tequila">Tequila</option>
-                                    <option value="Cocktail">Cocktail</option>
-                                    <option value="Mocktail">Mocktail (Non-Alcoholic)</option>
-                                    <option value="Soft Drink">Soft Drink</option>
-                                    <option value="Water">Water</option>
-                                    <option value="Snacks">Snacks / Starters</option>
-                                    <option value="Ice Cubes">Ice Cubes</option>
-                                    <option value="Cigarettes">Cigarettes / Tobacco</option>
-                                    <option value="Other">Other Extras</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>Price</label>
-                                <input type="number" step="0.01" class="form-control" name="price" required>
-                            </div>
+                        <label>Category</label>
+                        <select class="form-control" name="category_id" required>
+                            <option value="">Select Category</option>
+                            @foreach($categories as $category)
+                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select class="form-control" name="is_alcohol" required>
+                            <option value="1">Alcoholic</option>
+                            <option value="0">Non-Alcoholic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Price</label>
+                        <input type="number" step="0.01" class="form-control" name="price" required>
+                    </div>
                     <div class="form-group">
                         <label>Stock Quantity</label>
-                        <input type="number" class="form-control" name="stock_quantity" required>
+                        <input type="number" class="form-control" name="stock_qty" required>
                     </div>
                     <div class="form-group">
                         <label>Volume (ml)</label>
@@ -223,9 +218,10 @@
             var data = $(this).data();
             
             modal.find('input[name=name]').val(data.name);
-            modal.find('input[name=category]').val(data.category);
+            modal.find('select[name=category_id]').val(data.category);
+            modal.find('select[name=is_alcohol]').val(data.is_alcohol);
             modal.find('input[name=price]').val(data.price);
-            modal.find('input[name=stock_quantity]').val(data.stock);
+            modal.find('input[name=stock_qty]').val(data.stock);
             modal.find('input[name=volume_ml]').val(data.volume);
             modal.find('input[name=abv_percent]').val(data.abv);
             
@@ -235,7 +231,7 @@
                 modal.find('input[name=status]').bootstrapToggle('off');
             }
             
-            var formAction = `{{ route('owner.features.bar.items.update', 0) }}`.replace('/0', '/' + data.id);
+            var formAction = `{{ route('owner.bar.items.update', 0) }}`.replace('/0', '/' + data.id);
             $('#editForm').attr('action', formAction);
             
             modal.modal('show');
