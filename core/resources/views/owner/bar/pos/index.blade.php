@@ -92,8 +92,8 @@ hotel-app/linux        <div class="card">
                         </div>
 
                         <div class="od-section mb-3 guest-new-fields">
-                            <label for="table_no">@lang('Table No / Name')</label>
-                            <input type="text" id="table_no" class="form-control" placeholder="@lang('Enter table no (optional)')">
+                            <label for="guest_name">@lang('Name')</label>
+                            <input type="text" id="guest_name" class="form-control" placeholder="@lang('Guest Name (optional)')">
                         </div>
 
                         <div class="od-section mb-3 guest-new-fields">
@@ -425,6 +425,7 @@ hotel-app/linux        <div class="card">
                     _token: '{{ csrf_token() }}',
                     guest_type: guestType,
                     table_no: $('#table_no').val() || null,
+                    guest_name: $('#guest_name').val() || null,
                     booking_id: $('#booking_id').val() || null,
                     payment_method: $('input[name=payment_method]:checked').val() || null,
                     items

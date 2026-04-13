@@ -33,6 +33,7 @@ class BarOrderController extends Controller
     {
         $request->validate([
             'table_no' => 'nullable|string',
+            'guest_name' => 'nullable|string',
             'guest_type' => 'required|in:new,hotel_guest',
             'booking_id' => 'nullable|exists:bookings,id',
             'payment_method' => 'required_if:guest_type,new|nullable|in:cash,online',
@@ -48,6 +49,7 @@ class BarOrderController extends Controller
             $order->owner_id = getOwnerParentId() ?? authOwner()->id;
             $order->order_number = getTrx(8);
             $order->table_no = $request->table_no;
+            $order->guest_name = $request->guest_name;
             
             if ($request->guest_type === 'hotel_guest') {
                 $order->booking_id = $request->booking_id;

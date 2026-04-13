@@ -23,7 +23,7 @@
                                 <td><span class="fw-bold">{{ $order->order_number }}</span></td>
                                 <td>
                                     {{ $order->guest_name ?? 'Walk-in' }}<br>
-                                    <small>Table: {{ $order->table_number ?? 'N/A' }}</small>
+                                    <small>Table: {{ $order->table_no ?? 'N/A' }}</small>
                                 </td>
                                 <td>{{ $order->items->count() }} items</td>
                                 <td>{{ getAmount($order->total_amount) }}</td>
