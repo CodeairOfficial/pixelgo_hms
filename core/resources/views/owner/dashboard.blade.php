@@ -227,13 +227,13 @@
 
         @if($activeMode === 'bar')
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="dark" icon="la la-glass-martini" icon_style="false" link="owner.features.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Bar Orders" value="{{ $widget['today_bar_orders'] ?? 0 }}" />
+            <x-widget color="dark" icon="la la-glass-martini" icon_style="false" link="owner.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Bar Orders" value="{{ $widget['today_bar_orders'] ?? 0 }}" />
         </div>
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.features.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Revenue" value="{{ showAmount($widget['today_bar_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
+            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Revenue" value="{{ showAmount($widget['today_bar_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
         </div>
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="danger" icon="la la-exclamation-triangle" icon_style="false" link="owner.features.bar.items.index" style="2" overlay_icon="0" cover_cursor="1" title="Low Stock Liquor" value="{{ $widget['low_stock_liquor'] ?? 0 }}" />   
+            <x-widget color="danger" icon="la la-exclamation-triangle" icon_style="false" link="owner.bar.items.index" style="2" overlay_icon="0" cover_cursor="1" title="Low Stock Liquor" value="{{ $widget['low_stock_liquor'] ?? 0 }}" />   
         </div>
         @endif
 
