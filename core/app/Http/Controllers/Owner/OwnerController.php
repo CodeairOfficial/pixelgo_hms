@@ -520,29 +520,4 @@ class OwnerController extends Controller
         $notify[] = ['success', 'Switched to hotel: ' . $hotel->name];
         return back()->withNotify($notify);
     }
-
-    public function switchMode(Request $request)
-    {
-        $request->validate([
-            'mode' => 'required|in:hotel,restaurant,bar,banquet,resort,combined'
-        ]);
-
-        $owner = authOwner();
-        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-
-        if (!in_array($request->mode, $modes)) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'You do not have access to this module'
-            ], 403);
-        }
-
-        session(['active_mode' => $request->mode]);
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Module switched successfully',
-            'redirect' => route('owner.dashboard')
-        ]);
-    }
 }
