@@ -393,7 +393,9 @@
                             </div>
                         </li>
                     @endcan
+                    @endcan
                     @endif
+
                     @if($activeMode === 'restaurant')
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.restaurant*', 3) }}" href="javascript:void(0)">

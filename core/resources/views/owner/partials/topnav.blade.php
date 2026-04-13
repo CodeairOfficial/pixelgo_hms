@@ -26,7 +26,7 @@
 
             @if(count($modes) > 1)
             <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn--outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <button type="button" class="btn btn--outline-primary dropdown-toggle fw-normal" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> {{ ucfirst($activeMode) }} Operations
                 </button>
                 <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 box--shadow1 border-0">
@@ -37,9 +37,9 @@
                         @foreach($modes as $mode)
                             <li>
                                 <a class="dropdown-item d-flex justify-content-between align-items-center rounded py-2 px-3 {{ $activeMode === $mode ? 'bg--primary text-white' : '' }}" href="javascript:void(0)" onclick="switchBusinessMode('{{ $mode }}')">
-                                    <span><i class="las {{ $modeIcons[$mode] ?? 'la-briefcase' }} me-2"></i>{{ ucfirst($mode) }}</span>
+                                    <span class="{{ $activeMode === $mode ? 'text-white' : 'text-dark' }}"><i class="las {{ $modeIcons[$mode] ?? 'la-briefcase' }} me-2"></i>{{ ucfirst($mode) }}</span>
                                     @if($activeMode === $mode)
-                                        <i class="las la-check-circle"></i>
+                                        <i class="las la-check-circle text-white"></i>
                                     @endif
                                 </a>
                             </li>

@@ -54,7 +54,7 @@ class OwnerController extends Controller
         if ($activeMode === 'bar') {
             $widget['today_bar_orders'] = ($aggregate ? \App\Models\BarOrder::ownerOnly() : \App\Models\BarOrder::currentOwner())->whereDate('created_at', todaysDate())->count();
             $widget['today_bar_revenue'] = ($aggregate ? \App\Models\BarOrder::ownerOnly() : \App\Models\BarOrder::currentOwner())->whereDate('created_at', todaysDate())->sum('paid_amount');
-            $widget['low_stock_liquor'] = ($aggregate ? \App\Models\BarItem::ownerOnly() : \App\Models\BarItem::currentOwner())->where('stock_quantity', '<=', 5)->count();
+            $widget['low_stock_liquor'] = ($aggregate ? \App\Models\BarInventoryItem::ownerOnly() : \App\Models\BarInventoryItem::currentOwner())->whereNotNull('min_stock_alert')->whereColumn('current_qty', '<=', 'min_stock_alert')->count();
         }
 
         if ($activeMode === 'banquet') {
