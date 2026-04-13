@@ -694,7 +694,6 @@
                     </div>
                 </li>
                 @endif
-                @endif
 
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive(['owner.financial.*','owner.analytics.*'], 3) }}" href="javascript:void(0)">
