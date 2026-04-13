@@ -32,9 +32,15 @@
 </head>
 <body onload="window.print();">
     <div class="header text-center">
-        <h2 style="margin: 0;">{{ $vendor->business_name ?? 'Hotel / Bar / Restaurant' }}</h2>
-        <p style="margin: 2px 0;">{{ $vendor->address ?? 'Address Not Provided' }}</p>
-        <p style="margin: 2px 0;">Phone: {{ $vendor->phone ?? 'N/A' }}</p>
+        <h2 style="margin: 0;">{{ $vendor->hotelSetting->hotel_name ?? $vendor->business_name ?? 'Hotel / Bar / Restaurant' }}</h2>
+        <p style="margin: 2px 0;">
+            @if(isset($vendor->address) && is_object($vendor->address))
+                {{ $vendor->address->address ?? '' }} {{ $vendor->address->city ?? '' }}
+            @else
+                {{ $vendor->address ?? 'Address Not Provided' }}
+            @endif
+        </p>
+        <p style="margin: 2px 0;">Phone: {{ $vendor->mobile ?? $vendor->phone ?? 'N/A' }}</p>
     </div>
     
     <div class="divider"></div>
