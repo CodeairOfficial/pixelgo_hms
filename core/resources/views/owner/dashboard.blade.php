@@ -233,7 +233,7 @@
             <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.features.bar.orders.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Revenue" value="{{ showAmount($widget['today_bar_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
         </div>
         <div class="col-xxl-3 col-sm-6">
-            <x-widget color="danger" icon="la la-exclamation-triangle" icon_style="false" link="owner.features.bar.inventory.index" style="2" overlay_icon="0" cover_cursor="1" title="Low Stock Liquor" value="{{ $widget['low_stock_liquor'] ?? 0 }}" />   
+            <x-widget color="danger" icon="la la-exclamation-triangle" icon_style="false" link="owner.features.bar.items.index" style="2" overlay_icon="0" cover_cursor="1" title="Low Stock Liquor" value="{{ $widget['low_stock_liquor'] ?? 0 }}" />   
         </div>
         @endif
 
@@ -251,13 +251,13 @@
 
         @if($activeMode === 'resort')
         <div class="col-xxl-4 col-sm-6">
-            <x-widget color="info" icon="la la-umbrella-beach" icon_style="false" link="owner.features.resort.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Active Packages" value="{{ $widget['active_resort_bookings'] ?? 0 }}" />
+            <x-widget color="info" icon="la la-umbrella-beach" icon_style="false" link="owner.resort.booking.index" style="2" overlay_icon="0" cover_cursor="1" title="Active Packages" value="{{ $widget['active_resort_bookings'] ?? 0 }}" />
         </div>
         <div class="col-xxl-4 col-sm-6">
-            <x-widget color="warning" icon="la la-users" icon_style="false" link="owner.features.resort.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Guests" value="{{ $widget['today_resort_guests'] ?? 0 }}" />
+            <x-widget color="warning" icon="la la-users" icon_style="false" link="owner.resort.booking.index" style="2" overlay_icon="0" cover_cursor="1" title="Today's Guests" value="{{ $widget['today_resort_guests'] ?? 0 }}" />
         </div>
         <div class="col-xxl-4 col-sm-6">
-            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.features.resort.bookings.index" style="2" overlay_icon="0" cover_cursor="1" title="Total Resort Revenue" value="{{ showAmount($widget['total_resort_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
+            <x-widget color="success" icon="la la-money-bill" icon_style="false" link="owner.resort.booking.index" style="2" overlay_icon="0" cover_cursor="1" title="Total Resort Revenue" value="{{ showAmount($widget['total_resort_revenue'] ?? 0) }} {{ gs('cur_text') }}" />
         </div>
         @endif
 
