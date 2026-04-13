@@ -105,7 +105,7 @@
                         <i class="dropdown-menu__icon las la-utensils"></i>
                         <span class="dropdown-menu__caption">@lang('Restaurant POS')</span>
                     </a>
-                    <a class="dropdown-item d-flex align-items-center px-3 py-2" href="{{ route('owner.features.bar.pos.index') }}">
+                    <a class="dropdown-item d-flex align-items-center px-3 py-2" href="{{ route('owner.bar.pos.index') }}">
                         <i class="dropdown-menu__icon las la-glass-martini"></i>
                         <span class="dropdown-menu__caption">@lang('Bar POS')</span>
                     </a>
@@ -157,7 +157,7 @@
                          <a class="dropdown-item fw-bold text--primary" href="{{ route('owner.restaurant.pos.index') }}">
                             <i class="las la-utensils"></i> @lang('Restaurant POS')
                          </a>
-                         <a class="dropdown-item fw-bold text--info" href="{{ route('owner.features.bar.pos.index') }}">
+                         <a class="dropdown-item fw-bold text--info" href="{{ route('owner.bar.pos.index') }}">
                             <i class="las la-glass-martini"></i> @lang('Bar POS')
                          </a>
                     </div>

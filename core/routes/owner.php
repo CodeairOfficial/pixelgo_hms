@@ -979,51 +979,52 @@ Route::middleware('owner')->group(function () {
                 });
             });
 
-            // Bar Module
-            Route::prefix('bar')->name('bar.')->group(function () {
-                Route::controller(\App\Http\Controllers\Owner\Bar\BarTableController::class)->prefix('tables')->name('tables.')->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/store', 'store')->name('store');
-                    Route::post('/update/{id}', 'update')->name('update');
-                    Route::post('/status/{id}', 'status')->name('status');
-                });
+        });
 
-                Route::controller(\App\Http\Controllers\Owner\Bar\BarCategoryController::class)->prefix('categories')->name('categories.')->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/store', 'store')->name('store');
-                    Route::post('/update/{id}', 'update')->name('update');
-                    Route::post('/status/{id}', 'status')->name('status');
-                });
+        // Thermal Printing Routes
+        Route::get('print/bot/{id}', [\App\Http\Controllers\Owner\ThermalPrinterController::class, 'printBarBill'])->name('print.bot');
+        Route::get('print/kot/{id}', [\App\Http\Controllers\Owner\ThermalPrinterController::class, 'printRestaurantBill'])->name('print.kot');
 
-                Route::controller(\App\Http\Controllers\Owner\Bar\BarVariantController::class)->prefix('variants')->name('variants.')->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/store', 'store')->name('store');
-                    Route::post('/update/{id}', 'update')->name('update');
-                    Route::post('/status/{id}', 'status')->name('status');
-                });
+        // Bar Module
+        Route::prefix('bar')->name('bar.')->group(function () {
+            Route::controller(\App\Http\Controllers\Owner\Bar\BarTableController::class)->prefix('tables')->name('tables.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/store', 'store')->name('store');
+                Route::post('/update/{id}', 'update')->name('update');
+                Route::post('/status/{id}', 'status')->name('status');
+            });
 
-                Route::controller(\App\Http\Controllers\Owner\Bar\BarItemController::class)->prefix('items')->name('items.')->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/store', 'store')->name('store');
-                    Route::post('/update/{id}', 'update')->name('update');
-                });
+            Route::controller(\App\Http\Controllers\Owner\Bar\BarCategoryController::class)->prefix('categories')->name('categories.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/store', 'store')->name('store');
+                Route::post('/update/{id}', 'update')->name('update');
+                Route::post('/status/{id}', 'status')->name('status');
+            });
 
-                Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('orders')->name('orders.')->group(function () {
-                    Route::get('/', 'index')->name('index');
-                    Route::post('/status/{id}', 'status')->name('status');
-                });
-                
-                Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('pos')->name('pos.')->group(function () {
-                    Route::get('/', 'pos')->name('index');
-                    Route::post('/order', 'placeOrder')->name('order');
-                });
+            Route::controller(\App\Http\Controllers\Owner\Bar\BarVariantController::class)->prefix('variants')->name('variants.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/store', 'store')->name('store');
+                Route::post('/update/{id}', 'update')->name('update');
+                Route::post('/status/{id}', 'status')->name('status');
+            });
+
+            Route::controller(\App\Http\Controllers\Owner\Bar\BarItemController::class)->prefix('items')->name('items.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/store', 'store')->name('store');
+                Route::post('/update/{id}', 'update')->name('update');
+            });
+
+            Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('orders')->name('orders.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/status/{id}', 'status')->name('status');
             });
             
-            // Thermal Printing Routes
-            Route::get('print/bot/{id}', [\App\Http\Controllers\Owner\ThermalPrinterController::class, 'printBarBill'])->name('print.bot');
-            Route::get('print/kot/{id}', [\App\Http\Controllers\Owner\ThermalPrinterController::class, 'printRestaurantBill'])->name('print.kot');
-
+            Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('pos')->name('pos.')->group(function () {
+                Route::get('/', 'pos')->name('index');
+                Route::post('/order', 'placeOrder')->name('order');
+            });
         });
+
     });
 });
             Route::controller(ManageHotelController::class)->prefix('hotels')->name('hotels.')->group(function () {

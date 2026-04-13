@@ -431,7 +431,7 @@ hotel-app/linux        <div class="card">
                 };
 
                 $.ajax({
-                    url: '{{ route('owner.features.bar.pos.order') }}',
+                    url: '{{ route('owner.bar.pos.order') }}',
                     method: 'POST',
                     data: payload,
                     success: function (response) {
