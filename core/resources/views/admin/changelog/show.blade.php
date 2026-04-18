@@ -99,9 +99,8 @@
                                     <!-- Added Section - 100% Width -->
                                     @if($changelog->features_added)
                                         @php
-                                            $decodedAdded = json_decode($changelog->features_added);
-                                            $isLegacyAdded = is_array($decodedAdded);
-                                            $contentAdded = $isLegacyAdded ? $decodedAdded : ($decodedAdded && is_string($decodedAdded) ? $decodedAdded : $changelog->features_added);
+                                            $contentAdded = $changelog->features_added;
+                                            $isLegacyAdded = is_array($contentAdded);
                                         @endphp
                                         <div class="row mb-3">
                                             <div class="col-12">
@@ -130,9 +129,8 @@
                                         <div class="row">
                                             @if($changelog->features_fixed)
                                                 @php
-                                                    $decodedFixed = json_decode($changelog->features_fixed);
-                                                    $isLegacyFixed = is_array($decodedFixed);
-                                                    $contentFixed = $isLegacyFixed ? $decodedFixed : ($decodedFixed && is_string($decodedFixed) ? $decodedFixed : $changelog->features_fixed);
+                                                    $contentFixed = $changelog->features_fixed;
+                                                    $isLegacyFixed = is_array($contentFixed);
                                                 @endphp
                                                 <div class="col-md-6 mb-3">
                                                     <div class="feature-section h-100">
@@ -156,9 +154,8 @@
 
                                             @if($changelog->features_improved)
                                                 @php
-                                                    $decodedImproved = json_decode($changelog->features_improved);
-                                                    $isLegacyImproved = is_array($decodedImproved);
-                                                    $contentImproved = $isLegacyImproved ? $decodedImproved : ($decodedImproved && is_string($decodedImproved) ? $decodedImproved : $changelog->features_improved);
+                                                    $contentImproved = $changelog->features_improved;
+                                                    $isLegacyImproved = is_array($contentImproved);
                                                 @endphp
                                                 <div class="col-md-6 mb-3">
                                                     <div class="feature-section h-100">
@@ -200,7 +197,15 @@
                                                         <i class="las la-code"></i> @lang('Technical Details')
                                                     </h6>
                                                     <div class="technical-details changelog-content">
-                                                        {!! $changelog->technical_details !!}
+                                                        @if(is_array($changelog->technical_details))
+                                                            <ul class="list-group list-group-flush">
+                                                                @foreach($changelog->technical_details as $detail)
+                                                                    <li class="list-group-item bg-transparent"><i class="las la-cog text-primary me-2"></i> {{ $detail }}</li>
+                                                                @endforeach
+                                                            </ul>
+                                                        @else
+                                                            {!! $changelog->technical_details !!}
+                                                        @endif
                                                     </div>
                                                 </div>
                                             </div>
@@ -213,7 +218,15 @@
                                                         <i class="las la-chart-line"></i> @lang('Business Impact')
                                                     </h6>
                                                     <div class="impact-details changelog-content">
-                                                        {!! $changelog->impact_details !!}
+                                                        @if(is_array($changelog->impact_details))
+                                                            <ul class="list-group list-group-flush">
+                                                                @foreach($changelog->impact_details as $detail)
+                                                                    <li class="list-group-item bg-transparent"><i class="las la-chart-line text-success me-2"></i> {{ $detail }}</li>
+                                                                @endforeach
+                                                            </ul>
+                                                        @else
+                                                            {!! $changelog->impact_details !!}
+                                                        @endif
                                                     </div>
                                                 </div>
                                             </div>

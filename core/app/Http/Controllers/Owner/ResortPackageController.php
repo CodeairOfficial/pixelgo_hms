@@ -11,7 +11,7 @@ class ResortPackageController extends Controller
     public function index()
     {
         $pageTitle = 'Manage Resort Packages';
-        $packages = ResortPackage::where('owner_id', authOwner()->id)->latest()->paginate(getPaginate());
+        $packages = ResortPackage::currentOwner()->latest()->paginate(getPaginate());
         return view('owner.resort.package.index', compact('pageTitle', 'packages'));
     }
 
@@ -33,7 +33,8 @@ class ResortPackageController extends Controller
         ]);
 
         $package = new ResortPackage();
-        $package->owner_id = authOwner()->id;
+        $package->owner_id = getOwnerParentId();
+        $package->hotel_id = getCurrentHotelId();
         $package->name = $request->name;
         $package->type = $request->type;
         $package->price = $request->price;
@@ -49,7 +50,7 @@ class ResortPackageController extends Controller
 
     public function edit($id)
     {
-        $package = ResortPackage::where('owner_id', authOwner()->id)->findOrFail($id);
+        $package = ResortPackage::currentOwner()->findOrFail($id);
         $pageTitle = 'Update Package';
         return view('owner.resort.package.form', compact('pageTitle', 'package'));
     }
@@ -65,7 +66,7 @@ class ResortPackageController extends Controller
             'inclusions' => 'nullable|array'
         ]);
 
-        $package = ResortPackage::where('owner_id', authOwner()->id)->findOrFail($id);
+        $package = ResortPackage::currentOwner()->findOrFail($id);
         $package->name = $request->name;
         $package->type = $request->type;
         $package->price = $request->price;
@@ -81,7 +82,7 @@ class ResortPackageController extends Controller
 
     public function status($id)
     {
-        $package = ResortPackage::where('owner_id', authOwner()->id)->findOrFail($id);
+        $package = ResortPackage::currentOwner()->findOrFail($id);
         $package->status = $package->status == 1 ? 0 : 1;
         $package->save();
 

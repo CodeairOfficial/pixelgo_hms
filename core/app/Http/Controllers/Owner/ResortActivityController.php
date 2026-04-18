@@ -11,7 +11,7 @@ class ResortActivityController extends Controller
     public function index()
     {
         $pageTitle = 'Manage Resort Activities';
-        $activities = ResortActivity::where('owner_id', authOwner()->id)->latest()->paginate(getPaginate());
+        $activities = ResortActivity::currentOwner()->latest()->paginate(getPaginate());
         return view('owner.resort.activity.index', compact('pageTitle', 'activities'));
     }
 
@@ -24,11 +24,12 @@ class ResortActivityController extends Controller
         ]);
 
         if ($id) {
-            $activity = ResortActivity::where('owner_id', authOwner()->id)->findOrFail($id);
+            $activity = ResortActivity::currentOwner()->findOrFail($id);
             $message = 'Resort activity updated successfully';
         } else {
             $activity = new ResortActivity();
-            $activity->owner_id = authOwner()->id;
+            $activity->owner_id = getOwnerParentId();
+            $activity->hotel_id = getCurrentHotelId();
             $message = 'Resort activity added successfully';
         }
 
@@ -44,7 +45,7 @@ class ResortActivityController extends Controller
 
     public function status($id)
     {
-        $activity = ResortActivity::where('owner_id', authOwner()->id)->findOrFail($id);
+        $activity = ResortActivity::currentOwner()->findOrFail($id);
         $activity->status = $activity->status == 1 ? 0 : 1;
         $activity->save();
 

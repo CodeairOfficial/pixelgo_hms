@@ -968,7 +968,32 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::post('/order', 'placeOrder');
                 });
             });
-            
+
+            // Resort Module
+            Route::prefix('resort')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortBookingApiController::class)->prefix('bookings')->group(function () {
+                    Route::get('/', 'index');
+                    Route::get('/{id}', 'detail');
+                    Route::post('/store', 'store');
+                    Route::post('/confirm/{id}', 'confirm');
+                    Route::post('/arrive/{id}', 'arrive');
+                    Route::post('/complete/{id}', 'complete');
+                    Route::post('/cancel/{id}', 'cancel');
+                    Route::post('/payment/{id}', 'recordPayment');
+                    Route::get('/stats/overview', 'stats');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortPackageApiController::class)->group(function () {
+                    Route::get('/packages', 'index');
+                    Route::post('/packages/store', 'store');
+                    Route::post('/packages/update/{id}', 'update');
+                    Route::post('/packages/status/{id}', 'status');
+                    Route::get('/activities', 'activities');
+                    Route::post('/activities/store', 'storeActivity');
+                    Route::post('/activities/status/{id}', 'activityStatus');
+                });
+            });
+
             // Thermal Printing Routes
             Route::get('print/bot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printBarBill']);
             Route::get('print/kot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printRestaurantBill']);

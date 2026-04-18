@@ -809,12 +809,41 @@ Route::middleware('owner')->group(function () {
                 Route::get('history', 'history')->name('history');
             });
 
-            // Resort Reports
-            Route::controller(\App\Http\Controllers\Owner\ResortBookingController::class)->prefix('resort/booking')->name('resort.booking.')->group(function () {
-                Route::get('', 'index')->name('index');
-                Route::get('detail/{id}', 'detail')->name('detail');
+            // ===== RESORT MODULE =====
+
+            // Resort Settings
+            Route::controller(\App\Http\Controllers\Owner\ResortSettingController::class)->prefix('resort/settings')->name('resort.settings.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'update')->name('update');
             });
 
+            // Resort Booking Lifecycle
+            Route::controller(\App\Http\Controllers\Owner\ResortBookingController::class)->prefix('resort/booking')->name('resort.booking.')->group(function () {
+                Route::get('', 'index')->name('index');
+                Route::get('create', 'create')->name('create');
+                Route::post('store', 'store')->name('store');
+                Route::get('detail/{id}', 'detail')->name('detail');
+                Route::post('confirm/{id}', 'confirm')->name('confirm');
+                Route::post('arrive/{id}', 'arrive')->name('arrive');
+                Route::post('complete/{id}', 'complete')->name('complete');
+                Route::post('cancel/{id}', 'cancel')->name('cancel');
+                Route::post('payment/{id}', 'recordPayment')->name('payment');
+                Route::post('razorpay/{id}', 'initiateRazorpay')->name('razorpay');
+                Route::post('razorpay/verify', 'verifyRazorpay')->name('razorpay.verify');
+                Route::get('invoice/{id}', 'invoice')->name('invoice');
+            });
+
+            // Resort Manage Bookings (pre-filtered views)
+            Route::controller(\App\Http\Controllers\Owner\ResortManageController::class)->prefix('resort/manage')->name('resort.manage.')->group(function () {
+                Route::get('active', 'active')->name('active');
+                Route::get('pending', 'pending')->name('pending');
+                Route::get('today', 'today')->name('today');
+                Route::get('upcoming', 'upcoming')->name('upcoming');
+                Route::get('completed', 'completed')->name('completed');
+                Route::get('cancelled', 'cancelled')->name('cancelled');
+            });
+
+            // Resort Packages
             Route::controller(\App\Http\Controllers\Owner\ResortPackageController::class)->prefix('resort/package')->name('resort.package.')->group(function () {
                 Route::get('', 'index')->name('index');
                 Route::get('create', 'create')->name('create');
@@ -824,6 +853,7 @@ Route::middleware('owner')->group(function () {
                 Route::post('status/{id}', 'status')->name('status');
             });
 
+            // Resort Activities
             Route::controller(\App\Http\Controllers\Owner\ResortActivityController::class)->prefix('resort/activity')->name('resort.activity.')->group(function () {
                 Route::get('', 'index')->name('index');
                 Route::post('store/{id?}', 'store')->name('store');

@@ -278,7 +278,7 @@
                 </li>
                 @endif
 
-                @if($activeMode === 'hotel' || $activeMode === 'resort')
+                @if($activeMode === 'hotel')
                 @php
                     $manageBookingMenus = ['owner.booking.active', 'owner.booking.checked.out.list', 'owner.booking.canceled.list', 'owner.booking.refundable', 'owner.booking.checkout.delayed', 'owner.booking.all'];
                 @endphp
@@ -576,29 +576,110 @@
                     @endif
 
                     @if($activeMode === 'resort')
+                    {{-- Manage Resort --}}
                     <li class="sidebar-menu-item sidebar-dropdown">
-                        <a href="javascript:void(0)" class="{{menuActive('owner.resort.*',3)}}">
-                            <i class="menu-icon las la-swimming-pool"></i>
-                            <span class="menu-title">Resort Operations</span>
+                        <a href="javascript:void(0)" class="{{menuActive(['owner.resort.settings*', 'owner.resort.package*', 'owner.resort.activity*'],3)}}">
+                            <i class="menu-icon las la-umbrella-beach"></i>
+                            <span class="menu-title">@lang('Manage Resort')</span>
                         </a>
-                        <div class="sidebar-submenu {{menuActive('owner.resort.*',2)}}">
+                        <div class="sidebar-submenu {{menuActive(['owner.resort.settings*', 'owner.resort.package*', 'owner.resort.activity*'],2)}}">
                             <ul>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.settings*')}}">
+                                    <a href="{{route('owner.resort.settings.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-cog"></i>
+                                        <span class="menu-title">@lang('Resort Settings')</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.package*')}}">
+                                    <a href="{{route('owner.resort.package.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-box"></i>
+                                        <span class="menu-title">@lang('Packages')</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.activity*')}}">
+                                    <a href="{{route('owner.resort.activity.index')}}" class="nav-link">
+                                        <i class="menu-icon las la-hiking"></i>
+                                        <span class="menu-title">@lang('Activities')</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+
+                    {{-- Resort Booking Header --}}
+                    <li class="sidebar__menu-header">@lang('Resort Booking')</li>
+
+                    {{-- New Booking --}}
+                    <li class="sidebar-menu-item {{menuActive('owner.resort.booking.create')}}">
+                        <a class="nav-link" href="{{route('owner.resort.booking.create')}}">
+                            <i class="menu-icon las la-plus-circle"></i>
+                            <span class="menu-title">@lang('New Booking')</span>
+                        </a>
+                    </li>
+
+                    {{-- Manage Bookings --}}
+                    <li class="sidebar-menu-item sidebar-dropdown">
+                        <a href="javascript:void(0)" class="{{menuActive(['owner.resort.manage.active', 'owner.resort.manage.completed', 'owner.resort.manage.cancelled', 'owner.resort.booking.index', 'owner.resort.booking.detail'],3)}}">
+                            <i class="menu-icon las la-list"></i>
+                            <span class="menu-title">@lang('Manage Bookings')</span>
+                        </a>
+                        <div class="sidebar-submenu {{menuActive(['owner.resort.manage.active', 'owner.resort.manage.completed', 'owner.resort.manage.cancelled', 'owner.resort.booking.index', 'owner.resort.booking.detail'],2)}}">
+                            <ul>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.manage.active')}}">
+                                    <a href="{{route('owner.resort.manage.active')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">@lang('Active Bookings')</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.manage.completed')}}">
+                                    <a href="{{route('owner.resort.manage.completed')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">@lang('Completed')</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.manage.cancelled')}}">
+                                    <a href="{{route('owner.resort.manage.cancelled')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">@lang('Cancelled')</span>
+                                    </a>
+                                </li>
                                 <li class="sidebar-menu-item {{menuActive('owner.resort.booking.index')}}">
                                     <a href="{{route('owner.resort.booking.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
-                                        <span class="menu-title">Resort Bookings</span>
+                                        <span class="menu-title">@lang('All Bookings')</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item {{menuActive('owner.resort.package.index')}}">
-                                    <a href="{{route('owner.resort.package.index')}}" class="nav-link">
+                            </ul>
+                        </div>
+                    </li>
+
+                    {{-- Resort Acknowledgement --}}
+                    <li class="sidebar-menu-item sidebar-dropdown">
+                        <a href="javascript:void(0)" class="{{menuActive(['owner.resort.manage.pending', 'owner.resort.manage.today', 'owner.resort.manage.upcoming'],3)}}">
+                            <i class="menu-icon las la-check-circle"></i>
+                            <span class="menu-title">@lang('Acknowledgement')</span>
+                            @if(isset($pendingResortBookingCount) && $pendingResortBookingCount)
+                                <span class="menu-badge pill bg--danger ms-auto">{{$pendingResortBookingCount}}</span>
+                            @endif
+                        </a>
+                        <div class="sidebar-submenu {{menuActive(['owner.resort.manage.pending', 'owner.resort.manage.today', 'owner.resort.manage.upcoming'],2)}}">
+                            <ul>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.manage.pending')}}">
+                                    <a href="{{route('owner.resort.manage.pending')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
-                                        <span class="menu-title">Manage Packages</span>
+                                        <span class="menu-title">@lang('Pending Bookings')</span>
                                     </a>
                                 </li>
-                                <li class="sidebar-menu-item {{menuActive('owner.resort.activity.index')}}">
-                                    <a href="{{route('owner.resort.activity.index')}}" class="nav-link">
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.manage.today')}}">
+                                    <a href="{{route('owner.resort.manage.today')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
-                                        <span class="menu-title">Manage Activities</span>
+                                        <span class="menu-title">@lang("Today's Guests")</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{menuActive('owner.resort.manage.upcoming')}}">
+                                    <a href="{{route('owner.resort.manage.upcoming')}}" class="nav-link">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">@lang('Upcoming')</span>
                                     </a>
                                 </li>
                             </ul>
@@ -782,7 +863,7 @@
 
                 
 
-                @if($activeMode === 'hotel' || $activeMode === 'resort')
+                @if($activeMode === 'hotel')
                 @can(['owner.request.booking.all', 'owner.booking.todays.booked', 'owner.booking.todays.checkin', 'owner.pending.booking.checkin', 'owner.booking.todays.checkout', 'owner.delayed.booking.checkout', 'owner.upcoming.booking.checkin', 'owner.upcoming.booking.checkout'])
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive(['owner.request.booking.all', 'owner.booking.todays.booked', 'owner.booking.todays.checkin', 'owner.pending.booking.checkin', 'owner.booking.todays.checkout', 'owner.delayed.booking.checkout', 'owner.upcoming.booking.checkin', 'owner.upcoming.booking.checkout'], 3) }}" href="javascript:void(0)">

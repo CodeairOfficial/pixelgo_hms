@@ -126,6 +126,8 @@ class AppServiceProvider extends ServiceProvider
                 'wasteLogsTodayCount' => RestaurantWasteLog::currentOwner()->whereDate('created_at', todaysDate())->count(),
                 'damageLogsTodayCount' => RestaurantDamage::currentOwner()->whereDate('created_at', todaysDate())->count(),
                 'returnsTodayCount' => RestaurantReturn::currentOwner()->whereDate('created_at', todaysDate())->count(),
+                // Resort badge counts
+                'pendingResortBookingCount' => \App\Models\ResortBooking::currentOwner()->pending()->count(),
             ]);
         });
 

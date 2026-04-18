@@ -2,7 +2,10 @@
 @section('panel')
     @php
         function formatChangelogField($value) {
-            if (\Illuminate\Support\Str::isJson($value)) {
+            if (is_array($value)) {
+                return '<ul><li>' . implode('</li><li>', $value) . '</li></ul>';
+            }
+            if (is_string($value) && \Illuminate\Support\Str::isJson($value)) {
                 $decoded = json_decode($value, true);
                 if (is_array($decoded)) {
                     return '<ul><li>' . implode('</li><li>', $decoded) . '</li></ul>';

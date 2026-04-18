@@ -48,5 +48,34 @@ class Hotel extends Model
     {
         return $this->hasOne(VendorWebsite::class, 'hotel_id');
     }
+
+    // ── Resort Relationships ────────────────────────────────────────
+
+    public function resortSetting()
+    {
+        return $this->hasOne(ResortSetting::class, 'hotel_id');
+    }
+
+    public function resortPackages()
+    {
+        return $this->hasMany(ResortPackage::class, 'hotel_id');
+    }
+
+    public function resortActivities()
+    {
+        return $this->hasMany(ResortActivity::class, 'hotel_id');
+    }
+
+    public function resortBookings()
+    {
+        return $this->hasMany(ResortBooking::class, 'hotel_id');
+    }
+
+    // ── Scopes ──────────────────────────────────────────────────────
+
+    public function scopeOfType($query, $type)
+    {
+        return $query->where('business_type', $type);
+    }
 }
 

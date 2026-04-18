@@ -115,6 +115,10 @@ import '../../reports/screens/gst/gstr9_screen.dart';
 import '../../reports/screens/gst/cmp08_screen.dart';
 import '../../reports/screens/gst/gstr4_screen.dart';
 
+import '../../resort/screens/resort_bookings_screen.dart';
+import '../../resort/screens/resort_packages_screen.dart';
+import '../../resort/screens/resort_activities_screen.dart';
+
 import '../../../../core/api/api_client.dart';
 
 class OwnerDashboardScreen extends StatefulWidget {
@@ -255,6 +259,18 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Bar Operations|Bar POS': bodyContent = const BarPosScreen(); break;
       case 'Bar Operations|Bar Orders': bodyContent = const BarOrdersScreen(); break;
       case 'Bar Operations|Inventory': bodyContent = const BarItemsScreen(); break;
+      
+      // Resort Operations
+      case 'Manage Resort|Packages': bodyContent = const ResortPackagesScreen(); break;
+      case 'Manage Resort|Activities': bodyContent = const ResortActivitiesScreen(); break;
+      case 'Resort Booking|New Booking': bodyContent = const ResortBookingsScreen(); break;
+      case 'Resort Manage|Active Bookings': bodyContent = const ResortBookingsScreen(filter: 'active'); break;
+      case 'Resort Manage|Completed': bodyContent = const ResortBookingsScreen(filter: 'completed'); break;
+      case 'Resort Manage|Cancelled': bodyContent = const ResortBookingsScreen(filter: 'cancelled'); break;
+      case 'Resort Manage|All Bookings': bodyContent = const ResortBookingsScreen(); break;
+      case 'Resort Acknowledge|Pending Bookings': bodyContent = const ResortBookingsScreen(filter: 'pending'); break;
+      case 'Resort Acknowledge|Todays Guests': bodyContent = const ResortBookingsScreen(filter: 'today'); break;
+      case 'Resort Acknowledge|Upcoming': bodyContent = const ResortBookingsScreen(filter: 'upcoming'); break;
       
       // Operations
       case 'Operations|Housekeeping': bodyContent = const HousekeepingScreen(); break;
@@ -442,11 +458,13 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             _buildNavGroup('Bar Operations', Icons.local_bar, ['Bar POS', 'Bar Orders', 'Inventory']),
           ],
           if (activeMode == 'resort') ...[
-            // Assuming resort has similar bookings or its own
-            // We don't have all resort screens built in this file, but we can list some.
+            _buildNavGroup('Manage Resort', Icons.pool, ['Packages', 'Activities']),
+            _buildNavItem('Resort Booking|New Booking', Icons.add_circle),
+            _buildNavGroup('Resort Manage', Icons.list_alt, ['Active Bookings', 'Completed', 'Cancelled', 'All Bookings']),
+            _buildNavGroup('Resort Acknowledge', Icons.check_circle, ['Pending Bookings', 'Todays Guests', 'Upcoming']),
           ],
           
-          if (activeMode == 'hotel' || activeMode == 'resort') ...[
+          if (activeMode == 'hotel') ...[
             _buildNavGroup('Acknowledgement', Icons.check_circle, ['Booking Requests', 'Todays Booked', 'Todays Checkin', 'Pending Check-Ins', 'Todays Checkout', 'Delayed Checkouts', 'Upcoming Check-Ins', 'Upcoming Checkouts']),
           ],
 
