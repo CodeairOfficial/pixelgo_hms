@@ -126,29 +126,29 @@
 
             // Role Templates Logic
             const templates = {
-                'additional_owner': ['*'], // All
+                'additional_owner': ['owner.*'], // All
                 'hotel_manager': [
-                    'Hotel Management', 'Room Management', 'Bookings', 'Housekeeping & Maintenance', 
-                    'Staff Management', 'Reports & Analytics', 'Pricing Management', 'Dashboard'
+                    'owner.hotels.*', 'owner.hotel.setting.*', 'owner.hotel.room.*', 'owner.hotel.room.type.*', 
+                    'owner.booking.*', 'owner.manage.booking.*', 'owner.housekeeping.*', 
+                    'owner.staff.*', 'owner.report.*', 'owner.pricing.*', 'owner.dashboard'
                 ],
                 'financial_manager': [
-                    'Finance & Accounting', 'Reports & Analytics', 'Dashboard'
+                    'owner.payment.*', 'owner.withdraw.*', 'owner.deposit.*', 'owner.report.*', 'owner.chart.*', 'owner.dashboard'
                 ],
                 'reception': [
-                    'Bookings', 'Room Management', 'Dashboard', 
-                    'owner.upcoming.booking.checkin', 'owner.pending.booking.checkin', 'owner.booking.todays.checkin'
+                    'owner.booking.*', 'owner.book.room.*', 'owner.manage.booking.*', 'owner.dashboard' 
                 ],
                 'housekeeping': [
-                    'Housekeeping & Maintenance', 'Room Management'
+                    'owner.housekeeping.*', 'owner.cleaning.*', 'owner.maintenance.*'
                 ],
                 'restaurant_manager': [
-                    'Restaurant Management', 'Reports & Analytics', 'Dashboard'
+                    'owner.restaurant.*', 'owner.restaurant.pos.*', 'owner.report.*', 'owner.dashboard'
                 ],
                 'kitchen_chef': [
-                    'owner.restaurant.inventory', 'owner.restaurant.waste', 'owner.restaurant.order'
+                    'owner.restaurant.kitchen.*', 'owner.restaurant.inventory.*', 'owner.restaurant.order.*'
                 ],
                 'pos_operator': [
-                    'owner.restaurant.pos', 'owner.restaurant.order', 'owner.restaurant.table'
+                    'owner.restaurant.pos.*', 'owner.restaurant.order.*'
                 ]
             };
 

@@ -66,8 +66,29 @@ class Role extends Model
         }
 
         $routeName = $code ?? request()->route()->getName();
-        if (in_array($routeName, $allPermissions) && !in_array($routeName, $permissions)) {
-            return false;
+        
+        $isManagedRoute = false;
+        
+        // Check against all permissions in DB to see if this route is managed by any wildcard
+        foreach ($allPermissions as $perm) {
+            if (\Illuminate\Support\Str::is($perm, $routeName)) {
+                $isManagedRoute = true;
+                break;
+            }
+        }
+
+        // If it's a managed route, check if the user has it in their assigned permissions
+        if ($isManagedRoute) {
+            $hasAssignedPermission = false;
+            foreach ($permissions as $userPerm) {
+                if (\Illuminate\Support\Str::is($userPerm, $routeName)) {
+                    $hasAssignedPermission = true;
+                    break;
+                }
+            }
+            if (!$hasAssignedPermission) {
+                return false;
+            }
         }
 
         return true;
