@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
+import '../../features/auth/screens/shift_selection_screen.dart';
 import '../../features/owner/dashboard/screens/owner_dashboard_screen.dart'; 
 import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart'; 
 import '../../features/guest/screens/guest_main_navigation.dart';
@@ -20,7 +21,7 @@ final router = GoRouter(
     if (isAuth && (isLoggingIn || isRegistering)) {
       if (auth.role == UserRole.admin) return '/admin/dashboard';
       if (auth.role == UserRole.guest) return '/guest/dashboard';
-      return '/dashboard'; // owner default
+      return '/shift-selection'; // owner default
     }
     return null;
   },
@@ -32,6 +33,10 @@ final router = GoRouter(
     GoRoute(
       path: '/register',
       builder: (context, state) => const RegisterScreen(),
+    ),
+    GoRoute(
+      path: '/shift-selection',
+      builder: (context, state) => const ShiftSelectionScreen(),
     ),
     // Owner Routes
     GoRoute(

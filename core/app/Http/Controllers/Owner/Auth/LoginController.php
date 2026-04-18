@@ -100,6 +100,19 @@ class LoginController extends Controller
 
     public function logout(Request $request)
     {
+        $owner = $this->guard('owner')->user();
+        if ($owner && $owner->parent_id > 0) {
+            $activeShift = \App\Models\HrmAttendance::where('staff_id', $owner->id)
+                                        ->whereDate('date', \Carbon\Carbon::today())
+                                        ->whereNull('clock_out')
+                                        ->latest()
+                                        ->first();
+            if ($activeShift) {
+                $activeShift->clock_out = \Carbon\Carbon::now();
+                $activeShift->save();
+            }
+        }
+
         $this->guard('owner')->logout();
         $request->session()->invalidate();
         return $this->loggedOut($request) ?: redirect($this->redirectTo);

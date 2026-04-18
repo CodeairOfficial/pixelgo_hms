@@ -27,7 +27,7 @@ return [
     |
     */
 
-    'version' => '3.3.0',
+    'version' => '3.6.0',
 
     /*
     |--------------------------------------------------------------------------
@@ -149,7 +149,7 @@ return [
     */
 
     'aliases' => Facade::defaultAliases()->merge([
-        'Status'=>App\Constants\Status::class
+        'Status' => App\Constants\Status::class
     ])->toArray(),
 
 ];

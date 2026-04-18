@@ -146,11 +146,33 @@
                                 </select>
                             </div>
 
+                            <div class="form-group mb-4">
+                                <label class="fw-bold">@lang('Job Configuration & Access Limits')</label>
+                                <div class="border p-3 bg-light rounded">
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="singleModeToggle" name="single_business_mode_locked">
+                                        <label class="form-check-label" for="singleModeToggle">@lang('Bind to Single Business Model Only')</label>
+                                        <div class="text-muted small">@lang('Staff will only see chosen module, no topnav switcher.')</div>
+                                    </div>
+                                    
+                                    <div class="form-group" id="businessModesContainer">
+                                        <label class="d-flex w-100 justify-content-between">
+                                            <span id="bmLabelSelect">@lang('Allowed Business Models')</span>
+                                        </label>
+                                        <select class="form-control" name="business_modes[]" id="businessModesSelect" multiple required>
+                                            @foreach($ownerModes as $mode)
+                                                <option value="{{ $mode }}">{{ ucfirst($mode) }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="form-group">
-                                <label>@lang('Allowed Hotels')</label>
-                                <select class="form-control" name="allowed_hotel_ids[]" multiple>
+                                <label>@lang('Allowed Properties (Filtered by chosen modules)')</label>
+                                <select class="form-control" name="allowed_hotel_ids[]" id="allowedHotelsSelect" multiple>
                                     @foreach($hotels as $hotel)
-                                        <option value="{{ $hotel->id }}">{{ $hotel->name }}</option>
+                                        <option value="{{ $hotel->id }}" data-business-type="{{ $hotel->business_type }}">{{ $hotel->name }} ({{ ucfirst($hotel->business_type) }})</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -200,6 +222,27 @@
                     passwordField.removeAttr('required');
                     label.removeClass('required')
                     
+                    
+                    // Set single mode toggle
+                    if (resource.single_business_mode_locked) {
+                        $('#singleModeToggle').prop('checked', true);
+                        $('#businessModesSelect').removeAttr('multiple');
+                    } else {
+                        $('#singleModeToggle').prop('checked', false);
+                        $('#businessModesSelect').attr('multiple', 'multiple');
+                    }
+
+                    // Set business modes
+                    let staffModes = [];
+                    if (resource.business_modes) {
+                         if (typeof resource.business_modes === 'string') {
+                             try { staffModes = JSON.parse(resource.business_modes); } catch(e) {}
+                         } else if (Array.isArray(resource.business_modes)) {
+                             staffModes = resource.business_modes;
+                         }
+                    }
+                    $('#businessModesSelect').val(staffModes).trigger('change');
+
                     if (resource.allowed_hotel_ids) {
                         let allowedIds = [];
                         if (typeof resource.allowed_hotel_ids === 'string') {
@@ -211,15 +254,54 @@
                         } else if (Array.isArray(resource.allowed_hotel_ids)) {
                             allowedIds = resource.allowed_hotel_ids;
                         }
-                        $('select[name="allowed_hotel_ids[]"]').val(allowedIds);
+                        $('#allowedHotelsSelect').val(allowedIds);
                     } else {
-                         $('select[name="allowed_hotel_ids[]"]').val([]);
+                         $('#allowedHotelsSelect').val([]);
                     }
                 } else {
                     passwordField.attr('required', 'required');
-                    label.addClass('required')
-                    $('select[name="allowed_hotel_ids[]"]').val([]);
+                    label.addClass('required');
+                    
+                    $('#singleModeToggle').prop('checked', false);
+                    $('#businessModesSelect').attr('multiple', 'multiple');
+                    $('#businessModesSelect').val([]).trigger('change');
+                    $('#allowedHotelsSelect').val([]);
                 }
+            });
+
+            // Handle UI changes for single Mode
+            $('#singleModeToggle').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#businessModesSelect').removeAttr('multiple');
+                    $('#bmLabelSelect').text('Select Specific Business Model');
+                } else {
+                    $('#businessModesSelect').attr('multiple', 'multiple');
+                    $('#bmLabelSelect').text('Allowed Business Models');
+                }
+                
+                // Clear selection if it had multiple
+                let val = $('#businessModesSelect').val();
+                if (Array.isArray(val) && val.length > 1) {
+                    $('#businessModesSelect').val([val[0]]).trigger('change');
+                }
+            });
+
+            // Dynamically filter properties based on chosen modes
+            $('#businessModesSelect').on('change', function() {
+                let selectedModes = $(this).val();
+                if (!Array.isArray(selectedModes)) {
+                    selectedModes = [selectedModes];
+                }
+                
+                $('#allowedHotelsSelect option').each(function() {
+                     let pType = $(this).data('business-type');
+                     if(selectedModes.includes(pType)) {
+                         $(this).show();
+                     } else {
+                         $(this).hide();
+                         $(this).prop('selected', false);
+                     }
+                });
             });
 
             function generatePassword(length = 12) {

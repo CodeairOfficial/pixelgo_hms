@@ -27,7 +27,8 @@ class Owner extends Authenticatable
         'setup_step',
         'plan_id',
         'is_free_trial',
-        'trial_ends_at'
+        'trial_ends_at',
+        'single_business_mode_locked'
     ];
     
     /**
@@ -49,7 +50,8 @@ class Owner extends Authenticatable
         'is_free_trial'     => 'boolean',
         'trial_ends_at'     => 'datetime',
         'setup_step'        => 'integer',
-        'business_modes'    => 'array'
+        'business_modes'    => 'array',
+        'single_business_mode_locked' => 'boolean'
     ];
 
     public function plan()

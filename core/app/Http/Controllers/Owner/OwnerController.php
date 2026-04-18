@@ -84,6 +84,29 @@ class OwnerController extends Controller
         $mode = strtolower($request->mode);
         if (in_array($mode, array_map('strtolower', $modes))) {
             session(['active_mode' => $mode]);
+            
+            // If active hotel does not match new mode, unset it
+            $currentHotelId = session('active_hotel_id');
+            if ($currentHotelId) {
+                 $hotel = \App\Models\Hotel::find($currentHotelId);
+                 if ($hotel && $hotel->business_type !== $mode) {
+                      session()->forget('active_hotel_id');
+                      
+                      // Clock out for staff
+                      if ($owner->parent_id > 0) {
+                          $activeShift = \App\Models\HrmAttendance::where('staff_id', $owner->id)
+                                ->whereDate('date', \Carbon\Carbon::today())
+                                ->whereNull('clock_out')
+                                ->latest()
+                                ->first();
+                          if ($activeShift) {
+                              $activeShift->clock_out = \Carbon\Carbon::now();
+                              $activeShift->save();
+                          }
+                      }
+                 }
+            }
+
             return response()->json(['status' => 'success', 'message' => 'Workspace switched successfully', 'redirect' => route('owner.dashboard')]);
         }
 
@@ -513,8 +536,33 @@ class OwnerController extends Controller
                 $notify[] = ['error', 'You are not allowed to access this hotel'];
                 return back()->withNotify($notify);
             }
+
+            // Mid-session shift clock-out/clock-in
+            $activeShift = \App\Models\HrmAttendance::where('staff_id', $owner->id)
+                                        ->whereDate('date', \Carbon\Carbon::today())
+                                        ->whereNull('clock_out')
+                                        ->latest()
+                                        ->first();
+            if ($activeShift && $activeShift->hotel_id != $hotel->id) {
+                // Clock out of old shift
+                $activeShift->clock_out = \Carbon\Carbon::now();
+                $activeShift->save();
+
+                // Clock in to new property
+                $attendance = new \App\Models\HrmAttendance();
+                $attendance->owner_id = $owner->parent_id;
+                $attendance->hotel_id = $hotel->id;
+                $attendance->staff_id = $owner->id;
+                $attendance->date = \Carbon\Carbon::today();
+                $attendance->clock_in = \Carbon\Carbon::now();
+                $attendance->status = 'present';
+                $attendance->note = 'Shift change via Top Navigation';
+                $attendance->save();
+            }
         }
+        
         session()->put('active_hotel_id', $hotel->id);
+        session()->put('active_business_mode', $hotel->business_type);
         session()->forget('hotelSetting');
 
         $notify[] = ['success', 'Switched to hotel: ' . $hotel->name];

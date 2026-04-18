@@ -20,10 +20,11 @@ class StaffController extends Controller
         $owner     = authOwner();
         $allStaff  = Owner::where('parent_id', $owner->id)->with(['role', 'hrmDepartment', 'hrmPosition'])->paginate(getPaginate());
         $roles     = Role::currentOwner()->orderBy('name')->get();
-        $hotels    = \App\Models\Hotel::where('owner_id', getOwnerParentId())->orderByDesc('is_default')->orderBy('id')->get(['id','name']);
+        $hotels    = \App\Models\Hotel::where('owner_id', getOwnerParentId())->orderByDesc('is_default')->orderBy('id')->get(['id','name','business_type']);
         $departments = HrmDepartment::currentOwner()->where('status', 1)->orderBy('department_name')->get();
         $positions   = HrmPosition::currentOwner()->orderBy('position_name')->get();
-        return view('owner.staff.index', compact('pageTitle', 'allStaff', 'roles', 'hotels', 'departments', 'positions'));
+        $ownerModes  = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+        return view('owner.staff.index', compact('pageTitle', 'allStaff', 'roles', 'hotels', 'departments', 'positions', 'ownerModes'));
     }
 
     public function status($id)
@@ -56,6 +57,9 @@ class StaffController extends Controller
         $staff->hrm_department_id = $request->hrm_department_id;
         $staff->hrm_position_id   = $request->hrm_position_id;
         $staff->password    = $request->password ? Hash::make($request->password) : $staff->password;
+        
+        $staff->single_business_mode_locked = $request->has('single_business_mode_locked') ? 1 : 0;
+        $staff->business_modes              = $request->business_modes ?? [];
 
         $ownerId = getOwnerParentId();
         $ids = [];
@@ -99,6 +103,8 @@ class StaffController extends Controller
             'hrm_department_id' => 'nullable|exists:hrm_departments,id',
             'hrm_position_id'   => 'nullable|exists:hrm_positions,id',
             'password'    => !$id ? 'required|min:6' : 'nullable',
+            'business_modes' => 'required|array',
+            'business_modes.*' => 'string',
         ]);
     }
 

@@ -65,6 +65,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('update-fcm-token', 'updateFcmToken');
     });
 
+    Route::controller(\App\Http\Controllers\Api\Owner\ShiftController::class)->prefix('shift')->group(function () {
+        Route::get('options', 'options');
+        Route::post('start', 'start');
+    });
+
     Route::controller(AuthorizationController::class)->group(function () {
         Route::get('authorization', 'authorizeForm');
         Route::get('resend-verify/{type}', 'sendVerifyCode');

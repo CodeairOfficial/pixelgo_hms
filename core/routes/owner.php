@@ -91,7 +91,12 @@ Route::middleware('owner')->group(function () {
         Route::post('template', 'storeTemplate');
     });
 
-    Route::middleware('check.owner.status', 'owner.permission', 'check.step')->group(function () {
+    Route::middleware('check.owner.status', 'owner.permission', 'check.step', \App\Http\Middleware\CheckShiftSelection::class)->group(function () {
+
+        Route::controller(\App\Http\Controllers\Owner\ShiftController::class)->group(function () {
+            Route::get('shift/select', 'selectMode')->withoutMiddleware(\App\Http\Middleware\CheckShiftSelection::class)->name('shift.select');
+            Route::post('shift/start', 'startShift')->withoutMiddleware(\App\Http\Middleware\CheckShiftSelection::class)->name('shift.start');
+        });
 
         Route::controller(OwnerController::class)->group(function () {
             Route::get('dashboard', 'dashboard')->name('dashboard');

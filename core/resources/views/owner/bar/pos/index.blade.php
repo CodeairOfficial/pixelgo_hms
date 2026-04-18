@@ -3,7 +3,7 @@
 @section('panel')
 <div class="row">
     <div class="col-lg-12">
-hotel-app/linux        <div class="card">
+        <div class="card">
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-8">

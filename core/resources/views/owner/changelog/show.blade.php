@@ -6,245 +6,197 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <div>
                         <h5 class="card-title mb-0">
-                            @lang('Changelog Details') - {{ $changelog->formatted_version }}
+                            @lang('Changelog') - {{ $changelog->formatted_version }}
                         </h5>
                         <small class="text-muted">
                             @lang('Released on') {{ showDateTime($changelog->release_date, 'F d, Y') }}
                         </small>
                     </div>
-                    <div class="d-flex gap-2">
-                        <span class="badge {{ $changelog->type_badge_class }}">
-                            {{ ucfirst($changelog->type) }}
-                        </span>
+                    <div class="d-flex gap-2 align-items-center">
+                        @php
+                            $typeClass = 'badge--primary';
+                            if($changelog->type == 'major') $typeClass = 'badge--danger';
+                            elseif($changelog->type == 'minor') $typeClass = 'badge--success';
+                            elseif($changelog->type == 'patch') $typeClass = 'badge--info';
+                        @endphp
+                        <span class="badge {{ $typeClass }}">{{ ucfirst($changelog->type) }}</span>
                         @if($changelog->criticality === 'critical')
                             <span class="badge badge--danger">@lang('Critical')</span>
                         @endif
                     </div>
                 </div>
-                <div class="card-body">
-                    <!-- Title and Summary -->
-                    <div class="mb-4">
-                        @if($changelog->summary)
-                            <p class="lead text-muted">{{ $changelog->summary }}</p>
-                        @endif
-                    </div>
+                <div class="card-body modern-changelog">
 
-                    <!-- Detailed Content -->
+                    {{-- Summary --}}
+                    @if($changelog->summary)
+                        <p class="cl-summary">{{ $changelog->summary }}</p>
+                    @endif
+
+                    {{-- Detailed Content --}}
                     @if($changelog->content)
-                        <div class="mb-4">
-                            <div class="modern-card">
-                                <div class="modern-card-header">@lang('Detailed Information')</div>
-                                <div class="modern-card-body">
-                                    <div class="changelog-content">
-                                        {!! $changelog->content !!}
-                                    </div>
-                                </div>
+                        <div class="cl-section mb-4">
+                            <h6 class="cl-section-title"><i class="las la-file-alt"></i> @lang('Detailed Information')</h6>
+                            <div class="cl-rich-content">
+                                {!! $changelog->content !!}
                             </div>
                         </div>
                     @endif
 
-                    <!-- Added Section - 100% Width -->
+                    {{-- Features Added --}}
                     @if($changelog->features_added)
-                        @php
-                            $contentAdded = $changelog->features_added;
-                            $isLegacyAdded = is_array($contentAdded);
-                        @endphp
-                        <div class="row mb-3">
-                            <div class="col-12">
-                                    <div class="feature-section h-100">
-                                        <h6 class="text-success border-bottom pb-2 mb-3">
-                                            <i class="las la-plus-circle"></i> @lang('Added / New Features')
-                                        </h6>
-                                        <div class="changelog-content">
-                                            @if($isLegacyAdded)
-                                                <ul class="list-group list-group-flush">
-                                                    @foreach($contentAdded as $feature)
-                                                        <li class="list-group-item bg-transparent"><i class="las la-check text-success me-2"></i> {{ $feature }}</li>
-                                                    @endforeach
-                                                </ul>
-                                            @else
-                                                {!! $contentAdded !!}
-                                            @endif
-                                        </div>
-                                    </div>
-                            </div>
-                        </div>
-                    @endif
-
-                    <!-- Fixed & Improved - 50/50 -->
-                    @if($changelog->features_fixed || $changelog->features_improved)
-                        <div class="row">
-                            @if($changelog->features_fixed)
-                                @php
-                                    $contentFixed = $changelog->features_fixed;
-                                    $isLegacyFixed = is_array($contentFixed);
-                                @endphp
-                                <div class="col-md-6 mb-3">
-                                    <div class="feature-section h-100">
-                                        <h6 class="text-warning border-bottom pb-2 mb-3">
-                                            <i class="las la-tools"></i> @lang('Issues Fixed')
-                                        </h6>
-                                        <div class="changelog-content">
-                                            @if($isLegacyFixed)
-                                                <ul class="list-group list-group-flush">
-                                                    @foreach($contentFixed as $feature)
-                                                        <li class="list-group-item bg-transparent"><i class="las la-check text-warning me-2"></i> {{ $feature }}</li>
-                                                    @endforeach
-                                                </ul>
-                                            @else
-                                                {!! $contentFixed !!}
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-
-                            @if($changelog->features_improved)
-                                @php
-                                    $contentImproved = $changelog->features_improved;
-                                    $isLegacyImproved = is_array($contentImproved);
-                                @endphp
-                                <div class="col-md-6 mb-3">
-                                    <div class="feature-section h-100">
-                                        <h6 class="text-info border-bottom pb-2 mb-3">
-                                            <i class="las la-arrow-up"></i> @lang('Improvements')
-                                        </h6>
-                                        <div class="changelog-content">
-                                            @if($isLegacyImproved)
-                                                <ul class="list-group list-group-flush">
-                                                    @foreach($contentImproved as $feature)
-                                                        <li class="list-group-item bg-transparent"><i class="las la-check text-info me-2"></i> {{ $feature }}</li>
-                                                    @endforeach
-                                                </ul>
-                                            @else
-                                                {!! $contentImproved !!}
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-                        </div>
-                    @endif
-
-                    <!-- Technical Details -->
-                    @if($changelog->technical_details)
-                        <div class="mb-4">
-                            <h6 class="text-dark">
-                                <i class="las la-cogs"></i> @lang('Technical Details')
-                            </h6>
-                            <div class="changelog-content">
-                                @if(is_array($changelog->technical_details))
-                                    <ul class="list-group list-group-flush">
-                                        @foreach($changelog->technical_details as $detail)
-                                            <li class="list-group-item bg-transparent"><i class="las la-cog text-dark me-2"></i> {{ $detail }}</li>
+                        <div class="cl-section mb-4">
+                            <h6 class="cl-section-title text-success"><i class="las la-plus-circle"></i> @lang('Added / New Features')</h6>
+                            <div class="cl-rich-content">
+                                @if(is_array($changelog->features_added))
+                                    <ul>
+                                        @foreach($changelog->features_added as $feature)
+                                            <li>{!! $feature !!}</li>
                                         @endforeach
                                     </ul>
                                 @else
-                                    {!! $changelog->technical_details !!}
+                                    {!! $changelog->features_added !!}
                                 @endif
                             </div>
                         </div>
                     @endif
 
-                    <!-- Business Impact -->
-                    @if($changelog->business_impact)
-                        <div class="mb-4">
-                            <h6 class="text-primary">
-                                <i class="las la-chart-line"></i> @lang('Business Impact')
-                            </h6>
-                            <div class="changelog-content">
-                                {!! $changelog->business_impact !!}
-                            </div>
+                    {{-- Fixed & Improved side-by-side --}}
+                    @if($changelog->features_fixed || $changelog->features_improved)
+                        <div class="row">
+                            @if($changelog->features_fixed)
+                                <div class="col-md-6">
+                                    <div class="cl-section mb-4">
+                                        <h6 class="cl-section-title text-warning"><i class="las la-tools"></i> @lang('Issues Fixed')</h6>
+                                        <div class="cl-rich-content">
+                                            @if(is_array($changelog->features_fixed))
+                                                <ul>
+                                                    @foreach($changelog->features_fixed as $feature)
+                                                        <li>{!! $feature !!}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
+                                                {!! $changelog->features_fixed !!}
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                            @if($changelog->features_improved)
+                                <div class="col-md-6">
+                                    <div class="cl-section mb-4">
+                                        <h6 class="cl-section-title text-info"><i class="las la-arrow-up"></i> @lang('Improvements')</h6>
+                                        <div class="cl-rich-content">
+                                            @if(is_array($changelog->features_improved))
+                                                <ul>
+                                                    @foreach($changelog->features_improved as $feature)
+                                                        <li>{!! $feature !!}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
+                                                {!! $changelog->features_improved !!}
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     @endif
 
-                    <!-- Release Information -->
-                    <div class="row mt-4">
-                        <div class="col-md-6">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h6 class="card-title">@lang('Release Information')</h6>
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <span>@lang('Version'):</span>
-                                        <strong>{{ $changelog->formatted_version }}</strong>
-                                    </div>
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <span>@lang('Type'):</span>
-                                        <span class="badge {{ $changelog->type_badge_class }}">
-                                            {{ ucfirst($changelog->type) }}
-                                        </span>
-                                    </div>
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <span>@lang('Release Date'):</span>
-                                        <span>{{ showDateTime($changelog->release_date, 'M d, Y') }}</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between">
-                                        <span>@lang('Criticality'):</span>
-                                        <span class="badge {{ $changelog->criticality === 'critical' ? 'badge--danger' : 'badge--info' }}">
-                                            {{ ucfirst($changelog->criticality) }}
-                                        </span>
+                    {{-- Technical & Business Impact side-by-side --}}
+                    @if($changelog->technical_details || $changelog->impact_details)
+                        <div class="row">
+                            @if($changelog->technical_details)
+                                <div class="col-md-6">
+                                    <div class="cl-section mb-4">
+                                        <h6 class="cl-section-title text-primary"><i class="las la-code"></i> @lang('Technical Details')</h6>
+                                        <div class="cl-rich-content">
+                                            @if(is_array($changelog->technical_details))
+                                                <ul>
+                                                    @foreach($changelog->technical_details as $detail)
+                                                        <li>{!! $detail !!}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
+                                                {!! $changelog->technical_details !!}
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
+                            @endif
+                            @if($changelog->impact_details)
+                                <div class="col-md-6">
+                                    <div class="cl-section mb-4">
+                                        <h6 class="cl-section-title text-success"><i class="las la-chart-line"></i> @lang('Business Impact')</h6>
+                                        <div class="cl-rich-content">
+                                            @if(is_array($changelog->impact_details))
+                                                <ul>
+                                                    @foreach($changelog->impact_details as $detail)
+                                                        <li>{!! $detail !!}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
+                                                {!! $changelog->impact_details !!}
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
+                    {{-- Release Info & Activity --}}
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <div class="cl-section mb-4">
+                                <h6 class="cl-section-title"><i class="las la-info-circle"></i> @lang('Release Information')</h6>
+                                <div class="cl-info-row"><span>@lang('Version'):</span> <strong>{{ $changelog->formatted_version }}</strong></div>
+                                <div class="cl-info-row"><span>@lang('Type'):</span> <span class="badge {{ $typeClass }}">{{ ucfirst($changelog->type) }}</span></div>
+                                <div class="cl-info-row"><span>@lang('Release Date'):</span> <span>{{ showDateTime($changelog->release_date, 'M d, Y') }}</span></div>
+                                <div class="cl-info-row"><span>@lang('Criticality'):</span> <span class="badge {{ $changelog->criticality === 'critical' ? 'badge--danger' : 'badge--info' }}">{{ ucfirst($changelog->criticality) }}</span></div>
                             </div>
                         </div>
-                        
                         <div class="col-md-6">
-                            <div class="card bg-light">
-                                <div class="card-body">
-                                    <h6 class="card-title">@lang('Your Activity')</h6>
-                                    @php
-                                        $userView = $changelog->changelog_views()
-                                            ->where('user_id', auth()->guard('owner')->id())
-                                            ->where('user_type', 'owner')
-                                            ->first();
-                                    @endphp
-                                    
-                                    @if($userView)
-                                        <div class="d-flex justify-content-between mb-2">
-                                            <span>@lang('First Viewed'):</span>
-                                            <span>{{ showDateTime($userView->first_viewed_at, 'M d, Y H:i') }}</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between mb-2">
-                                            <span>@lang('Last Viewed'):</span>
-                                            <span>{{ showDateTime($userView->last_viewed_at, 'M d, Y H:i') }}</span>
-                                        </div>
-                                        <div class="d-flex justify-content-between">
-                                            <span>@lang('Status'):</span>
-                                            <span class="badge badge--success">@lang('Viewed')</span>
-                                        </div>
-                                    @else
-                                        <div class="text-center py-3">
-                                            <i class="las la-eye-slash text-muted" style="font-size: 2rem;"></i>
-                                            <p class="text-muted mb-0">@lang('First time viewing this changelog')</p>
-                                        </div>
-                                    @endif
-                                </div>
+                            <div class="cl-section mb-4">
+                                <h6 class="cl-section-title"><i class="las la-eye"></i> @lang('Your Activity')</h6>
+                                @php
+                                    $userView = $changelog->changelog_views()
+                                        ->where('user_id', auth()->guard('owner')->id())
+                                        ->where('user_type', 'owner')
+                                        ->first();
+                                @endphp
+                                @if($userView)
+                                    <div class="cl-info-row"><span>@lang('First Viewed'):</span> <span>{{ showDateTime($userView->first_viewed_at, 'M d, Y H:i') }}</span></div>
+                                    <div class="cl-info-row"><span>@lang('Last Viewed'):</span> <span>{{ showDateTime($userView->last_viewed_at, 'M d, Y H:i') }}</span></div>
+                                    <div class="cl-info-row"><span>@lang('Status'):</span> <span class="badge badge--success">@lang('Viewed')</span></div>
+                                @else
+                                    <div class="text-center py-3">
+                                        <i class="las la-eye-slash" style="font-size: 2rem; color: #999;"></i>
+                                        <p style="color: #999;">@lang('First time viewing this changelog')</p>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
 
-                    <!-- Navigation -->
-                    <div class="d-flex justify-content-between mt-4">
+                    {{-- Navigation --}}
+                    <div class="d-flex justify-content-between mt-2">
                         <a href="{{ route('owner.changelog.index') }}" class="btn btn--dark">
                             <i class="las la-arrow-left"></i> @lang('Back to Changelogs')
                         </a>
-                        
                         <div class="d-flex gap-2">
                             @if($previousChangelog)
-                                <a href="{{ route('owner.changelog.show', ['version' => $previousChangelog->version]) }}" 
-                                   class="btn btn--secondary">
+                                <a href="{{ route('owner.changelog.show', ['version' => $previousChangelog->version]) }}" class="btn btn--secondary">
                                     <i class="las la-chevron-left"></i> @lang('Previous')
                                 </a>
                             @endif
-                            
                             @if($nextChangelog)
-                                <a href="{{ route('owner.changelog.show', ['version' => $nextChangelog->version]) }}" 
-                                   class="btn btn--secondary">
+                                <a href="{{ route('owner.changelog.show', ['version' => $nextChangelog->version]) }}" class="btn btn--secondary">
                                     @lang('Next') <i class="las la-chevron-right"></i>
                                 </a>
                             @endif
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -253,28 +205,68 @@
 
 @push('style')
 <style>
-    .modern-card { background: #fff; border: 1px solid rgba(0,0,0,0.06); border-radius: 12px; box-shadow: 0 8px 24px rgba(2,6,23,0.08); overflow: hidden; }
-    .modern-card-header { padding: 12px 16px; font-weight: 600; border-bottom: 1px solid rgba(0,0,0,0.06); }
-    .modern-card-body { padding: 16px; }
-    .changelog-content {
-        background: #f8f9fa;
-        padding: 1rem;
-        border-radius: 0.375rem;
-        border-left: 4px solid #007bff;
-        color: #333;
+    .modern-changelog {
+        background: #f5f7fb;
+        color: #333 !important;
     }
-    
-    .list-group-item {
-        background: transparent !important;
+    .cl-summary {
+        color: #555 !important;
+        font-size: 15px;
+        margin-bottom: 16px;
     }
-    
-    .card.bg-light {
-        border: 1px solid #e9ecef;
+    .cl-section {
+        background: #fff;
+        border: 1px solid rgba(0,0,0,0.06);
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
+    .cl-section-title {
+        font-weight: 600;
+        font-size: 15px;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+        color: #333 !important;
+    }
+    .cl-section-title.text-success { color: #198754 !important; }
+    .cl-section-title.text-warning { color: #ffc107 !important; }
+    .cl-section-title.text-info { color: #0dcaf0 !important; }
+    .cl-section-title.text-primary { color: #0d6efd !important; }
 
-    .changelog-content p:last-child {
-        margin-bottom: 0;
+    .cl-rich-content {
+        color: #333 !important;
+        font-size: 14px;
+        line-height: 1.7;
     }
+    .cl-rich-content * {
+        color: #333 !important;
+    }
+    .cl-rich-content ul,
+    .cl-rich-content ol {
+        padding-left: 22px;
+        margin-bottom: 8px;
+    }
+    .cl-rich-content ul { list-style-type: disc; }
+    .cl-rich-content ul ul { list-style-type: circle; }
+    .cl-rich-content ul ul ul { list-style-type: square; }
+    .cl-rich-content ol { list-style-type: decimal; }
+    .cl-rich-content li {
+        margin-bottom: 4px;
+        padding-left: 4px;
+    }
+    .cl-rich-content p { margin-bottom: 8px; }
+
+    .cl-info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 0;
+        border-bottom: 1px solid #f0f0f0;
+        color: #333 !important;
+    }
+    .cl-info-row span { color: #333 !important; }
+    .cl-info-row:last-child { border-bottom: none; }
 </style>
 @endpush
 

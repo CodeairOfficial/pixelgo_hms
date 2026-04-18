@@ -96,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             );
                         if (success && mounted) {
                           if (_selectedRole == UserRole.admin) context.go('/admin/dashboard');
-                          else if (_selectedRole == UserRole.owner) context.go('/dashboard');
+                          else if (_selectedRole == UserRole.owner) context.go('/shift-selection');
                           else if (_selectedRole == UserRole.guest) context.go('/guest/dashboard');
                         }
                       },

@@ -179,7 +179,7 @@
                                 <div class="form-group">
                                     <label for="technical_details" class="form-label">@lang('Technical Changes')</label>
                                     <textarea class="form-control tinymce-editor" id="technical_details" name="technical_details" rows="4" 
-                                              placeholder="@lang('Technical details')">{{ old('technical_details', $changelog->technical_details) }}</textarea>
+                                              placeholder="@lang('Technical details')">{{ old('technical_details', is_array($changelog->technical_details) ? implode("\n", $changelog->technical_details) : $changelog->technical_details) }}</textarea>
                                 </div>
                             </div>
 
@@ -187,7 +187,7 @@
                                 <div class="form-group">
                                     <label for="impact_details" class="form-label">@lang('Business Impact')</label>
                                     <textarea class="form-control tinymce-editor" id="impact_details" name="impact_details" rows="4" 
-                                              placeholder="@lang('Business impact')">{{ old('impact_details', $changelog->impact_details) }}</textarea>
+                                              placeholder="@lang('Business impact')">{{ old('impact_details', is_array($changelog->impact_details) ? implode("\n", $changelog->impact_details) : $changelog->impact_details) }}</textarea>
                                 </div>
                             </div>
                         </div>
