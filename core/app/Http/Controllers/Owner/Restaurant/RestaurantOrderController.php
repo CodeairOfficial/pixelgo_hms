@@ -201,6 +201,7 @@ class RestaurantOrderController extends Controller
 
     public function bill($id)
     {
+        $pageTitle = 'Order Bill';
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
             ->where(function($q){
                 $q->where('owner_id', getOwnerParentId())
@@ -210,11 +211,12 @@ class RestaurantOrderController extends Controller
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
         $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', getOwnerParentId() ?? authOwner()->id)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
-        return view('owner.restaurant.order.bill', compact('order', 'general', 'hotel', 'moduleSetting'));
+        return view('owner.restaurant.order.bill', compact('pageTitle', 'order', 'general', 'hotel', 'moduleSetting'));
     }
 
     public function printBill($id)
     {
+        $pageTitle = 'Order Bill';
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
             ->where(function($q){
                 $q->where('owner_id', getOwnerParentId())
@@ -225,6 +227,7 @@ class RestaurantOrderController extends Controller
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
         $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', getOwnerParentId() ?? authOwner()->id)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
         $pdf = PDF::loadView('owner.restaurant.order.bill', [
+            'pageTitle' => $pageTitle,
             'order' => $order,
             'general' => $general,
             'hotel' => $hotel,

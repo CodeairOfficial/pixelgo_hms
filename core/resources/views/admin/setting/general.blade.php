@@ -157,6 +157,23 @@
                                     <input type="file" name="app_video" class="form-control" @required(gs()->app_video == null) accept=".mp4,.mov,.ogg,.gt">
                                 </div>
                             </div>
+                            <div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Platform Commission Type')</label>
+                                    <select class="select2 form-control" name="platform_commission_type">
+                                        <option value="percentage" @selected(gs('platform_commission_type') == 'percentage')>@lang('Percentage (%)')</option>
+                                        <option value="fixed" @selected(gs('platform_commission_type') == 'fixed')>@lang('Fixed Amount')</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Platform Commission Value')</label>
+                                    <div class="input-group">
+                                        <input class="form-control" name="platform_commission_value" required step="any" type="number" value="{{ getAmount(gs('platform_commission_value') ?? 10) }}">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Printer Settings Section -->

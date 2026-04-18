@@ -227,12 +227,53 @@ class PosController extends Controller
         }
         $payable = $request->amount ? min($due, (float) $request->amount) : $due;
 
-        $rzpOrder = $this->razorpay->order->create([
+        $vendor = \App\Models\Owner::find($order->vendor_id ?? $order->owner_id);
+        
+        $orderData = [
             'receipt' => 'restaurant_' . $order->id . '_' . time(),
             'amount' => round($payable * 100),
             'currency' => 'INR',
             'notes' => ['restaurant_order_id' => $order->id],
-        ]);
+        ];
+
+        // Route Split Transfer
+        if ($vendor && $vendor->razorpay_account_id) {
+            $commissionType = gs('platform_commission_type');
+            $commissionValue = gs('platform_commission_value');
+            
+            $platform_fee = $commissionType == 'percentage' 
+                ? ($payable * $commissionValue) / 100 
+                : $commissionValue;
+
+            $vendor_amount = $payable - $platform_fee;
+
+            if ($vendor_amount > 0) {
+                $orderData['transfers'] = [
+                    [
+                        'account' => $vendor->razorpay_account_id,
+                        'amount' => round($vendor_amount * 100),
+                        'currency' => 'INR',
+                        'notes' => [
+                            'restaurant_order_id' => $order->id,
+                        ],
+                        'on_hold' => 0
+                    ]
+                ];
+            }
+        }
+
+        $rzpOrder = $this->razorpay->order->create($orderData);
+
+        if (isset($orderData['transfers'])) {
+            \App\Models\RazorpayTransfer::create([
+                'payment_log_id' => 0,
+                'booking_id' => $order->booking_id ?? 0,
+                'owner_id' => $vendor->id,
+                'amount' => $vendor_amount,
+                'platform_fee_retained' => $platform_fee,
+                'status' => 'pending'
+            ]);
+        }
 
         return response()->json([
             'success' => true,

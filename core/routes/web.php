@@ -647,3 +647,14 @@ Route::group([
     Route::get('/confirm/{trx}', [BookingPaymentController::class, 'confirm'])->name('confirm');
     Route::post('/verify', [BookingPaymentController::class, 'verify'])->name('verify');
 });
+
+// Banquet & Event Bookings Public Routes
+Route::group([
+    'prefix' => 'banquet',
+    'as' => 'event.',
+    'middleware' => ['web', 'maintenance']
+], function () {
+    Route::get('/quotation/{booking_number}', [\App\Http\Controllers\EventPaymentController::class, 'quotation'])->name('quotation');
+    Route::post('/payment/initiate', [\App\Http\Controllers\EventPaymentController::class, 'initiatePayment'])->name('payment.initiate');
+    Route::post('/payment/verify', [\App\Http\Controllers\EventPaymentController::class, 'verifyPayment'])->name('payment.verify');
+});

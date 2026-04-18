@@ -54,7 +54,9 @@ class GeneralSettingController extends Controller
             'google_maps_api_key'   => 'nullable|string|max:255',
             'openweather_api_key'   => 'nullable|string|max:255',
             'default_printer'       => 'nullable|string|max:255',
-            'auto_scan_printers'    => 'nullable|in:0,1'
+            'auto_scan_printers'    => 'nullable|in:0,1',
+            'platform_commission_type'  => 'required|in:fixed,percentage',
+            'platform_commission_value' => 'required|numeric|gte:0'
         ]);
 
         $timezones = timezone_identifiers_list();
@@ -77,6 +79,8 @@ class GeneralSettingController extends Controller
         $general->openweather_api_key           = $request->openweather_api_key;
         $general->default_printer               = $request->default_printer;
         $general->auto_scan_printers            = $request->auto_scan_printers ?? 0;
+        $general->platform_commission_type      = $request->platform_commission_type;
+        $general->platform_commission_value     = $request->platform_commission_value;
 
         if ($request->hasFile('app_video')) {
             try {

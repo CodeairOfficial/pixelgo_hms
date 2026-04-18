@@ -5,9 +5,20 @@ namespace App\Http\Controllers\Owner\Bar;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\BarOrder;
+use Razorpay\Api\Api;
+use Illuminate\Support\Facades\DB;
 
 class BarOrderController extends Controller
 {
+    protected $razorpay;
+
+    public function __construct()
+    {
+        $key = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        $this->razorpay = new Api($key, $secret);
+    }
+
     public function pos()
     {
         $pageTitle = 'Bar POS';
@@ -140,5 +151,144 @@ class BarOrderController extends Controller
 
         $notify[] = ['success', 'Order status updated successfully.'];
         return back()->withNotify($notify);
+    }
+
+    public function initiateOnlinePayment(Request $request)
+    {
+        $request->validate([
+            'order_id' => 'required|exists:bar_orders,id',
+            'amount' => 'nullable|numeric|min:0.01'
+        ]);
+
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && authOwner()) {
+            $owner_id = authOwner()->id;
+        }
+
+        $order = BarOrder::where('owner_id', $owner_id)->findOrFail($request->order_id);
+
+        $due = (float) $order->total_amount; 
+        if ($due <= 0) {
+            return response()->json(['error' => 'No payment due'], 400);
+        }
+        $payable = $request->amount ? min($due, (float) $request->amount) : $due;
+
+        $vendor = \App\Models\Owner::find($order->owner_id);
+        
+        $orderData = [
+            'receipt' => 'bar_' . $order->id . '_' . time(),
+            'amount' => round($payable * 100),
+            'currency' => 'INR',
+            'notes' => ['bar_order_id' => $order->id],
+        ];
+
+        if ($vendor && $vendor->razorpay_account_id) {
+            $commissionType = gs('platform_commission_type');
+            $commissionValue = gs('platform_commission_value');
+            
+            $platform_fee = $commissionType == 'percentage' 
+                ? ($payable * $commissionValue) / 100 
+                : $commissionValue;
+
+            $vendor_amount = $payable - $platform_fee;
+
+            if ($vendor_amount > 0) {
+                $orderData['transfers'] = [
+                    [
+                        'account' => $vendor->razorpay_account_id,
+                        'amount' => round($vendor_amount * 100),
+                        'currency' => 'INR',
+                        'notes' => [
+                            'bar_order_id' => $order->id,
+                        ],
+                        'on_hold' => 0
+                    ]
+                ];
+            }
+        }
+
+        $rzpOrder = $this->razorpay->order->create($orderData);
+
+        if (isset($orderData['transfers'])) {
+            \App\Models\RazorpayTransfer::create([
+                'payment_log_id' => 0,
+                'booking_id' => $order->booking_id ?? 0,
+                'owner_id' => $vendor->id,
+                'amount' => $vendor_amount,
+                'platform_fee_retained' => $platform_fee,
+                'status' => 'pending'
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'order_id' => $order->id,
+            'rzp_order_id' => $rzpOrder->id,
+            'amount' => $payable,
+            'currency' => 'INR',
+            'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
+            'redirect_url' => route('owner.bar.pos.razorpay.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrder->id]) . '?amount=' . $payable,
+        ]);
+    }
+
+    public function confirmOnlinePayment($orderId, $rzp)
+    {
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && authOwner()) {
+            $owner_id = authOwner()->id;
+        }
+
+        $order = BarOrder::where('owner_id', $owner_id)->findOrFail($orderId);
+
+        $due = (float) $order->total_amount;
+        if ($due <= 0) {
+            return response()->json(['error' => 'No payment due'], 400);
+        }
+        $amount = request()->has('amount') ? min($due, (float) request()->get('amount')) : $due;
+
+        return response()->json([
+            'success' => true,
+            'order_id' => $order->id,
+            'rzp_order_id' => $rzp,
+            'amount' => $amount,
+            'currency' => 'INR',
+            'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
+        ]);
+    }
+
+    public function verifyOnlinePayment(Request $request)
+    {
+        $request->validate([
+            'order_id' => 'required|exists:bar_orders,id',
+            'razorpay_order_id' => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature' => 'required|string',
+        ]);
+
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && authOwner()) {
+            $owner_id = authOwner()->id;
+        }
+
+        $order = BarOrder::where('owner_id', $owner_id)->findOrFail($request->order_id);
+
+        $attributes = [
+            'razorpay_order_id' => $request->razorpay_order_id,
+            'razorpay_payment_id' => $request->razorpay_payment_id,
+            'razorpay_signature' => $request->razorpay_signature,
+        ];
+
+        try {
+            $this->razorpay->utility->verifyPaymentSignature($attributes);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => 'Signature verification failed'], 400);
+        }
+
+        $amount = $request->has('amount') ? (float) $request->amount : (float) $order->total_amount;
+
+        $order->payment_status = 'paid';
+        $order->save();
+
+        return response()->json(['success' => true, 'message' => 'Payment successful']);
     }
 }

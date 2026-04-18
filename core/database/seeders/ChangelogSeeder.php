@@ -380,5 +380,46 @@ class ChangelogSeeder extends Seeder
                 'updated_at' => Carbon::now(),
             ]);
         }
+
+        if (!Changelog::where('version', '3.4.0')->exists()) {
+            Changelog::create([
+                'version' => '3.4.0',
+                'title' => 'System Update v3.4.0 - Universal Razorpay Routing & Banquet Quotations',
+                'summary' => 'Transformed all vendor sub-systems (Restaurant, Bar, Resort, Banquet) into unified Razorpay Route engines enabling automated platform commission splits. Added Quotation links and Real-Time Occupancy APIs for Banquets.',
+                'content' => 'Full details included below in structured sections.',
+                'features_added' => [
+                    'Super Admin Global Commission configuration mapping (Fixed/Percentage)',
+                    'Vendor KYC Onboarding interface for Razorpay Linked Account generation',
+                    'Razorpay Route Integrations injected directly into Restaurant and Bar POS operations',
+                    'Banquet Event Order (BEO) Quotation Generator with public shareable URLs and PDF export',
+                    'Public Banquet Checkout portal allowing clients to securely pay invoices online',
+                    'Dedicated Real-Time Availability Engine for Banquet blocking overlapping bookings',
+                    'Razorpay Transfers Master Ledger tracking exact vendor net payouts and platform fees'
+                ],
+                'features_fixed' => [
+                    'Bar POS and Restaurant POS bypassing online verification gates safely patched',
+                    'Resort Booking API instantly approving without transaction settlement fixed'
+                ],
+                'features_improved' => [
+                    'Unified the payment ecosystem so all 5 vendor businesses strictly obey the Super Admin wallet routes',
+                    'Hard mathematical collision prevention applied to the Guest API for Banquet reservations'
+                ],
+                'technical_details' => [
+                    'Razorpay\Api\Api class injected deep into BarOrderController and PosController',
+                    'EventPaymentController created to handle unique public quotation BEO parsing and signature matching'
+                ],
+                'impact_details' => [
+                    'Super Admin now automatically harvests exact commissions flawlessly without manual reconciliation',
+                    'Instant digital booking confirmation for Banquets eliminating walk-in dependency'
+                ],
+                'type' => 'major',
+                'status' => 'published',
+                'show_popup' => true,
+                'is_critical' => false,
+                'release_date' => Carbon::now(),
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ]);
+        }
     }
 }

@@ -150,9 +150,14 @@
     <a href="{{ route('owner.features.events.bookings.index') }}" class="btn btn-sm btn-outline--dark mr-2">
         <i class="las la-undo"></i>Back
     </a>
+    
     <button class="btn btn-sm btn-outline--info print-btn" onclick="printBEO()">
-        <i class="las la-print"></i> Print BEO
+        <i class="las la-print"></i> Print Internal BEO
     </button>
+    
+    <a href="{{ route('event.quotation', $booking->booking_number) }}" target="_blank" class="btn btn-sm btn--success mr-2">
+        <i class="las la-share"></i> Share Public Quotation Link
+    </a>
 @endpush
 
 @push('script')

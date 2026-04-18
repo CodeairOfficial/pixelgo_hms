@@ -26,14 +26,63 @@ class ProcessController extends Controller
 
         try {
             $api = new Api($api_key, $api_secret);
-            $order = $api->order->create(
-                array(
-                    'receipt' => $deposit->trx,
-                    'amount' => round($deposit->final_amount * 100),
-                    'currency' => $deposit->method_currency,
-                    'payment_capture' => '0'
-                )
-            );
+            
+            $orderData = [
+                'receipt' => $deposit->trx,
+                'amount' => round($deposit->final_amount * 100),
+                'currency' => $deposit->method_currency,
+                'payment_capture' => '0'
+            ];
+
+            // If this is a Customer paying a Vendor Booking
+            if ($deposit->booking_id && $deposit->owner_id) {
+                // Determine commission
+                $vendor = \App\Models\Owner::find($deposit->owner_id);
+                if ($vendor && $vendor->razorpay_account_id) {
+                    $commissionType = gs('platform_commission_type');
+                    $commissionValue = gs('platform_commission_value');
+                    
+                    if ($commissionType == 'percentage') {
+                        $platform_fee = ($deposit->final_amount * $commissionValue) / 100;
+                    } else {
+                        $platform_fee = $commissionValue;
+                    }
+                    
+                    // Vendor gets the rest
+                    $vendor_amount = $deposit->final_amount - $platform_fee;
+
+                    if ($vendor_amount > 0) {
+                        $orderData['transfers'] = [
+                            [
+                                'account' => $vendor->razorpay_account_id,
+                                'amount' => round($vendor_amount * 100),
+                                'currency' => $deposit->method_currency,
+                                'notes' => [
+                                    'deposit_id' => $deposit->id,
+                                    'booking_id' => $deposit->booking_id,
+                                ],
+                                'on_hold' => 0
+                            ]
+                        ];
+                    }
+                }
+            }
+
+            $order = $api->order->create($orderData);
+            
+            // If split happened, log it in razorpay_transfers table
+            if (isset($orderData['transfers'])) {
+                \App\Models\RazorpayTransfer::create([
+                    'payment_log_id' => 0, // 0 for initial deposit intent
+                    'booking_id' => $deposit->booking_id,
+                    'owner_id' => $deposit->owner_id,
+                    'transfer_id' => null, // Available after webhook/capture
+                    'amount' => $vendor_amount,
+                    'platform_fee_retained' => $platform_fee,
+                    'status' => 'pending' // Pending capture
+                ]);
+            }
+
         } catch (\Exception $e) {
             $send['error'] = true;
             $send['message'] = $e->getMessage();
@@ -97,6 +146,20 @@ class ProcessController extends Controller
 
         if ($sig == $request->razorpay_signature && $deposit->status == Status::PAYMENT_INITIATE) {
             PaymentController::userDataUpdate($deposit);
+            
+            // Mark associated transfers as processed
+            $transferRecord = \App\Models\RazorpayTransfer::where('booking_id', $deposit->booking_id)
+                ->where('owner_id', $deposit->owner_id)
+                ->where('status', 'pending')
+                ->latest()
+                ->first();
+                
+            if ($transferRecord) {
+                $transferRecord->status = 'processed';
+                $transferRecord->processed_at = now();
+                $transferRecord->save();
+            }
+
             $notify[] = ['success', 'Transaction was successful'];
 
 

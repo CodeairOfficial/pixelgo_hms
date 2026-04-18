@@ -211,6 +211,7 @@ class RestaurantOrderController extends Controller
 
     public function printBill($id)
     {
+        $pageTitle = 'Order Bill';
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
             ->where(function($q){
                 $q->where('owner_id', getOwnerParentId())
@@ -220,6 +221,7 @@ class RestaurantOrderController extends Controller
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
         $pdf = PDF::loadView('owner.restaurant.order.bill', [
+            'pageTitle' => $pageTitle,
             'order' => $order,
             'general' => $general,
             'hotel' => $hotel,

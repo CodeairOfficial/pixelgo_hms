@@ -58,6 +58,7 @@ class KitchenController extends Controller
 
     public function kot($id, Request $request)
     {
+        $pageTitle = 'Kitchen Order Ticket';
         $groupId = $request->get('group_id');
         $order = RestaurantOrder::with(['items.item.group', 'table'])
             ->where(function($q){
@@ -66,6 +67,6 @@ class KitchenController extends Controller
             })
             ->findOrFail($id);
         $general = gs();
-        return view('owner.restaurant.kitchen.kot', compact('order', 'general', 'groupId'));
+        return view('owner.restaurant.kitchen.kot', compact('pageTitle', 'order', 'general', 'groupId'));
     }
 }

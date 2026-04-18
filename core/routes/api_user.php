@@ -16,9 +16,9 @@ Route::namespace('User\Auth')->middleware('guest')->group(function () {
 Route::name('user.')->group(function () {
     Route::middleware(['auth:sanctum'])->group(function () {
         
-        // Banquets
         Route::controller(\App\Http\Controllers\Api\User\BanquetController::class)->prefix('banquets')->group(function () {
             Route::get('venues', 'venues')->name('venues');
+            Route::post('check-availability', 'checkAvailability')->name('check.availability');
             Route::post('quick-book', 'quickBook')->name('quick.book');
         });
 

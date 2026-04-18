@@ -10,6 +10,7 @@ use App\Models\ResortBookingActivity;
 use App\Models\Owner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Razorpay\Api\Api;
 
 class ResortBookingController extends Controller
 {
@@ -98,7 +99,7 @@ class ResortBookingController extends Controller
         $booking->total_adults = $request->total_adults;
         $booking->total_kids = $request->total_kids ?? 0;
         $booking->total_amount = $totalAmount;
-        $booking->status = 1;
+        $booking->status = 0; // Pending payment
         $booking->save();
 
         foreach ($activitiesData as $data) {
@@ -111,12 +112,113 @@ class ResortBookingController extends Controller
             $bookingActivity->save();
         }
 
+        // Razorpay Integration
+        $key = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        $api = new Api($key, $secret);
+
+        $vendor = Owner::find($request->owner_id);
+        
+        $orderData = [
+            'receipt' => 'resort_' . $booking->id . '_' . time(),
+            'amount' => round($totalAmount * 100),
+            'currency' => 'INR',
+            'notes' => ['resort_booking_id' => $booking->id],
+        ];
+
+        if ($vendor && $vendor->razorpay_account_id) {
+            $commissionType = gs('platform_commission_type');
+            $commissionValue = gs('platform_commission_value');
+            
+            $platform_fee = $commissionType == 'percentage' 
+                ? ($totalAmount * $commissionValue) / 100 
+                : $commissionValue;
+
+            $vendor_amount = $totalAmount - $platform_fee;
+
+            if ($vendor_amount > 0) {
+                $orderData['transfers'] = [
+                    [
+                        'account' => $vendor->razorpay_account_id,
+                        'amount' => round($vendor_amount * 100),
+                        'currency' => 'INR',
+                        'notes' => [
+                            'resort_booking_id' => $booking->id,
+                        ],
+                        'on_hold' => 0
+                    ]
+                ];
+            }
+        }
+
+        $rzpOrder = $api->order->create($orderData);
+
+        if (isset($orderData['transfers'])) {
+            \App\Models\RazorpayTransfer::create([
+                'payment_log_id' => 0,
+                'booking_id' => $booking->id,
+                'owner_id' => $vendor->id,
+                'amount' => $vendor_amount,
+                'platform_fee_retained' => $platform_fee,
+                'status' => 'pending'
+            ]);
+        }
+
         return response()->json([
             'status' => 'success',
-            'message' => 'Resort package booked successfully',
+            'message' => 'Resort package booking initiated. Please complete payment.',
             'data' => [
-                'booking' => $booking
+                'booking' => $booking,
+                'rzp_order_id' => $rzpOrder->id,
+                'amount' => $totalAmount,
+                'currency' => 'INR',
+                'razorpay_key' => $key
             ]
         ]);
+    }
+
+    public function verifyOnlinePayment(Request $request)
+    {
+        $request->validate([
+            'resort_booking_id' => 'required|exists:resort_bookings,id',
+            'razorpay_order_id' => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature' => 'required|string',
+        ]);
+
+        $booking = ResortBooking::where('user_id', auth()->id())->findOrFail($request->resort_booking_id);
+
+        $attributes = [
+            'razorpay_order_id' => $request->razorpay_order_id,
+            'razorpay_payment_id' => $request->razorpay_payment_id,
+            'razorpay_signature' => $request->razorpay_signature,
+        ];
+
+        $key = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        $api = new Api($key, $secret);
+
+        try {
+            $api->utility->verifyPaymentSignature($attributes);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => 'Signature verification failed'], 400);
+        }
+
+        $booking->status = 1; // Mark as paid and active
+        $booking->save();
+
+        // Update the related transfer processed status securely
+        $transferRecord = \App\Models\RazorpayTransfer::where('booking_id', $booking->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+            
+        if ($transferRecord) {
+            $transferRecord->status = 'processed';
+            $transferRecord->processed_at = now();
+            $transferRecord->save();
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Resort booking payment verified successfully']);
     }
 }
