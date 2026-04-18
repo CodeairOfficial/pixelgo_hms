@@ -18,280 +18,332 @@ class ChangelogSeeder extends Seeder
         \DB::table('changelog_views')->truncate();
         \DB::table('changelogs')->truncate();
 
-        $path = 'c:\\xampp\\htdocs\\hotel\\changelogs.md';
-        if (!file_exists($path)) {
-            return;
-        }
+        $releases = $this->getAllReleases();
 
-        $text = file_get_contents($path);
-
-        $blocks = [];
-
-        $headers = [];
-        if (preg_match_all('/^\[\s*(\d+\.\d+\.\d+)\s*\]\s*-\s*([^\n]+)$/mi', $text, $m, PREG_OFFSET_CAPTURE)) {
-            for ($i = 0; $i < count($m[0]); $i++) {
-                $headers[] = ['ver' => $m[1][$i][0], 'start' => $m[0][$i][1], 'date' => $m[2][$i][0]];
-            }
-        }
-        if (preg_match_all('/^Stable\s+v(\d+\.\d+(?:\.\d+)?)\b.*$/mi', $text, $m, PREG_OFFSET_CAPTURE)) {
-            for ($i = 0; $i < count($m[0]); $i++) {
-                $headers[] = ['ver' => $m[1][$i][0], 'start' => $m[0][$i][1], 'date' => null];
-            }
-        }
-        if (preg_match_all('/^System\s+Update\s+v(\d+\.\d+\.\d+)\b.*$/mi', $text, $m, PREG_OFFSET_CAPTURE)) {
-            for ($i = 0; $i < count($m[0]); $i++) {
-                $headers[] = ['ver' => $m[1][$i][0], 'start' => $m[0][$i][1], 'date' => null];
-            }
-        }
-
-        usort($headers, function ($a, $b) { return $a['start'] <=> $b['start']; });
-        for ($i = 0; $i < count($headers); $i++) {
-            $ver = $headers[$i]['ver'];
-            if (strlen($ver) === 4 && substr_count($ver, '.') === 1) { $ver = $ver . '.0'; }
-            $start = $headers[$i]['start'];
-            $end = ($i + 1 < count($headers)) ? $headers[$i + 1]['start'] : strlen($text);
-            $content = trim(substr($text, $start, $end - $start));
-            $blocks[$ver] = $content;
-        }
-
-        if (!isset($blocks['2.6.5'])) {
-            $blocks['2.6.5'] = implode("\n", [
-                'System Update v2.6.5 – Restaurant & Vendor Enhancements',
-                'Release Date: ' . Carbon::now()->format('Y-m-d'),
-                '',
-                'Added',
-                '- Restaurant Areas management',
-                '- Restaurant Tables management',
-                '- Restaurant Categories',
-                '- Restaurant Groups',
-                '- Restaurant Items',
-                '- Restaurant Item Variants',
-                '- Inventory Items and Movements',
-                '- Waste Log tracking',
-                '- Damage tracking',
-                '- Return tracking',
-                '- POS order printing',
-                '- Vendor custom domain support finalized',
-                '',
-                'Fixed',
-                '- Null room_number access in POS booking list',
-                '- Vendor changelog links pointing to admin routes',
-                '',
-                'Improved',
-                '- Numeric-aware table ordering in POS',
-                '- Booking dropdown sorted by room number',
-                '- Permissions auto-generation for new restaurant routes',
-                '- Changelog vendor show navigation (previous/next)',
-                '',
-                'Technical Details',
-                '- Owner ID columns added to restaurant tables',
-                '- Permissions updated via route scan command',
-                '- Auto-increment integrity fixes for permissions table',
-                '- Cache refresh recommended after update',
-                '',
-                'Business Impact',
-                '- Complete restaurant operations for vendors',
-                '- Accurate role-based access for staff',
-                '- Improved POS stability'
-            ]);
-        }
-
-        if (!isset($blocks['2.7.0'])) {
-            $blocks['2.7.0'] = implode("\n", [
-                'System Update v2.7.0 – Guest Dashboard & Multi-Hotel Enhancements',
-                'Release Date: 2025-01-01',
-                '',
-                'Added',
-                '- Guest Dashboard (Profile, Bookings, KYC, Payments, Companions)',
-                '- Login as Guest in Admin Panel',
-                '- Multi-Hotel Support (Plan features)',
-                '- Vendor Theme Selection',
-                '',
-                'Fixed',
-                '- Template class not found error in Vendor Settings',
-                '- Admin Plan UI improvements',
-                '',
-                'Improved',
-                '- Guest Check-in/Check-out workflow',
-                '- Vendor dashboard consistency',
-                '',
-                'Technical Details',
-                '- New Guest Companion table',
-                '- Admin Login-as-Guest implementation',
-                '',
-                'Business Impact',
-                '- Enhanced guest experience',
-                '- Better admin control over guest accounts'
-            ]);
-        }
-
-        if (!isset($blocks['2.7.1'])) {
-            $blocks['2.7.1'] = implode("\n", [
-                'System Update v2.7.1 – Booking Stability & Test Tools',
-                'Release Date: ' . Carbon::now()->format('Y-m-d'),
-                '',
-                'Added',
-                '- Internal test route for validating daily, hourly & monthly bookings',
-                '- Debug utilities for fixing guests and booking_action_histories auto-increments',
-                '',
-                'Fixed',
-                '- Attempt to read property \"username\" on null in owner booking listing',
-                '',
-                'Improved',
-                '- Booking error diagnostics and maintenance tooling',
-                '',
-                'Technical Details',
-                '- New /test-bookings/run route (local only) for automated booking flow checks',
-                '- Additional debug routes for guests and booking_action_histories schema corrections',
-                '',
-                'Business Impact',
-                '- More reliable booking flows across daily, hourly and monthly stays',
-                '- Faster debugging for production booking data issues'
-            ]);
-        }
-
-        if (!isset($blocks['3.0.0'])) {
-            $blocks['3.0.0'] = implode("\n", [
-                'System Update v3.0.0 - Banquet, Bar & Unified HMS Launch',
-                'Release Date: ' . Carbon::now()->format('Y-m-d'),
-                '',
-                'Added',
-                '- Complete Banquet & Lawn Booking Module (Venues, Packages, BEO Workflow)',
-                '- Complete Bar Operations Module (Liquor Inventory, POS Orders, Deductions)',
-                '- Vendor Onboarding & Business Mode Selection (Hotel, Restaurant, Bar, Banquet)',
-                '- Document Upload & KYC for Vendors (GST, FSSAI, Liquor License)',
-                '- Master Guest Ledger (Merge Room, Restaurant, and Bar bills into one folio)',
-                '- Thermal Receipt Printing (ESC/POS compatible 80mm bills for F&B)',
-                '- A4 BEO Invoice Generation for Banquets',
-                '- Flutter Mobile App: Forgot Password Flow & Profile Settings',
-                '',
-                'Fixed',
-                '- Global Timezone issue (now dynamic per vendor hotel settings instead of hardcoded)',
-                '- Missing Flutter API integrations (fully replaced placeholder screens)',
-                '- App state return type errors and linter warnings in Flutter build',
-                '',
-                'Improved',
-                '- Unified Dashboard dynamically adjusts widgets based on active Business Modes',
-                '- Dynamic Sidebar navigation tailored to vendor subscriptions',
-                '- Standardized all API responses to responseSuccess/responseError macros',
-                '',
-                'Technical Details',
-                '- New migrations for Event Venues, Packages, Bookings, Bar Items, Orders',
-                '- Multi-tenant isolation (CurrentOwner trait) strictly enforced across new modules',
-                '- Real-time time-conflict detection for Event Venues using whereBetween',
-                '- Upgraded Flutter app to use SharedPreferences for real settings persistence',
-                '',
-                'Business Impact',
-                '- India\'s first unified HMS + Banquet + POS SaaS ready for production',
-                '- Vendor customizability significantly increased via Onboarding flows',
-                '- Faster F&B checkout via thermal printing and Master Bill integration'
-            ]);
-        }
-
-        if (!isset($blocks['3.1.0'])) {
-            $blocks['3.1.0'] = implode("\n", [
-                'System Update v3.1.0 - Complete Flutter API Parity & Bar POS Enhancements',
-                'Release Date: ' . Carbon::now()->format('Y-m-d'),
-                '',
-                'Added',
-                '- Complete 1:1 Parity between Web Owner Controllers and API Owner Controllers (66+ Controllers synced)',
-                '- Bar POS Table Selection and Occupancy Tracking',
-                '- Comprehensive Bar Item Categorization (Drinks, Snacks, Ice Cubes, Cigarettes)',
-                '- Unified Header POS Dropdown in Owner Dashboard (Restaurant vs Bar)',
-                '- Dedicated "Vendors/Owners" Menu Group in Super Admin Panel',
-                '',
-                'Fixed',
-                '- Missing routes and view integrity errors across the backend',
-                '- Flawed API notifications handling mapped directly to JSON responseErrors',
-                '',
-                'Improved',
-                '- Vendor UX simplified and better structured in Admin sidebar'
-            ]);
-        }
-
-        foreach ($blocks as $ver => $content) {
-            $title = null;
-            $type = 'minor';
-            $date = Carbon::now();
-            if (preg_match('/^\[\s*'.preg_quote($ver,'/').'\s*\]\s*-\s*(\d{4}-\d{2}-\d{2})/m', $content, $dm)) {
-                $date = Carbon::parse($dm[1]);
-            } elseif (preg_match('/Release\s*Date\s*:\s*(.+)/i', $content, $dm)) {
-                $date = Carbon::parse(trim($dm[1]));
-            }
-
-            if (preg_match('/Title\s*:\s*"([^"]+)"/i', $content, $tm)) {
-                $title = $tm[1];
-            } elseif (preg_match('/^Stable\s+v'.preg_quote($ver,'/').'\s*(.+)$/m', $content, $tm)) {
-                $title = trim($tm[1]);
-            } else {
-                $title = 'System Update v'.$ver;
-            }
-
-            if (preg_match('/\bhotfix\b/i', $content)) { $type = 'hotfix'; }
-            elseif (preg_match('/\bpatch\b/i', $content)) { $type = 'patch'; }
-            elseif (preg_match('/\bmajor\b/i', $content)) { $type = 'major'; }
-            elseif (preg_match('/\bminor\b/i', $content)) { $type = 'minor'; }
-
-            $lines = preg_split('/\r?\n/', $content);
-            $current = null;
-            $added = [];
-            $fixed = [];
-            $improved = [];
-            $technical = [];
-            $impact = [];
-
-            foreach ($lines as $line) {
-                $l = trim($line);
-                if ($l === '') { continue; }
-                if (preg_match('/^(Added|New Features|New Features Added)\b/i', $l)) { $current = 'added'; continue; }
-                if (preg_match('/^(Fixed|Bug Fixes|Bug Fixes \& Improvements|Critical Fixes)\b/i', $l)) { $current = 'fixed'; continue; }
-                if (preg_match('/^(Improved|Performance Improvements|Enhanced Features)\b/i', $l)) { $current = 'improved'; continue; }
-                if (preg_match('/^(Technical|Technical Details|Technical Improvements|Configuration \& Settings|Migration \& Upgrade|Security \& Performance|Testing \& Quality Assurance)\b/i', $l)) { $current = 'technical'; continue; }
-                if (preg_match('/^(Impact|Business Impact)\b/i', $l)) { $current = 'impact'; continue; }
-                if (preg_match('/^[-\*]\s*(.+)$/', $l, $mm)) {
-                    $val = trim($mm[1]);
-                    if ($current === 'added') { $added[] = $val; }
-                    elseif ($current === 'fixed') { $fixed[] = $val; }
-                    elseif ($current === 'improved') { $improved[] = $val; }
-                    elseif ($current === 'technical') { $technical[] = $val; }
-                    elseif ($current === 'impact') { $impact[] = $val; }
-                } elseif (preg_match('/^\d+\.\s*(.+)$/', $l, $mm)) {
-                    $val = trim($mm[1]);
-                    if ($current === 'added') { $added[] = $val; }
-                    elseif ($current === 'fixed') { $fixed[] = $val; }
-                    elseif ($current === 'improved') { $improved[] = $val; }
-                    elseif ($current === 'technical') { $technical[] = $val; }
-                    elseif ($current === 'impact') { $impact[] = $val; }
-                }
-            }
-
+        foreach ($releases as $release) {
             Changelog::create([
-                'version' => $ver,
-                'title' => $title,
-                'summary' => null,
-                'content' => $content,
-                'features_added' => $added,
-                'features_fixed' => $fixed,
-                'features_improved' => $improved,
-                'technical_details' => $technical,
-                'impact_details' => $impact,
-                'type' => $type,
-                'status' => 'published',
-                'show_popup' => true,
-                'is_critical' => false,
-                'release_date' => $date,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
+                'version'           => $release['version'],
+                'title'             => $release['title'],
+                'summary'           => $release['summary'],
+                'content'           => $release['content'],
+                'features_added'    => $release['features_added'],
+                'features_fixed'    => $release['features_fixed'],
+                'features_improved' => $release['features_improved'],
+                'technical_details' => $release['technical_details'],
+                'impact_details'    => $release['impact_details'],
+                'type'              => $release['type'],
+                'status'            => 'published',
+                'show_popup'        => true,
+                'is_critical'       => $release['is_critical'] ?? false,
+                'release_date'      => Carbon::parse($release['release_date']),
+                'created_at'        => Carbon::now(),
+                'updated_at'        => Carbon::now(),
             ]);
         }
+    }
 
-        if (!Changelog::where('version', '2.6.5')->exists()) {
-            Changelog::create([
-                'version' => '2.6.5',
-                'title' => 'System Update v2.6.5 – Restaurant & Vendor Enhancements',
-                'summary' => 'Restaurant module completed, vendor custom domains, permissions auto-update, and stability fixes.',
-                'content' => 'Full details included below in structured sections.',
+    /**
+     * Return all release changelog entries in chronological order.
+     *
+     * @return array
+     */
+    private function getAllReleases(): array
+    {
+        return [
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.1 — Initial Stable Release
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.1',
+                'title'        => 'Stable v2.6.1 — Initial Stable Release',
+                'summary'      => 'First stable release of PixelGo HMS with enhanced error handling for SSL certificates and improved asset loading reliability.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.1 — Initial Stable Release',
+                    'Release Date: 2024-12-16',
+                    '',
+                    'All notable changes to the PixelGo HMS (Hotel Management System) will be documented in this file.',
+                    'The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.',
+                    '',
+                    'Added',
+                    '- Enhanced error handling for SSL certificate issues in development environments',
+                    '- Improved asset loading reliability with better fallback mechanisms',
+                ]),
                 'features_added' => [
+                    'Enhanced error handling for SSL certificate issues in development environments',
+                    'Improved asset loading reliability with better fallback mechanisms',
+                ],
+                'features_fixed'    => [],
+                'features_improved' => [],
+                'technical_details' => [],
+                'impact_details'    => [],
+                'type'              => 'minor',
+                'is_critical'       => false,
+                'release_date'      => '2024-12-16',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.2 — Enhanced Changelog & Admin Statistics
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.2',
+                'title'        => 'Stable v2.6.2 — Enhanced Changelog & Admin Statistics',
+                'summary'      => 'Added release scheduling, popup notifications for updates, and a changelog analytics dashboard with comprehensive statistics.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.2 — Enhanced Changelog & Admin Statistics',
+                    'Release Date: 2025-10-17',
+                    '',
+                    'Added',
+                    '- Release date management and scheduling',
+                    '- Popup notification system for important updates',
+                    '- Changelog Statistics Dashboard with comprehensive analytics and reporting',
+                    '- Total changelog entries count',
+                    '- Release type distribution (major, minor, patch, hotfix)',
+                    '- Criticality analysis (critical vs normal releases)',
+                    '- Monthly release trends and patterns',
+                    '- Interactive charts and visualizations',
+                    '- Export capabilities for reporting',
+                    '- Enhanced Admin Navigation with Changelogs menu under Extra section',
+                    '- Comprehensive search keywords for easy menu discovery',
+                    '- Proper route configuration and menu highlighting',
+                    '',
+                    'Fixed',
+                    '- Version Display Issue: Fixed duplicate v prefix in version numbers (was showing vv2.6.1 instead of v2.6.1)',
+                    '- Enhanced getFormattedVersionAttribute() method in Changelog model',
+                    '- Added proper version string validation and formatting',
+                    '- Badge Visibility Issues: Improved visual clarity of changelog type and criticality badges',
+                    '- Changed hotfix badge from badge-warning to badge-dark for better contrast',
+                    '- Updated criticality badges from badge-info to badge-success for normal priority',
+                    '- Missing Model Relationships: Fixed undefined relationship errors in changelog statistics',
+                ]),
+                'features_added' => [
+                    'Release date management and scheduling',
+                    'Popup notification system for important updates',
+                    'Changelog Statistics Dashboard with comprehensive analytics and reporting',
+                    'Total changelog entries count widget',
+                    'Release type distribution (major, minor, patch, hotfix)',
+                    'Criticality analysis (critical vs normal releases)',
+                    'Monthly release trends and patterns',
+                    'Interactive charts and visualizations',
+                    'Export capabilities for reporting',
+                    'Enhanced Admin Navigation with Changelogs menu under Extra section',
+                    'Comprehensive search keywords for easy menu discovery',
+                    'Proper route configuration and menu highlighting',
+                ],
+                'features_fixed' => [
+                    'Version Display Issue: Fixed duplicate v prefix in version numbers (was showing vv2.6.1 instead of v2.6.1)',
+                    'Enhanced getFormattedVersionAttribute() method in Changelog model with proper validation',
+                    'Badge Visibility Issues: Improved visual clarity of changelog type and criticality badges',
+                    'Changed hotfix badge from badge-warning to badge-dark for better contrast',
+                    'Updated criticality badges from badge-info to badge-success for normal priority',
+                    'Missing Model Relationships: Fixed undefined relationship errors in changelog statistics',
+                ],
+                'features_improved' => [
+                    'Enhanced overall readability and user experience of changelog badges',
+                    'Admin panel navigation structure reorganized',
+                ],
+                'technical_details' => [],
+                'impact_details'    => [
+                    'Better changelog visibility and communication to vendors',
+                    'Data-driven release analytics for platform administrators',
+                ],
+                'type'              => 'minor',
+                'is_critical'       => false,
+                'release_date'      => '2025-10-17',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.3 — Hourly Booking Fixes & UI Improvements
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.3',
+                'title'        => 'Stable v2.6.3 — Hourly Booking Fixes & UI Improvements',
+                'summary'      => 'Corrected status logic for hourly bookings and added check-in time buffers for better staff experience.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.3 — Hourly Booking Fixes & UI Improvements',
+                    'Release Date: 2025-10-25',
+                    '',
+                    'Fixed',
+                    '- Fixed hourly booking status showing "Upcoming" instead of "Ready for Check-in"',
+                    '- Fixed missing check-in option for hourly bookings',
+                    '- Improved datetime comparison logic for hourly booking status',
+                    '- Added 30-minute buffer for hourly booking check-in availability',
+                    '',
+                    'Improved',
+                    '- Enhanced booking status badge logic for better user experience',
+                    '- Improved check-in display logic with proper datetime handling',
+                    '- Better status differentiation between hourly and daily bookings',
+                    '',
+                    'Technical Details',
+                    '- Updated statusBadge method in Booking.php',
+                    '- Modified canHandoverKey logic in booking details view',
+                    '- Added proper datetime comparisons for hourly bookings',
+                    '- Implemented 30-minute check-in buffer for hourly bookings',
+                    '',
+                    'Business Impact',
+                    '- Hourly bookings now show correct status based on current time',
+                    '- Check-in option appears at appropriate times for hourly bookings',
+                    '- Improved user experience for hotel staff managing hourly bookings',
+                ]),
+                'features_added' => [],
+                'features_fixed' => [
+                    'Fixed hourly booking status showing "Upcoming" instead of "Ready for Check-in"',
+                    'Fixed missing check-in option for hourly bookings',
+                    'Improved datetime comparison logic for hourly booking status',
+                    'Added 30-minute buffer for hourly booking check-in availability',
+                ],
+                'features_improved' => [
+                    'Enhanced booking status badge logic for better user experience',
+                    'Improved check-in display logic with proper datetime handling',
+                    'Better status differentiation between hourly and daily bookings',
+                ],
+                'technical_details' => [
+                    'Updated statusBadge method in Booking.php',
+                    'Modified canHandoverKey logic in booking details view',
+                    'Added proper datetime comparisons for hourly bookings',
+                    'Implemented 30-minute check-in buffer for hourly bookings',
+                ],
+                'impact_details' => [
+                    'Hourly bookings now show correct status based on current time',
+                    'Check-in option appears at appropriate times for hourly bookings',
+                    'Improved user experience for hotel staff managing hourly bookings',
+                ],
+                'type'              => 'patch',
+                'is_critical'       => false,
+                'release_date'      => '2025-10-25',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.4 — New Pricing System
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.4',
+                'title'        => 'Stable v2.6.4 — New Pricing System',
+                'summary'      => 'Implemented automated pricing controllers for seasonal, demand-based, discount, and corporate rates with a complete production-ready architecture.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.4 — New Pricing System',
+                    'Release Date: 2025-10-27',
+                    '',
+                    'Added',
+                    '- Fully built and production-ready pricing system',
+                    '- SeasonalPricingController – Manages seasonal rate adjustments',
+                    '- DemandPricingController – Handles occupancy-based pricing',
+                    '- DiscountController – Manages discounts and promotions',
+                    '- CorporateRateController – Handles corporate client pricing',
+                    '- SeasonalPricingService for business logic and pricing calculations',
+                    '- DemandPricingService for business logic and pricing calculations',
+                    '- DiscountService for business logic and pricing calculations',
+                    '- CorporateRateService for business logic and pricing calculations',
+                    '- Core Master Models to represent each pricing rule',
+                    '- Added room_search method in GuestController to enable room search',
+                    '- Clean and intuitive UI added for each controller',
+                    '- All routes added and secured',
+                ]),
+                'features_added' => [
+                    'Fully built and production-ready pricing system',
+                    'SeasonalPricingController – Manages seasonal rate adjustments',
+                    'DemandPricingController – Handles occupancy-based pricing',
+                    'DiscountController – Manages discounts and promotions',
+                    'CorporateRateController – Handles corporate client pricing',
+                    'SeasonalPricingService for business logic and pricing calculations',
+                    'DemandPricingService for business logic and pricing calculations',
+                    'DiscountService for business logic and pricing calculations',
+                    'CorporateRateService for business logic and pricing calculations',
+                    'Core Master Models to represent each pricing rule',
+                    'Added room_search method in GuestController to enable room search',
+                    'Clean and intuitive UI added for each controller',
+                    'All routes added and secured',
+                ],
+                'features_fixed'    => [],
+                'features_improved' => [],
+                'technical_details' => [
+                    'Four main controllers for all pricing scenarios',
+                    'Four core services for business logic and pricing calculations',
+                    'Core Master Models to represent each pricing rule',
+                ],
+                'impact_details' => [
+                    'Dynamic pricing capability enabling revenue optimization',
+                    'Corporate client management for B2B bookings',
+                    'Seasonal and demand-based pricing for revenue management',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2025-10-27',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.5 — Custom Multi-Tenancy Domains & Changelog System
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.5',
+                'title'        => 'Stable v2.6.5 — Custom Multi-Tenancy Domains & Changelog System',
+                'summary'      => 'Introduced custom domain management with Cloudflare integration and the initial Changelog Management System. Resolved critical migration bugs from restaurant module expansions.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.5 — Custom Multi-Tenancy Domains & Changelog System',
+                    'Release Date: 2025-11-22',
+                    '',
+                    'Added',
+                    '- Support for custom domains and subdomains per vendor',
+                    '- Optional Cloudflare integration for DNS automation and verification tracking',
+                    '- Domain verification workflow added to vendor portal',
+                    '- Vendor-visible changelog viewer',
+                    '- Release tagging, metadata fields, and revision history',
+                    '- UI improvements for readability and consistency',
+                    '- Restaurant Areas management',
+                    '- Restaurant Tables management',
+                    '- Restaurant Categories',
+                    '- Restaurant Groups',
+                    '- Restaurant Items',
+                    '- Restaurant Item Variants',
+                    '- Inventory Items and Movements',
+                    '- Waste Log tracking',
+                    '- Damage tracking',
+                    '- Return tracking',
+                    '- POS order printing',
+                    '- Vendor custom domain support finalized',
+                    '',
+                    'Fixed',
+                    '- Corrected incomplete or empty migration files for restaurant module',
+                    '- Fixed vendor domain page routing and permission handling',
+                    '- Resolved migration automation bugs where the system attempted destructive updates',
+                    '- POS alignment and formatting issues corrected across multiple screens',
+                    '- Fixed typos and naming inconsistencies (are-id → area_id)',
+                    '- Null room_number access in POS booking list',
+                    '- Vendor changelog links pointing to admin routes',
+                    '',
+                    'Improved',
+                    '- POS UI performance and data-loading efficiency',
+                    '- Migration structure consistency and naming conventions',
+                    '- Error messages, validation responses, and form flows across changelog and domain sections',
+                    '- Restaurant module codebase formatting and namespace compliance',
+                    '- Multi-tenant isolation rules across restaurant and domain data',
+                    '- Numeric-aware table ordering in POS',
+                    '- Booking dropdown sorted by room number',
+                    '- Permissions auto-generation for new restaurant routes',
+                    '- Changelog vendor show navigation (previous/next)',
+                    '',
+                    'Technical Details',
+                    '- All restaurant-related models restructured following PSR-4 standards',
+                    '- Unified migration templates added for predictable schema expansion',
+                    '- Cloudflare API integration layer added with retry logic and failure states',
+                    '- Expanded booking schema using safe nullable fields with no existing table modification',
+                    '- Strict protection added against destructive artisan commands (fresh, reset, wipe)',
+                    '- Owner ID columns added to restaurant tables',
+                    '- Permissions updated via route scan command',
+                    '- Auto-increment integrity fixes for permissions table',
+                    '- Cache refresh recommended after update',
+                    '',
+                    'Business Impact',
+                    '- Complete restaurant operations for vendors',
+                    '- Accurate role-based access for staff',
+                    '- Improved POS stability',
+                ]),
+                'features_added' => [
+                    'Support for custom domains and subdomains per vendor',
+                    'Optional Cloudflare integration for DNS automation and verification tracking',
+                    'Domain verification workflow added to vendor portal',
+                    'Vendor-visible changelog viewer',
+                    'Release tagging, metadata fields, and revision history',
                     'Restaurant Areas management',
                     'Restaurant Tables management',
                     'Restaurant Categories',
@@ -303,123 +355,954 @@ class ChangelogSeeder extends Seeder
                     'Damage tracking',
                     'Return tracking',
                     'POS order printing',
-                    'Vendor custom domain support finalized'
+                    'Vendor custom domain support finalized',
                 ],
                 'features_fixed' => [
+                    'Corrected incomplete or empty migration files for restaurant module',
+                    'Fixed vendor domain page routing and permission handling',
+                    'Resolved migration automation bugs where the system attempted destructive updates',
+                    'POS alignment and formatting issues corrected across multiple screens',
+                    'Fixed typos and naming inconsistencies (are-id → area_id)',
                     'Null room_number access in POS booking list',
-                    'Vendor changelog links pointing to admin routes'
+                    'Vendor changelog links pointing to admin routes',
                 ],
                 'features_improved' => [
+                    'POS UI performance and data-loading efficiency',
+                    'Migration structure consistency and naming conventions',
+                    'Error messages, validation responses, and form flows across changelog and domain sections',
+                    'Restaurant module codebase formatting and namespace compliance',
+                    'Multi-tenant isolation rules across restaurant and domain data',
                     'Numeric-aware table ordering in POS',
                     'Booking dropdown sorted by room number',
                     'Permissions auto-generation for new restaurant routes',
-                    'Changelog vendor show navigation (previous/next)'
+                    'Changelog vendor show navigation (previous/next)',
                 ],
                 'technical_details' => [
+                    'All restaurant-related models restructured following PSR-4 standards',
+                    'Unified migration templates added for predictable schema expansion',
+                    'Cloudflare API integration layer added with retry logic and failure states',
+                    'Expanded booking schema using safe nullable fields with no existing table modification',
+                    'Strict protection added against destructive artisan commands (fresh, reset, wipe)',
                     'Owner ID columns added to restaurant tables',
                     'Permissions updated via route scan command',
                     'Auto-increment integrity fixes for permissions table',
-                    'Cache refresh recommended after update'
+                    'Cache refresh recommended after update',
                 ],
                 'impact_details' => [
                     'Complete restaurant operations for vendors',
                     'Accurate role-based access for staff',
-                    'Improved POS stability'
+                    'Improved POS stability',
                 ],
-                'type' => 'minor',
-                'status' => 'published',
-                'show_popup' => true,
-                'is_critical' => false,
-                'release_date' => Carbon::now(),
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ]);
-        }
+                'type'              => 'minor',
+                'is_critical'       => false,
+                'release_date'      => '2025-11-22',
+            ],
 
-        if (!Changelog::where('version', '3.2.0')->exists()) {
-            Changelog::create([
-                'version' => '3.2.0',
-                'title' => 'System Update v3.2.0 - Comprehensive Reports & GST Compliance',
-                'summary' => 'Introduced new comprehensive reports for all modules including Bar, Banquet, and GST. Upgraded UI with export features and mobile responsiveness.',
-                'content' => 'Full details included below in structured sections.',
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.6 — UI Consistency & Bug Fixes
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.6',
+                'title'        => 'Stable v2.6.6 — UI Consistency & Bug Fixes',
+                'summary'      => 'Resolved UI inconsistencies across restaurant pages, fixed COGS Summary SQL error, and improved action button spacing.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.6 — UI Consistency & Bug Fixes',
+                    'Release Date: 2025-11-22',
+                    '',
+                    'Fixed',
+                    '- Aligned search bar and Add New button on Items page',
+                    '- Corrected Seed From Menu Items button placement on Inventory Items page',
+                    '- Matched Apply button height to dropdowns on Purchase Receipts page',
+                    '- Matched Apply button height to dropdowns on Kitchen Orders page',
+                    '- Added spacing between action buttons in tables to prevent cramped layouts',
+                    '- Unified button/dropdown heights across 8 report pages: Daily Sales, Order Type Summary, Top Items, Inventory Consumption, Stock on Hand, Movement Summary, COGS Summary, Purchases Summary',
+                    '- Resolved COGS Summary SQL ambiguity causing report failure',
+                ]),
+                'features_added' => [],
+                'features_fixed' => [
+                    'Aligned search bar and Add New button on Items page',
+                    'Corrected Seed From Menu Items button placement on Inventory Items page',
+                    'Matched Apply button height to dropdowns on Purchase Receipts page',
+                    'Matched Apply button height to dropdowns on Kitchen Orders page',
+                    'Added spacing between action buttons in tables to prevent cramped layouts',
+                    'Unified button/dropdown heights across 8 report pages: Daily Sales, Order Type Summary, Top Items, Inventory Consumption, Stock on Hand, Movement Summary, COGS Summary, Purchases Summary',
+                    'Resolved COGS Summary SQL ambiguity causing report failure',
+                ],
+                'features_improved' => [
+                    'UI consistency across all restaurant report pages',
+                    'Action button spacing and alignment standardized',
+                ],
+                'technical_details' => [],
+                'impact_details'    => [
+                    'More professional and consistent restaurant module UI',
+                    'COGS Summary report now fully functional',
+                ],
+                'type'              => 'patch',
+                'is_critical'       => false,
+                'release_date'      => '2025-11-22',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.7 — Restaurant POS, Housekeeping & Maintenance Suite
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.7',
+                'title'        => 'Stable v2.6.7 — Restaurant POS, Housekeeping & Maintenance Suite',
+                'summary'      => 'Fully integrated Restaurant POS & Inventory Management, comprehensive Housekeeping & Maintenance module, automated backups, and weather integration.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.7 — Restaurant POS, Housekeeping & Maintenance Suite',
+                    'Release Date: 2025-12-10',
+                    '',
+                    'Added',
+                    '- Full POS Interface: Manage orders, tables, and payments seamlessly',
+                    '- Inventory & Suppliers: Complete tracking of stock, purchases, and suppliers',
+                    '- Kitchen Display: Real-time order status management for kitchen staff',
+                    '- Waste Management: Dedicated logging for waste, damages, and returns',
+                    '- Room Cleaning Status: Real-time tracking of Clean, Dirty, and Inspections',
+                    '- Maintenance Tickets: Easily log and track room or facility issues',
+                    '- Staff Assignment: Assign housekeeping tasks directly to staff',
+                    '- Automated Backups: System and database backups configured for security',
+                    '- Weather Integration: Real-time weather widgets for visitor analytics',
+                    '- Enhanced Reporting: Detailed POS and maintenance reports',
+                ]),
+                'features_added' => [
+                    'Full POS Interface: Manage orders, tables, and payments seamlessly',
+                    'Inventory & Suppliers: Complete tracking of stock, purchases, and suppliers',
+                    'Kitchen Display: Real-time order status management for kitchen staff',
+                    'Waste Management: Dedicated logging for waste, damages, and returns',
+                    'Room Cleaning Status: Real-time tracking of Clean, Dirty, and Inspections',
+                    'Maintenance Tickets: Easily log and track room or facility issues',
+                    'Staff Assignment: Assign housekeeping tasks directly to staff',
+                    'Automated Backups: System and database backups configured for security',
+                    'Weather Integration: Real-time weather widgets for visitor analytics',
+                    'Enhanced Reporting: Detailed POS and maintenance reports',
+                ],
+                'features_fixed'    => [],
+                'features_improved' => [
+                    'System reliability with automated backup configuration',
+                    'Staff task management with direct housekeeping assignment',
+                ],
+                'technical_details' => [
+                    'Restaurant POS system with full table and order management',
+                    'Inventory tracking integrated with purchase and supplier management',
+                    'Kitchen display system for real-time order flow',
+                    'Housekeeping module with room status state machine',
+                    'Maintenance ticketing system with staff assignment',
+                ],
+                'impact_details' => [
+                    'Complete restaurant operations with POS, inventory, and kitchen management',
+                    'Proactive housekeeping and maintenance tracking',
+                    'Data-driven decisions with weather and POS reporting',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2025-12-10',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.8 — New Modules for HRM, Parking, and Inventory
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.8',
+                'title'        => 'Stable v2.6.8 — New Modules for HRM, Parking, and Inventory',
+                'summary'      => 'Added Advanced HRM (staff attendance, leaves, payroll), Parking Management, and Vendor Inventory modules with core performance and security improvements.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.8 — New Modules for HRM, Parking, and Inventory',
+                    'Release Date: 2025-12-11',
+                    '',
+                    'Added',
+                    '- Advanced HRM System: Employee profile management with document uploads',
+                    '- Daily attendance tracking with check-in/out logs',
+                    '- Leave management system (Application, Approval, Balance tracking)',
+                    '- Automated Payroll generation with allowances and deductions',
+                    '- Parking Management System: Parking slot and zone configuration',
+                    '- Real-time parking availability tracking',
+                    '- Parking linked to guest bookings and invoices',
+                    '- Vendor Inventory Management: Product and supply tracking',
+                    '- Low stock alerts and supplier management',
+                    '- Inventory integrated with Restaurant & Bar sub-systems',
+                    '',
+                    'Improved',
+                    '- Database Performance: Optimized booking search queries and staff permission lookups',
+                    '- Security: Added secondary CSRF validation for critical financial transactions',
+                    '- Reporting: Revamped PDF export engine for better multi-language support',
+                    '',
+                    'Fixed',
+                    '- Fixed an issue where staff names were not rendering on shift hand-over reports',
+                    '- Patched a CSS collision issue in the Vendor dashboard when using Dark Mode',
+                    '- Resolved an API endpoint error that occurred during bulk room status updates',
+                ]),
+                'features_added' => [
+                    'Advanced HRM System: Employee profile management with document uploads',
+                    'Daily attendance tracking with check-in/out logs',
+                    'Leave management system (Application, Approval, Balance tracking)',
+                    'Automated Payroll generation with allowances and deductions',
+                    'Parking Management System: Parking slot and zone configuration',
+                    'Real-time parking availability tracking',
+                    'Parking linked to guest bookings and invoices',
+                    'Vendor Inventory Management: Product and supply tracking',
+                    'Low stock alerts and supplier management',
+                    'Inventory integrated with Restaurant & Bar sub-systems',
+                ],
+                'features_fixed' => [
+                    'Fixed an issue where staff names were not rendering on shift hand-over reports',
+                    'Patched a CSS collision issue in the Vendor dashboard when using Dark Mode',
+                    'Resolved an API endpoint error that occurred during bulk room status updates',
+                ],
+                'features_improved' => [
+                    'Database Performance: Optimized booking search queries and staff permission lookups',
+                    'Security: Added secondary CSRF validation for critical financial transactions',
+                    'Reporting: Revamped PDF export engine for better multi-language support',
+                ],
+                'technical_details' => [
+                    'HRM module with full employee lifecycle management',
+                    'Parking slot state machine with real-time availability',
+                    'Inventory integration bridge between Restaurant and Bar modules',
+                    'CSRF double-validation layer for financial operations',
+                ],
+                'impact_details' => [
+                    'Complete staff management from attendance to payroll',
+                    'Revenue-generating parking management for hotel properties',
+                    'Unified inventory view across food & beverage operations',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2025-12-11',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.6.9 — Guest Self-Booking & Self-Service Portal
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.6.9',
+                'title'        => 'Stable v2.6.9 — Guest Self-Booking & Self-Service Portal',
+                'summary'      => 'Revolutionary Guest Self-Service Portal enabling customers to book rooms, submit KYC documents, make payments, and order from the restaurant through a dedicated Guest UI.',
+                'content'      => implode("\n", [
+                    'Stable v2.6.9 — Guest Self-Booking & Self-Service Portal',
+                    'Release Date: 2025-12-27',
+                    '',
+                    'Added',
+                    '- Public Room Booking: Daily, Hourly, and Monthly booking modes exposed to guests',
+                    '- Real-time room availability and pricing',
+                    '- Integration with existing pricing engine (seasonal, demand, discounts)',
+                    '- Booking summary and confirmation flow for guests',
+                    '- Guest KYC Self-Service: Guests can upload KYC documents during booking or later',
+                    '- Vendor setting to require KYC before booking confirmation',
+                    '- KYC status tracking: Submitted → Pending → Approved / Rejected',
+                    '- Auto-detection for repeat guests with existing KYC',
+                    '- Online payment support via existing Razorpay integration',
+                    '- Cash and split-payment options supported',
+                    '- Partial payment handling with clear PARTIALLY PAID status',
+                    '- Guest-accessible invoices (read-only PDF)',
+                    '- Guest Restaurant Ordering: Guest-side restaurant menu (Zomato-style UI)',
+                    '- Orders allowed only for checked-in guests',
+                    '- Payment modes: Charge to room, Online payment, Split payment',
+                    '- Orders synced safely to booking invoices via linking table',
+                ]),
+                'features_added' => [
+                    'Public Room Booking: Daily, Hourly, and Monthly booking modes exposed to guests',
+                    'Real-time room availability and pricing',
+                    'Integration with existing pricing engine (seasonal, demand, discounts)',
+                    'Booking summary and confirmation flow for guests',
+                    'Guest KYC Self-Service: Guests can upload KYC documents during booking or later',
+                    'Vendor setting to require KYC before booking confirmation',
+                    'KYC status tracking: Submitted → Pending → Approved / Rejected',
+                    'Auto-detection for repeat guests with existing KYC',
+                    'Online payment support via existing Razorpay integration',
+                    'Cash and split-payment options supported',
+                    'Partial payment handling with clear PARTIALLY PAID status',
+                    'Guest-accessible invoices (read-only PDF)',
+                    'Guest Restaurant Ordering: Guest-side restaurant menu (Zomato-style UI)',
+                    'Orders allowed only for checked-in guests',
+                    'Payment modes: Charge to room, Online payment, Split payment',
+                    'Orders synced safely to booking invoices via linking table',
+                ],
+                'features_fixed'    => [],
+                'features_improved' => [
+                    'Guest experience with self-service booking and KYC',
+                    'Payment flexibility with multiple payment modes',
+                    'Restaurant ordering integrated with room billing',
+                ],
+                'technical_details' => [
+                    'Guest self-service portal with authentication and booking engine',
+                    'KYC document upload and verification workflow',
+                    'Payment gateway integration for guest-facing transactions',
+                    'Restaurant order-to-invoice linking table',
+                ],
+                'impact_details' => [
+                    'Reduced front-desk workload with guest self-booking',
+                    'Automated KYC collection and verification',
+                    'Increased F&B revenue through guest-side ordering',
+                    'Flexible payment options for better guest satisfaction',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2025-12-27',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.7.0 — Multi-Hotel SaaS & Total Guest Dashboard Rebuild
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.7.0',
+                'title'        => 'System Update v2.7.0 — Multi-Hotel SaaS & Total Guest Dashboard Rebuild',
+                'summary'      => 'Most significant architectural step toward Enterprise SaaS — multi-hotel per vendor architecture, complete Guest Dashboard redevelopment, and refined Staff Permission management.',
+                'content'      => implode("\n", [
+                    'System Update v2.7.0 — Multi-Hotel SaaS & Total Guest Dashboard Rebuild',
+                    'Release Date: 2025-12-29',
+                    '',
+                    'Added',
+                    '- Multi-Hotel SaaS Architecture: Support for multiple hotels per vendor account',
+                    '- Each hotel has independent subdomain or custom domain',
+                    '- Dedicated website, theme, CMS content, and settings per hotel',
+                    '- Vendor-context resolution ensures correct hotel loads on each domain',
+                    '- Per-Hotel Websites & Domain Management',
+                    '- Subdomain & custom domain fields added to Add Hotel / Edit Hotel',
+                    '- Plan-based enforcement for custom domain usage',
+                    '- TenantCustomDomainMiddleware resolves hotel context correctly',
+                    '- CMS content strictly scoped by hotel_id (no cross-hotel bleed)',
+                    '- Guest Dashboard (Major Rebuild): UI redesigned to match Vendor Dashboard',
+                    '- Dashboard widgets: Total bookings, Active / upcoming stays, KYC status, Payments, Companions',
+                    '- Full self-service features: Booking history & details, Self Check-In / Self Check-Out',
+                    '- KYC submission with document upload',
+                    '- Payment history with invoice links',
+                    '- Companion management (CRUD via modals)',
+                    '- Login as Guest in Admin Panel',
+                    '- Vendor Theme Selection',
+                    '',
+                    'Fixed',
+                    '- Template class not found error in Vendor Settings',
+                    '- Admin Plan UI improvements',
+                    '',
+                    'Improved',
+                    '- Refined Staff Permission Handling: Permissions strictly scoped to hotel_id',
+                    '- Staff assigned to one hotel cannot access settings or bookings for another hotel',
+                    '- Central staff dashboard (scoped) introduced',
+                    '- Guest Check-in/Check-out workflow',
+                    '- Vendor dashboard consistency',
+                    '',
+                    'Technical Details',
+                    '- New Guest Companion table',
+                    '- Admin Login-as-Guest implementation',
+                    '- TenantCustomDomainMiddleware for multi-hotel context resolution',
+                    '- CMS content scoped by hotel_id',
+                    '',
+                    'Business Impact',
+                    '- Enhanced guest experience with full self-service dashboard',
+                    '- Better admin control over guest accounts',
+                    '- Enterprise SaaS capability with multi-hotel per vendor',
+                ]),
+                'features_added' => [
+                    'Multi-Hotel SaaS Architecture: Support for multiple hotels per vendor account',
+                    'Each hotel has independent subdomain or custom domain',
+                    'Dedicated website, theme, CMS content, and settings per hotel',
+                    'Vendor-context resolution ensures correct hotel loads on each domain',
+                    'Per-Hotel Websites & Domain Management',
+                    'Subdomain & custom domain fields added to Add Hotel / Edit Hotel',
+                    'Plan-based enforcement for custom domain usage',
+                    'TenantCustomDomainMiddleware resolves hotel context correctly',
+                    'CMS content strictly scoped by hotel_id (no cross-hotel bleed)',
+                    'Guest Dashboard (Major Rebuild): UI redesigned to match Vendor Dashboard',
+                    'Dashboard widgets: Total bookings, Active / upcoming stays, KYC status, Payments, Companions',
+                    'Full self-service: Booking history, Self Check-In/Check-Out, KYC submission, Payment history, Companion management',
+                    'Login as Guest in Admin Panel',
+                    'Vendor Theme Selection',
+                ],
+                'features_fixed' => [
+                    'Template class not found error in Vendor Settings',
+                    'Admin Plan UI improvements',
+                ],
+                'features_improved' => [
+                    'Refined Staff Permission Handling: Permissions strictly scoped to hotel_id',
+                    'Staff assigned to one hotel cannot access settings or bookings for another hotel',
+                    'Central staff dashboard (scoped) introduced',
+                    'Guest Check-in/Check-out workflow',
+                    'Vendor dashboard consistency',
+                ],
+                'technical_details' => [
+                    'New Guest Companion table',
+                    'Admin Login-as-Guest implementation',
+                    'TenantCustomDomainMiddleware for multi-hotel context resolution',
+                    'CMS content scoped by hotel_id',
+                ],
+                'impact_details' => [
+                    'Enhanced guest experience with full self-service dashboard',
+                    'Better admin control over guest accounts',
+                    'Enterprise SaaS capability with multi-hotel per vendor',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2025-12-29',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.7.1 — Universal Video Slider & Paid Add-On System
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.7.1',
+                'title'        => 'System Update v2.7.1 — Universal Video Slider & Paid Add-On System',
+                'summary'      => 'Massive feature release adding video slider support and introducing a new Paid Feature Add-On System for SaaS platform owners with database schema evolutions and UI refinements.',
+                'content'      => implode("\n", [
+                    'System Update v2.7.1 — Universal Video Slider & Paid Add-On System',
+                    'Release Date: 2025-12-29',
+                    '',
+                    'Added',
+                    '- Universal Video Slider Support: Auto-detects video files with autoplay, muted, loop',
+                    '- Advanced slider effects: Fade (crossfade), Zoom (Ken Burns effect), Parallax (scroll-based)',
+                    '- Safe, non-destructive migration to support video and text fields without affecting existing sliders',
+                    '- Feature Pricing & Add-On Purchase System (NEW): Complete end-to-end paid feature system',
+                    '- Admin Feature Management: Features button and modal on Subscription Plans page',
+                    '- Dedicated admin pages to manage feature pricing and purchase history',
+                    '- FeatureController.php for admin feature management',
+                    '- Vendor Add-On Marketplace: Vendors can purchase individual features outside subscription',
+                    '- New Buy Add-ons page in vendor dashboard',
+                    '- Integrated seamless payment flow for add-on purchases',
+                    '- Internal test route for validating daily, hourly & monthly bookings',
+                    '- Debug utilities for fixing guests and booking_action_histories auto-increments',
+                    '',
+                    'Fixed',
+                    '- Attempt to read property "username" on null in owner booking listing',
+                    '',
+                    'Improved',
+                    '- Booking error diagnostics and maintenance tooling',
+                    '- Subscription Plans UI revamped to be more intuitive and scalable',
+                    '- Video slider optimized for performance and cross-browser compatibility',
+                    '',
+                    'Technical Details',
+                    '- Database: Introduced new tables for feature_management, feature_purchases, and feature_pricing',
+                    '- New /test-bookings/run route (local only) for automated booking flow checks',
+                    '- Additional debug routes for guests and booking_action_histories schema corrections',
+                    '',
+                    'Business Impact',
+                    '- More reliable booking flows across daily, hourly and monthly stays',
+                    '- Faster debugging for production booking data issues',
+                    '- New revenue stream via paid add-on features',
+                ]),
+                'features_added' => [
+                    'Universal Video Slider Support: Auto-detects video files with autoplay, muted, loop',
+                    'Advanced slider effects: Fade (crossfade), Zoom (Ken Burns effect), Parallax (scroll-based)',
+                    'Safe, non-destructive migration to support video and text fields without affecting existing sliders',
+                    'Feature Pricing & Add-On Purchase System: Complete end-to-end paid feature system',
+                    'Admin Feature Management: Features button and modal on Subscription Plans page',
+                    'Dedicated admin pages to manage feature pricing and purchase history',
+                    'FeatureController.php for admin feature management',
+                    'Vendor Add-On Marketplace: Vendors can purchase individual features outside subscription',
+                    'New Buy Add-ons page in vendor dashboard',
+                    'Integrated seamless payment flow for add-on purchases',
+                    'Internal test route for validating daily, hourly & monthly bookings',
+                    'Debug utilities for fixing guests and booking_action_histories auto-increments',
+                ],
+                'features_fixed' => [
+                    'Attempt to read property "username" on null in owner booking listing',
+                ],
+                'features_improved' => [
+                    'Booking error diagnostics and maintenance tooling',
+                    'Subscription Plans UI revamped to be more intuitive and scalable',
+                    'Video slider optimized for performance and cross-browser compatibility',
+                ],
+                'technical_details' => [
+                    'Database: Introduced new tables for feature_management, feature_purchases, and feature_pricing',
+                    'New /test-bookings/run route (local only) for automated booking flow checks',
+                    'Additional debug routes for guests and booking_action_histories schema corrections',
+                ],
+                'impact_details' => [
+                    'More reliable booking flows across daily, hourly and monthly stays',
+                    'Faster debugging for production booking data issues',
+                    'New revenue stream via paid add-on features',
+                ],
+                'type'              => 'minor',
+                'is_critical'       => false,
+                'release_date'      => '2025-12-29',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v2.7.2 — Rich Text Changelog Editor & UI Enhancements
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '2.7.2',
+                'title'        => 'System Update v2.7.2 — Rich Text Changelog Editor & UI Enhancements',
+                'summary'      => 'Replaced plain-text changelog inputs with a full-featured TinyMCE Rich Text Editor for structured documentation with nested lists, tables, code blocks, and advanced formatting.',
+                'content'      => implode("\n", [
+                    'System Update v2.7.2 — Rich Text Changelog Editor & UI Enhancements',
+                    'Release Date: 2026-01-14',
+                    '',
+                    'Added',
+                    '- TinyMCE Rich Text Editor for all changelog fields',
+                    '- Support for nested lists: Parent and child bullet points, Multiple indentation levels',
+                    '- Table support for structured change documentation',
+                    '- Code block formatting for technical explanations',
+                    '- Advanced text tools: Horizontal separators, Text color & background color, Inline formatting controls',
+                    '',
+                    'Fixed',
+                    '- Fixed TinyMCE editor not loading for all changelog fields',
+                    '- Prevented automatic icon injection that broke custom rich-text layouts',
+                    '- Ensured legacy JSON-based changelogs render correctly alongside new HTML-based entries',
+                    '',
+                    'Improved',
+                    '- Cleaner and more intuitive UI for changelog creation and editing',
+                    '- Enhanced "What\'s New" popup to fully support rich HTML content',
+                    '- Updated documentation to reflect new changelog capabilities in v2.7.2',
+                ]),
+                'features_added' => [
+                    'TinyMCE Rich Text Editor for all changelog fields',
+                    'Support for nested lists: Parent and child bullet points, Multiple indentation levels',
+                    'Table support for structured change documentation',
+                    'Code block formatting for technical explanations',
+                    'Advanced text tools: Horizontal separators, Text color & background color, Inline formatting controls',
+                ],
+                'features_fixed' => [
+                    'Fixed TinyMCE editor not loading for all changelog fields',
+                    'Prevented automatic icon injection that broke custom rich-text layouts',
+                    'Ensured legacy JSON-based changelogs render correctly alongside new HTML-based entries',
+                ],
+                'features_improved' => [
+                    'Cleaner and more intuitive UI for changelog creation and editing',
+                    'Enhanced "What\'s New" popup to fully support rich HTML content',
+                    'Updated documentation to reflect new changelog capabilities in v2.7.2',
+                ],
+                'technical_details' => [
+                    'TinyMCE editor integration with all changelog form fields',
+                    'Backward compatibility layer for JSON-based and HTML-based changelogs',
+                ],
+                'impact_details' => [
+                    'Significantly improved release communication clarity',
+                    'Full backward compatibility with existing changelog data',
+                ],
+                'type'              => 'minor',
+                'is_critical'       => false,
+                'release_date'      => '2026-01-14',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v3.0.0 — Banquet, Bar & Unified HMS Launch
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '3.0.0',
+                'title'        => 'System Update v3.0.0 — Banquet, Bar & Unified HMS Launch',
+                'summary'      => 'India\'s first unified HMS + Banquet + POS SaaS. Complete Banquet & Lawn Booking Module, Bar Operations Module, Vendor Onboarding, Master Guest Ledger, Thermal Printing, and Flutter Mobile App enhancements.',
+                'content'      => implode("\n", [
+                    'System Update v3.0.0 — Banquet, Bar & Unified HMS Launch',
+                    'Release Date: 2026-01-25',
+                    '',
+                    'Added',
+                    '- Complete Banquet & Lawn Booking Module (Venues, Packages, BEO Workflow)',
+                    '- Complete Bar Operations Module (Liquor Inventory, POS Orders, Deductions)',
+                    '- Vendor Onboarding & Business Mode Selection (Hotel, Restaurant, Bar, Banquet)',
+                    '- Document Upload & KYC for Vendors (GST, FSSAI, Liquor License)',
+                    '- Master Guest Ledger (Merge Room, Restaurant, and Bar bills into one folio)',
+                    '- Thermal Receipt Printing (ESC/POS compatible 80mm bills for F&B)',
+                    '- A4 BEO Invoice Generation for Banquets',
+                    '- Flutter Mobile App: Forgot Password Flow & Profile Settings',
+                    '',
+                    'Fixed',
+                    '- Global Timezone issue (now dynamic per vendor hotel settings instead of hardcoded)',
+                    '- Missing Flutter API integrations (fully replaced placeholder screens)',
+                    '- App state return type errors and linter warnings in Flutter build',
+                    '',
+                    'Improved',
+                    '- Unified Dashboard dynamically adjusts widgets based on active Business Modes',
+                    '- Dynamic Sidebar navigation tailored to vendor subscriptions',
+                    '- Standardized all API responses to responseSuccess/responseError macros',
+                    '',
+                    'Technical Details',
+                    '- New migrations for Event Venues, Packages, Bookings, Bar Items, Orders',
+                    '- Multi-tenant isolation (CurrentOwner trait) strictly enforced across new modules',
+                    '- Real-time time-conflict detection for Event Venues using whereBetween',
+                    '- Upgraded Flutter app to use SharedPreferences for real settings persistence',
+                    '',
+                    'Business Impact',
+                    '- India\'s first unified HMS + Banquet + POS SaaS ready for production',
+                    '- Vendor customizability significantly increased via Onboarding flows',
+                    '- Faster F&B checkout via thermal printing and Master Bill integration',
+                ]),
+                'features_added' => [
+                    'Complete Banquet & Lawn Booking Module (Venues, Packages, BEO Workflow)',
+                    'Complete Bar Operations Module (Liquor Inventory, POS Orders, Deductions)',
+                    'Vendor Onboarding & Business Mode Selection (Hotel, Restaurant, Bar, Banquet)',
+                    'Document Upload & KYC for Vendors (GST, FSSAI, Liquor License)',
+                    'Master Guest Ledger (Merge Room, Restaurant, and Bar bills into one folio)',
+                    'Thermal Receipt Printing (ESC/POS compatible 80mm bills for F&B)',
+                    'A4 BEO Invoice Generation for Banquets',
+                    'Flutter Mobile App: Forgot Password Flow & Profile Settings',
+                ],
+                'features_fixed' => [
+                    'Global Timezone issue (now dynamic per vendor hotel settings instead of hardcoded)',
+                    'Missing Flutter API integrations (fully replaced placeholder screens)',
+                    'App state return type errors and linter warnings in Flutter build',
+                ],
+                'features_improved' => [
+                    'Unified Dashboard dynamically adjusts widgets based on active Business Modes',
+                    'Dynamic Sidebar navigation tailored to vendor subscriptions',
+                    'Standardized all API responses to responseSuccess/responseError macros',
+                ],
+                'technical_details' => [
+                    'New migrations for Event Venues, Packages, Bookings, Bar Items, Orders',
+                    'Multi-tenant isolation (CurrentOwner trait) strictly enforced across new modules',
+                    'Real-time time-conflict detection for Event Venues using whereBetween',
+                    'Upgraded Flutter app to use SharedPreferences for real settings persistence',
+                ],
+                'impact_details' => [
+                    'India\'s first unified HMS + Banquet + POS SaaS ready for production',
+                    'Vendor customizability significantly increased via Onboarding flows',
+                    'Faster F&B checkout via thermal printing and Master Bill integration',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2026-01-25',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v3.1.0 — Complete Flutter API Parity & Bar POS Enhancements
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '3.1.0',
+                'title'        => 'System Update v3.1.0 — Complete Flutter API Parity & Bar POS Enhancements',
+                'summary'      => 'Complete 1:1 parity between Web Owner Controllers and API Owner Controllers (66+ controllers synced), Bar POS Table Selection, and unified header POS dropdown.',
+                'content'      => implode("\n", [
+                    'System Update v3.1.0 — Complete Flutter API Parity & Bar POS Enhancements',
+                    'Release Date: 2026-02-10',
+                    '',
+                    'Added',
+                    '- Complete 1:1 Parity between Web Owner Controllers and API Owner Controllers (66+ Controllers synced)',
+                    '- Bar POS Table Selection and Occupancy Tracking',
+                    '- Comprehensive Bar Item Categorization (Drinks, Snacks, Ice Cubes, Cigarettes)',
+                    '- Unified Header POS Dropdown in Owner Dashboard (Restaurant vs Bar)',
+                    '- Dedicated "Vendors/Owners" Menu Group in Super Admin Panel',
+                    '',
+                    'Fixed',
+                    '- Missing routes and view integrity errors across the backend',
+                    '- Flawed API notifications handling mapped directly to JSON responseErrors',
+                    '',
+                    'Improved',
+                    '- Vendor UX simplified and better structured in Admin sidebar',
+                ]),
+                'features_added' => [
+                    'Complete 1:1 Parity between Web Owner Controllers and API Owner Controllers (66+ Controllers synced)',
+                    'Bar POS Table Selection and Occupancy Tracking',
+                    'Comprehensive Bar Item Categorization (Drinks, Snacks, Ice Cubes, Cigarettes)',
+                    'Unified Header POS Dropdown in Owner Dashboard (Restaurant vs Bar)',
+                    'Dedicated "Vendors/Owners" Menu Group in Super Admin Panel',
+                ],
+                'features_fixed' => [
+                    'Missing routes and view integrity errors across the backend',
+                    'Flawed API notifications handling mapped directly to JSON responseErrors',
+                ],
+                'features_improved' => [
+                    'Vendor UX simplified and better structured in Admin sidebar',
+                ],
+                'technical_details' => [
+                    '66+ API Owner Controllers synced with Web Owner Controllers',
+                    'Bar POS occupancy tracking with table selection',
+                    'Unified POS dropdown supporting Restaurant and Bar contexts',
+                ],
+                'impact_details' => [
+                    'Full feature parity between web and mobile Flutter apps',
+                    'Streamlined bar operations with table-based POS',
+                    'Improved admin management of vendor accounts',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2026-02-10',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v3.2.0 — Comprehensive Reports & GST Compliance
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '3.2.0',
+                'title'        => 'System Update v3.2.0 — Comprehensive Reporting & GST Compliance',
+                'summary'      => 'Full GST compliance and reporting tools across all business modules, modernized push notification architecture with FCM HTTP v1, role-based staff notifications, and critical bug fixes.',
+                'content'      => implode("\n", [
+                    'System Update v3.2.0 — Comprehensive Reporting & GST Compliance',
+                    'Release Date: 2026-03-28',
+                    '',
+                    'Added',
+                    '- Comprehensive GST Reports (GSTR-1, GSTR-3B, GSTR-9, CMP-08, GSTR-4) for regular and composition schemes',
+                    '- SaaS Admin GST Compliance Reports (GSTR-9C, GSTR-8, GSTR-7, GSTR-5A)',
+                    '- FCM HTTP v1 Migration: Successfully upgraded from legacy Firebase Cloud Messaging',
+                    '- Role-Based Notifications: Granular event-driven notification routing for staff based on roles',
+                    '- New dedicated Bar Operations Reports (Daily Sales, Top Items, Inventory Consumption)',
+                    '- New dedicated Banquet Halls & Lawns Reports (Bookings, Revenue)',
+                    '- Export options (Print, PDF, Excel, CSV, Email) added to all report views',
+                    '- Nested Report groupings in Vendor sidebar and Flutter Owner Dashboard',
+                    '- Mobile Responsiveness on all report pages including export button groups',
+                    '- SEO Enhancements: Dynamic Open Graph, Twitter Cards, and JSON-LD structured data',
+                    '',
+                    'Fixed',
+                    '- Duplicate page titles on all report views resolved',
+                    '- 500 Internal Server Error on quick banquet booking page resolved',
+                    '- Flutter compilation and legacy Firebase local notification errors fixed',
+                    '',
+                    'Improved',
+                    '- Upgraded all FCM notifications to use the modern HTTP v1 API',
+                    '- Role-based staff notification synchronization across all 4 businesses',
+                    '- Mobile responsiveness on all report pages including export button groups',
+                    '- SEO engine capabilities expanded with JSON-LD schema integration',
+                    '',
+                    'Technical Details',
+                    '- Integrated google/apiclient for dynamic FCM v1 OAuth2 tokens',
+                    '- Removed all testing files/directories to clean up production build',
+                    '- Added nested ExpansionTile routing capabilities to Flutter Owner app',
+                    '- Added google/apiclient via Composer for OAuth2 token generation',
+                    '- Extended Flutter App Drawer to support deeply nested ExpansionTile groups',
+                    '',
+                    'Business Impact',
+                    '- Fully GST compliant reporting architecture for both vendors and platform admins',
+                    '- Unified analytics and export capabilities across all business modules',
+                    '- Reliable and future-proof push notification delivery',
+                ]),
                 'features_added' => [
                     'Comprehensive GST Reports (GSTR-1, GSTR-3B, GSTR-9, CMP-08, GSTR-4) for regular and composition schemes',
                     'SaaS Admin GST Compliance Reports (GSTR-9C, GSTR-8, GSTR-7, GSTR-5A)',
+                    'FCM HTTP v1 Migration: Successfully upgraded from legacy Firebase Cloud Messaging',
+                    'Role-Based Notifications: Granular event-driven notification routing for staff based on roles',
                     'New dedicated Bar Operations Reports (Daily Sales, Top Items, Inventory Consumption)',
                     'New dedicated Banquet Halls & Lawns Reports (Bookings, Revenue)',
                     'Export options (Print, PDF, Excel, CSV, Email) added to all report views',
-                    'Nested Report groupings in Vendor sidebar and Flutter Owner Dashboard'
+                    'Nested Report groupings in Vendor sidebar and Flutter Owner Dashboard',
+                    'Mobile Responsiveness on all report pages including export button groups',
+                    'SEO Enhancements: Dynamic Open Graph, Twitter Cards, and JSON-LD structured data',
                 ],
                 'features_fixed' => [
                     'Duplicate page titles on all report views resolved',
                     '500 Internal Server Error on quick banquet booking page resolved',
-                    'Flutter compilation and legacy Firebase local notification errors fixed'
+                    'Flutter compilation and legacy Firebase local notification errors fixed',
                 ],
                 'features_improved' => [
                     'Upgraded all FCM notifications to use the modern HTTP v1 API',
                     'Role-based staff notification synchronization across all 4 businesses',
                     'Mobile responsiveness on all report pages including export button groups',
-                    'SEO engine capabilities expanded with JSON-LD schema integration'
+                    'SEO engine capabilities expanded with JSON-LD schema integration',
                 ],
                 'technical_details' => [
                     'Integrated google/apiclient for dynamic FCM v1 OAuth2 tokens',
                     'Removed all testing files/directories to clean up production build',
-                    'Added nested ExpansionTile routing capabilities to Flutter Owner app'
+                    'Added nested ExpansionTile routing capabilities to Flutter Owner app',
+                    'Added google/apiclient via Composer for OAuth2 token generation',
+                    'Extended Flutter App Drawer to support deeply nested ExpansionTile groups',
                 ],
                 'impact_details' => [
                     'Fully GST compliant reporting architecture for both vendors and platform admins',
                     'Unified analytics and export capabilities across all business modules',
-                    'Reliable and future-proof push notification delivery'
+                    'Reliable and future-proof push notification delivery',
                 ],
-                'type' => 'major',
-                'status' => 'published',
-                'show_popup' => true,
-                'is_critical' => false,
-                'release_date' => Carbon::now(),
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ]);
-        }
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2026-03-28',
+            ],
 
-        if (!Changelog::where('version', '3.4.0')->exists()) {
-            Changelog::create([
-                'version' => '3.4.0',
-                'title' => 'System Update v3.4.0 - Universal Razorpay Routing & Banquet Quotations',
-                'summary' => 'Transformed all vendor sub-systems (Restaurant, Bar, Resort, Banquet) into unified Razorpay Route engines enabling automated platform commission splits. Added Quotation links and Real-Time Occupancy APIs for Banquets.',
-                'content' => 'Full details included below in structured sections.',
+            // ─────────────────────────────────────────────────────────────
+            // v3.3.0 — The All-in-One Enterprise Suite Update
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '3.3.0',
+                'title'        => 'System Update v3.3.0 — The All-in-One Enterprise Suite Update',
+                'summary'      => 'Biggest architectural upgrade transforming the platform into a complete Multi-Business Enterprise Suite with modular subscriptions, vendor-level payment gateways, multi-outlet support, and Flutter app parity.',
+                'content'      => implode("\n", [
+                    'System Update v3.3.0 — The All-in-One Enterprise Suite Update',
+                    'Release Date: 2026-04-11',
+                    '',
+                    'Added',
+                    '- Modular Subscription Architecture: Super Admins can create dynamic, modular Business Plans',
+                    '- Vendors can purchase and stack add-on modules (e.g., adding Restaurant to existing Hotel)',
+                    '- Vendor-Level Payment Gateways: Vendors can configure their own API credentials for PayU, Cashfree, PhonePe, Paytm, CCAvenue, GoKwik, UPI, and Direct Bank Transfers',
+                    '- Multi-Business Global Attributes: Amenities, Facilities, and Bed Types mapped to business modes via JSON arrays',
+                    '- Flutter App Parity: Multi-Business Context Isolation, dynamic navigation, In-App Add-on Purchases, Payment Gateway Configurations, Smart UPI Intent payments',
+                    '- Multi-outlet support with hotel_id across Bar, Banquet, and Business Settings',
+                    '- Staff outlets pivot table for multi-outlet staff assignment',
+                    '- Financial report outlet scoping and consolidated PDF exports',
+                    '- Multi-business profile settings and updated receipts',
+                    '- Optimized thermal receipt CSS for 3-inch (80mm) POS printers',
+                    '- Restaurant seed feature and enhanced Restaurant Variant UI',
+                    '- Bar Category/Variant models and updated POS',
+                    '- Bar Tables management',
+                    '- Bar Stock Inventory and Bar Data Seeding',
+                    '- Workspace Context Switcher dropdown in Vendor topnav',
+                    '- Vendor Analytics moved to dedicated comprehensive Analytics page',
+                    '',
+                    'Fixed',
+                    '- Registration Page GPS: Fixed location auto-fetch error when HTML5 Geolocation blocked with IP-based fallback',
+                    '- Vendor Profile Update: Fixed strict validation rule error (business_modes.4 is invalid) for Resort mode',
+                    '- Changelog UI white text, duplicate title, and ManageOwnersController Order class bug',
+                    '- Restaurant orders column error in ManageOwnersController analytics',
+                    '- Bar orders payment_status error and standardized all analytics queries',
+                    '- Route admin.owners.analytics not defined in ManageOwnersController group',
+                    '- Missing CurrentOwner trait in ResortBooking and BarItem fallback for dashboard metrics',
+                    '- Broken module routes in Vendor Dashboard widgets',
+                    '- Unexpected endif syntax error in Vendor Sidenav',
+                    '- Redeclaration of switchMode method in OwnerController',
+                    '- Vendor UI dropdown styling, Restaurant sidenav isolation, Bar Inventory schema error',
+                    '- Namespace for Bar Models in Vendor Dashboard queries',
+                    '- Bar items stock quantity column name in dashboard metrics query',
+                    '- Vendor topnav Workspace dropdown button visibility',
+                    '- Vendor mode switcher UI styling and copy',
+                    '- RouteNotFoundException for Bar POS and Dashboard widgets',
+                    '- RouteNotFoundException by removing Bar and Print routes from features group',
+                    '- POS payment_status column error, BarItem category relation',
+                    '- Undefined category relationship in BarOrderController',
+                    '- bar_orders id conflict in pos/index.blade.php',
+                    '- htmlspecialchars error in thermal receipt',
+                    '- htmlspecialchars error for stdClass address in thermal receipt',
+                    '- Missing owner_id error in resort_booking_activities migration',
+                    '- Missing owner_id schema exceptions in bar, event, and business_settings migrations',
+                    '',
+                    'Improved',
+                    '- SaaS Admin: Decoupled Legacy Plans from SaaS vendor assignment interface',
+                    '- Admin Subscriber List: Manual subscription assignment (Modular & Legacy) and real-time notifications',
+                    '- Admin Vendor Details: Comprehensive cross-module Business Analytics',
+                    '- Main Landing Page updated to market All-in-One Enterprise Suite',
+                    '- Dynamic SEO: Rebuilt seo.blade.php with application/ld+json Schema.org structured data',
+                    '- Login/Password reset pages set to noindex, nofollow',
+                    '- Vendor Dashboard fully isolated by active business module context',
+                    '- Topnav button design standardized; sidebar version text stuck to bottom globally',
+                    '- Payment Gateways moved to top-level sidebar menu for visibility',
+                    '- Bar module namespaces reverted to root Models directory for consistency',
+                    '',
+                    'Technical Details',
+                    '- Migrated mode string column to modes JSON array in business_plans and owner_subscriptions',
+                    '- Flutter App requires url_launcher and image_picker packages',
+                    '- Added guest_name to bar_orders table',
+                    '- Repackaged update.zip with all 24 multi-outlet architecture and reporting files',
+                    '',
+                    'Business Impact',
+                    '- Transform from Hotel Management System to complete Multi-Business Enterprise Suite',
+                    '- True multi-outlet scalability with modular subscription stacking',
+                    '- Vendor payment independence with self-configured payment gateways',
+                    '- Consolidated invoicing across all business modules',
+                ]),
+                'features_added' => [
+                    'Modular Subscription Architecture: Super Admins can create dynamic, modular Business Plans',
+                    'Vendors can purchase and stack add-on modules (e.g., adding Restaurant to existing Hotel)',
+                    'Vendor-Level Payment Gateways: Own API credentials for PayU, Cashfree, PhonePe, Paytm, CCAvenue, GoKwik, UPI, and Direct Bank Transfers',
+                    'Multi-Business Global Attributes: Amenities, Facilities, and Bed Types mapped to business modes via JSON arrays',
+                    'Flutter App Parity: Multi-Business Context Isolation, dynamic navigation, In-App Add-on Purchases, Payment Gateway Configs, Smart UPI Intent',
+                    'Multi-outlet support with hotel_id across Bar, Banquet, and Business Settings',
+                    'Staff outlets pivot table for multi-outlet staff assignment',
+                    'Financial report outlet scoping and consolidated PDF exports',
+                    'Multi-business profile settings and updated receipts',
+                    'Optimized thermal receipt CSS for 3-inch (80mm) POS printers',
+                    'Restaurant seed feature and enhanced Restaurant Variant UI',
+                    'Bar Category/Variant models and updated POS',
+                    'Bar Tables management',
+                    'Bar Stock Inventory and Bar Data Seeding',
+                    'Workspace Context Switcher dropdown in Vendor topnav',
+                    'Vendor Analytics moved to dedicated comprehensive Analytics page',
+                ],
+                'features_fixed' => [
+                    'Registration Page GPS: Fixed location auto-fetch error when Geolocation blocked with IP-based fallback',
+                    'Vendor Profile Update: Fixed strict validation rule error (business_modes.4 is invalid) for Resort mode',
+                    'Changelog UI white text, duplicate title, and ManageOwnersController Order class bug',
+                    'Restaurant orders column error in ManageOwnersController analytics',
+                    'Bar orders payment_status error and standardized all analytics queries',
+                    'Route admin.owners.analytics not defined in ManageOwnersController group',
+                    'Missing CurrentOwner trait in ResortBooking and BarItem fallback for dashboard metrics',
+                    'Broken module routes in Vendor Dashboard widgets',
+                    'Unexpected endif syntax error in Vendor Sidenav',
+                    'Redeclaration of switchMode method in OwnerController',
+                    'Vendor UI dropdown styling, Restaurant sidenav isolation, Bar Inventory schema error',
+                    'Bar Models namespace and stock quantity column name issues',
+                    'Vendor topnav Workspace dropdown button visibility and mode switcher styling',
+                    'RouteNotFoundException for Bar POS, Dashboard widgets, and Print routes',
+                    'POS payment_status column error and BarItem category relation',
+                    'Undefined category relationship in BarOrderController',
+                    'bar_orders id conflict in pos/index.blade.php',
+                    'htmlspecialchars errors in thermal receipt for stdClass address',
+                    'Missing owner_id errors in resort_booking_activities, bar, event, and business_settings migrations',
+                ],
+                'features_improved' => [
+                    'SaaS Admin: Decoupled Legacy Plans from SaaS vendor assignment interface',
+                    'Admin Subscriber List: Manual subscription assignment (Modular & Legacy) with real-time notifications',
+                    'Admin Vendor Details: Comprehensive cross-module Business Analytics display',
+                    'Main Landing Page updated to market All-in-One Enterprise Suite',
+                    'Dynamic SEO: Rebuilt seo.blade.php with application/ld+json Schema.org structured data',
+                    'Login/Password reset pages set to noindex, nofollow',
+                    'Vendor Dashboard fully isolated by active business module context',
+                    'Topnav button design standardized; sidebar version text stuck to bottom globally',
+                    'Payment Gateways moved to top-level sidebar menu for visibility',
+                ],
+                'technical_details' => [
+                    'Migrated mode string column to modes JSON array in business_plans and owner_subscriptions',
+                    'Flutter App requires url_launcher and image_picker packages',
+                    'Added guest_name to bar_orders table',
+                    'Repackaged update.zip with all 24 multi-outlet architecture and reporting files',
+                ],
+                'impact_details' => [
+                    'Transform from Hotel Management System to complete Multi-Business Enterprise Suite',
+                    'True multi-outlet scalability with modular subscription stacking',
+                    'Vendor payment independence with self-configured payment gateways',
+                    'Consolidated invoicing across all business modules',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2026-04-11',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v3.4.0 — Universal Razorpay Routing & Banquet Quotations
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '3.4.0',
+                'title'        => 'System Update v3.4.0 — Universal Razorpay Routing & Banquet Quotations',
+                'summary'      => 'Transformed all vendor sub-systems (Restaurant, Bar, Resort, Banquet) into unified Razorpay Route engines enabling automated platform commission splits. Added Quotation links and Real-Time Occupancy APIs for Banquets.',
+                'content'      => implode("\n", [
+                    'System Update v3.4.0 — Universal Razorpay Routing & Banquet Quotations',
+                    'Release Date: 2026-04-18',
+                    '',
+                    'Added',
+                    '- Super Admin Global Commission configuration mapping (Fixed/Percentage)',
+                    '- Vendor KYC Onboarding interface for Razorpay Linked Account generation',
+                    '- Razorpay Route Integrations injected directly into Restaurant & Bar POS operations',
+                    '- Banquet Event Order (BEO) Quotation Generator with public shareable URLs and PDF export',
+                    '- Public Banquet Checkout portal allowing clients to securely pay invoices online',
+                    '- Dedicated Real-Time Availability Engine for Banquet blocking overlapping bookings',
+                    '- Razorpay Transfers Master Ledger tracking exact vendor net payouts and platform fees',
+                    '',
+                    'Fixed',
+                    '- Bar POS and Restaurant POS bypassing online verification gates safely patched',
+                    '- Resort Booking API instantly approving without transaction settlement fixed',
+                    '',
+                    'Improved',
+                    '- Unified the payment ecosystem so all 5 vendor businesses strictly obey the Super Admin wallet routes',
+                    '- Hard mathematical collision prevention applied to the Guest API for Banquet reservations',
+                    '',
+                    'Technical Details',
+                    '- Razorpay\\Api\\Api class injected deep into BarOrderController and PosController',
+                    '- EventPaymentController created to handle unique public quotation BEO parsing and signature matching',
+                    '',
+                    'Business Impact',
+                    '- Super Admin now automatically harvests exact commissions flawlessly without manual reconciliation',
+                    '- Instant digital booking confirmation for Banquets eliminating walk-in dependency',
+                ]),
                 'features_added' => [
                     'Super Admin Global Commission configuration mapping (Fixed/Percentage)',
                     'Vendor KYC Onboarding interface for Razorpay Linked Account generation',
-                    'Razorpay Route Integrations injected directly into Restaurant and Bar POS operations',
+                    'Razorpay Route Integrations injected directly into Restaurant & Bar POS operations',
                     'Banquet Event Order (BEO) Quotation Generator with public shareable URLs and PDF export',
                     'Public Banquet Checkout portal allowing clients to securely pay invoices online',
                     'Dedicated Real-Time Availability Engine for Banquet blocking overlapping bookings',
-                    'Razorpay Transfers Master Ledger tracking exact vendor net payouts and platform fees'
+                    'Razorpay Transfers Master Ledger tracking exact vendor net payouts and platform fees',
                 ],
                 'features_fixed' => [
                     'Bar POS and Restaurant POS bypassing online verification gates safely patched',
-                    'Resort Booking API instantly approving without transaction settlement fixed'
+                    'Resort Booking API instantly approving without transaction settlement fixed',
                 ],
                 'features_improved' => [
                     'Unified the payment ecosystem so all 5 vendor businesses strictly obey the Super Admin wallet routes',
-                    'Hard mathematical collision prevention applied to the Guest API for Banquet reservations'
+                    'Hard mathematical collision prevention applied to the Guest API for Banquet reservations',
                 ],
                 'technical_details' => [
-                    'Razorpay\Api\Api class injected deep into BarOrderController and PosController',
-                    'EventPaymentController created to handle unique public quotation BEO parsing and signature matching'
+                    'Razorpay\\Api\\Api class injected deep into BarOrderController and PosController',
+                    'EventPaymentController created to handle unique public quotation BEO parsing and signature matching',
                 ],
                 'impact_details' => [
                     'Super Admin now automatically harvests exact commissions flawlessly without manual reconciliation',
-                    'Instant digital booking confirmation for Banquets eliminating walk-in dependency'
+                    'Instant digital booking confirmation for Banquets eliminating walk-in dependency',
                 ],
-                'type' => 'major',
-                'status' => 'published',
-                'show_popup' => true,
-                'is_critical' => false,
-                'release_date' => Carbon::now(),
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ]);
-        }
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2026-04-18',
+            ],
+
+        ];
     }
 }

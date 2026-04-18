@@ -33,6 +33,11 @@ class Changelog extends Model
         'show_popup' => 'boolean',
         'is_critical' => 'boolean',
         'release_date' => 'date',
+        'features_added' => 'array',
+        'features_fixed' => 'array',
+        'features_improved' => 'array',
+        'technical_details' => 'array',
+        'impact_details' => 'array',
     ];
 
     protected $dates = [
