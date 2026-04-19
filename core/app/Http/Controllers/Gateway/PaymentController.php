@@ -301,6 +301,8 @@ class PaymentController extends Controller
             'expire_at'        => showDateTime($owner->expire_at, 'd M, Y'),
             'trx'              => $transaction->trx
         ]);
+
+        \App\Models\Reseller::creditCommission($owner, $amount, $transaction->trx);
     }
 
     public function appDepositConfirm($hash)
@@ -530,6 +532,8 @@ class PaymentController extends Controller
                      'trx' => $deposit->trx
                  ]);
                  
+                 \App\Models\Reseller::creditCommission($owner, $deposit->amount, $deposit->trx);
+
                  return;
             }
 
@@ -575,6 +579,8 @@ class PaymentController extends Controller
                     'expire_at'        => showDateTime($owner->expire_at, 'd M, Y'),
                     'trx'              => $transaction->trx
                 ]);
+
+                \App\Models\Reseller::creditCommission($owner, $deposit->amount, $deposit->trx);
             } else {
                 $user = User::find($deposit->user_id);
                 $booking = Booking::find($deposit->booking_id);

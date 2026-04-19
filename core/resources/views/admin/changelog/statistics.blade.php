@@ -92,6 +92,7 @@
                                     <th>@lang('Version')</th>
                                     <th>@lang('Title')</th>
                                     <th>@lang('Type')</th>
+                                    <th>@lang('Popup')</th>
                                     <th>@lang('Views')</th>
                                     <th>@lang('Date')</th>
                                 </tr>
@@ -100,7 +101,7 @@
                                 @forelse($recent_changelogs as $changelog)
                                     <tr>
                                         <td>
-                                            <a href="{{ route('admin.changelog.show', $changelog->id) }}" 
+                                            <a href="{{ route('admin.changelog.show', ['version' => $changelog->version]) }}" 
                                                class="fw-bold text-primary">{{ $changelog->formatted_version }}</a>
                                         </td>
                                         <td>{{ Str::limit($changelog->title, 30) }}</td>
@@ -108,6 +109,13 @@
                                             <span class="badge {{ $changelog->type_badge_class }}">
                                                 {{ ucfirst($changelog->type) }}
                                             </span>
+                                        </td>
+                                        <td>
+                                            @if($changelog->show_popup)
+                                                <span class="badge badge--info btn-sm">@lang('Yes')</span>
+                                            @else
+                                                <span class="badge badge--dark btn-sm">@lang('No')</span>
+                                            @endif
                                         </td>
                                         <td>{{ $changelog->changelog_views_count ?? 0 }}</td>
                                         <td>{{ showDateTime($changelog->release_date, 'M d, Y') }}</td>

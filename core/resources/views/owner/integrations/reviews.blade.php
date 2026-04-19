@@ -51,10 +51,12 @@
   var isLoadingNearby = false;
   function renderReviews(res){
     var c = document.getElementById('reviewsList');
-    if(!res || !res.result || !res.result.reviews){ c.innerHTML = '<p class="text-muted">No reviews</p>'; return; }
+    if(!res || !res.reviews){ c.innerHTML = '<p class="text-muted">No reviews found for this place.</p>'; return; }
     var html = '';
-    res.result.reviews.forEach(function(r){
-      html += '<div class="card mb-2"><div class="card-body"><h6>'+r.author_name+' — '+r.rating+'/5</h6><p>'+r.text+'</p></div></div>';
+    res.reviews.forEach(function(r){
+      html += '<div class="card mb-3 border-start border-primary border-3"><div class="card-body">';
+      html += '<div class="d-flex justify-content-between mb-2"><h6>'+r.author_name+'</h6><span class="text-warning">'+'★'.repeat(r.rating) + '☆'.repeat(5-r.rating)+'</span></div>';
+      html += '<p class="mb-0 small">'+r.text+'</p></div></div>';
     });
     c.innerHTML = html;
   }
@@ -137,28 +139,41 @@
   }
   function loadReviews(pid){
     if(!pid || !window.google || !google.maps){ return; }
+    
+    var reviewsContainer = document.getElementById('reviewsList');
+    var nearbyContainer = document.getElementById('nearbyList');
+    
+    reviewsContainer.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Fetching reviews...</p></div>';
+    nearbyContainer.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Discovering nearby gems...</p></div>';
+
     var svc = new google.maps.places.PlacesService(document.createElement('div'));
-    svc.getDetails({placeId: pid, fields:['name','rating','reviews']}, function(res, status){
-      var c = document.getElementById('reviewsList');
-      if(status === google.maps.places.PlacesServiceStatus.OK){ renderReviews(res); } else { c.innerHTML = '<p class="text-danger">Unable to load reviews for the provided Place ID.</p>'; }
-    });
-    var nearSvc = new google.maps.places.PlacesService(document.createElement('div'));
-    svc.getDetails({placeId: pid, fields:['geometry','name']}, function(res, status){
-      if(status !== google.maps.places.PlacesServiceStatus.OK) return;
-      originLocation = res.result.geometry.location;
-      isLoadingNearby = true; renderNearby([]);
-      nearSvc.nearbySearch({ location: originLocation, radius: 2000, type: 'tourist_attraction', keyword: 'museum park landmark monument' }, function(results1, s1){
-        var r1 = (s1 === google.maps.places.PlacesServiceStatus.OK) ? (results1 || []) : [];
-        nearSvc.textSearch({ location: originLocation, radius: 2500, query: (res.result && res.result.name ? ('popular places near '+ res.result.name) : 'popular places nearby'), type: 'tourist_attraction' }, function(results2, s2){
-          var r2 = (s2 === google.maps.places.PlacesServiceStatus.OK) ? (results2 || []) : [];
-          var merged = mergePlaces(r1, r2);
-          computeTravelData(originLocation, merged || [], function(enriched){
-            nearbyPlacesCache = enriched || [];
-            isLoadingNearby = false;
-            renderNearby(nearbyPlacesCache);
+    
+    svc.getDetails({placeId: pid, fields:['name','rating','reviews','geometry']}, function(res, status){
+      if(status === google.maps.places.PlacesServiceStatus.OK){ 
+        renderReviews(res); 
+        
+        if(res.geometry && res.geometry.location) {
+          originLocation = res.geometry.location;
+          isLoadingNearby = true;
+          
+          var nearSvc = new google.maps.places.PlacesService(document.createElement('div'));
+          nearSvc.nearbySearch({ location: originLocation, radius: 2000, type: 'tourist_attraction', keyword: 'museum park landmark monument' }, function(results1, s1){
+            var r1 = (s1 === google.maps.places.PlacesServiceStatus.OK) ? (results1 || []) : [];
+            nearSvc.textSearch({ location: originLocation, radius: 2500, query: (res.name ? ('popular places near '+ res.name) : 'popular places nearby'), type: 'tourist_attraction' }, function(results2, s2){
+              var r2 = (s2 === google.maps.places.PlacesServiceStatus.OK) ? (results2 || []) : [];
+              var merged = mergePlaces(r1, r2);
+              computeTravelData(originLocation, merged || [], function(enriched){
+                nearbyPlacesCache = enriched || [];
+                isLoadingNearby = false;
+                renderNearby(nearbyPlacesCache);
+              });
+            });
           });
-        });
-      });
+        }
+      } else { 
+        reviewsContainer.innerHTML = '<p class="text-danger">Unable to load details for this Place ID. Check API key/permissions.</p>'; 
+        nearbyContainer.innerHTML = '';
+      }
     });
   }
   function isLikelyPlaceId(s){ return /^[A-Za-z0-9_\-]{20,}$/.test(s || ''); }

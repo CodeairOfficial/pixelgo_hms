@@ -22,6 +22,7 @@ use App\Models\Role;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Models\Withdrawal;
+use App\Models\ResellerWithdrawal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
@@ -91,6 +92,7 @@ class AppServiceProvider extends ServiceProvider
                 'pendingWithdrawCount'    => Withdrawal::pending()->count(),
                 'bannedOwnersCount'           => Owner::owner()->banned()->count(),
                 'ownerRequestCount'           => Owner::ownerRequest()->count(),
+                'pendingResellerWithdrawalsCount' => ResellerWithdrawal::where('status', 2)->count(),
                 'updateAvailable'    => version_compare(gs('available_version'), systemDetails()['version'], '>') ? 'v' . gs('available_version') : false,
             ]);
         });

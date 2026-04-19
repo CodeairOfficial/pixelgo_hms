@@ -100,6 +100,19 @@
                                     <input class="form-control" name="address" type="text" value="{{ @$owner->address->address }}">
                                 </div>
                             </div>
+
+                            @if($owner->reseller_id)
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>@lang('Referred By (Reseller)')</label>
+                                    <div class="input-group">
+                                        <input class="form-control" type="text" value="{{ @$owner->reseller->fullname }} ({{ @$owner->reseller->referral_code }})" readonly>
+                                        <a href="{{ route('admin.resellers.detail', $owner->reseller_id) }}" class="input-group-text bg--info text-white border-0">@lang('View Reseller')</a>
+                                    </div>
+                                </div>
+                            </div>
+                            @endif
+
                         </div>
 
                         <div class="row">
@@ -271,6 +284,35 @@
             </div>
         </div>
     @endif
+
+    <div class="modal fade" id="changePasswordModal" role="dialog" tabindex="-1">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@lang('Change Password for') {{ $owner->fullname }}</h5>
+                    <button aria-label="Close" class="close" data-bs-dismiss="modal" type="button">
+                        <i class="las la-times"></i>
+                    </button>
+                </div>
+                <form action="{{ route('admin.owners.password.update', $owner->id) }}" method="POST">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label>@lang('New Password')</label>
+                            <input class="form-control" name="password" required type="password">
+                        </div>
+                        <div class="form-group">
+                            <label>@lang('Confirm Password')</label>
+                            <input class="form-control" name="password_confirmation" required type="password">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn--primary h-45 w-100" type="submit">@lang('Submit')</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('breadcrumb-plugins')
@@ -278,6 +320,10 @@
     <a class="btn btn-sm btn-outline--dark" href="{{ route('admin.owners.login', $owner->id) }}" target="_blank">
         <i class="las la-sign-in-alt"></i>@lang('Login as Vendor')
     </a>
+
+    <button class="btn btn-sm btn-outline--warning" data-bs-target="#changePasswordModal" data-bs-toggle="modal" type="button">
+        <i class="las la-key"></i>@lang('Change Password')
+    </button>
 
     <a href="{{ route('admin.owners.analytics', $owner->id) }}" class="btn btn-sm btn-outline--success">
         <i class="las la-chart-bar"></i>@lang('Analytics')

@@ -18,6 +18,7 @@ class ChangelogController extends Controller
     public function index()
     {
         $changelogs = Changelog::with(['creator', 'views'])
+            ->withCount(['changelog_views', 'adminViews', 'ownerViews'])
             ->orderBy('release_date', 'desc')
             ->orderBy('created_at', 'desc')
             ->paginate(15);
@@ -206,6 +207,10 @@ class ChangelogController extends Controller
                     'version' => $changelog->formatted_version,
                     'title' => $changelog->title,
                     'summary' => $changelog->popup_summary,
+                    'content' => $changelog->content,
+                    'features_added' => $changelog->features_added,
+                    'features_fixed' => $changelog->features_fixed,
+                    'features_improved' => $changelog->features_improved,
                     'type' => $changelog->type,
                     'is_critical' => $changelog->is_critical,
                     'release_date' => $changelog->release_date->format('M d, Y'),
@@ -276,14 +281,15 @@ class ChangelogController extends Controller
         $statistics['monthly'] = $monthly;
 
         // Recent changelogs (last 10)
-        $recent_changelogs = Changelog::with(['views'])
+        $recent_changelogs = Changelog::published()
             ->withCount('changelog_views')
-            ->latest('release_date')
+            ->orderBy('release_date', 'desc')
             ->take(10)
             ->get();
 
         // Top viewed changelogs
-        $top_viewed = Changelog::withCount('changelog_views')
+        $top_viewed = Changelog::published()
+            ->withCount('changelog_views')
             ->orderBy('changelog_views_count', 'desc')
             ->take(5)
             ->get();
@@ -299,4 +305,19 @@ class ChangelogController extends Controller
         return view('admin.changelog.statistics', compact('statistics', 'recent_changelogs', 'top_viewed', 'critical_updates', 'pageTitle'));
     }
 
+    /**
+     * Toggle popup status
+     */
+    public function togglePopup($id)
+    {
+        $changelog = Changelog::findOrFail($id);
+        $changelog->show_popup = !$changelog->show_popup;
+        $changelog->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => $changelog->show_popup ? 'Popup enabled successfully' : 'Popup disabled successfully',
+            'status' => $changelog->show_popup
+        ]);
+    }
 }

@@ -60,6 +60,10 @@ return [
             'driver' => 'session',
             'provider' => 'guests',
         ],
+        'reseller' => [
+            'driver' => 'session',
+            'provider' => 'resellers',
+        ],
     ],
 
     /*
@@ -99,6 +103,10 @@ return [
             'driver' => 'eloquent',
             'model' => App\Models\Guest::class,
         ],
+        'resellers' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Reseller::class,
+        ],
     ],
 
     /*
@@ -131,6 +139,12 @@ return [
         ],
         'owners' => [
             'provider' => 'owners',
+            'table' => 'password_resets',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+        'resellers' => [
+            'provider' => 'resellers',
             'table' => 'password_resets',
             'expire' => 60,
             'throttle' => 60,

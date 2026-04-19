@@ -128,13 +128,33 @@ Route::middleware('admin')->group(function () {
         Route::get('notification-log/{id}', 'notificationLog')->name('notification.log');
     });
 
-    //manage vendor request
-    Route::controller('VendorRequestController')->prefix('vendor')->name('vendor.')->group(function () {
-        Route::get('request', 'vendorRequests')->name('request');
-        Route::get('vendor-request/detail/{id}', 'requestDetail')->name('request.detail');
-        Route::post('request/reject/{id}', 'rejectRequest')->name('request.reject');
-        Route::post('request/approve/{id}', 'approveRequest')->name('request.approve');
-    });
+        // Vendor Request
+        Route::controller('VendorRequestController')->group(function () {
+             Route::get('vendor-requests', 'index')->name('vendor.request');
+             Route::get('vendor-requests/detail/{id}', 'detail')->name('vendor.request.detail');
+             Route::post('vendor-requests/approve/{id}', 'approve')->name('vendor.request.approve');
+             Route::post('vendor-requests/reject/{id}', 'reject')->name('vendor.request.reject');
+        });
+
+        // Reseller Management
+        Route::controller('ManageResellersController')->prefix('resellers')->name('resellers.')->group(function () {
+            Route::get('all', 'allResellers')->name('all');
+            Route::get('active', 'activeResellers')->name('active');
+            Route::get('banned', 'bannedResellers')->name('banned');
+            Route::get('detail/{id}', 'detail')->name('detail');
+            Route::post('update/{id}', 'update')->name('update');
+            Route::post('add-sub-balance/{id}', 'addSubBalance')->name('add.sub.balance');
+            Route::get('send-notification/{id}', 'showNotificationSingleForm')->name('notification.single');
+            Route::post('send-notification/{id}', 'sendNotificationSingle');
+            Route::get('login/history/{id}', 'loginHistory')->name('login.history');
+            Route::get('login/ipHistory/{ip}', 'loginIpHistory')->name('login.ipHistory');
+
+            Route::get('withdraw/pending', 'pendingWithdrawals')->name('withdraw.pending');
+            Route::get('withdraw/history', 'withdrawalHistory')->name('withdraw.history');
+            Route::get('withdraw/details/{id}', 'withdrawalDetails')->name('withdraw.details');
+            Route::post('withdraw/approve/{id}', 'approveWithdrawal')->name('withdraw.approve');
+            Route::post('withdraw/reject/{id}', 'rejectWithdrawal')->name('withdraw.reject');
+        });
 
     // Owner Manager
     Route::controller('ManageOwnersController')->name('owners.')->prefix('hotels')->group(function () {
@@ -155,6 +175,7 @@ Route::middleware('admin')->group(function () {
         Route::get('login/{id}', 'login')->name('login');
         Route::post('status/{id}', 'status')->name('status');
         Route::post('add-sub-balance/{id}', 'addSubBalance')->name('add.sub.balance');
+        Route::post('password/{id}', 'passwordUpdate')->name('password.update');
 
         Route::get('send-notification', 'showNotificationAllForm')->name('notification.all');
         Route::post('send-notification', 'sendNotificationAll')->name('notification.all.send');
@@ -458,6 +479,7 @@ Route::middleware('admin')->group(function () {
         Route::get('statistics', 'statistics')->name('statistics');
         Route::post('mark-viewed', 'markAsViewed')->name('mark-viewed');
         Route::get('unviewed', 'getUnviewed')->name('unviewed');
+        Route::post('toggle-popup/{id}', 'togglePopup')->name('toggle-popup');
     });
 
     // SEO

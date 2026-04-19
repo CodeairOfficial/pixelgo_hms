@@ -99,6 +99,14 @@ class Owner extends Authenticatable
         return $this->belongsTo(HrmPosition::class, 'hrm_position_id');
     }
 
+    /**
+     * Get the reseller that referred this owner
+     */
+    public function reseller()
+    {
+        return $this->belongsTo(Reseller::class, 'reseller_id');
+    }
+
     public function hotelSetting()
     {
         return $this->hasOne(HotelSetting::class);

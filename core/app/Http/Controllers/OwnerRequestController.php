@@ -92,9 +92,11 @@ class OwnerRequestController extends Controller
             'lastname'     => 'required|string',
             'captcha'      => 'sometimes|required',
             'email'        => 'required|email|unique:owners',
-            'mobile'       => 'required|regex:/^([0-9]*)$/'
+            'mobile'       => 'required|regex:/^([0-9]*)$/',
+            'referral_code' => 'nullable|string|exists:resellers,referral_code'
         ], [
-            'business_modes.required' => 'Please select at least one business mode'
+            'business_modes.required' => 'Please select at least one business mode',
+            'referral_code.exists'   => 'The provided referral code is invalid'
         ]);
 
         if (!verifyCaptcha()) {
@@ -119,6 +121,14 @@ class OwnerRequestController extends Controller
         $owner->business_modes = $request->business_modes;
         $owner->req_step     = 1;
         $owner->status       = 5;
+
+        if ($request->referral_code) {
+            $reseller = \App\Models\Reseller::where('referral_code', $request->referral_code)->first();
+            if ($reseller) {
+                $owner->reseller_id = $reseller->id;
+            }
+        }
+
         $owner->save();
 
         session()->put('OWNER_ID', $owner->id);

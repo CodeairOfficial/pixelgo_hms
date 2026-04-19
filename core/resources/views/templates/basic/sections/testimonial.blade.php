@@ -2,86 +2,77 @@
     $testimonialContent = getContent('testimonial.content', true);
     $testimonialElements = getContent('testimonial.element', orderById: true);
     $half = ceil($testimonialElements->count() / 2);
-    $testimonialElements = $testimonialElements->chunk($half);
+    $chunks = $testimonialElements->chunk($half);
 @endphp
 
-<section class="testimonials  pb-80" id="testimonial">
-    <div class="container custom-container">
-        <div class="section-heading ">
-            <span class="section-heading__subtitle fs-24"> {{ __(@$testimonialContent->data_values->heading) }} </span>
-            <h2 class="section-heading__title"> {{ __(@$testimonialContent->data_values->sub_heading) }} </h2>
-        </div>
-        <div class="testimonial-slider   wow fadeInUp" data-wow-duration="600ms">
-            @foreach ($testimonialElements[0] ?? [] as $testimonialElement)
-                <div class="testimonials-card wow fadeInUp" data-wow-duration="1">
-                    <div class="testimonial-item">
-                        <div class="testimonial-item__content">
-                            <div class="testimonial-item__rating">
-                                @php
-                                    $rating = @$testimonialElement->data_values->rating;
-                                    $noRating = 5 - @$rating;
-                                @endphp
-
-                                <ul class="rating-list rating-two">
-                                    @for ($i = 0; $rating > $i; $i++)
-                                        <li class="rating-list__item"><i class="fas fa-star"></i></li>
-                                    @endfor
-                                    @for ($i = 0; $noRating > $i; $i++)
-                                        <li class="rating-list__item"><i class="far fa-star"></i></li>
-                                    @endfor
-                                </ul>
-                            </div>
-                            <p class="testimonial-item__desc">
-                                {{ __(@$testimonialElement->data_values->review) }}
-                            </p>
-                            <div class="testimonial-item__info">
-                                <div class="testimonial-item__thumb">
-                                    <img src="{{ getImage('assets/images/frontend/testimonial/' . @$testimonialElement->data_values->photo, '55x55') }}" class="fit-image" alt="profile Photo">
-                                </div>
-                                <div class="testimonial-item__details">
-                                    <h6 class="testimonial-item__name"> {{ __(@$testimonialElement->data_values->name) }} </h6>
-                                    <span class="testimonial-item__designation"> {{ __(@$testimonialElement->data_values->designation) }} </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-        <div class="testimonial-slider-rtl  wow fadeInUp" data-wow-duration="600ms" dir="rtl">
-            @foreach ($testimonialElements[1] ?? [] as $testimonialElement)
-                <div class="testimonials-card wow fadeInUp" data-wow-duration="1">
-                    <div class="testimonial-item">
-                        <div class="testimonial-item__content">
-                            <div class="testimonial-item__rating">
-                                @php
-                                    $rating = @$testimonialElement->data_values->rating;
-                                    $noRating = 5 - @$rating;
-                                @endphp
-
-                                <ul class="rating-list rating-two">
-                                    @for ($i = 0; $rating > $i; $i++)
-                                        <li class="rating-list__item"><i class="fas fa-star"></i></li>
-                                    @endfor
-                                    @for ($i = 0; $noRating > $i; $i++)
-                                        <li class="rating-list__item"><i class="far fa-star"></i></li>
-                                    @endfor
-                                </ul>
-                            </div>
-                            <p class="testimonial-item__desc">{{ __(@$testimonialElement->data_values->review) }}</p>
-                            <div class="testimonial-item__info">
-                                <div class="testimonial-item__details">
-                                    <h6 class="testimonial-item__name"> {{ __(@$testimonialElement->data_values->name) }} </h6>
-                                    <span class="testimonial-item__designation"> {{ __(@$testimonialElement->data_values->designation) }}</span>
-                                </div>
-                                <div class="testimonial-item__thumb">
-                                    <img src="{{ getImage('assets/images/frontend/testimonial/' . @$testimonialElement->data_values->photo, '55x55') }}" class="fit-image" alt="">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
+<section class="section-premium" id="testimonial">
+    <div class="container">
+        <div class="section-heading-center reveal">
+            <div class="badge-glow mb-3">
+                <i class="las la-comments"></i> @lang('Testimonials')
+            </div>
+            <h2>{{ __(@$testimonialContent->data_values->heading) }}</h2>
+            <p>{{ __(@$testimonialContent->data_values->sub_heading) }}</p>
         </div>
     </div>
+
+    <!-- Row 1: Left to Right -->
+    @if(isset($chunks[0]) && $chunks[0]->count() > 0)
+        <div class="marquee-container mb-4 reveal">
+            <div class="marquee-track">
+                @for($i = 0; $i < 2; $i++)
+                    @foreach ($chunks[0] as $item)
+                        <div class="testimonial-card-premium glass-card-static">
+                            <div class="stars mb-2">
+                                @php $rating = @$item->data_values->rating; @endphp
+                                @for ($s = 0; $s < 5; $s++)
+                                    <i class="{{ $s < $rating ? 'fas' : 'far' }} fa-star"></i>
+                                @endfor
+                            </div>
+                            <p class="review-text">{{ __(@$item->data_values->review) }}</p>
+                            <div class="d-flex align-items-center gap-3 mt-auto">
+                                <img src="{{ getImage('assets/images/frontend/testimonial/' . @$item->data_values->photo, '55x55') }}"
+                                     alt="{{ __(@$item->data_values->name) }}"
+                                     class="author-avatar">
+                                <div>
+                                    <div class="author-name">{{ __(@$item->data_values->name) }}</div>
+                                    <div class="author-role">{{ __(@$item->data_values->designation) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @endfor
+            </div>
+        </div>
+    @endif
+
+    <!-- Row 2: Right to Left -->
+    @if(isset($chunks[1]) && $chunks[1]->count() > 0)
+        <div class="marquee-container reveal">
+            <div class="marquee-track marquee-track-reverse">
+                @for($i = 0; $i < 2; $i++)
+                    @foreach ($chunks[1] as $item)
+                        <div class="testimonial-card-premium glass-card-static">
+                            <div class="stars mb-2">
+                                @php $rating = @$item->data_values->rating; @endphp
+                                @for ($s = 0; $s < 5; $s++)
+                                    <i class="{{ $s < $rating ? 'fas' : 'far' }} fa-star"></i>
+                                @endfor
+                            </div>
+                            <p class="review-text">{{ __(@$item->data_values->review) }}</p>
+                            <div class="d-flex align-items-center gap-3 mt-auto">
+                                <img src="{{ getImage('assets/images/frontend/testimonial/' . @$item->data_values->photo, '55x55') }}"
+                                     alt="{{ __(@$item->data_values->name) }}"
+                                     class="author-avatar">
+                                <div>
+                                    <div class="author-name">{{ __(@$item->data_values->name) }}</div>
+                                    <div class="author-role">{{ __(@$item->data_values->designation) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @endfor
+            </div>
+        </div>
+    @endif
 </section>

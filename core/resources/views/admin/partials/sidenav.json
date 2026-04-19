@@ -285,6 +285,43 @@
             }
         ]
     },
+    "manage_resellers": {
+        "title": "Manage Resellers",
+        "header": "Reseller Management",
+        "icon": "las la-handshake",
+        "menu_active": "admin.resellers*",
+        "counters": [
+            "pendingResellerWithdrawalsCount"
+        ],
+        "submenu": [
+            {
+                "title": "Active Resellers",
+                "route_name": "admin.resellers.active",
+                "menu_active": "admin.resellers.active"
+            },
+            {
+                "title": "Banned Resellers",
+                "route_name": "admin.resellers.banned",
+                "menu_active": "admin.resellers.banned"
+            },
+            {
+                "title": "All Resellers",
+                "route_name": "admin.resellers.all",
+                "menu_active": "admin.resellers.all"
+            },
+            {
+                "title": "Withdrawal Requests",
+                "route_name": "admin.resellers.withdraw.pending",
+                "menu_active": "admin.resellers.withdraw.pending",
+                "counter": "pendingResellerWithdrawalsCount"
+            },
+            {
+                "title": "Withdrawal History",
+                "route_name": "admin.resellers.withdraw.history",
+                "menu_active": "admin.resellers.withdraw.history"
+            }
+        ]
+    },
     "deposits": {
         "title": "Payments",
         "icon": "las la-file-invoice-dollar",

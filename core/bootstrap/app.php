@@ -65,6 +65,12 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->name('ipn.')
                     ->group(base_path('routes/ipn.php'));
 
+                Route::middleware(['web', 'maintenance'])
+                    ->namespace('Reseller')
+                    ->prefix('reseller')
+                    ->name('reseller.')
+                    ->group(base_path('routes/reseller.php'));
+
                 Route::middleware(['web', 'maintenance'])->prefix('user')->group(base_path('routes/user.php'));
 
                 Route::middleware(['web', 'maintenance'])->group(base_path('routes/web.php'));
@@ -105,6 +111,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'check.owner.status'     => CheckOwnerStatus::class,
             'owner.permission'       => OwnerPermissionMiddleware::class,
             'owner.validity'         => OwnerValidity::class,
+
+            'reseller'               => \App\Http\Middleware\RedirectIfNotReseller::class,
+            'reseller.guest'         => \App\Http\Middleware\RedirectIfReseller::class,
 
             'check.status'          => CheckStatus::class,
             'check.step'            => \App\Http\Middleware\CheckStep::class,

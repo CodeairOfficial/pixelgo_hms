@@ -8,4 +8,7 @@
         @endforeach
     @endif
 
+    @include($activeTemplate . 'sections.reseller')
+
 @endsection
+

@@ -84,7 +84,7 @@ class TenantCustomDomainMiddleware
             if (!$allowGuestSite) {
                 // If guest site is disabled, we allow owner routes (login, dashboard, etc.) to proceed
                 // but block frontend/guest routes and show login page instead.
-                if (!$request->is('owner*') && !$request->is('admin*')) {
+                if (!$request->is('owner*') && !$request->is('admin*') && !$request->is('reseller*')) {
                     // Return Login View
                     $pageTitle = 'Vendor Login';
                     return response()->view('owner.auth.login', compact('pageTitle'));

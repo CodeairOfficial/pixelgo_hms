@@ -2,32 +2,21 @@
     $content = getContent('cta.content', true);
 @endphp
 
-<div class="cta-section bg-img wow fadeInUp" data-wow-duration="1">
-    <div class="cta-section bg-img wow fadeInUp" data-wow-duration="1">
-        <div class="container custom-container">
-            <div class="cta-section__wrapper  bg-img" style="background-image: url({{ getImage('assets/images/frontend/cta/' . @$content->data_values->background_image, '1365x370') }});">
-                <div class="row">
-                    <div class="col-lg-4">
-                        <div class="cta-left">
-                            <div class="cta-left__thumb">
-                                <img src="{{ getImage('assets/images/frontend/cta/' . @$content->data_values->image, '325x420') }}" alt="image">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-lg-8 ps-lg-0">
-                        <form action="{{ route('vendor.request') }}" method="GET">
-                            <div class="cta-content">
-                                <h2 class="cta-content__title">{{ __(@$content->data_values->heading) }}</h2>
-                                <p class="cta-content__desc fs-18">{{ __(@$content->data_values->subheading) }}</p>
-                                <div class="form-group cta-content__btn">
-                                    <input type="email" class="form--control email_register" placeholder="@lang('Enter your Email')" name="email" value="{{ request()->email }}" required>
-                                    <button type="submit" class="btn btn--base"> @lang('Register') </button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
+<section class="section-premium" id="cta-section">
+    <div class="container">
+        <div class="cta-premium text-center reveal">
+            <h2 class="display-5 fw-bold mb-3" style="color:#fff;">
+                {{ __(@$content->data_values->heading) }}
+            </h2>
+            <p class="mb-4 mx-auto" style="max-width:560px; color:rgba(255,255,255,0.8); font-size:1.05rem;">
+                {{ __(@$content->data_values->subheading) }}
+            </p>
+            <form action="{{ route('vendor.request') }}" method="GET" class="d-flex justify-content-center">
+                <div class="cta-input-group">
+                    <input type="email" name="email" placeholder="@lang('Enter your Email')" value="{{ request()->email }}" required>
+                    <button type="submit">@lang('Register')</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
-</div>
+</section>

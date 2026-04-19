@@ -350,6 +350,20 @@ class ManageOwnersController extends Controller
         return back()->withNotify($notify);
     }
 
+    public function passwordUpdate(Request $request, $id)
+    {
+        $request->validate([
+            'password' => 'required|string|min:6|confirmed'
+        ]);
+
+        $owner = Owner::owner()->findOrFail($id);
+        $owner->password = \Illuminate\Support\Facades\Hash::make($request->password);
+        $owner->save();
+
+        $notify[] = ['success', 'Password updated successfully'];
+        return back()->withNotify($notify);
+    }
+
     public function notificationLog($id)
     {
         $owner = Owner::findOrFail($id);

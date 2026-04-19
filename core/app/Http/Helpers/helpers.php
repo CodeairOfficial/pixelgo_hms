@@ -25,8 +25,8 @@ use App\Services\VendorContext;
 function systemDetails()
 {
     $system['name'] = 'PixelGo HMS';
-    $system['version'] = '3.3.0';
-    $system['build_version'] = '6.1.0';
+    $system['version'] = '3.6.0';
+    $system['build_version'] = '6.2.0';
     return $system;
 }
 
@@ -37,7 +37,8 @@ function slug($string)
 
 function verificationCode($length)
 {
-    if ($length == 0) return 0;
+    if ($length == 0)
+        return 0;
     $min = pow(10, $length - 1);
     $max = (int) ($min - 1) . '9';
     return random_int($min, $max);
@@ -58,7 +59,8 @@ function getNumber($length = 8)
 function activeTemplate($asset = false)
 {
     $template = activeTemplateName();
-    if ($asset) return 'assets/templates/' . $template . '/';
+    if ($asset)
+        return 'assets/templates/' . $template . '/';
     return 'templates.' . $template . '.';
 }
 
@@ -75,7 +77,8 @@ function activeTemplateName()
                 }
             }
         }
-    } catch (\Exception $e) {}
+    } catch (\Exception $e) {
+    }
 
     // 2. Check Session Override (Dev/Admin Preview)
     if (session('template')) {
@@ -226,14 +229,15 @@ function authOwner()
 {
     // 1. Check session-based owner guard (web requests)
     $owner = auth()->guard('owner')->user();
-    if ($owner) return $owner;
-    
+    if ($owner)
+        return $owner;
+
     // 2. Fallback: Sanctum token auth (API requests)
     $user = auth()->user();
     if ($user && $user instanceof \App\Models\Owner) {
         return $user;
     }
-    
+
     return null;
 }
 
@@ -263,18 +267,18 @@ function getPageSections($arr = false)
 function getImage($image, $size = null)
 {
     $clean = '';
-    
+
     // Check if it's an absolute path
     if (file_exists($image) && is_file($image)) {
         return asset($image) . $clean;
     }
-    
+
     // Check if it's a relative path from public directory
     $publicPath = public_path($image);
     if (file_exists($publicPath) && is_file($publicPath)) {
         return asset($image) . $clean;
     }
-    
+
     if ($size) {
         return route('placeholder.image', $size);
     }
@@ -322,19 +326,25 @@ function paginateLinks($data, $view = null)
 
 function menuActive($routeName, $type = null, $param = null)
 {
-    if ($type == 3) $class = 'side-menu--open';
-    elseif ($type == 2) $class = 'sidebar-submenu__open';
-    else $class = 'active';
+    if ($type == 3)
+        $class = 'side-menu--open';
+    elseif ($type == 2)
+        $class = 'sidebar-submenu__open';
+    else
+        $class = 'active';
 
     if (is_array($routeName)) {
         foreach ($routeName as $key => $value) {
-            if (request()->routeIs($value)) return $class;
+            if (request()->routeIs($value))
+                return $class;
         }
     } elseif (request()->routeIs($routeName)) {
         if ($param) {
             $routeParam = array_values(@request()->route()->parameters ?? []);
-            if (strtolower(@$routeParam[0]) == strtolower($param)) return $class;
-            else return;
+            if (strtolower(@$routeParam[0]) == strtolower($param))
+                return $class;
+            else
+                return;
         }
         return $class;
     }
@@ -360,19 +370,22 @@ function fileManager()
 
 function getFilePath($key)
 {
-    if (empty($key) || !is_string($key)) return null;
+    if (empty($key) || !is_string($key))
+        return null;
     return fileManager()->$key()->path;
 }
 
 function getFileSize($key)
 {
-    if (empty($key) || !is_string($key)) return null;
+    if (empty($key) || !is_string($key))
+        return null;
     return fileManager()->$key()->size;
 }
 
 function getFileExt($key)
 {
-    if (empty($key) || !is_string($key)) return null;
+    if (empty($key) || !is_string($key))
+        return null;
     return fileManager()->$key()->extensions;
 }
 
@@ -525,7 +538,8 @@ function gs($key = null)
         $general = GeneralSetting::first();
         Cache::put('GeneralSetting', $general);
     }
-    if ($key) return @$general->$key;
+    if ($key)
+        return @$general->$key;
     return $general;
 }
 function isImage($string)
@@ -552,7 +566,7 @@ function isHtml($string)
 function convertToReadableSize($size)
 {
     preg_match('/^(\d+)([KMG])$/', $size, $matches);
-    $size = (int)$matches[1];
+    $size = (int) $matches[1];
     $unit = $matches[2];
 
     if ($unit == 'G') {
@@ -587,19 +601,21 @@ function buildResponse($remark, $status, $notify, $data = null)
     ];
     $message = [];
     if ($notify instanceof \Illuminate\Support\MessageBag) {
-        $message['error']  = collect($notify)->map(function ($item) {
+        $message['error'] = collect($notify)->map(function ($item) {
             return $item[0];
         })->values()->toArray();
     } else {
-        $message = [$status => collect($notify)->map(function ($item) {
-            if (is_string($item)) {
-                return $item;
-            }
-            if (count($item) > 1) {
-                return $item[1];
-            }
-            return $item[0];
-        })->toArray()];
+        $message = [
+            $status => collect($notify)->map(function ($item) {
+                if (is_string($item)) {
+                    return $item;
+                }
+                if (count($item) > 1) {
+                    return $item[1];
+                }
+                return $item[0];
+            })->toArray()
+        ];
     }
     $response['message'] = $message;
     if ($data) {
@@ -651,7 +667,8 @@ function getOwnerParentId()
                 return $context->getOwnerId();
             }
         }
-    } catch (\Exception $e) {}
+    } catch (\Exception $e) {
+    }
 
     $owner = authOwner();
     if ($owner) {
@@ -689,9 +706,9 @@ function generateStrongPassword($length = 6)
 
 function currentAuth()
 {
-    $user   = null;
+    $user = null;
     $column = null;
-    $type   = null;
+    $type = null;
 
     if (auth()->user()) {
         $user = auth()->user();
@@ -706,7 +723,7 @@ function currentAuth()
     return [
         'user' => $user,
         'column' => $column,
-        'type'  => $type
+        'type' => $type
     ];
 }
 
@@ -724,25 +741,26 @@ function getCurrentHotelId()
                 return $context->getHotelId();
             }
         }
-    } catch (\Exception $e) {}
+    } catch (\Exception $e) {
+    }
 
     $owner = authOwner();
     $allowedHotelIds = [];
     if ($owner && $owner->parent_id && $owner->allowed_hotel_ids) {
-         $allowedHotelIds = json_decode($owner->allowed_hotel_ids, true);
-         if (!is_array($allowedHotelIds)) {
-             $allowedHotelIds = [];
-         }
-         $allowedHotelIds = array_map('intval', $allowedHotelIds);
+        $allowedHotelIds = json_decode($owner->allowed_hotel_ids, true);
+        if (!is_array($allowedHotelIds)) {
+            $allowedHotelIds = [];
+        }
+        $allowedHotelIds = array_map('intval', $allowedHotelIds);
     }
 
     $hotelId = (int) session()->get('active_hotel_id');
-    
+
     // For API requests: check X-Hotel-Id header when session is not available
     if (!$hotelId && request()->hasHeader('X-Hotel-Id')) {
         $hotelId = (int) request()->header('X-Hotel-Id');
     }
-    
+
     if ($hotelId) {
         if (!empty($allowedHotelIds) && !in_array($hotelId, $allowedHotelIds)) {
             session()->forget('active_hotel_id');
@@ -754,7 +772,7 @@ function getCurrentHotelId()
     if ($ownerId) {
         $query = \Illuminate\Support\Facades\DB::table('hotels')
             ->where('owner_id', $ownerId);
-            
+
         if (!empty($allowedHotelIds)) {
             $query->whereIn('id', $allowedHotelIds);
         }
@@ -774,7 +792,8 @@ function hotelSetting($key = null)
 {
     $cached = session()->get('hotelSetting');
     if ($cached) {
-        if ($key) return @$cached->$key;
+        if ($key)
+            return @$cached->$key;
         return $cached;
     }
 
@@ -786,7 +805,8 @@ function hotelSetting($key = null)
     $hotelSetting = $query->first();
     session()->put('hotelSetting', $hotelSetting);
 
-    if ($key) return @$hotelSetting->$key;
+    if ($key)
+        return @$hotelSetting->$key;
     return $hotelSetting;
 }
 
@@ -811,7 +831,7 @@ function getSelectedRooms($bookedRooms, $numberOfRooms)
 function diffInDays($from, $to)
 {
     $from = Carbon::parse($from);
-    $to   = Carbon::parse($to);
+    $to = Carbon::parse($to);
     return $from->diffInDays($to);
 }
 
@@ -827,13 +847,16 @@ function getCurrentHotel()
 function checkPlanFeature($featureName, $type = 'feature')
 {
     $ownerId = getOwnerParentId();
-    if (!$ownerId) return false;
-    
+    if (!$ownerId)
+        return false;
+
     $owner = \App\Models\Owner::find($ownerId);
-    if (!$owner || !$owner->plan_id) return false;
-    
+    if (!$owner || !$owner->plan_id)
+        return false;
+
     $plan = \App\Models\Plan::find($owner->plan_id);
-    if (!$plan) return false;
+    if (!$plan)
+        return false;
 
     if ($type == 'max_hotels') {
         return $plan->max_hotels;
@@ -844,19 +867,21 @@ function checkPlanFeature($featureName, $type = 'feature')
     }
 
     if ($type == 'hotel_features') {
-        if (is_array($plan->hotel_features) && in_array('all', $plan->hotel_features)) return true;
+        if (is_array($plan->hotel_features) && in_array('all', $plan->hotel_features))
+            return true;
         return is_array($plan->hotel_features) && in_array($featureName, $plan->hotel_features);
     }
 
     if ($type == 'restaurant_features') {
-        if (is_array($plan->restaurant_features) && in_array('all', $plan->restaurant_features)) return true;
+        if (is_array($plan->restaurant_features) && in_array('all', $plan->restaurant_features))
+            return true;
         return is_array($plan->restaurant_features) && in_array($featureName, $plan->restaurant_features);
     }
 
     if ($type == 'integration_features') {
         return is_array($plan->integration_features) && in_array($featureName, $plan->integration_features);
     }
-    
+
     if ($type == 'feature') {
         return is_array($plan->features) && in_array($featureName, $plan->features);
     }
@@ -867,7 +892,8 @@ function checkPlanFeature($featureName, $type = 'feature')
 function hasBusinessMode($mode)
 {
     $owner = authOwner();
-    if (!$owner || empty($owner->business_modes)) return false;
+    if (!$owner || empty($owner->business_modes))
+        return false;
 
     // Check if it's already an array (because of Eloquent casting) or a JSON string
     $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
@@ -883,11 +909,12 @@ function activeBusinessMode()
     }
 
     $owner = authOwner();
-    if (!$owner || empty($owner->business_modes)) return 'hotel';
+    if (!$owner || empty($owner->business_modes))
+        return 'hotel';
 
     $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
     $default = count($modes) > 0 ? strtolower($modes[0]) : 'hotel';
-    
+
     session(['active_mode' => $default]);
     return $default;
 }

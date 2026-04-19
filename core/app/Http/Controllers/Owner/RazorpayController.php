@@ -69,6 +69,9 @@ class RazorpayController extends Controller
             $transaction->remark = 'subscription_payment';
             $transaction->save();
 
+            // Credit Reseller Commission
+            \App\Models\Reseller::creditCommission($owner, $deposit->amount, $deposit->trx);
+
             // Enable autopay if requested
             if ($request->has('enable_autopay')) {
                 $owner->auto_payment = 1;

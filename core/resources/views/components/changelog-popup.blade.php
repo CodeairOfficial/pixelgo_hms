@@ -141,10 +141,24 @@
                 this.modal = new bootstrap.Modal(document.getElementById('changelogPopup'));
                 this.isAdmin = {{ auth()->guard('admin')->check() ? 'true' : 'false' }};
                 this.isOwner = {{ auth()->guard('owner')->check() ? 'true' : 'false' }};
-                this.baseUrl = this.isAdmin ? '{{ route("admin.changelog.unviewed") }}' : '{{ route("owner.changelog.unviewed") }}';
-                this.markViewedUrl = this.isAdmin ? '{{ route("admin.changelog.mark-viewed") }}' : '{{ route("owner.changelog.mark-viewed") }}';
-                this.allChangelogsUrl = this.isAdmin ? '{{ route("admin.changelog.index") }}' : '{{ route("owner.changelog.index") }}';
-                this.hidePopupUrl = this.isAdmin ? '' : '{{ route("owner.changelog.hide-popup") }}';
+                this.isReseller = {{ auth()->guard('reseller')->check() ? 'true' : 'false' }};
+                
+                if (this.isAdmin) {
+                    this.baseUrl = '{{ route("admin.changelog.unviewed") }}';
+                    this.markViewedUrl = '{{ route("admin.changelog.mark-viewed") }}';
+                    this.allChangelogsUrl = '{{ route("admin.changelog.index") }}';
+                    this.hidePopupUrl = '';
+                } else if (this.isReseller) {
+                    this.baseUrl = '{{ route("reseller.changelog.unviewed") }}';
+                    this.markViewedUrl = '{{ route("reseller.changelog.mark-viewed") }}';
+                    this.allChangelogsUrl = '{{ route("reseller.changelog.index") }}';
+                    this.hidePopupUrl = '{{ route("reseller.changelog.hide-popup") }}';
+                } else {
+                    this.baseUrl = '{{ route("owner.changelog.unviewed") }}';
+                    this.markViewedUrl = '{{ route("owner.changelog.mark-viewed") }}';
+                    this.allChangelogsUrl = '{{ route("owner.changelog.index") }}';
+                    this.hidePopupUrl = '{{ route("owner.changelog.hide-popup") }}';
+                }
                 
                 this.init();
             }
@@ -215,6 +229,9 @@
                     return;
                 @endif
                 @if(auth()->guard('owner')->check() && auth()->guard('owner')->user()->hide_changelog_popup)
+                    return;
+                @endif
+                @if(auth()->guard('reseller')->check() && auth()->guard('reseller')->user()->hide_changelog_popup)
                     return;
                 @endif
 
@@ -297,9 +314,11 @@
                 }
 
                 if (changelog.content) {
-                     content += '<div class="mt-3 border-top pt-3 changelog-content">' + changelog.content + '</div>';
-                } else if (!changelog.features_added && !changelog.features_improved && !changelog.features_fixed) {
-                     content += '<div class="mt-3 border-top pt-3 text-muted">@lang("No detailed summary available for this version.")</div>';
+                     content += '<div class="mt-4 border-top pt-3 changelog-content shadow-sm p-3 bg-white rounded">' + changelog.content + '</div>';
+                } 
+                
+                if (!content && !changelog.summary) {
+                     content = '<div class="mt-3 text-center py-4 text-muted"><p>@lang("No detailed summary available for this version.")</p></div>';
                 }
                 
                 return content;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html itemscope itemtype="http://schema.org/WebPage" lang="{{ config('app.locale') }}">
+<html itemscope itemtype="http://schema.org/WebPage" lang="{{ config('app.locale') }}" data-theme="light">
 
 <head>
     <meta charset="utf-8">
@@ -9,72 +9,96 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.seo')
 
+    <!-- Fonts (loaded in premium-ui.css via @import, but preconnect for speed) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- Core CSS -->
     <link href="{{ asset($activeTemplateTrue . 'css/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/global/css/all.min.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/global/css/line-awesome.min.css') }}" rel="stylesheet">
-    <link href="{{ asset($activeTemplateTrue . 'css/plugins.css') }}" rel="stylesheet">
-    <link href="{{ asset($activeTemplateTrue . 'css/slick.css') }}" rel="stylesheet">
-    <link href="{{ asset($activeTemplateTrue . 'css/animate.css') }}" rel="stylesheet">
-    <link href="{{ asset($activeTemplateTrue . 'css/style.css') }}?v={{ time() }}" rel="stylesheet">
-    <link href="{{ asset($activeTemplateTrue . 'css/custom.css') }}" rel="stylesheet">
 
     @stack('style-lib')
-
     @stack('style')
 
-    <link href="{{ asset($activeTemplateTrue . 'css/color.php') }}?color={{ gs()->base_color }}" rel="stylesheet">
+    <!-- Design System (overrides everything) -->
+    <link href="{{ asset($activeTemplateTrue . 'css/premium-ui.css') }}?v={{ time() }}" rel="stylesheet">
+
+    <!-- Inline: Apply saved theme before paint to prevent flash -->
+    <script>
+        (function() {
+            var t = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
 </head>
 @php echo loadExtension('google-analytics') @endphp
 
-<body>
-    <div class="preloader">
-        <div class="loader-p"></div>
+<body class="premium-body">
+    <!-- Scroll Progress -->
+    <div class="scroll-progress-bar" id="scrollProgress"></div>
+
+    <!-- Preloader -->
+    <div class="premium-preloader" id="preloader">
+        <div class="preloader-spinner"></div>
     </div>
 
-    <div class="body-overlay"></div>
-    <a class="scroll-top"><i class="fas fa-angle-double-up"></i></a>
-
+    <!-- Header -->
     @include($activeTemplate . 'partials.header')
 
-    @if (!request()->routeIs('home') && !request()->routeIs('contact'))
-        <section class="text-cetner  pt-80 page-title-section">
-            <h2 class="text-center">{{ @$pageTitle }}</h2>
-        </section>
-    @endif
+    <!-- Main Content -->
+    <main>
+        @if (!request()->routeIs('home') && !request()->routeIs('contact'))
+            <div class="page-hero">
+                <h1>{{ @$pageTitle }}</h1>
+                <p class="breadcrumb-text">
+                    <a href="{{ route('home') }}">@lang('Home')</a> <i class="las la-angle-right" style="font-size:0.75rem;"></i> {{ @$pageTitle }}
+                </p>
+            </div>
+        @endif
 
-    <main data-bs-spy="scroll" data-bs-target="#navbar-example2" data-bs-root-margin="0px 0px -40%" data-bs-smooth-scroll="true" class="scrollspy-example bg-body-tertiary" tabindex="0">
         @yield('content')
     </main>
 
+    <!-- Footer -->
     @include($activeTemplate . 'partials.footer')
 
+    <!-- Cookie Consent -->
     @php
         $cookie = App\Models\Frontend::where('data_keys', 'cookie.data')->first();
     @endphp
     @if ($cookie->data_values->status == Status::ENABLE && !\Cookie::get('gdpr_cookie') && !Route::is('deposit.*'))
-        <!-- cookies dark version start -->
         <div class="cookies-card custom-card hide text-center">
-            <div class="cookies-card__icon bg--base">
+            <div class="cookies-card__icon mb-3">
                 <i class="las la-cookie-bite"></i>
             </div>
-            <p class="cookies-card__content mt-4">{{ $cookie->data_values->short_desc }} <a class="text--base" href="{{ route('cookie.policy') }}" target="_blank">@lang('learn more')</a></p>
-            <div class="cookies-card__btn mt-4">
-                <a class="btn btn--base w-100 policy" href="javascript:void(0)">@lang('Allow')</a>
+            <p class="cookies-card__content mb-3" style="font-size:0.9rem; color: var(--text-secondary);">
+                {{ $cookie->data_values->short_desc }}
+                <a class="text-accent" href="{{ route('cookie.policy') }}" target="_blank">@lang('learn more')</a>
+            </p>
+            <div class="cookies-card__btn">
+                <a class="glow-btn glow-btn-sm w-100 policy" href="javascript:void(0)">@lang('Allow')</a>
             </div>
         </div>
     @endif
 
+    <!-- Scroll to Top -->
+    <button class="scroll-top-btn" id="scrollTopBtn">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- Mobile Overlay -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- Core JS -->
     <script src="{{ asset('assets/global/js/jquery-3.7.1.min.js') }}"></script>
     <script src="{{ asset($activeTemplateTrue . 'js/bootstrap.min.js') }}"></script>
     <script src="{{ asset($activeTemplateTrue . 'js/popper.min.js') }}"></script>
-    <script src="{{ asset($activeTemplateTrue . 'js/aos.js') }}"></script>
-    <script src="{{ asset($activeTemplateTrue . 'js/navscroll.min.js') }}"></script>
-    <script src="{{ asset($activeTemplateTrue . 'js/wow.min.js') }}"></script>
-    <script src="{{ asset($activeTemplateTrue . 'js/plugins.js') }}"></script>
-    <script src="{{ asset($activeTemplateTrue . 'js/slick.min.js') }}"></script>
 
-    <script src="{{ asset($activeTemplateTrue . 'js/main.js') }}"></script>
-    <script src="{{ asset('assets/global/js/google-maps.js') }}"></script>
+    <!-- GSAP & Lenis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/lenis@1.1.9/dist/lenis.min.js"></script>
 
     @stack('script-lib')
 
@@ -91,12 +115,19 @@
         (function($) {
             "use strict";
 
+            // ── Preloader ──
+            $(window).on('load', function() {
+                $('#preloader').addClass('loaded');
+            });
+            // Failsafe: remove preloader after 4s
+            setTimeout(function() { $('#preloader').addClass('loaded'); }, 4000);
 
+            // ── Language Selector ──
             $(".langSel").on("change", function() {
                 window.location.href = "{{ route('home') }}/change/" + $(this).val();
             });
 
-
+            // ── Disable Double Submit ──
             let disableSubmission = false;
             $('.disableSubmission').on('submit', function(e) {
                 if (disableSubmission) {
@@ -106,66 +137,133 @@
                 }
             });
 
+            // ── Cookie Accept ──
             $('.policy').on('click', function() {
                 $.get('{{ route('cookie.accept') }}', function(response) {
                     $('.cookies-card').addClass('d-none');
                 });
             });
+            setTimeout(function() { $('.cookies-card').removeClass('hide'); }, 2000);
 
+            // ── Form Labeling ──
             var inputElements = $('[type=text],[type=password],select,textarea');
             $.each(inputElements, function(index, element) {
                 element = $(element);
                 element.closest('.form-group').find('label').attr('for', element.attr('name'));
-                element.attr('id', element.attr('name'))
+                element.attr('id', element.attr('name'));
             });
 
-            setTimeout(function() {
-                $('.cookies-card').removeClass('hide')
-            }, 2000);
-
-
+            // ── s-break Text Styling ──
             let elements = document.querySelectorAll('[s-break]');
-
             Array.from(elements).forEach(element => {
                 let html = element.innerHTML;
-
-                if (typeof html != 'string') {
-                    return false;
-                }
-
+                if (typeof html != 'string') return false;
                 let breakFrom = parseInt(element.getAttribute('s-break'));
                 html = html.split(" ");
                 let breakLength = element.getAttribute('s-length') != null ? parseInt(element.getAttribute('s-length')) : html.length;
-
-                var prepend = [];
-                var styledText = [];
-                var append = [];
-
+                var prepend = [], styledText = [], append = [];
                 if (breakFrom < 0) {
                     var startFrom = html.length + breakFrom;
                     prepend = html.slice(0, startFrom);
                     styledText = html.slice(startFrom, breakLength);
                     append = html.slice(startFrom + breakLength, html.length);
-
                 } else {
                     breakFrom = breakFrom - 1;
                     prepend = html.slice(0, breakFrom);
                     styledText = html.slice(breakFrom, breakFrom + breakLength);
                     append = html.slice(breakFrom + breakLength, html.length);
                 }
-
-                var classLists = element.getAttribute('s-class') || "fw--bolder";
-
+                var classLists = element.getAttribute('s-class') || "gradient-text";
                 styledText = `<span class="${classLists}">${styledText.toString().replaceAll(',', ' ')}</span>`;
                 prepend = prepend.toString().replaceAll(',', ' ');
                 append = append.toString().replaceAll(',', ' ');
-
                 element.innerHTML = `${prepend} ${styledText} ${append}`;
             });
 
+            // ── Lenis Smooth Scroll ──
+            const lenis = new Lenis();
+            function raf(time) {
+                lenis.raf(time);
+                requestAnimationFrame(raf);
+            }
+            requestAnimationFrame(raf);
+
+            // ── Scroll Progress ──
+            window.addEventListener('scroll', () => {
+                const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+                const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const scrolled = (winScroll / height) * 100;
+                document.getElementById("scrollProgress").style.width = scrolled + "%";
+
+                // Scroll to top visibility
+                if (winScroll > 400) {
+                    document.getElementById("scrollTopBtn").classList.add('visible');
+                } else {
+                    document.getElementById("scrollTopBtn").classList.remove('visible');
+                }
+            });
+
+            // ── Scroll to Top ──
+            document.getElementById("scrollTopBtn").addEventListener("click", function() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // ── GSAP ScrollTrigger: Reveal ──
+            gsap.registerPlugin(ScrollTrigger);
+            gsap.utils.toArray('.reveal').forEach(el => {
+                gsap.to(el, {
+                    scrollTrigger: {
+                        trigger: el,
+                        start: 'top 88%',
+                        toggleActions: 'play none none none'
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 0.8,
+                    ease: 'power3.out'
+                });
+            });
+
+            // ── Theme Toggle ──
+            window.toggleTheme = function() {
+                const html = document.documentElement;
+                const current = html.getAttribute('data-theme');
+                const next = current === 'dark' ? 'light' : 'dark';
+                html.setAttribute('data-theme', next);
+                localStorage.setItem('theme', next);
+                // Update toggle icon
+                const icon = document.getElementById('themeIcon');
+                if (icon) {
+                    icon.className = next === 'dark' ? 'las la-sun' : 'las la-moon';
+                }
+            };
+            // Set initial icon
+            $(function() {
+                const t = document.documentElement.getAttribute('data-theme');
+                const icon = document.getElementById('themeIcon');
+                if (icon) {
+                    icon.className = t === 'dark' ? 'las la-sun' : 'las la-moon';
+                }
+            });
+
+            // ── Mobile Nav ──
+            window.openMobileNav = function() {
+                document.getElementById('mobileDrawer').classList.add('open');
+                document.getElementById('mobileOverlay').classList.add('active');
+                document.body.style.overflow = 'hidden';
+            };
+            window.closeMobileNav = function() {
+                document.getElementById('mobileDrawer').classList.remove('open');
+                document.getElementById('mobileOverlay').classList.remove('active');
+                document.body.style.overflow = '';
+            };
+            document.getElementById('mobileOverlay').addEventListener('click', closeMobileNav);
+
+            // ── Payment Form Spinner ──
             $('#payment-form').on('submit', function() {
-                $(this).find('button[type=submit]').html(`<span class="spinner-border spinner-border-sm"></span>`)
-            })
+                $(this).find('button[type=submit]').html(`<span class="spinner-border spinner-border-sm"></span>`);
+            });
+
         })(jQuery);
     </script>
 </body>

@@ -33,11 +33,6 @@ class Changelog extends Model
         'show_popup' => 'boolean',
         'is_critical' => 'boolean',
         'release_date' => 'date',
-        'features_added' => 'array',
-        'features_fixed' => 'array',
-        'features_improved' => 'array',
-        'technical_details' => 'array',
-        'impact_details' => 'array',
     ];
 
     protected $dates = [
@@ -233,16 +228,16 @@ class Changelog extends Model
         // Generate summary from features if no summary provided
         $summary = [];
         
-        if ($this->features_added && count($this->features_added) > 0) {
-            $summary[] = count($this->features_added) . ' new features added';
+        if ($this->features_added && strlen(strip_tags($this->features_added)) > 0) {
+            $summary[] = 'New features added';
         }
         
-        if ($this->features_fixed && count($this->features_fixed) > 0) {
-            $summary[] = count($this->features_fixed) . ' issues fixed';
+        if ($this->features_fixed && strlen(strip_tags($this->features_fixed)) > 0) {
+            $summary[] = 'Issues fixed';
         }
         
-        if ($this->features_improved && count($this->features_improved) > 0) {
-            $summary[] = count($this->features_improved) . ' improvements made';
+        if ($this->features_improved && strlen(strip_tags($this->features_improved)) > 0) {
+            $summary[] = 'Improvements made';
         }
 
         return implode(', ', $summary) ?: 'Various updates and improvements';
