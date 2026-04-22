@@ -9,7 +9,7 @@
             <div class="badge-glow mb-3">
                 <i class="las la-th-large"></i> @lang('Features')
             </div>
-            <h2>{{ __(@$content->data_values->heading) }}</h2>
+            <h2 class="display-5 fw-bold" style="max-width: 800px; margin: 0 auto;">{{ __(@$content->data_values->heading) }}</h2>
         </div>
 
         <div class="bento-grid">

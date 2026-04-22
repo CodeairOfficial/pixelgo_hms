@@ -6,7 +6,6 @@ namespace Intervention\Image\Drivers\Gd;
 
 use Intervention\Image\Drivers\AbstractDriver;
 use Intervention\Image\Exceptions\DriverException;
-use Intervention\Image\Exceptions\NotSupportedException;
 use Intervention\Image\Exceptions\RuntimeException;
 use Intervention\Image\Format;
 use Intervention\Image\FileExtension;
@@ -34,6 +33,7 @@ class Driver extends AbstractDriver
      * {@inheritdoc}
      *
      * @see DriverInterface::checkHealth()
+     *
      * @codeCoverageIgnore
      */
     public function checkHealth(): void
@@ -71,8 +71,9 @@ class Driver extends AbstractDriver
     /**
      * {@inheritdoc}
      *
-     * @throws RuntimeException
      * @see DriverInterface::createAnimation()
+     *
+     * @throws RuntimeException
      */
     public function createAnimation(callable $init): ImageInterface
     {
@@ -82,6 +83,7 @@ class Driver extends AbstractDriver
                 protected DriverInterface $driver,
                 public Core $core = new Core()
             ) {
+                //
             }
 
             /**
@@ -140,13 +142,7 @@ class Driver extends AbstractDriver
      */
     public function supports(string|Format|FileExtension|MediaType $identifier): bool
     {
-        try {
-            $format = Format::create($identifier);
-        } catch (NotSupportedException) {
-            return false;
-        }
-
-        return match ($format) {
+        return match (Format::tryCreate($identifier)) {
             Format::JPEG => boolval(imagetypes() & IMG_JPEG),
             Format::WEBP => boolval(imagetypes() & IMG_WEBP),
             Format::GIF => boolval(imagetypes() & IMG_GIF),
@@ -155,5 +151,13 @@ class Driver extends AbstractDriver
             Format::BMP => boolval(imagetypes() & IMG_BMP),
             default => false,
         };
+    }
+
+    /**
+     * Return version of GD library
+     */
+    public static function version(): string
+    {
+        return gd_info()['GD Version'];
     }
 }

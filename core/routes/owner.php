@@ -20,6 +20,12 @@ use App\Http\Controllers\Owner\CancelBookingController;
 use App\Http\Controllers\Owner\BookingExtraServiceController;
 use App\Http\Controllers\Owner\ManageBookingRequestController;
 use App\Http\Controllers\Owner\ReportController;
+use App\Http\Controllers\Owner\CustomReportController;
+use App\Http\Controllers\Owner\WebhookController;
+use App\Http\Controllers\Owner\MobileAppController;
+use App\Http\Controllers\Owner\CurrencyController;
+use App\Http\Controllers\Owner\RecommendationController;
+use App\Http\Controllers\Owner\StaffPerformanceController;
 use App\Http\Controllers\Owner\PermissionController;
 use App\Http\Controllers\Owner\WithdrawController;
 use App\Http\Controllers\Owner\TicketController;
@@ -886,6 +892,27 @@ Route::middleware('owner')->group(function () {
                 Route::get('aggregated/hotel-comparison', 'hotelComparison')->name('aggregated.hotels');
             });
 
+            // Custom Report Builder
+            Route::controller(CustomReportController::class)->prefix('custom-report')->name('custom.report.')->group(function () {
+                Route::get('builder', 'index')->name('builder');
+                Route::post('preview', 'preview')->name('preview');
+                Route::post('generate', 'generate')->name('generate');
+                Route::post('save-template', 'saveTemplate')->name('save.template');
+                Route::get('templates', 'templates')->name('templates');
+                Route::get('template/{id}', 'showTemplate')->name('template.show');
+                Route::post('template/{id}/update', 'updateTemplate')->name('template.update');
+                Route::delete('template/{id}', 'deleteTemplate')->name('template.delete');
+                Route::post('template/{id}/duplicate', 'duplicateTemplate')->name('template.duplicate');
+                Route::get('saved-reports', 'savedReports')->name('saved.reports');
+                Route::get('saved-report/{id}', 'showSavedReport')->name('saved.report.show');
+                Route::delete('saved-report/{id}', 'deleteSavedReport')->name('saved.report.delete');
+                Route::get('saved-report/{id}/download/{format?}', 'downloadReport')->name('saved.report.download');
+                Route::get('modules', 'getModules')->name('modules');
+                Route::get('columns/{module}', 'getColumns')->name('columns');
+                Route::get('filters/{module}', 'getFilters')->name('filters');
+                Route::get('aggregations/{module}', 'getAggregations')->name('aggregations');
+            });
+
             // Bar Reports
             Route::controller(\App\Http\Controllers\Owner\BarReportController::class)->prefix('bar/report')->name('bar.report.')->group(function () {
                 Route::get('daily-sales', 'dailySales')->name('daily');
@@ -958,6 +985,123 @@ Route::middleware('owner')->group(function () {
         Route::controller(\App\Http\Controllers\Owner\BusinessSettingController::class)->prefix('business-settings')->name('business.settings.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/update', 'update')->name('update');
+        });
+
+        // Webhooks
+        Route::controller(WebhookController::class)->prefix('webhooks')->name('webhooks.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/store', 'store')->name('store');
+            Route::get('/edit/{webhook}', 'edit')->name('edit');
+            Route::post('/update/{webhook}', 'update')->name('update');
+            Route::post('/delete/{webhook}', 'destroy')->name('destroy');
+            Route::post('/toggle/{webhook}', 'toggle')->name('toggle');
+            Route::get('/test/{webhook}', 'test')->name('test');
+            Route::post('/test/{webhook}', 'testSend')->name('test.send');
+            Route::get('/deliveries/{webhook}', 'deliveries')->name('deliveries');
+            Route::get('/delivery/{delivery}', 'deliveryDetails')->name('delivery.details');
+            Route::post('/retry/{delivery}', 'retryDelivery')->name('delivery.retry');
+            Route::get('/statistics/{webhook}', 'statistics')->name('statistics');
+            Route::post('/regenerate-secret/{webhook}', 'regenerateSecret')->name('regenerate.secret');
+            Route::get('/events', 'events')->name('events');
+            Route::get('/logs', 'logs')->name('logs');
+        });
+
+        //Mobile App Features
+        Route::controller(MobileAppController::class)->prefix('mobile-app')->name('mobile-app.')->group(function () {
+            // Digital Key Management
+            Route::get('/digital-keys', 'getDigitalKeys')->name('digital-keys.index');
+            Route::get('/digital-keys/{key}', 'getDigitalKey')->name('digital-keys.show');
+            Route::post('/digital-keys/generate', 'generateDigitalKey')->name('digital-keys.generate');
+            Route::post('/digital-keys/validate', 'validateDigitalKey')->name('digital-keys.validate');
+            Route::post('/digital-keys/revoke/{key}', 'revokeDigitalKey')->name('digital-keys.revoke');
+            Route::get('/digital-keys/statistics', 'getDigitalKeyStatistics')->name('digital-keys.statistics');
+            Route::get('/digital-keys/access-logs', 'getAccessLogs')->name('digital-keys.access-logs');
+
+            // In-App Chat
+            Route::get('/chat/conversations', 'getConversations')->name('chat.conversations');
+            Route::get('/chat/messages/{conversationId}', 'getChatMessages')->name('chat.messages');
+            Route::post('/chat/send', 'sendChatMessage')->name('chat.send');
+            Route::post('/chat/mark-read/{message}', 'markMessageAsRead')->name('chat.mark-read');
+            Route::post('/chat/mark-delivered/{message}', 'markMessageAsDelivered')->name('chat.mark-delivered');
+            Route::get('/chat/unread-count', 'getUnreadMessageCount')->name('chat.unread-count');
+            Route::get('/chat/statistics', 'getChatStatistics')->name('chat.statistics');
+
+            // Voice Commands
+            Route::post('/voice-commands/process', 'processVoiceCommand')->name('voice-commands.process');
+            Route::get('/voice-commands/history', 'getVoiceCommandHistory')->name('voice-commands.history');
+            Route::get('/voice-commands/statistics', 'getVoiceCommandStatistics')->name('voice-commands.statistics');
+            Route::get('/voice-commands/common-commands', 'getCommonVoiceCommands')->name('voice-commands.common');
+
+            // Mobile Check-in/Check-out
+            Route::post('/mobile-checkin', 'recordMobileCheckin')->name('mobile-checkin.record');
+            Route::post('/mobile-checkout', 'recordMobileCheckout')->name('mobile-checkout.record');
+            Route::get('/mobile-checkin-checkout/logs', 'getMobileCheckinCheckoutLogs')->name('mobile-checkin-checkout.logs');
+            Route::get('/mobile-checkin-checkout/statistics', 'getMobileCheckinCheckoutStatistics')->name('mobile-checkin-checkout.statistics');
+
+            // AR Room Preview
+            Route::get('/ar-room-preview/{room}', 'getARRoomPreview')->name('ar-room-preview.show');
+            Route::get('/ar-room-preview/list', 'getARRoomPreviews')->name('ar-room-preview.list');
+
+            // Mobile App Statistics
+            Route::get('/statistics/overview', 'getMobileAppStatistics')->name('statistics.overview');
+            Route::get('/statistics/usage', 'getMobileAppUsageStatistics')->name('statistics.usage');
+            Route::get('/statistics/feature-usage', 'getFeatureUsageStatistics')->name('statistics.feature-usage');
+        });
+
+        //Currency Management
+        Route::controller(CurrencyController::class)->prefix('currency')->name('currency.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/configuration', 'updateConfiguration')->name('configuration.update');
+            Route::post('/rate/update', 'updateRate')->name('rate.update');
+            Route::post('/convert', 'convert')->name('convert');
+            Route::post('/bulk-convert', 'bulkConvert')->name('bulk-convert');
+            Route::get('/update-rates', 'updateRatesFromProvider')->name('update-rates');
+            Route::get('/history', 'conversionHistory')->name('history');
+            Route::get('/statistics', 'statistics')->name('statistics');
+            Route::get('/currencies', 'getCurrencies')->name('currencies.list');
+            Route::get('/rates', 'getRates')->name('rates.list');
+        });
+
+        //AI Recommendation System
+        Route::controller(RecommendationController::class)->prefix('recommendations')->name('recommendations.')->group(function () {
+            Route::get('/models', 'index')->name('models.index');
+            Route::post('/models', 'store')->name('models.store');
+            Route::put('/models/{id}', 'update')->name('models.update');
+            Route::delete('/models/{id}', 'destroy')->name('models.destroy');
+            Route::post('/models/{id}/train', 'trainModel')->name('models.train');
+            
+            Route::get('/user/{userId?}', 'getRecommendations')->name('user.recommendations');
+            Route::post('/feedback', 'recordFeedback')->name('feedback.record');
+            
+            Route::get('/opportunities', 'getUpsellingOpportunities')->name('opportunities.index');
+            Route::post('/opportunities/generate', 'generateOpportunities')->name('opportunities.generate');
+            Route::put('/opportunities/{id}/status', 'updateOpportunityStatus')->name('opportunities.status.update');
+            
+            Route::get('/statistics', 'statistics')->name('statistics');
+            Route::get('/feedback-statistics', 'feedbackStatistics')->name('feedback.statistics');
+            Route::get('/training-data-statistics', 'trainingDataStatistics')->name('training.data.statistics');
+        });
+
+        //Staff Performance Management
+        Route::controller(StaffPerformanceController::class)->prefix('staff-performance')->name('staff-performance.')->group(function () {
+            // Dashboard and main views
+            Route::get('/', 'index')->name('index');
+            Route::get('/trends', 'performanceTrends')->name('trends');
+            
+            // Staff-specific reports
+            Route::get('/staff/{staffId}/report', 'staffReport')->name('staff.report');
+            
+            // Department performance
+            Route::get('/department', 'departmentPerformance')->name('department.index');
+            Route::get('/department/{departmentId}', 'departmentPerformance')->name('department.show');
+            
+            // Report generation and download
+            Route::post('/download-report', 'downloadReport')->name('download.report');
+            
+            // API endpoints for data
+            Route::get('/api/performance', 'apiStaffPerformance')->name('api.performance');
+            Route::get('/api/trends', 'apiPerformanceTrends')->name('api.trends');
         });
 
         //Support ticket

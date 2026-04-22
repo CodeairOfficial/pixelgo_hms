@@ -11,6 +11,8 @@ import 'features/auth/providers/auth_provider.dart';
 import 'features/guest/providers/cart_provider.dart';
 import 'features/owner/providers/active_module_provider.dart';
 import 'core/services/notification_service.dart';
+import 'core/theme/theme_provider.dart';
+import 'core/theme/app_themes.dart';
 
 Future<void> _writeLog(String message) async {
   try {
@@ -89,6 +91,7 @@ void main() async {
           ChangeNotifierProvider.value(value: authProvider),
           ChangeNotifierProvider(create: (_) => CartProvider()),
           ChangeNotifierProvider(create: (_) => ActiveModuleProvider()),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ],
         child: const PixelGoApp(),
       ),
@@ -134,18 +137,18 @@ class _PixelGoAppState extends State<PixelGoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'PixelGo HMS',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        useMaterial3: true,
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-          filled: true,
-          fillColor: Colors.grey.shade50,
-        ),
-      ),
-      routerConfig: router,
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) {
+        final isDarkMode = themeProvider.isDarkMode;
+        
+        return MaterialApp.router(
+          title: 'PixelGo HMS',
+          theme: AppThemes.lightTheme,
+          darkTheme: AppThemes.darkTheme,
+          themeMode: themeProvider.themeMode,
+          routerConfig: router,
+        );
+      },
     );
   }
 }

@@ -20,14 +20,22 @@ namespace Google\Service\ContainerAnalysis;
 class ContaineranalysisGoogleDevtoolsCloudbuildV1GitConfigHttpConfig extends \Google\Model
 {
   /**
+   * SecretVersion resource of the HTTP proxy URL. The Service Account used in
+   * the build (either the default Service Account or user-specified Service
+   * Account) should have `secretmanager.versions.access` permissions on this
+   * secret. The proxy URL should be in format `protocol://@]proxyhost[:port]`.
+   *
    * @var string
    */
   public $proxySecretVersionName;
-  protected $proxySslCaInfoType = ContaineranalysisGoogleDevtoolsCloudbuildV1GCSLocation::class;
-  protected $proxySslCaInfoDataType = '';
 
   /**
-   * @param string
+   * SecretVersion resource of the HTTP proxy URL. The Service Account used in
+   * the build (either the default Service Account or user-specified Service
+   * Account) should have `secretmanager.versions.access` permissions on this
+   * secret. The proxy URL should be in format `protocol://@]proxyhost[:port]`.
+   *
+   * @param string $proxySecretVersionName
    */
   public function setProxySecretVersionName($proxySecretVersionName)
   {
@@ -39,20 +47,6 @@ class ContaineranalysisGoogleDevtoolsCloudbuildV1GitConfigHttpConfig extends \Go
   public function getProxySecretVersionName()
   {
     return $this->proxySecretVersionName;
-  }
-  /**
-   * @param ContaineranalysisGoogleDevtoolsCloudbuildV1GCSLocation
-   */
-  public function setProxySslCaInfo(ContaineranalysisGoogleDevtoolsCloudbuildV1GCSLocation $proxySslCaInfo)
-  {
-    $this->proxySslCaInfo = $proxySslCaInfo;
-  }
-  /**
-   * @return ContaineranalysisGoogleDevtoolsCloudbuildV1GCSLocation
-   */
-  public function getProxySslCaInfo()
-  {
-    return $this->proxySslCaInfo;
   }
 }
 

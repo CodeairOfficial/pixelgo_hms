@@ -516,5 +516,20 @@ Route::middleware('admin')->group(function () {
             Route::get('manage-seo/{id}', 'manageSeo')->name('manage.pages.seo');
             Route::post('manage-seo/{id}', 'manageSeoStore');
         });
+
+        // Performance Monitoring
+        Route::controller('PerformanceController')->prefix('performance')->name('performance.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('metrics', 'getMetrics')->name('metrics');
+            Route::get('slow-queries', 'getSlowQueries')->name('slow-queries');
+            Route::get('optimization-suggestions', 'getOptimizationSuggestions')->name('optimization-suggestions');
+            Route::post('clear-cache', 'clearCache')->name('clear-cache');
+            Route::get('enable-logging', 'enableQueryLogging')->name('enable-logging');
+            Route::get('disable-logging', 'disableQueryLogging')->name('disable-logging');
+            Route::get('query-log', 'getQueryLog')->name('query-log');
+            Route::get('generate-report', 'generateReport')->name('generate-report');
+            Route::get('test-redis', 'testRedisConnection')->name('test-redis');
+            Route::get('cache-stats', 'getCacheStats')->name('cache-stats');
+        });
     });
 });

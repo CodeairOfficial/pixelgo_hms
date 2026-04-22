@@ -31,6 +31,14 @@
             document.documentElement.setAttribute('data-theme', t);
         })();
     </script>
+    <style>
+        /* Hide elements before GSAP reveals them to prevent FOUC */
+        .reveal {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(30px);
+        }
+    </style>
 </head>
 @php echo loadExtension('google-analytics') @endphp
 
@@ -47,8 +55,11 @@
     @include($activeTemplate . 'partials.header')
 
     <!-- Main Content -->
-    <main>
-        @if (!request()->routeIs('home') && !request()->routeIs('contact'))
+    @php
+        $showHero = request()->routeIs('policy.pages') || request()->routeIs('cookie.policy');
+    @endphp
+    <main style="{{ !$showHero ? 'padding-top: 120px;' : '' }}">
+        @if ($showHero)
             <div class="page-hero">
                 <h1>{{ @$pageTitle }}</h1>
                 <p class="breadcrumb-text">
@@ -59,6 +70,7 @@
 
         @yield('content')
     </main>
+
 
     <!-- Footer -->
     @include($activeTemplate . 'partials.footer')
@@ -181,12 +193,23 @@
             });
 
             // ── Lenis Smooth Scroll ──
-            const lenis = new Lenis();
-            function raf(time) {
-                lenis.raf(time);
-                requestAnimationFrame(raf);
-            }
-            requestAnimationFrame(raf);
+            const lenis = new Lenis({
+                duration: 1.2,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // https://www.desmos.com/calculator/brs54l4xou
+                direction: 'vertical',
+                gestureDirection: 'vertical',
+                smooth: true,
+                mouseMultiplier: 1,
+                smoothTouch: false,
+                touchMultiplier: 2,
+            });
+
+            lenis.on('scroll', ScrollTrigger.update);
+
+            gsap.ticker.add((time) => {
+                lenis.raf(time * 1000);
+            });
+            gsap.ticker.lagSmoothing(0);
 
             // ── Scroll Progress ──
             window.addEventListener('scroll', () => {
@@ -214,10 +237,12 @@
                 gsap.to(el, {
                     scrollTrigger: {
                         trigger: el,
-                        start: 'top 88%',
-                        toggleActions: 'play none none none'
+                        start: 'top 85%',
+                        end: 'bottom 20%',
+                        toggleActions: 'play none none reverse',
+                        markers: false
                     },
-                    opacity: 1,
+                    autoAlpha: 1, // handles both opacity and visibility
                     y: 0,
                     duration: 0.8,
                     ease: 'power3.out'

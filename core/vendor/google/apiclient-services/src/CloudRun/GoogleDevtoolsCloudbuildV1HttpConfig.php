@@ -20,14 +20,22 @@ namespace Google\Service\CloudRun;
 class GoogleDevtoolsCloudbuildV1HttpConfig extends \Google\Model
 {
   /**
+   * SecretVersion resource of the HTTP proxy URL. The Service Account used in
+   * the build (either the default Service Account or user-specified Service
+   * Account) should have `secretmanager.versions.access` permissions on this
+   * secret. The proxy URL should be in format `protocol://@]proxyhost[:port]`.
+   *
    * @var string
    */
   public $proxySecretVersionName;
-  protected $proxySslCaInfoType = GoogleDevtoolsCloudbuildV1GCSLocation::class;
-  protected $proxySslCaInfoDataType = '';
 
   /**
-   * @param string
+   * SecretVersion resource of the HTTP proxy URL. The Service Account used in
+   * the build (either the default Service Account or user-specified Service
+   * Account) should have `secretmanager.versions.access` permissions on this
+   * secret. The proxy URL should be in format `protocol://@]proxyhost[:port]`.
+   *
+   * @param string $proxySecretVersionName
    */
   public function setProxySecretVersionName($proxySecretVersionName)
   {
@@ -39,20 +47,6 @@ class GoogleDevtoolsCloudbuildV1HttpConfig extends \Google\Model
   public function getProxySecretVersionName()
   {
     return $this->proxySecretVersionName;
-  }
-  /**
-   * @param GoogleDevtoolsCloudbuildV1GCSLocation
-   */
-  public function setProxySslCaInfo(GoogleDevtoolsCloudbuildV1GCSLocation $proxySslCaInfo)
-  {
-    $this->proxySslCaInfo = $proxySslCaInfo;
-  }
-  /**
-   * @return GoogleDevtoolsCloudbuildV1GCSLocation
-   */
-  public function getProxySslCaInfo()
-  {
-    return $this->proxySslCaInfo;
   }
 }
 

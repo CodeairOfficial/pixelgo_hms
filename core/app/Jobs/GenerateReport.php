@@ -1,0 +1,319 @@
+<?php
+
+namespace App\Jobs;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use App\Services\CustomReportBuilderService;
+use App\Services\StaffPerformanceService;
+use App\Services\RecommendationService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
+
+class GenerateReport implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public $tries = 2;
+    public $timeout = 300; // 5 minutes for report generation
+    public $backoff = [30, 60];
+
+    protected $userId;
+    protected $reportType;
+    protected $parameters;
+    protected $format;
+
+    /**
+     * Create a new job instance.
+     */
+    public function __construct(int $userId, string $reportType, array $parameters, string $format = 'pdf')
+    {
+        $this->userId = $userId;
+        $this->reportType = $reportType;
+        $this->parameters = $parameters;
+        $this->format = $format;
+    }
+
+    /**
+     * Execute the job.
+     */
+    public function handle(): void
+    {
+        try {
+            Log::info("Starting report generation: {$this->reportType} for user {$this->userId}");
+            
+            $reportData = $this->generateReportData();
+            $filePath = $this->generateReportFile($reportData);
+            
+            // Store report metadata in database (you would create a Report model for this)
+            $this->storeReportMetadata($filePath, $reportData);
+            
+            // Send notification to user (could be another job)
+            $this->notifyUser($filePath);
+            
+            Log::info("Report generation completed: {$filePath}");
+            
+        } catch (\Exception $e) {
+            Log::error("Report generation failed: " . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    /**
+     * Generate report data based on type.
+     */
+    private function generateReportData(): array
+    {
+        $startDate = $this->parameters['start_date'] ?? now()->subDays(30)->toDateString();
+        $endDate = $this->parameters['end_date'] ?? now()->toDateString();
+        $hotelId = $this->parameters['hotel_id'] ?? null;
+        
+        switch ($this->reportType) {
+            case 'financial':
+                return $this->generateFinancialReport($startDate, $endDate, $hotelId);
+                
+            case 'occupancy':
+                return $this->generateOccupancyReport($startDate, $endDate, $hotelId);
+                
+            case 'staff_performance':
+                return $this->generateStaffPerformanceReport($startDate, $endDate, $hotelId);
+                
+            case 'guest_satisfaction':
+                return $this->generateGuestSatisfactionReport($startDate, $endDate, $hotelId);
+                
+            case 'inventory':
+                return $this->generateInventoryReport($startDate, $endDate, $hotelId);
+                
+            case 'custom':
+                $service = app(CustomReportBuilderService::class);
+                return $service->generateCustomReport($this->parameters);
+                
+            default:
+                throw new \Exception("Unknown report type: {$this->reportType}");
+        }
+    }
+
+    /**
+     * Generate financial report data.
+     */
+    private function generateFinancialReport(string $startDate, string $endDate, ?int $hotelId): array
+    {
+        // This would query your database for financial data
+        // For now, return sample data
+        return [
+            'report_type' => 'financial',
+            'period' => "{$startDate} to {$endDate}",
+            'revenue' => [
+                'room_revenue' => 125000.50,
+                'food_beverage' => 45000.75,
+                'other_services' => 12000.25,
+                'total_revenue' => 182052.50,
+            ],
+            'expenses' => [
+                'staff_costs' => 45000.00,
+                'utilities' => 12000.00,
+                'maintenance' => 8000.00,
+                'supplies' => 5000.00,
+                'total_expenses' => 70000.00,
+            ],
+            'profit_loss' => 112052.50,
+            'metrics' => [
+                'revpar' => 85.42,
+                'adr' => 125.75,
+                'occupancy_rate' => 68.5,
+            ],
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    /**
+     * Generate occupancy report data.
+     */
+    private function generateOccupancyReport(string $startDate, string $endDate, ?int $hotelId): array
+    {
+        return [
+            'report_type' => 'occupancy',
+            'period' => "{$startDate} to {$endDate}",
+            'total_rooms' => 150,
+            'occupied_rooms' => 103,
+            'occupancy_rate' => 68.67,
+            'available_rooms' => 47,
+            'room_types' => [
+                'standard' => ['total' => 80, 'occupied' => 55, 'rate' => 68.75],
+                'deluxe' => ['total' => 50, 'occupied' => 35, 'rate' => 70.00],
+                'suite' => ['total' => 20, 'occupied' => 13, 'rate' => 65.00],
+            ],
+            'daily_occupancy' => $this->generateDailyOccupancyData($startDate, $endDate),
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    /**
+     * Generate staff performance report data.
+     */
+    private function generateStaffPerformanceReport(string $startDate, string $endDate, ?int $hotelId): array
+    {
+        $service = app(StaffPerformanceService::class);
+        $start = Carbon::parse($startDate);
+        $end = Carbon::parse($endDate);
+        
+        return [
+            'report_type' => 'staff_performance',
+            'period' => "{$startDate} to {$endDate}",
+            'overall_performance' => $service->getStaffPerformance($start, $end),
+            'department_performance' => $service->getDepartmentPerformance($start, $end),
+            'performance_trends' => $service->getPerformanceTrends($start, $end),
+            'recommendations' => $service->generateRecommendations($start, $end),
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    /**
+     * Generate daily occupancy data for the period.
+     */
+    private function generateDailyOccupancyData(string $startDate, string $endDate): array
+    {
+        $data = [];
+        $current = Carbon::parse($startDate);
+        $end = Carbon::parse($endDate);
+        
+        while ($current <= $end) {
+            $data[] = [
+                'date' => $current->toDateString(),
+                'occupied' => rand(80, 120),
+                'available' => 150,
+                'rate' => round((rand(80, 120) / 150) * 100, 2),
+            ];
+            $current->addDay();
+        }
+        
+        return $data;
+    }
+
+    /**
+     * Generate guest satisfaction report data.
+     */
+    private function generateGuestSatisfactionReport(string $startDate, string $endDate, ?int $hotelId): array
+    {
+        return [
+            'report_type' => 'guest_satisfaction',
+            'period' => "{$startDate} to {$endDate}",
+            'total_reviews' => 245,
+            'average_rating' => 4.2,
+            'rating_distribution' => [
+                '5_stars' => 120,
+                '4_stars' => 85,
+                '3_stars' => 25,
+                '2_stars' => 10,
+                '1_star' => 5,
+            ],
+            'common_compliments' => ['Clean rooms', 'Friendly staff', 'Good location'],
+            'common_complaints' => ['Slow WiFi', 'Noisy hallway', 'Small bathroom'],
+            'sentiment_analysis' => [
+                'positive' => 78.5,
+                'neutral' => 15.2,
+                'negative' => 6.3,
+            ],
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    /**
+     * Generate inventory report data.
+     */
+    private function generateInventoryReport(string $startDate, string $endDate, ?int $hotelId): array
+    {
+        return [
+            'report_type' => 'inventory',
+            'period' => "{$startDate} to {$endDate}",
+            'total_items' => 450,
+            'low_stock' => 23,
+            'out_of_stock' => 5,
+            'category_summary' => [
+                'linens' => ['total' => 120, 'in_use' => 85, 'available' => 35],
+                'toiletries' => ['total' => 200, 'in_use' => 150, 'available' => 50],
+                'cleaning_supplies' => ['total' => 80, 'in_use' => 45, 'available' => 35],
+                'kitchen' => ['total' => 50, 'in_use' => 30, 'available' => 20],
+            ],
+            'reorder_recommendations' => [
+                ['item' => 'Bath Towels', 'current' => 15, 'minimum' => 50, 'recommend' => 50],
+                ['item' => 'Shampoo', 'current' => 20, 'minimum' => 100, 'recommend' => 100],
+                ['item' => 'Toilet Paper', 'current' => 30, 'minimum' => 150, 'recommend' => 150],
+            ],
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    /**
+     * Generate the actual report file (PDF, Excel, etc.)
+     */
+    private function generateReportFile(array $reportData): string
+    {
+        $timestamp = now()->format('Ymd_His');
+        $filename = "report_{$this->reportType}_{$timestamp}.{$this->format}";
+        $filePath = "reports/{$filename}";
+        
+        // In a real implementation, you would use a PDF/Excel library
+        // For now, create a simple JSON file as placeholder
+        $content = json_encode($reportData, JSON_PRETTY_PRINT);
+        
+        Storage::disk('local')->put($filePath, $content);
+        
+        return $filePath;
+    }
+
+    /**
+     * Store report metadata in database.
+     */
+    private function storeReportMetadata(string $filePath, array $reportData): void
+    {
+        // You would create a Report model and store metadata
+        // For now, just log it
+        Log::info("Report stored: {$filePath}", [
+            'user_id' => $this->userId,
+            'report_type' => $this->reportType,
+            'file_size' => Storage::disk('local')->size($filePath),
+        ]);
+    }
+
+    /**
+     * Notify user that report is ready.
+     */
+    private function notifyUser(string $filePath): void
+    {
+        // Dispatch a notification job
+        dispatch(new SendNotification(
+            $this->userId,
+            'report_ready',
+            [
+                'report_type' => $this->reportType,
+                'file_path' => $filePath,
+                'download_url' => route('reports.download', ['path' => $filePath]),
+            ],
+            'email'
+        ));
+    }
+
+    /**
+     * Handle a job failure.
+     */
+    public function failed(\Throwable $exception): void
+    {
+        Log::error("Report generation job failed: " . $exception->getMessage());
+        
+        // Notify user of failure
+        dispatch(new SendNotification(
+            $this->userId,
+            'report_failed',
+            [
+                'report_type' => $this->reportType,
+                'error' => $exception->getMessage(),
+            ],
+            'email'
+        ));
+    }
+}

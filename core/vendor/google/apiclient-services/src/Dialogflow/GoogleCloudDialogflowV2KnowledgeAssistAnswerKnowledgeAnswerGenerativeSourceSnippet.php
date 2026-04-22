@@ -20,6 +20,10 @@ namespace Google\Service\Dialogflow;
 class GoogleCloudDialogflowV2KnowledgeAssistAnswerKnowledgeAnswerGenerativeSourceSnippet extends \Google\Model
 {
   /**
+   * @var array[]
+   */
+  public $metadata;
+  /**
    * @var string
    */
   public $text;
@@ -33,7 +37,21 @@ class GoogleCloudDialogflowV2KnowledgeAssistAnswerKnowledgeAnswerGenerativeSourc
   public $uri;
 
   /**
-   * @param string
+   * @param array[] $metadata
+   */
+  public function setMetadata($metadata)
+  {
+    $this->metadata = $metadata;
+  }
+  /**
+   * @return array[]
+   */
+  public function getMetadata()
+  {
+    return $this->metadata;
+  }
+  /**
+   * @param string $text
    */
   public function setText($text)
   {
@@ -47,7 +65,7 @@ class GoogleCloudDialogflowV2KnowledgeAssistAnswerKnowledgeAnswerGenerativeSourc
     return $this->text;
   }
   /**
-   * @param string
+   * @param string $title
    */
   public function setTitle($title)
   {
@@ -61,7 +79,7 @@ class GoogleCloudDialogflowV2KnowledgeAssistAnswerKnowledgeAnswerGenerativeSourc
     return $this->title;
   }
   /**
-   * @param string
+   * @param string $uri
    */
   public function setUri($uri)
   {

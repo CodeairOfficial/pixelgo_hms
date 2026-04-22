@@ -5,201 +5,197 @@
         $elements = getContent('owner_request.element', orderById: true);
     @endphp
     
-    <div class="premium-registration-page" style="background: linear-gradient(135deg, #f8f9ff 0%, #e0e7ff 100%);">
-        <div class="scroll-progress"></div>
+    <div class="premium-registration-page position-relative ptb-100" style="background-color: var(--bg-color); color: var(--text-color);">
+        <!-- Live Animated Mesh -->
+        @include('partials.auth_mesh')
         
-        <section class="owner-request pt-120 pb-120">
-            <div class="container">
-                <div class="row align-items-center justify-content-center gy-5">
-                    <!-- Left Side: Value Proposition -->
-                    <div class="col-lg-5 pe-lg-5">
-                        <div class="registration-info pe-xl-5">
-                            <div class="section-heading style-left mb-5">
-                                <span class="badge bg-primary-soft text-primary px-3 py-2 rounded-pill mb-3">Partner with Us</span>
-                                <h2 class="section-heading__title display-5 fw-bold" style="color: #1a1a1a;">@lang('Elevate Your Business')</h2>
-                                <p class="section-heading__desc fs-5 text-muted mt-3">@lang('Join India\'s most advanced hospitality network. Manage rooms, restaurants, and events from a single, unified premium dashboard.')</p>
-                            </div>
-                            
-                            <div class="feature-stack">
-                                @foreach ($elements as $item)
-                                    <div class="glass-card mb-4 p-4 transform-hover animate-on-scroll">
-                                        <div class="d-flex align-items-center gap-4">
-                                            <div class="feature-icon-wrapper rounded-circle p-3 shadow-sm bg-white" style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
-                                                <span class="fs-4 text-primary">@php echo $item->data_values->icon; @endphp</span>
-                                            </div>
-                                            <div>
-                                                <h5 class="mb-1 fw-bold">@lang($item->data_values->title)</h5>
-                                                <p class="mb-0 text-muted fs-14">@lang($item->data_values->description)</p>
-                                            </div>
+        <div class="hero-mesh-bg" style="opacity: 0.1; z-index: 0;"></div>
+        <div class="container position-relative z-index-2">
+            <div class="row align-items-center justify-content-center gy-5">
+                <!-- Left Side: Value Proposition -->
+                <div class="col-lg-5 pe-lg-5">
+                    <div class="registration-info pe-xl-5">
+                        <div class="section-heading style-left mb-5">
+                            <span class="badge" style="background: rgba(var(--accent-1-rgb, 99, 102, 241), 0.1); color: var(--accent-1); padding: 8px 16px; border-radius: 20px; margin-bottom: 1rem;">@lang('Partner with Us')</span>
+                            <h2 class="section-heading__title display-5 fw-bold gradient-text">@lang('Elevate Your Business')</h2>
+                            <p class="section-heading__desc fs-5 text-muted-premium mt-3">@lang('Join India\'s most advanced hospitality network. Manage rooms, restaurants, and events from a single, unified premium dashboard.')</p>
+                        </div>
+                        
+                        <div class="feature-stack">
+                            @foreach ($elements as $item)
+                                <div class="glass-card-static mb-4 p-4 transform-hover reveal">
+                                    <div class="d-flex align-items-center gap-4">
+                                        <div class="feature-icon-wrapper rounded-circle p-3 shadow-sm d-flex align-items-center justify-content-center" style="background: var(--card-bg); border: 1px solid var(--border-color); width: 60px; height: 60px;">
+                                            <span class="fs-4 text-accent">@php echo $item->data_values->icon; @endphp</span>
+                                        </div>
+                                        <div>
+                                            <h5 class="mb-1 fw-bold text-color">@lang($item->data_values->title)</h5>
+                                            <p class="mb-0 text-muted-premium fs-14">@lang($item->data_values->description)</p>
                                         </div>
                                     </div>
-                                @endforeach
-                            </div>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
-                    
-                    <!-- Right Side: Registration Form -->
-                    <div class="col-lg-7">
-                        <div class="registration-form-container">
-                            <div class="glass-card p-4 p-md-5 shadow-2xl border-0" style="border-radius: 40px; background: rgba(255, 255, 255, 0.9);">
-                                <div class="text-center mb-5">
-                                    <h3 class="fw-bold">@lang('Register Your Business')</h3>
-                                    <p class="text-muted">@lang('Complete the form to start your 14-day free trial.')</p>
-                                </div>
-                                
-                                <form action="{{ route('vendor.request.send') }}" method="POST" class="verify-gcaptcha cmn-form">
-                                    @csrf
-                                    <div class="row">
-                                        <!-- Business Operations -->
-                                        <div class="col-12 mb-5">
-                                            <label class="form-label fw-bold mb-3">@lang('Business Operations') <span class="text-danger">*</span></label>
-                                            <div class="operation-grid">
-                                                @php
-                                                    $modes = [
-                                                        'hotel' => ['title' => 'Hotels', 'icon' => 'fa-bed'],
-                                                        'restaurant' => ['title' => 'Dining', 'icon' => 'fa-utensils'],
-                                                        'bar' => ['title' => 'Lounge', 'icon' => 'fa-glass-martini-alt'],
-                                                        'banquet' => ['title' => 'Events', 'icon' => 'fa-calendar-star'],
-                                                        'resort' => ['title' => 'Resort', 'icon' => 'fa-swimming-pool']
-                                                    ];
-                                                @endphp
-                                                @foreach($modes as $key => $mode)
-                                                    <div class="op-item">
-                                                        <input type="checkbox" name="business_modes[]" id="mode_{{ $key }}" value="{{ $key }}" class="op-check" @checked($key == 'hotel')>
-                                                        <label for="mode_{{ $key }}" class="op-label">
-                                                            <i class="fas {{ $mode['icon'] }} mb-2 fs-5"></i>
-                                                            <span>@lang($mode['title'])</span>
-                                                        </label>
-                                                    </div>
-                                                @endforeach
-                                            </div>
+                </div>
+                
+                <!-- Right Side: Registration Form -->
+                <div class="col-lg-7">
+                    <div class="registration-form-container reveal" data-aos-delay="200">
+                        <div class="glass-card-static p-4 p-md-5 shadow-2xl border border-secondary" style="border-radius: 30px;">
+                            <div class="text-center mb-5">
+                                <h3 class="fw-bold text-color">@lang('Register Your Business')</h3>
+                                <p class="text-muted-premium">@lang('Complete the form to start your 14-day free trial.')</p>
+                            </div>
+                            
+                            <form action="{{ route('vendor.request.send') }}" method="POST" class="verify-gcaptcha cmn-form">
+                                @csrf
+                                <div class="row">
+                                    <!-- Business Operations -->
+                                    <div class="col-12 mb-5">
+                                        <label class="form-label fw-bold mb-3 text-color">@lang('Business Operations') <span class="text-danger">*</span></label>
+                                        <div class="operation-grid">
+                                            @php
+                                                $modes = [
+                                                    'hotel' => ['title' => 'Hotels', 'icon' => 'fa-bed'],
+                                                    'restaurant' => ['title' => 'Restaurant', 'icon' => 'fa-utensils'],
+                                                    'bar' => ['title' => 'Bar', 'icon' => 'fa-glass-martini-alt'],
+                                                    'banquet' => ['title' => 'Banquet Hall & Lawn', 'icon' => 'fa-monument'],
+                                                    'resort' => ['title' => 'Resort', 'icon' => 'fa-swimming-pool']
+                                                ];
+                                            @endphp
+                                            @foreach($modes as $key => $mode)
+                                                <div class="op-item">
+                                                    <input type="checkbox" name="business_modes[]" id="mode_{{ $key }}" value="{{ $key }}" class="op-check" @checked($key == 'hotel')>
+                                                    <label for="mode_{{ $key }}" class="op-label glass-card-solid">
+                                                        <i class="fas {{ $mode['icon'] }} mb-2 fs-5"></i>
+                                                        <span>@lang($mode['title'])</span>
+                                                    </label>
+                                                </div>
+                                            @endforeach
                                         </div>
+                                    </div>
 
-                                        <!-- Core Details -->
-                                        <div class="col-sm-6 mb-4">
-                                            <div class="form-floating">
-                                                <input type="text" class="form-control" name="hotel_name" id="hotel_name" value="{{ old('hotel_name') }}" placeholder="Grand Plaza" required>
-                                                <label for="hotel_name">@lang('Business Name')</label>
-                                            </div>
+                                    <!-- Core Details -->
+                                    <div class="col-sm-6 mb-4">
+                                        <div class="form-floating">
+                                            <input type="text" class="form-control glass-input" name="hotel_name" id="hotel_name" value="{{ old('hotel_name') }}" placeholder="Grand Plaza" required>
+                                            <label for="hotel_name" class="text-muted">@lang('Business Name')</label>
                                         </div>
-                                        
-                                        <div class="col-sm-6 mb-4" id="starRatingWrapper">
-                                            <div class="form-floating">
-                                                <select name="star_rating" class="form-select" id="star_rating">
-                                                    <option value="" selected disabled>@lang('Select Rating')</option>
-                                                    @for ($i = 1; $i <= gs()->max_star_rating; $i++)
-                                                        <option value="{{ $i }}" @selected(old('star_rating') == $i)>{{ $i }} @lang('Star')</option>
-                                                    @endfor
+                                    </div>
+                                    
+                                    <div class="col-sm-6 mb-4" id="starRatingWrapper">
+                                        <div class="form-floating">
+                                            <select name="star_rating" class="form-select glass-input" id="star_rating">
+                                                <option value="" selected disabled>@lang('Select Rating')</option>
+                                                @for ($i = 1; $i <= gs()->max_star_rating; $i++)
+                                                    <option value="{{ $i }}" @selected(old('star_rating') == $i)>{{ $i }} @lang('Star')</option>
+                                                @endfor
+                                            </select>
+                                            <label for="star_rating" class="text-muted">@lang('Star Rating')</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12 mb-4">
+                                        <div class="input-group">
+                                            <div class="form-floating flex-grow-1">
+                                                <select name="country" class="form-select border-end-0 glass-input" id="country" required>
+                                                    <option value="" selected disabled>@lang('Select Country')</option>
+                                                    @foreach ($countries as $country)
+                                                        <option value="{{ $country->id }}" data-code="{{ $country->code }}" data-mobile_code="{{ $country->dial_code }}" @selected(old('country') == $country->id)>{{ __($country->name) }}</option>
+                                                    @endforeach
                                                 </select>
-                                                <label for="star_rating">@lang('Star Rating')</label>
+                                                <label for="country" class="text-muted">@lang('Country')</label>
                                             </div>
-                                        </div>
-
-                                        <div class="col-12 mb-4">
-                                            <div class="input-group">
-                                                <div class="form-floating flex-grow-1">
-                                                    <select name="country" class="form-select border-end-0" id="country" required>
-                                                        <option value="" selected disabled>@lang('Select Country')</option>
-                                                        @foreach ($countries as $country)
-                                                            <option value="{{ $country->id }}" data-code="{{ $country->code }}" data-mobile_code="{{ $country->dial_code }}" @selected(old('country') == $country->id)>{{ __($country->name) }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                    <label for="country">@lang('Country')</label>
-                                                </div>
-                                                <button type="button" class="btn btn-outline-primary px-3 btn-gps-location" data-bs-toggle="tooltip" title="@lang('Auto-detect location')">
-                                                    <i class="fas fa-location-arrow"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-sm-6 mb-4">
-                                            <div class="form-floating">
-                                                <input type="text" name="city" class="form-control city-autocomplete" id="city" placeholder="City" required>
-                                                <label for="city">@lang('City')</label>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="col-sm-6 mb-4">
-                                            <div class="form-floating">
-                                                <input type="text" name="location" class="form-control location-autocomplete" id="location" placeholder="Location" required>
-                                                <label for="location">@lang('Location')</label>
-                                            </div>
-                                        </div>
-
-                                        <!-- Vendor Details -->
-                                        <div class="col-sm-6 mb-4">
-                                            <div class="form-floating">
-                                                <input type="text" name="firstname" class="form-control" id="firstname" value="{{ old('firstname') }}" placeholder="First" required>
-                                                <label for="firstname">@lang('Owner First Name')</label>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-sm-6 mb-4">
-                                            <div class="form-floating">
-                                                <input type="text" name="lastname" class="form-control" id="lastname" value="{{ old('lastname') }}" placeholder="Last" required>
-                                                <label for="lastname">@lang('Owner Last Name')</label>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-sm-6 mb-4">
-                                            <input type="hidden" name="country_code" value="{{ old('country_code') }}">
-                                            <input type="hidden" name="mobile_code" value="{{ old('mobile_code') }}">
-                                            <div class="form-group mb-0">
-                                                <div class="input-group">
-                                                    <span class="input-group-text bg-white border-end-0 mobileCode">+91</span>
-                                                    <div class="form-floating flex-grow-1">
-                                                        <input type="number" name="mobile" class="form-control border-start-0 checkUser" id="mobile" value="{{ old('mobile') }}" placeholder="Mobile" required>
-                                                        <label for="mobile" style="left: 0;">@lang('Mobile Number')</label>
-                                                    </div>
-                                                </div>
-                                                <small class="text-danger mobileExist"></small>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-sm-6 mb-4">
-                                            <div class="form-floating">
-                                                <input type="email" name="email" class="form-control checkUser" id="email" value="{{ request()->email ?? old('email') }}" placeholder="Email" required>
-                                                <label for="email">@lang('Email Address')</label>
-                                            </div>
-                                            <small class="text-danger emailExist"></small>
-                                        </div>
-
-                                        <div class="col-12 mb-4">
-                                            <div class="form-floating">
-                                                <input type="text" name="referral_code" class="form-control" id="referral_code" value="{{ request()->ref ?? old('referral_code') }}" placeholder="REF123">
-                                                <label for="referral_code">@lang('Referral Code (Optional)')</label>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-12 mb-4">
-                                            <x-captcha />
-                                        </div>
-
-                                        <div class="col-12 mt-2">
-                                            <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 shadow-lg transform-hover fs-5 fw-bold">
-                                                @lang('Submit Registration')
+                                            <button type="button" class="btn border glass-input px-3 btn-gps-location" data-bs-toggle="tooltip" title="@lang('Auto-detect location')">
+                                                <i class="fas fa-location-arrow text-accent"></i>
                                             </button>
                                         </div>
                                     </div>
-                                </form>
-                            </div>
+
+                                    <div class="col-sm-6 mb-4">
+                                        <div class="form-floating">
+                                            <input type="text" name="city" class="form-control glass-input city-autocomplete" id="city" placeholder="City" required>
+                                            <label for="city" class="text-muted">@lang('City')</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-sm-6 mb-4">
+                                        <div class="form-floating">
+                                            <input type="text" name="location" class="form-control glass-input location-autocomplete" id="location" placeholder="Location" required>
+                                            <label for="location" class="text-muted">@lang('Location')</label>
+                                        </div>
+                                    </div>
+
+                                    <!-- Vendor Details -->
+                                    <div class="col-sm-6 mb-4">
+                                        <div class="form-floating">
+                                            <input type="text" name="firstname" class="form-control glass-input" id="firstname" value="{{ old('firstname') }}" placeholder="First" required>
+                                            <label for="firstname" class="text-muted">@lang('Owner First Name')</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-sm-6 mb-4">
+                                        <div class="form-floating">
+                                            <input type="text" name="lastname" class="form-control glass-input" id="lastname" value="{{ old('lastname') }}" placeholder="Last" required>
+                                            <label for="lastname" class="text-muted">@lang('Owner Last Name')</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-sm-6 mb-4">
+                                        <input type="hidden" name="country_code" value="{{ old('country_code') }}">
+                                        <input type="hidden" name="mobile_code" value="{{ old('mobile_code') }}">
+                                         <div class="form-group mb-0">
+                                            <div class="input-group glass-input-group" style="border-radius:12px; overflow:hidden; border: 1px solid var(--border-color); background: var(--input-bg);">
+                                                <span class="input-group-text border-0 mobileCode text-color" style="background: rgba(255,255,255,0.05);">+91</span>
+                                                <div class="form-floating flex-grow-1">
+                                                    <input type="number" name="mobile" class="form-control border-0 bg-transparent checkUser input-border-none" id="mobile" value="{{ old('mobile') }}" placeholder="Mobile" required style="box-shadow:none; color: var(--text-color);">
+                                                    <label for="mobile" class="text-muted" style="left: 0;">@lang('Mobile Number')</label>
+                                                </div>
+                                            </div>
+                                            <small class="text-danger mobileExist"></small>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-sm-6 mb-4">
+                                        <div class="form-floating">
+                                            <input type="email" name="email" class="form-control glass-input checkUser" id="email" value="{{ request()->email ?? old('email') }}" placeholder="Email" required>
+                                            <label for="email" class="text-muted">@lang('Email Address')</label>
+                                        </div>
+                                        <small class="text-danger emailExist"></small>
+                                    </div>
+
+                                    <div class="col-12 mb-4">
+                                        <div class="form-floating">
+                                            <input type="text" name="referral_code" class="form-control glass-input" id="referral_code" value="{{ request()->ref ?? old('referral_code') }}" placeholder="REF123">
+                                            <label for="referral_code" class="text-muted">@lang('Referral Code (Optional)')</label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12 mb-4">
+                                        <x-captcha />
+                                    </div>
+
+                                    <div class="col-12 mt-2">
+                                        <button type="submit" class="glow-btn w-100 py-3 rounded-pill shadow-lg transform-hover fs-6 fw-bold border-0">
+                                            <span>@lang('Submit Registration')</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>
             </div>
-        </section>
+        </div>
     </div>
 @endsection
 
 @push('style')
-<link rel="stylesheet" href="{{ asset('assets/templates/basic/css/premium-ui.css') }}">
 <style>
     .premium-registration-page {
-        min-height: 100vh;
         overflow-x: hidden;
-    }
-    .bg-primary-soft {
-        background: rgba(102, 126, 234, 0.1);
+        min-height: 100vh;
     }
     .operation-grid {
         display: grid;
@@ -222,20 +218,18 @@
         align-items: center;
         justify-content: center;
         padding: 15px 10px;
-        background: white;
-        border: 2px solid #eee;
-        border-radius: 12px;
+        border: 2px solid transparent;
         cursor: pointer;
         transition: all 0.3s ease;
         text-align: center;
         font-size: 13px;
         height: 100%;
+        color: var(--text-color);
     }
     .op-check:checked + .op-label {
-        border-color: #667eea;
-        background: rgba(102, 126, 234, 0.05);
-        color: #667eea;
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        border-color: var(--accent-1);
+        background: rgba(var(--accent-1-rgb, 99, 102, 241), 0.1) !important;
+        color: var(--accent-1);
     }
     .op-label i {
         display: block;
@@ -246,6 +240,10 @@
     }
     .input-group .form-floating > label {
         padding-left: 0.75rem;
+    }
+    .input-border-none:focus {
+        border: none !important;
+        box-shadow: none !important;
     }
     
     .shadow-2xl {
@@ -263,8 +261,7 @@
     }
 </style>
 @endpush
-n>
-@endsection
+
 @push('script')
     <script>
         "use strict";

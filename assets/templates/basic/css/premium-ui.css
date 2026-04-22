@@ -957,12 +957,82 @@ a:hover { color: var(--accent-2); }
     transition: all 0.8s var(--ease-out);
 }
 
-.hover-lift {
-    transition: transform var(--duration-normal) var(--ease-out);
+/* ============================================================
+   23. ELITE LAYOUT UTILITIES
+   ============================================================ */
+.section-rhythm {
+    padding: 160px 0;
+    position: relative;
+    overflow: hidden;
 }
-.hover-lift:hover { transform: translateY(-6px); }
 
-.min-vh-50 { min-height: 50vh; }
+.glass-card--elite {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 
+        0 20px 50px rgba(0, 0, 0, 0.2),
+        inset 0 0 20px rgba(255, 255, 255, 0.02);
+    border-radius: var(--radius-xl);
+    transition: all var(--duration-normal) var(--ease-out);
+}
+
+.glass-card--elite:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(99, 102, 241, 0.3);
+    transform: translateY(-8px);
+}
+
+.gradient-text-alt {
+    background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.bg-ambient-glow {
+    position: absolute;
+    width: 40%;
+    height: 40%;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.1), transparent);
+    filter: blur(80px);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.bento-master {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: minmax(100px, auto);
+    gap: 24px;
+}
+
+.bento-card {
+    grid-column: span 12;
+    padding: var(--gap-lg);
+}
+
+@media (min-width: 992px) {
+    .bento-card--lg { grid-column: span 8; grid-row: span 2; }
+    .bento-card--md { grid-column: span 4; grid-row: span 2; }
+    .bento-card--sm { grid-column: span 4; }
+}
+
+.reveal-stagger > * { opacity: 0; transform: translateY(20px); }
+
+.floating-asset {
+    animation: floating 6s ease-in-out infinite;
+}
+
+@keyframes floating {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(1deg); }
+}
+
+.layered-bg {
+    background-image: 
+        radial-gradient(circle at 2px 2px, rgba(255,255,255,0.05) 1px, transparent 0);
+    background-size: 32px 32px;
+}
 
 /* Operation grid (registration) */
 .op-grid {

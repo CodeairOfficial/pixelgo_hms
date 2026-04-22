@@ -178,5 +178,23 @@
             "phone": "text",
             "email": "text"
         }
+    },
+    "reseller": {
+        "builder": true,
+        "no_selection": true,
+        "name": "Reseller Section",
+        "content": {
+            "images": {
+                "image": {
+                    "size": "600x600"
+                }
+            },
+            "heading": "text",
+            "subheading": "textarea",
+            "button_name_1": "text",
+            "button_url_1": "text",
+            "button_name_2": "text",
+            "button_url_2": "text"
+        }
     }
 }

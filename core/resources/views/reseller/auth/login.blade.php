@@ -1,102 +1,80 @@
 @extends('reseller.layouts.master')
 @section('content')
-    <div class="login-main position-relative overflow-hidden" style="background: radial-gradient(circle at 70% 30%, rgba(102, 126, 234, 0.1) 0%, #f8faff 100%);">
-        
-        <!-- Background Blurs -->
-        <div class="position-absolute top-0 start-0 translate-middle blur-circles opacity-50"></div>
-        <div class="position-absolute bottom-0 end-0 translate-middle blur-circles opacity-50" style="background: radial-gradient(circle, rgba(118, 75, 162, 0.1) 0%, transparent 70%);"></div>
+<div class="premium-auth-layout" style="background: linear-gradient(135deg, #1e1b4b 0%, #020617 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;">
+    <!-- Live Animated Mesh -->
+    @include('partials.auth_mesh')
 
-        <div class="container position-relative" style="z-index: 2;">
-            <div class="row justify-content-center">
-                <div class="col-xxl-4 col-xl-5 col-lg-6 col-md-8 col-sm-11">
-                    <div class="glass-card p-0 overflow-hidden shadow-lg border-0" data-aos="zoom-in">
-                        <div class="login-wrapper__top p-5 text-center" style="background: var(--premium-gradient)">
-                            <a href="{{ route('home') }}" class="d-inline-block mb-4">
-                                <img src="{{ getImage(getFilePath('logoIcon') . '/logo.png') }}" alt="logo" style="max-height: 50px; filter: brightness(0) invert(1);">
-                            </a>
-                            <h3 class="title text-white fw-bold mb-2">@lang('Reseller Portal')</h3>
-                            <p class="text-white-50 mb-0">@lang('Manage your influence and earnings')</p>
+    <!-- Glowing Orbs -->
+    <div class="position-absolute" style="top: -10%; left: -10%; width: 50vh; height: 50vh; background: radial-gradient(circle, rgba(139,92,246,0.15), transparent); border-radius: 50%; filter: blur(80px); z-index: 0;"></div>
+    <div class="position-absolute" style="bottom: -10%; right: -10%; width: 50vh; height: 50vh; background: radial-gradient(circle, rgba(236,72,153,0.15), transparent); border-radius: 50%; filter: blur(80px); z-index: 0;"></div>
+
+    <div class="container position-relative z-index-2">
+        <div class="row justify-content-center">
+            <div class="col-xl-4 col-lg-5 col-md-7 col-sm-10">
+                <!-- Glass Card -->
+                <div style="background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 24px; padding: 40px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+                    
+                    <div class="text-center mb-4">
+                        <i class="las la-bullhorn mb-3" style="font-size: 3rem; color: #8b5cf6;"></i>
+                        <h3 class="fw-bold mb-2 text-white" style="letter-spacing: -0.5px;">@lang('Reseller Portal')</h3>
+                        <p class="mb-0" style="color: rgba(255,255,255,0.6); font-size: 0.95rem;">@lang('Manage your influence and earnings.')</p>
+                    </div>
+
+                    <form action="{{ route('reseller.login') }}" method="POST" class="cmn-form disableSubmission">
+                        @csrf
+                        
+                        <div class="mb-4">
+                            <label class="form-label" style="color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">@lang('Username')</label>
+                            <input type="text" class="form-control" name="username" value="{{ old('username') }}" required style="background: rgba(0,0,0,0.3) !important; border: 1px solid rgba(255,255,255,0.1) !important; color: white !important; padding: 14px 20px; border-radius: 12px; transition: all 0.3s ease;">
                         </div>
                         
-                        <div class="login-wrapper__body p-5 bg-white">
-                            <form action="{{ route('reseller.login') }}" method="POST" class="disableSubmission">
-                                @csrf
-                                <div class="form-floating mb-4 glass-card border">
-                                    <input type="text" class="form-control border-0 bg-transparent" name="username" id="userInput" placeholder="@lang('Username')" value="{{ old('username') }}" required>
-                                    <label for="userInput">@lang('Username')</label>
-                                </div>
-                                
-                                <div class="form-floating mb-4 glass-card border">
-                                    <input type="password" class="form-control border-0 bg-transparent" name="password" id="passInput" placeholder="@lang('Password')" required>
-                                    <label for="passInput">@lang('Password')</label>
-                                </div>
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0" style="color: rgba(255,255,255,0.8); font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">@lang('Password')</label>
+                                <a href="{{ route('reseller.password.request') }}" style="color: #a855f7; font-size: 0.85rem; text-decoration: none;">@lang('Forgot Password?')</a>
+                            </div>
+                            <input type="password" class="form-control" name="password" required style="background: rgba(0,0,0,0.3) !important; border: 1px solid rgba(255,255,255,0.1) !important; color: white !important; padding: 14px 20px; border-radius: 12px; transition: all 0.3s ease;">
+                        </div>
 
-                                <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-                                    <div class="form-check form-switch custom--switch">
-                                        <input class="form-check-input" type="checkbox" name="remember" id="remember">
-                                        <label class="form-check-label text-muted small" for="remember">@lang('Keep me signed in')</label>
-                                    </div>
-                                    <a href="{{ route('reseller.password.request') }}" class="text-primary small fw-semibold">@lang('Forgot Password?')</a>
-                                </div>
-
-                                <button type="submit" class="btn btn--base pill w-100 py-3 fw-bold shadow-sm" style="background: var(--premium-gradient)">
-                                    @lang('SIGN IN') <i class="las la-sign-in-alt ms-2"></i>
-                                </button>
-                            </form>
-
-                            <div class="text-center mt-5">
-                                <p class="mb-0 text-muted small">@lang("Don't have an account?") 
-                                    <a href="{{ route('reseller.register') }}" class="text-primary fw-bold ms-1">@lang('Join as Partner')</a>
-                                </p>
+                        <div class="d-flex align-items-center justify-content-between mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" name="remember" type="checkbox" id="remember" style="background-color: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2);">
+                                <label class="form-check-label" for="remember" style="color: rgba(255,255,255,0.7); font-size: 0.9rem;">@lang('Keep me signed in')</label>
                             </div>
                         </div>
-                    </div>
+
+                        <button type="submit" class="w-100 border-0 text-white fw-bold" style="background: linear-gradient(135deg, #8b5cf6, #ec4899); padding: 14px; border-radius: 12px; font-size: 1.05rem; transition: transform 0.3s ease; box-shadow: 0 10px 20px rgba(139,92,246,0.2);">
+                            @lang('Sign In')
+                        </button>
+                    </form>
                     
-                    <div class="text-center mt-4" data-aos="fade-up" data-aos-delay="400">
-                        <a href="{{ route('home') }}" class="text-muted small">
-                            <i class="las la-long-arrow-alt-left me-1"></i> @lang('Back to Homepage')
-                        </a>
+                    <div class="text-center mt-4">
+                        <p class="mb-0" style="color: rgba(255,255,255,0.6); font-size: 0.9rem;">
+                            @lang("Don't have an account?") 
+                            <a href="{{ route('reseller.register') }}" style="color: #6366f1; text-decoration: none; font-weight: 600;">@lang('Join as Partner')</a>
+                        </p>
                     </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <a href="{{ route('home') }}" class="text-muted text-decoration-none small" style="color: rgba(255,255,255,0.5) !important;">
+                        <i class="las la-long-arrow-alt-left me-1"></i> @lang('Back to Homepage')
+                    </a>
                 </div>
             </div>
         </div>
     </div>
+</div>
 @endsection
 
 @push('style')
 <style>
-    .login-main {
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        padding: 80px 0;
+    .form-control:focus {
+        box-shadow: 0 0 0 3px rgba(139,92,246,0.3) !important;
+        border-color: #8b5cf6 !important;
     }
-    
-    .form-floating > .form-control:focus, .form-floating > .form-control:not(:placeholder-shown) {
-        padding-top: 1.625rem;
-        padding-bottom: 0.625rem;
-    }
-
-    .form-floating > label {
-        padding: 1rem 1.25rem;
-    }
-
-    .custom--switch .form-check-input {
-        width: 2.5em;
-        height: 1.25em;
-    }
-    
-    .custom--switch .form-check-input:checked {
-        background-color: var(--base-color);
-        border-color: var(--base-color);
-    }
-
-    .blur-circles {
-        width: 500px;
-        height: 500px;
-        background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
-        border-radius: 50%;
-        filter: blur(60px);
+    button[type="submit"]:hover {
+        transform: translateY(-2px);
     }
 </style>
 @endpush

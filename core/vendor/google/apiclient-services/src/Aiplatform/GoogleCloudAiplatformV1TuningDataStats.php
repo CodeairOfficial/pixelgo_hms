@@ -19,43 +19,31 @@ namespace Google\Service\Aiplatform;
 
 class GoogleCloudAiplatformV1TuningDataStats extends \Google\Model
 {
-  protected $distillationDataStatsType = GoogleCloudAiplatformV1DistillationDataStats::class;
-  protected $distillationDataStatsDataType = '';
-  protected $reinforcementLearningDataStatsType = GoogleCloudAiplatformV1ReinforcementLearningDataStats::class;
-  protected $reinforcementLearningDataStatsDataType = '';
+  protected $preferenceOptimizationDataStatsType = GoogleCloudAiplatformV1PreferenceOptimizationDataStats::class;
+  protected $preferenceOptimizationDataStatsDataType = '';
   protected $supervisedTuningDataStatsType = GoogleCloudAiplatformV1SupervisedTuningDataStats::class;
   protected $supervisedTuningDataStatsDataType = '';
 
   /**
-   * @param GoogleCloudAiplatformV1DistillationDataStats
+   * Output only. Statistics for preference optimization.
+   *
+   * @param GoogleCloudAiplatformV1PreferenceOptimizationDataStats $preferenceOptimizationDataStats
    */
-  public function setDistillationDataStats(GoogleCloudAiplatformV1DistillationDataStats $distillationDataStats)
+  public function setPreferenceOptimizationDataStats(GoogleCloudAiplatformV1PreferenceOptimizationDataStats $preferenceOptimizationDataStats)
   {
-    $this->distillationDataStats = $distillationDataStats;
+    $this->preferenceOptimizationDataStats = $preferenceOptimizationDataStats;
   }
   /**
-   * @return GoogleCloudAiplatformV1DistillationDataStats
+   * @return GoogleCloudAiplatformV1PreferenceOptimizationDataStats
    */
-  public function getDistillationDataStats()
+  public function getPreferenceOptimizationDataStats()
   {
-    return $this->distillationDataStats;
+    return $this->preferenceOptimizationDataStats;
   }
   /**
-   * @param GoogleCloudAiplatformV1ReinforcementLearningDataStats
-   */
-  public function setReinforcementLearningDataStats(GoogleCloudAiplatformV1ReinforcementLearningDataStats $reinforcementLearningDataStats)
-  {
-    $this->reinforcementLearningDataStats = $reinforcementLearningDataStats;
-  }
-  /**
-   * @return GoogleCloudAiplatformV1ReinforcementLearningDataStats
-   */
-  public function getReinforcementLearningDataStats()
-  {
-    return $this->reinforcementLearningDataStats;
-  }
-  /**
-   * @param GoogleCloudAiplatformV1SupervisedTuningDataStats
+   * The SFT Tuning data stats.
+   *
+   * @param GoogleCloudAiplatformV1SupervisedTuningDataStats $supervisedTuningDataStats
    */
   public function setSupervisedTuningDataStats(GoogleCloudAiplatformV1SupervisedTuningDataStats $supervisedTuningDataStats)
   {

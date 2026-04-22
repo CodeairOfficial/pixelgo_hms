@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class SecurityHeadersMiddleware
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+
+        // Add security headers to the response
+        $this->addSecurityHeaders($response);
+
+        return $response;
+    }
+
+    /**
+     * Add security headers to the response.
+     */
+    protected function addSecurityHeaders(Response $response): void
+    {
+        // Content Security Policy (CSP)
+        $csp = $this->buildContentSecurityPolicy();
+        $response->headers->set('Content-Security-Policy', $csp);
+        
+        // HTTP Strict Transport Security (HSTS) - only for HTTPS
+        if ($this->isSecureRequest()) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+        }
+        
+        // X-Frame-Options
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+        
+        // X-Content-Type-Options
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        
+        // Referrer-Policy
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        
+        // Permissions-Policy
+        $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+        
+        // X-XSS-Protection (legacy but still useful)
+        $response->headers->set('X-XSS-Protection', '1; mode=block');
+        
+        // Cache-Control for sensitive pages
+        if ($this->isSensitivePage()) {
+            $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', '0');
+        }
+    }
+
+    /**
+     * Build Content Security Policy string.
+     */
+    protected function buildContentSecurityPolicy(): string
+    {
+        $directives = [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com https://cdnjs.cloudflare.com",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
+            "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
+            "img-src 'self' data: https: http:",
+            "connect-src 'self' https://api.pixelgo.live wss://*.pixelgo.live",
+            "frame-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'self'",
+            "upgrade-insecure-requests",
+        ];
+
+        return implode('; ', $directives);
+    }
+
+    /**
+     * Check if the request is secure (HTTPS).
+     */
+    protected function isSecureRequest(): bool
+    {
+        return request()->isSecure();
+    }
+
+    /**
+     * Check if the current page is sensitive (login, admin, payment, etc.).
+     */
+    protected function isSensitivePage(): bool
+    {
+        $path = request()->path();
+        
+        $sensitivePaths = [
+            'login',
+            'register',
+            'password',
+            'admin',
+            'vendor',
+            'user/dashboard',
+            'payment',
+            'checkout',
+            'booking',
+            'api/auth',
+            'api/payment',
+        ];
+
+        foreach ($sensitivePaths as $sensitivePath) {
+            if (str_contains($path, $sensitivePath)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

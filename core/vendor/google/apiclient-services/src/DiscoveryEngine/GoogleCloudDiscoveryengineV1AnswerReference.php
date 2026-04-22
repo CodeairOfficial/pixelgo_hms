@@ -21,11 +21,15 @@ class GoogleCloudDiscoveryengineV1AnswerReference extends \Google\Model
 {
   protected $chunkInfoType = GoogleCloudDiscoveryengineV1AnswerReferenceChunkInfo::class;
   protected $chunkInfoDataType = '';
+  protected $structuredDocumentInfoType = GoogleCloudDiscoveryengineV1AnswerReferenceStructuredDocumentInfo::class;
+  protected $structuredDocumentInfoDataType = '';
   protected $unstructuredDocumentInfoType = GoogleCloudDiscoveryengineV1AnswerReferenceUnstructuredDocumentInfo::class;
   protected $unstructuredDocumentInfoDataType = '';
 
   /**
-   * @param GoogleCloudDiscoveryengineV1AnswerReferenceChunkInfo
+   * Chunk information.
+   *
+   * @param GoogleCloudDiscoveryengineV1AnswerReferenceChunkInfo $chunkInfo
    */
   public function setChunkInfo(GoogleCloudDiscoveryengineV1AnswerReferenceChunkInfo $chunkInfo)
   {
@@ -39,7 +43,25 @@ class GoogleCloudDiscoveryengineV1AnswerReference extends \Google\Model
     return $this->chunkInfo;
   }
   /**
-   * @param GoogleCloudDiscoveryengineV1AnswerReferenceUnstructuredDocumentInfo
+   * Structured document information.
+   *
+   * @param GoogleCloudDiscoveryengineV1AnswerReferenceStructuredDocumentInfo $structuredDocumentInfo
+   */
+  public function setStructuredDocumentInfo(GoogleCloudDiscoveryengineV1AnswerReferenceStructuredDocumentInfo $structuredDocumentInfo)
+  {
+    $this->structuredDocumentInfo = $structuredDocumentInfo;
+  }
+  /**
+   * @return GoogleCloudDiscoveryengineV1AnswerReferenceStructuredDocumentInfo
+   */
+  public function getStructuredDocumentInfo()
+  {
+    return $this->structuredDocumentInfo;
+  }
+  /**
+   * Unstructured document information.
+   *
+   * @param GoogleCloudDiscoveryengineV1AnswerReferenceUnstructuredDocumentInfo $unstructuredDocumentInfo
    */
   public function setUnstructuredDocumentInfo(GoogleCloudDiscoveryengineV1AnswerReferenceUnstructuredDocumentInfo $unstructuredDocumentInfo)
   {

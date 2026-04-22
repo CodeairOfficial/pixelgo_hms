@@ -15,20 +15,20 @@
             <!-- Content -->
             <div class="col-lg-7">
                 <div class="hero-content">
-                    <div class="badge-glow mb-4 reveal">
+                    <div class="badge-glow mb-4">
                         <i class="las la-star" style="color:#f59e0b;"></i>
                         @lang('Next-Gen Hotel Intelligence')
                     </div>
 
-                    <h1 class="hero-title reveal" s-break="-2" s-class="gradient-text">
+                    <h1 class="hero-title" s-break="-2" s-class="gradient-text">
                         {{ __(@$bannerContent->data_values->heading) }}
                     </h1>
 
-                    <p class="hero-subtitle reveal">
+                    <p class="hero-subtitle">
                         {{ __(@$bannerContent->data_values->subheading) }}
                     </p>
 
-                    <div class="d-flex flex-wrap gap-3 reveal">
+                    <div class="d-flex flex-wrap gap-3">
                         @if(@$bannerContent->data_values->android_download_link)
                             <a class="glow-btn glow-btn-lg" href="{{ @$bannerContent->data_values->android_download_link }}">
                                 <span><i class="fab fa-google-play me-2"></i> @lang('Get Started')</span>
@@ -90,30 +90,43 @@
 <script>
     (function($) {
         "use strict";
-
-        // GSAP Hero Stagger
-        gsap.from("#hero .hero-content > *", {
-            y: 40,
-            opacity: 0,
-            duration: 1,
-            stagger: 0.15,
-            ease: "power3.out",
-            delay: 0.3
+        
+        // Hide elements initially to prevent FOUC
+        gsap.set("#hero .hero-content > *", { opacity: 0, y: 40 });
+        
+        // Use ScrollTrigger to ensure it plays safely when in view and doesn't disappear on scroll
+        ScrollTrigger.create({
+            trigger: "#hero",
+            start: "top center",
+            onEnter: () => {
+                gsap.to("#hero .hero-content > *", {
+                    y: 0,
+                    opacity: 1,
+                    duration: 1,
+                    stagger: 0.15,
+                    ease: "power3.out"
+                });
+            },
+            once: true
         });
 
-        // Parallax on mouse move
-        $(document).on("mousemove", function(e) {
-            let x = (e.clientX - window.innerWidth / 2) * 0.008;
-            let y = (e.clientY - window.innerHeight / 2) * 0.008;
+        // Parallax on mouse move for orbs and cards (limit intensive gsap to avoid scroll lag)
+        const statCards = gsap.utils.toArray(".stat-float-card");
+        if (statCards.length > 0) {
+            $(document).on("mousemove", function(e) {
+                let x = (e.clientX - window.innerWidth / 2) * 0.008;
+                let y = (e.clientY - window.innerHeight / 2) * 0.008;
 
-            gsap.to(".stat-float-card", {
-                x: x * 15,
-                y: y * 15,
-                duration: 1.2,
-                ease: "power2.out",
-                stagger: 0.05
+                gsap.to(statCards, {
+                    x: x * 15,
+                    y: y * 15,
+                    duration: 1.2,
+                    ease: "power2.out",
+                    stagger: 0.05,
+                    overwrite: "auto"
+                });
             });
-        });
+        }
     })(jQuery);
 </script>
 @endpush

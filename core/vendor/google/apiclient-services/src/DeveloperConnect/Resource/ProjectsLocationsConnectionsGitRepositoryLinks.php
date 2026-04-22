@@ -17,6 +17,7 @@
 
 namespace Google\Service\DeveloperConnect\Resource;
 
+use Google\Service\DeveloperConnect\DeveloperconnectEmpty;
 use Google\Service\DeveloperConnect\FetchGitRefsResponse;
 use Google\Service\DeveloperConnect\FetchReadTokenRequest;
 use Google\Service\DeveloperConnect\FetchReadTokenResponse;
@@ -25,6 +26,10 @@ use Google\Service\DeveloperConnect\FetchReadWriteTokenResponse;
 use Google\Service\DeveloperConnect\GitRepositoryLink;
 use Google\Service\DeveloperConnect\ListGitRepositoryLinksResponse;
 use Google\Service\DeveloperConnect\Operation;
+use Google\Service\DeveloperConnect\ProcessBitbucketCloudWebhookRequest;
+use Google\Service\DeveloperConnect\ProcessBitbucketDataCenterWebhookRequest;
+use Google\Service\DeveloperConnect\ProcessGitLabEnterpriseWebhookRequest;
+use Google\Service\DeveloperConnect\ProcessGitLabWebhookRequest;
 
 /**
  * The "gitRepositoryLinks" collection of methods.
@@ -40,8 +45,10 @@ class ProjectsLocationsConnectionsGitRepositoryLinks extends \Google\Service\Res
    * Creates a GitRepositoryLink. Upon linking a Git Repository, Developer Connect
    * will configure the Git Repository to send webhook events to Developer
    * Connect. Connections that use Firebase GitHub Application will have events
-   * forwarded to the Firebase service. All other Connections will have events
-   * forwarded to Cloud Build. (gitRepositoryLinks.create)
+   * forwarded to the Firebase service. Connections that use Gemini Code Assist
+   * will have events forwarded to Gemini Code Assist service. All other
+   * Connections will have events forwarded to Cloud Build.
+   * (gitRepositoryLinks.create)
    *
    * @param string $parent Required. Value for parent.
    * @param GitRepositoryLink $postBody
@@ -199,6 +206,79 @@ class ProjectsLocationsConnectionsGitRepositoryLinks extends \Google\Service\Res
     $params = ['parent' => $parent];
     $params = array_merge($params, $optParams);
     return $this->call('list', [$params], ListGitRepositoryLinksResponse::class);
+  }
+  /**
+   * ProcessBitbucketCloudWebhook is called by the external Bitbucket Cloud
+   * instances for notifying events.
+   * (gitRepositoryLinks.processBitbucketCloudWebhook)
+   *
+   * @param string $name Required. The GitRepositoryLink where the webhook will be
+   * received. Format: `projects/locations/connections/gitRepositoryLinks`.
+   * @param ProcessBitbucketCloudWebhookRequest $postBody
+   * @param array $optParams Optional parameters.
+   * @return DeveloperconnectEmpty
+   * @throws \Google\Service\Exception
+   */
+  public function processBitbucketCloudWebhook($name, ProcessBitbucketCloudWebhookRequest $postBody, $optParams = [])
+  {
+    $params = ['name' => $name, 'postBody' => $postBody];
+    $params = array_merge($params, $optParams);
+    return $this->call('processBitbucketCloudWebhook', [$params], DeveloperconnectEmpty::class);
+  }
+  /**
+   * ProcessBitbucketDataCenterWebhook is called by the external Bitbucket Data
+   * Center instances for notifying events.
+   * (gitRepositoryLinks.processBitbucketDataCenterWebhook)
+   *
+   * @param string $name Required. The GitRepositoryLink where the webhook will be
+   * received. Format: `projects/locations/connections/gitRepositoryLinks`.
+   * @param ProcessBitbucketDataCenterWebhookRequest $postBody
+   * @param array $optParams Optional parameters.
+   * @return DeveloperconnectEmpty
+   * @throws \Google\Service\Exception
+   */
+  public function processBitbucketDataCenterWebhook($name, ProcessBitbucketDataCenterWebhookRequest $postBody, $optParams = [])
+  {
+    $params = ['name' => $name, 'postBody' => $postBody];
+    $params = array_merge($params, $optParams);
+    return $this->call('processBitbucketDataCenterWebhook', [$params], DeveloperconnectEmpty::class);
+  }
+  /**
+   * ProcessGitLabEnterpriseWebhook is called by the external GitLab Enterprise
+   * instances for notifying events.
+   * (gitRepositoryLinks.processGitLabEnterpriseWebhook)
+   *
+   * @param string $name Required. The GitRepositoryLink resource where the
+   * webhook will be received. Format:
+   * `projects/locations/connections/gitRepositoryLinks`.
+   * @param ProcessGitLabEnterpriseWebhookRequest $postBody
+   * @param array $optParams Optional parameters.
+   * @return DeveloperconnectEmpty
+   * @throws \Google\Service\Exception
+   */
+  public function processGitLabEnterpriseWebhook($name, ProcessGitLabEnterpriseWebhookRequest $postBody, $optParams = [])
+  {
+    $params = ['name' => $name, 'postBody' => $postBody];
+    $params = array_merge($params, $optParams);
+    return $this->call('processGitLabEnterpriseWebhook', [$params], DeveloperconnectEmpty::class);
+  }
+  /**
+   * ProcessGitLabWebhook is called by the GitLab.com for notifying events.
+   * (gitRepositoryLinks.processGitLabWebhook)
+   *
+   * @param string $name Required. The GitRepositoryLink resource where the
+   * webhook will be received. Format:
+   * `projects/locations/connections/gitRepositoryLinks`.
+   * @param ProcessGitLabWebhookRequest $postBody
+   * @param array $optParams Optional parameters.
+   * @return DeveloperconnectEmpty
+   * @throws \Google\Service\Exception
+   */
+  public function processGitLabWebhook($name, ProcessGitLabWebhookRequest $postBody, $optParams = [])
+  {
+    $params = ['name' => $name, 'postBody' => $postBody];
+    $params = array_merge($params, $optParams);
+    return $this->call('processGitLabWebhook', [$params], DeveloperconnectEmpty::class);
   }
 }
 

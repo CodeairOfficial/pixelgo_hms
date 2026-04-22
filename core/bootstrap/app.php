@@ -7,6 +7,7 @@ use App\Http\Middleware\Demo;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\OwnerPermissionMiddleware;
 use App\Http\Middleware\OwnerValidity;
+use App\Http\Middleware\QueryPerformanceMiddleware;
 use App\Http\Middleware\RedirectIfAdmin;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RedirectIfNotAdmin;
@@ -14,6 +15,7 @@ use App\Http\Middleware\RedirectIfNotOwner;
 use App\Http\Middleware\RedirectIfOwner;
 use App\Http\Middleware\RegistrationStep;
 use App\Http\Middleware\TenantCustomDomainMiddleware;
+use App\Http\Middleware\ApiVersioning;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,24 +29,46 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         using: function () {
             Route::namespace('App\Http\Controllers')->group(function () {
+                // Versioned API routes
+                Route::prefix('api/v1')
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
+                    ->namespace('Api\V1')
+                    ->group(base_path('routes/api_v1.php'));
+
+                Route::prefix('api/v1/owner')
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
+                    ->namespace('Api\V1\Owner')
+                    ->group(base_path('routes/api_owner_v1.php'));
+
+                Route::prefix('api/v1/admin')
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
+                    ->namespace('Api\V1\Admin')
+                    ->group(base_path('routes/api_admin_v1.php'));
+
+                Route::prefix('api/v1/user')
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
+                    ->namespace('Api\V1\User')
+                    ->group(base_path('routes/api_user_v1.php'));
+
+                // Legacy API routes (backward compatibility)
                 Route::prefix('api')
                     ->namespace('Api')
-                    ->middleware(['api', 'maintenance'])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
                     ->group(base_path('routes/api.php'));
 
                 Route::prefix('api/owner')
                     ->namespace('Api\Owner')
-                    ->middleware(['api', 'maintenance'])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
                     ->group(base_path('routes/api_owner.php'));
 
                 Route::prefix('api/admin')
                     ->namespace('Api\Admin')
-                    ->middleware(['api', 'maintenance'])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
                     ->group(base_path('routes/api_admin.php'));
 
                 Route::prefix('api/user')
                     ->namespace('Api\User')
-                    ->middleware(['api', 'maintenance'])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
                     ->group(base_path('routes/api_user.php'));
 
                 Route::middleware(['web'])
@@ -82,6 +106,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->group('web', [
             \App\Http\Middleware\TenantCustomDomainMiddleware::class,
+            \App\Http\Middleware\QueryPerformanceMiddleware::class,
 
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
             \Illuminate\Session\Middleware\StartSession::class,
@@ -90,6 +115,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\LanguageMiddleware::class,
             \App\Http\Middleware\ActiveTemplateMiddleware::class,
+            \App\Http\Middleware\SecurityHeadersMiddleware::class,
+            \App\Http\Middleware\RateLimitMiddleware::class,
         ]);
 
         $middleware->alias([
@@ -102,6 +129,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
             'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
             'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+            'rate.limit' => \App\Http\Middleware\RateLimitMiddleware::class,
+            'query.performance' => QueryPerformanceMiddleware::class,
+            'api.version' => ApiVersioning::class,
 
             'admin' => RedirectIfNotAdmin::class,
             'admin.guest' => RedirectIfAdmin::class,
@@ -147,3 +177,4 @@ return Application::configure(basePath: dirname(__DIR__))
             return $response;
         });
     })->create();
+

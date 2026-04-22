@@ -9,3 +9,12 @@ v3.2.0_release_notes.md
 .skills/
 implementation_plan.md
 payment-arch-for-this-app.md
+core\develop.bat
+core\develop.sh
+core\docker-compose.dev.yml
+core\Dockerfile.dev
+core\phpunit.xml
+core\.github
+core\temp
+core\docs
+core\docker

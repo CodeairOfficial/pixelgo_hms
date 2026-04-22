@@ -19,46 +19,319 @@ namespace Google\Service\Connectors;
 
 class JsonSchema extends \Google\Collection
 {
+  /**
+   * Datatype unspecified.
+   */
+  public const JDBC_TYPE_DATA_TYPE_UNSPECIFIED = 'DATA_TYPE_UNSPECIFIED';
+  /**
+   * Deprecated Int type, use INTEGER type instead.
+   *
+   * @deprecated
+   */
+  public const JDBC_TYPE_INT = 'INT';
+  /**
+   * Small int type.
+   */
+  public const JDBC_TYPE_SMALLINT = 'SMALLINT';
+  /**
+   * Double type.
+   */
+  public const JDBC_TYPE_DOUBLE = 'DOUBLE';
+  /**
+   * Date type.
+   */
+  public const JDBC_TYPE_DATE = 'DATE';
+  /**
+   * Deprecated Datetime type.
+   *
+   * @deprecated
+   */
+  public const JDBC_TYPE_DATETIME = 'DATETIME';
+  /**
+   * Time type.
+   */
+  public const JDBC_TYPE_TIME = 'TIME';
+  /**
+   * Deprecated string type, use VARCHAR type instead.
+   *
+   * @deprecated
+   */
+  public const JDBC_TYPE_STRING = 'STRING';
+  /**
+   * Deprecated Long type, use BIGINT type instead.
+   *
+   * @deprecated
+   */
+  public const JDBC_TYPE_LONG = 'LONG';
+  /**
+   * Boolean type.
+   */
+  public const JDBC_TYPE_BOOLEAN = 'BOOLEAN';
+  /**
+   * Decimal type.
+   */
+  public const JDBC_TYPE_DECIMAL = 'DECIMAL';
+  /**
+   * Deprecated UUID type, use VARCHAR instead.
+   *
+   * @deprecated
+   */
+  public const JDBC_TYPE_UUID = 'UUID';
+  /**
+   * Blob type.
+   */
+  public const JDBC_TYPE_BLOB = 'BLOB';
+  /**
+   * Bit type.
+   */
+  public const JDBC_TYPE_BIT = 'BIT';
+  /**
+   * Tiny int type.
+   */
+  public const JDBC_TYPE_TINYINT = 'TINYINT';
+  /**
+   * Integer type.
+   */
+  public const JDBC_TYPE_INTEGER = 'INTEGER';
+  /**
+   * Big int type.
+   */
+  public const JDBC_TYPE_BIGINT = 'BIGINT';
+  /**
+   * Float type.
+   */
+  public const JDBC_TYPE_FLOAT = 'FLOAT';
+  /**
+   * Real type.
+   */
+  public const JDBC_TYPE_REAL = 'REAL';
+  /**
+   * Numeric type.
+   */
+  public const JDBC_TYPE_NUMERIC = 'NUMERIC';
+  /**
+   * Char type.
+   */
+  public const JDBC_TYPE_CHAR = 'CHAR';
+  /**
+   * Varchar type.
+   */
+  public const JDBC_TYPE_VARCHAR = 'VARCHAR';
+  /**
+   * Long varchar type.
+   */
+  public const JDBC_TYPE_LONGVARCHAR = 'LONGVARCHAR';
+  /**
+   * Timestamp type.
+   */
+  public const JDBC_TYPE_TIMESTAMP = 'TIMESTAMP';
+  /**
+   * Nchar type.
+   */
+  public const JDBC_TYPE_NCHAR = 'NCHAR';
+  /**
+   * Nvarchar type.
+   */
+  public const JDBC_TYPE_NVARCHAR = 'NVARCHAR';
+  /**
+   * Long Nvarchar type.
+   */
+  public const JDBC_TYPE_LONGNVARCHAR = 'LONGNVARCHAR';
+  /**
+   * Null type.
+   */
+  public const JDBC_TYPE_NULL = 'NULL';
+  /**
+   * Other type.
+   */
+  public const JDBC_TYPE_OTHER = 'OTHER';
+  /**
+   * Java object type.
+   */
+  public const JDBC_TYPE_JAVA_OBJECT = 'JAVA_OBJECT';
+  /**
+   * Distinct type keyword.
+   */
+  public const JDBC_TYPE_DISTINCT = 'DISTINCT';
+  /**
+   * Struct type.
+   */
+  public const JDBC_TYPE_STRUCT = 'STRUCT';
+  /**
+   * Array type.
+   */
+  public const JDBC_TYPE_ARRAY = 'ARRAY';
+  /**
+   * Clob type.
+   */
+  public const JDBC_TYPE_CLOB = 'CLOB';
+  /**
+   * Ref type.
+   */
+  public const JDBC_TYPE_REF = 'REF';
+  /**
+   * Datalink type.
+   */
+  public const JDBC_TYPE_DATALINK = 'DATALINK';
+  /**
+   * Row ID type.
+   */
+  public const JDBC_TYPE_ROWID = 'ROWID';
+  /**
+   * Binary type.
+   */
+  public const JDBC_TYPE_BINARY = 'BINARY';
+  /**
+   * Varbinary type.
+   */
+  public const JDBC_TYPE_VARBINARY = 'VARBINARY';
+  /**
+   * Long Varbinary type.
+   */
+  public const JDBC_TYPE_LONGVARBINARY = 'LONGVARBINARY';
+  /**
+   * Nclob type.
+   */
+  public const JDBC_TYPE_NCLOB = 'NCLOB';
+  /**
+   * SQLXML type.
+   */
+  public const JDBC_TYPE_SQLXML = 'SQLXML';
+  /**
+   * Ref_cursor type.
+   */
+  public const JDBC_TYPE_REF_CURSOR = 'REF_CURSOR';
+  /**
+   * Time with timezone type.
+   */
+  public const JDBC_TYPE_TIME_WITH_TIMEZONE = 'TIME_WITH_TIMEZONE';
+  /**
+   * Timestamp with timezone type.
+   */
+  public const JDBC_TYPE_TIMESTAMP_WITH_TIMEZONE = 'TIMESTAMP_WITH_TIMEZONE';
   protected $collection_key = 'type';
   /**
+   * Additional details apart from standard json schema fields, this gives
+   * flexibility to store metadata about the schema
+   *
    * @var array[]
    */
   public $additionalDetails;
   /**
+   * The default value of the field or object described by this schema.
+   *
    * @var array
    */
   public $default;
   /**
+   * A description of this schema.
+   *
    * @var string
    */
   public $description;
   /**
+   * Possible values for an enumeration. This works in conjunction with `type`
+   * to represent types with a fixed set of legal values
+   *
    * @var array[]
    */
   public $enum;
   /**
+   * Whether the maximum number value is exclusive.
+   *
+   * @var bool
+   */
+  public $exclusiveMaximum;
+  /**
+   * Whether the minimum number value is exclusive.
+   *
+   * @var bool
+   */
+  public $exclusiveMinimum;
+  /**
+   * Format of the value as per https://json-schema.org/understanding-json-
+   * schema/reference/string.html#format
+   *
    * @var string
    */
   public $format;
   protected $itemsType = JsonSchema::class;
   protected $itemsDataType = '';
   /**
+   * JDBC datatype of the field.
+   *
    * @var string
    */
   public $jdbcType;
+  /**
+   * Maximum number of items in the array field.
+   *
+   * @var int
+   */
+  public $maxItems;
+  /**
+   * Maximum length of the string field.
+   *
+   * @var int
+   */
+  public $maxLength;
+  /**
+   * Maximum value of the number field.
+   *
+   * @var array
+   */
+  public $maximum;
+  /**
+   * Minimum number of items in the array field.
+   *
+   * @var int
+   */
+  public $minItems;
+  /**
+   * Minimum length of the string field.
+   *
+   * @var int
+   */
+  public $minLength;
+  /**
+   * Minimum value of the number field.
+   *
+   * @var array
+   */
+  public $minimum;
+  /**
+   * Regex pattern of the string field. This is a string value that describes
+   * the regular expression that the string value should match.
+   *
+   * @var string
+   */
+  public $pattern;
   protected $propertiesType = JsonSchema::class;
   protected $propertiesDataType = 'map';
   /**
+   * Whether this property is required.
+   *
    * @var string[]
    */
   public $required;
   /**
+   * JSON Schema Validation: A Vocabulary for Structural Validation of JSON
+   *
    * @var string[]
    */
   public $type;
+  /**
+   * Whether the items in the array field are unique.
+   *
+   * @var bool
+   */
+  public $uniqueItems;
 
   /**
-   * @param array[]
+   * Additional details apart from standard json schema fields, this gives
+   * flexibility to store metadata about the schema
+   *
+   * @param array[] $additionalDetails
    */
   public function setAdditionalDetails($additionalDetails)
   {
@@ -72,7 +345,9 @@ class JsonSchema extends \Google\Collection
     return $this->additionalDetails;
   }
   /**
-   * @param array
+   * The default value of the field or object described by this schema.
+   *
+   * @param array $default
    */
   public function setDefault($default)
   {
@@ -86,7 +361,9 @@ class JsonSchema extends \Google\Collection
     return $this->default;
   }
   /**
-   * @param string
+   * A description of this schema.
+   *
+   * @param string $description
    */
   public function setDescription($description)
   {
@@ -100,7 +377,10 @@ class JsonSchema extends \Google\Collection
     return $this->description;
   }
   /**
-   * @param array[]
+   * Possible values for an enumeration. This works in conjunction with `type`
+   * to represent types with a fixed set of legal values
+   *
+   * @param array[] $enum
    */
   public function setEnum($enum)
   {
@@ -114,7 +394,42 @@ class JsonSchema extends \Google\Collection
     return $this->enum;
   }
   /**
-   * @param string
+   * Whether the maximum number value is exclusive.
+   *
+   * @param bool $exclusiveMaximum
+   */
+  public function setExclusiveMaximum($exclusiveMaximum)
+  {
+    $this->exclusiveMaximum = $exclusiveMaximum;
+  }
+  /**
+   * @return bool
+   */
+  public function getExclusiveMaximum()
+  {
+    return $this->exclusiveMaximum;
+  }
+  /**
+   * Whether the minimum number value is exclusive.
+   *
+   * @param bool $exclusiveMinimum
+   */
+  public function setExclusiveMinimum($exclusiveMinimum)
+  {
+    $this->exclusiveMinimum = $exclusiveMinimum;
+  }
+  /**
+   * @return bool
+   */
+  public function getExclusiveMinimum()
+  {
+    return $this->exclusiveMinimum;
+  }
+  /**
+   * Format of the value as per https://json-schema.org/understanding-json-
+   * schema/reference/string.html#format
+   *
+   * @param string $format
    */
   public function setFormat($format)
   {
@@ -128,7 +443,10 @@ class JsonSchema extends \Google\Collection
     return $this->format;
   }
   /**
-   * @param JsonSchema
+   * Schema that applies to array values, applicable only if this is of type
+   * `array`.
+   *
+   * @param JsonSchema $items
    */
   public function setItems(JsonSchema $items)
   {
@@ -142,21 +460,148 @@ class JsonSchema extends \Google\Collection
     return $this->items;
   }
   /**
-   * @param string
+   * JDBC datatype of the field.
+   *
+   * Accepted values: DATA_TYPE_UNSPECIFIED, INT, SMALLINT, DOUBLE, DATE,
+   * DATETIME, TIME, STRING, LONG, BOOLEAN, DECIMAL, UUID, BLOB, BIT, TINYINT,
+   * INTEGER, BIGINT, FLOAT, REAL, NUMERIC, CHAR, VARCHAR, LONGVARCHAR,
+   * TIMESTAMP, NCHAR, NVARCHAR, LONGNVARCHAR, NULL, OTHER, JAVA_OBJECT,
+   * DISTINCT, STRUCT, ARRAY, CLOB, REF, DATALINK, ROWID, BINARY, VARBINARY,
+   * LONGVARBINARY, NCLOB, SQLXML, REF_CURSOR, TIME_WITH_TIMEZONE,
+   * TIMESTAMP_WITH_TIMEZONE
+   *
+   * @param self::JDBC_TYPE_* $jdbcType
    */
   public function setJdbcType($jdbcType)
   {
     $this->jdbcType = $jdbcType;
   }
   /**
-   * @return string
+   * @return self::JDBC_TYPE_*
    */
   public function getJdbcType()
   {
     return $this->jdbcType;
   }
   /**
-   * @param JsonSchema[]
+   * Maximum number of items in the array field.
+   *
+   * @param int $maxItems
+   */
+  public function setMaxItems($maxItems)
+  {
+    $this->maxItems = $maxItems;
+  }
+  /**
+   * @return int
+   */
+  public function getMaxItems()
+  {
+    return $this->maxItems;
+  }
+  /**
+   * Maximum length of the string field.
+   *
+   * @param int $maxLength
+   */
+  public function setMaxLength($maxLength)
+  {
+    $this->maxLength = $maxLength;
+  }
+  /**
+   * @return int
+   */
+  public function getMaxLength()
+  {
+    return $this->maxLength;
+  }
+  /**
+   * Maximum value of the number field.
+   *
+   * @param array $maximum
+   */
+  public function setMaximum($maximum)
+  {
+    $this->maximum = $maximum;
+  }
+  /**
+   * @return array
+   */
+  public function getMaximum()
+  {
+    return $this->maximum;
+  }
+  /**
+   * Minimum number of items in the array field.
+   *
+   * @param int $minItems
+   */
+  public function setMinItems($minItems)
+  {
+    $this->minItems = $minItems;
+  }
+  /**
+   * @return int
+   */
+  public function getMinItems()
+  {
+    return $this->minItems;
+  }
+  /**
+   * Minimum length of the string field.
+   *
+   * @param int $minLength
+   */
+  public function setMinLength($minLength)
+  {
+    $this->minLength = $minLength;
+  }
+  /**
+   * @return int
+   */
+  public function getMinLength()
+  {
+    return $this->minLength;
+  }
+  /**
+   * Minimum value of the number field.
+   *
+   * @param array $minimum
+   */
+  public function setMinimum($minimum)
+  {
+    $this->minimum = $minimum;
+  }
+  /**
+   * @return array
+   */
+  public function getMinimum()
+  {
+    return $this->minimum;
+  }
+  /**
+   * Regex pattern of the string field. This is a string value that describes
+   * the regular expression that the string value should match.
+   *
+   * @param string $pattern
+   */
+  public function setPattern($pattern)
+  {
+    $this->pattern = $pattern;
+  }
+  /**
+   * @return string
+   */
+  public function getPattern()
+  {
+    return $this->pattern;
+  }
+  /**
+   * The child schemas, applicable only if this is of type `object`. The key is
+   * the name of the property and the value is the json schema that describes
+   * that property
+   *
+   * @param JsonSchema[] $properties
    */
   public function setProperties($properties)
   {
@@ -170,7 +615,9 @@ class JsonSchema extends \Google\Collection
     return $this->properties;
   }
   /**
-   * @param string[]
+   * Whether this property is required.
+   *
+   * @param string[] $required
    */
   public function setRequired($required)
   {
@@ -184,7 +631,9 @@ class JsonSchema extends \Google\Collection
     return $this->required;
   }
   /**
-   * @param string[]
+   * JSON Schema Validation: A Vocabulary for Structural Validation of JSON
+   *
+   * @param string[] $type
    */
   public function setType($type)
   {
@@ -196,6 +645,22 @@ class JsonSchema extends \Google\Collection
   public function getType()
   {
     return $this->type;
+  }
+  /**
+   * Whether the items in the array field are unique.
+   *
+   * @param bool $uniqueItems
+   */
+  public function setUniqueItems($uniqueItems)
+  {
+    $this->uniqueItems = $uniqueItems;
+  }
+  /**
+   * @return bool
+   */
+  public function getUniqueItems()
+  {
+    return $this->uniqueItems;
   }
 }
 

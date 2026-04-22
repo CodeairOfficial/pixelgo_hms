@@ -20,16 +20,31 @@ namespace Google\Service\DiscoveryEngine;
 class GoogleCloudDiscoveryengineV1AnswerReferenceUnstructuredDocumentInfoChunkContent extends \Google\Model
 {
   /**
+   * Chunk textual content.
+   *
    * @var string
    */
   public $content;
   /**
+   * Page identifier.
+   *
    * @var string
    */
   public $pageIdentifier;
+  /**
+   * The relevance of the chunk for a given query. Values range from 0.0
+   * (completely irrelevant) to 1.0 (completely relevant). This value is for
+   * informational purpose only. It may change for the same query and chunk at
+   * any time due to a model retraining or change in implementation.
+   *
+   * @var float
+   */
+  public $relevanceScore;
 
   /**
-   * @param string
+   * Chunk textual content.
+   *
+   * @param string $content
    */
   public function setContent($content)
   {
@@ -43,7 +58,9 @@ class GoogleCloudDiscoveryengineV1AnswerReferenceUnstructuredDocumentInfoChunkCo
     return $this->content;
   }
   /**
-   * @param string
+   * Page identifier.
+   *
+   * @param string $pageIdentifier
    */
   public function setPageIdentifier($pageIdentifier)
   {
@@ -55,6 +72,25 @@ class GoogleCloudDiscoveryengineV1AnswerReferenceUnstructuredDocumentInfoChunkCo
   public function getPageIdentifier()
   {
     return $this->pageIdentifier;
+  }
+  /**
+   * The relevance of the chunk for a given query. Values range from 0.0
+   * (completely irrelevant) to 1.0 (completely relevant). This value is for
+   * informational purpose only. It may change for the same query and chunk at
+   * any time due to a model retraining or change in implementation.
+   *
+   * @param float $relevanceScore
+   */
+  public function setRelevanceScore($relevanceScore)
+  {
+    $this->relevanceScore = $relevanceScore;
+  }
+  /**
+   * @return float
+   */
+  public function getRelevanceScore()
+  {
+    return $this->relevanceScore;
   }
 }
 

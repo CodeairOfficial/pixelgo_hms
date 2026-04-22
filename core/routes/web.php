@@ -609,6 +609,14 @@ Route::controller(\App\Http\Controllers\SiteController::class)->group(function (
     Route::get('placeholder-image/{size}', 'placeholderImage')->withoutMiddleware('maintenance')->name('placeholder.image');
     Route::get('maintenance-mode', 'maintenance')->withoutMiddleware('maintenance')->name('maintenance');
 
+    Route::prefix('solutions')->name('solutions.')->controller(\App\Http\Controllers\SolutionController::class)->group(function () {
+        Route::get('/hotels', 'hotel')->name('hotels');
+        Route::get('/restaurant', 'restaurant')->name('restaurant');
+        Route::get('/bar', 'bar')->name('bar');
+        Route::get('/banquet-hall-lawn', 'banquet')->name('banquet');
+        Route::get('/resort', 'resort')->name('resort');
+    });
+
     Route::get('/{slug}', 'pages')->name('pages');
     Route::get('/', 'index')->name('home');
 });

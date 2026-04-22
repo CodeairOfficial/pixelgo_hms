@@ -1,3 +1,7 @@
+@php
+    $resellerContent = getContent('reseller.content', true);
+@endphp
+
 <section class="section-premium" id="reseller">
     <div class="container">
         <div class="row align-items-center gy-5">
@@ -8,14 +12,12 @@
                         <i class="las la-handshake"></i> @lang('Partnership Program')
                     </div>
 
-                    <h2 class="fw-bold mb-4 reveal">
-                        @lang('Empower Hotels &')
-                        <span class="gradient-text">@lang('Earn Commissions')</span>
-                        @lang('as our Partner')
+                    <h2 class="fw-bold mb-4 reveal" s-break="-3" s-class="gradient-text">
+                        {{ __(@$resellerContent->data_values->heading ?? 'Empower Hotels & Earn Commissions as our Partner') }}
                     </h2>
 
                     <p class="text-muted-premium mb-5 reveal" style="font-size:1.05rem; line-height:1.7;">
-                        @lang('Join our exclusive network of influencers and resellers. Help us bring digital transformation to hotels worldwide and earn attractive lifetime commissions on every referral.')
+                        {{ __(@$resellerContent->data_values->subheading ?? 'Join our exclusive network of influencers and resellers. Help us bring digital transformation to hotels worldwide and earn attractive lifetime commissions on every referral.') }}
                     </p>
 
                     <!-- Feature Cards -->
@@ -48,11 +50,11 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-3 reveal">
-                        <a class="glow-btn" href="{{ route('reseller.register') }}">
-                            <span>@lang('Partner With Us')</span>
+                        <a class="glow-btn" href="{{ @$resellerContent->data_values->button_url_1 ?? route('reseller.register') }}">
+                            <span>{{ __(@$resellerContent->data_values->button_name_1 ?? 'Partner With Us') }}</span>
                         </a>
-                        <a class="glow-btn-outline" href="{{ route('reseller.login') }}">
-                            @lang('Reseller Portal')
+                        <a class="glow-btn-outline" href="{{ @$resellerContent->data_values->button_url_2 ?? route('reseller.login') }}">
+                            {{ __(@$resellerContent->data_values->button_name_2 ?? 'Reseller Portal') }}
                         </a>
                     </div>
                 </div>
@@ -61,7 +63,12 @@
             <!-- Visual -->
             <div class="col-lg-6">
                 <div class="position-relative text-center reveal">
-                    <img src="{{ asset('assets/images/premium/partner.png') }}" alt="@lang('Partner')" class="img-fluid animate-float" style="max-width:85%; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.08));">
+                    @php
+                        $dbImage = @$resellerContent->data_values->image;
+                        // Use default referral image if no image path is set in the core content database at all.
+                        $imagePath = $dbImage && $dbImage != '' ? frontendImage('reseller', $dbImage, '600x600') : getImage('assets/images/frontend/other/referral.jpg');
+                    @endphp
+                    <img src="{{ $imagePath }}" onerror="this.src='{{ asset('assets/images/frontend/other/referral.jpg') }}';" alt="@lang('Partner')" class="img-fluid animate-float" style="max-width:85%; border-radius:var(--radius-xl); filter: drop-shadow(0 20px 40px rgba(0,0,0,0.08));">
 
                     <!-- Commission Card -->
                     <div class="glass-card-static p-3 position-absolute animate-pulse-glow" style="bottom:15%; right:5%; width:160px; border-radius:var(--radius-lg);">
