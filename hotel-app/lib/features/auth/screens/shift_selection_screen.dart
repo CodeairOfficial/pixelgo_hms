@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 
 class ShiftSelectionScreen extends StatefulWidget {
-  const ShiftSelectionScreen({Key? key}) : super(key: key);
+  const ShiftSelectionScreen({super.key});
 
   @override
   State<ShiftSelectionScreen> createState() => _ShiftSelectionScreenState();
@@ -31,13 +31,13 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
 
   Future<void> _fetchOptions() async {
     try {
-      final res = await _api.getRaw('/api/owner/shift/options');
+      final res = await _api.get('/api/owner/shift/options');
       if (res['remark'] == 'shift_bypass') {
         if (mounted) context.go('/dashboard');
         return;
       }
       
-      final data = res['data'];
+      final data = res['data'] ?? res;
       if(mounted) {
         setState(() {
           _businessModes = List<String>.from(data['business_modes'] ?? []);
@@ -65,18 +65,17 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
     
     setState(() => _isLoading = true);
     try {
-      final res = await _api.postRaw('/api/owner/shift/start', {
+      await _api.postRaw('/api/owner/shift/start', {
         'business_mode': _selectedMode,
         'hotel_id': _selectedHotel['id'],
       });
-      if (res['status'] == 'success') {
-        if (mounted) context.go('/dashboard');
-      } else {
-        throw Exception(res['message']?['error']?.first ?? 'Unknown error');
-      }
+      // If postRaw doesn't throw, the request was successful
+      if (mounted) context.go('/dashboard');
     } catch (e) {
       if(mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString()))
+        );
         setState(() => _isLoading = false);
       }
     }
@@ -172,8 +171,7 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
                 ),
               ),
 
-              const mt32 = SizedBox(height: 32);
-              mt32,
+              const SizedBox(height: 32),
 
               ElevatedButton.icon(
                 icon: const Icon(Icons.access_time),
