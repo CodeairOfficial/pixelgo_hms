@@ -1,7 +1,7 @@
 @extends($activeTemplate . 'layouts.frontend')
 @section('content')
     <!-- 1. HERO SECTION WITH GSAP ANIMATIONS -->
-    <section class="banquet-hero position-relative overflow-hidden" style="min-height: 100vh; padding-top: 120px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+    <section class="banquet-hero position-relative overflow-hidden" style="min-height: 100vh; padding-top: 65px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
         <!-- Animated Background Elements -->
         <div class="hero-bg-elements">
             <div class="floating-orb orb-1" style="top: 20%; left: 10%;"></div>

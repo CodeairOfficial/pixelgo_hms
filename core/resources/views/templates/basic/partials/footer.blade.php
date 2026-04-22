@@ -111,12 +111,12 @@
         <div class="row py-3">
             <div class="col-md-6 text-center text-md-start">
                 <p class="text-muted-premium mb-0" style="font-size: 0.85rem;">
-                    @lang('Copyright') &copy; {{ date('Y') }} <span class="text-white">{{ __(gs()->site_name) }}</span>. @lang('All Rights Reserved.')
+                    @lang('Copyright') &copy; {{ date('Y') }} <span style="color: var(--text-color) !important;">{{ __(gs()->site_name) }}</span>. @lang('All Rights Reserved.')
                 </p>
             </div>
             <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
                 <p class="text-muted-premium mb-0" style="font-size: 0.85rem;">
-                    @lang('Developed by') <a href="https://www.codeair.in" class="text-accent text-decoration-none">CodeAir</a>
+                    @lang('Developed by') <a href="https://codeair.tech" class="text-accent text-decoration-none">CodeAir</a>
                 </p>
             </div>
         </div>

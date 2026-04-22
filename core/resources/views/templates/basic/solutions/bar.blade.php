@@ -1,7 +1,7 @@
 @extends($activeTemplate . 'layouts.frontend')
 @section('content')
     <!-- 1. HERO SECTION -->
-    <section class="bar-hero position-relative d-flex align-items-center overflow-hidden layered-bg" style="min-height: 100vh; padding-top: 120px; background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);">
+    <section class="bar-hero position-relative d-flex align-items-center overflow-hidden layered-bg" style="min-height: 100vh; padding-top: 65px; background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);">
         <div class="bg-glow-purple" style="top: -10%; right: -5%; width: 600px; height: 600px; background: radial-gradient(circle, rgba(147, 51, 234, 0.15) 0%, rgba(147, 51, 234, 0) 70%);"></div>
         <div class="bg-glow-blue" style="bottom: -10%; left: -5%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, rgba(59, 130, 246, 0) 70%);"></div>
         <div class="container position-relative z-index-2">

@@ -1,7 +1,7 @@
 @extends($activeTemplate . 'layouts.frontend')
 @section('content')
     <!-- 1. HERO SECTION WITH GSAP ANIMATIONS -->
-    <section class="restaurant-hero-v2 position-relative d-flex align-items-center overflow-hidden layered-bg" style="min-height: 100vh; padding-top: 120px; background: linear-gradient(135deg, #0c4a1e 0%, #22c55e 100%);" data-gsap="from:{y:50, opacity:0, duration:1.2, ease:'power3.out'}">
+    <section class="restaurant-hero-v2 position-relative d-flex align-items-center overflow-hidden layered-bg" style="min-height: 100vh; padding-top: 65px; background: linear-gradient(135deg, #0c4a1e 0%, #22c55e 100%);" data-gsap="from:{y:50, opacity:0, duration:1.2, ease:'power3.out'}">
         <div class="mesh-glow" style="top: 20%; left: 30%; background: #22c55e;" data-gsap="from:{scale:0.8, opacity:0, duration:1.5, ease:'power2.out'}"></div>
         <div class="mesh-glow" style="bottom: 10%; right: 20%; background: #16a34a;" data-gsap="from:{scale:0.8, opacity:0, duration:1.7, ease:'power2.out'}"></div>
         

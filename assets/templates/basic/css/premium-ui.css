@@ -561,7 +561,7 @@ a:hover { color: var(--accent-2); }
     display: flex;
     align-items: center;
     position: relative;
-    padding-top: calc(var(--nav-height) + 40px);
+    padding-top: calc(var(--nav-height) + 15px);
     overflow: hidden;
 }
 .hero-mesh-bg {

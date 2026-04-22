@@ -58,7 +58,7 @@
     @php
         $showHero = request()->routeIs('policy.pages') || request()->routeIs('cookie.policy');
     @endphp
-    <main style="{{ !$showHero ? 'padding-top: 120px;' : '' }}">
+    <main style="{{ !$showHero ? 'padding-top: 65px;' : '' }}">
         @if ($showHero)
             <div class="page-hero">
                 <h1>{{ @$pageTitle }}</h1>
