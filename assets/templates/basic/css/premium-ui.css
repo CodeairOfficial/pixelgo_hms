@@ -71,7 +71,7 @@
     --duration-slow: 0.6s;
 
     /* ── Nav ── */
-    --nav-height: 80px;
+    --nav-height: 50px;
 
     /* ── Overlay ── */
     --overlay-light: rgba(255, 255, 255, 0.6);
@@ -408,7 +408,7 @@ a:hover { color: var(--accent-2); }
     left: 0;
     right: 0;
     z-index: 1000;
-    padding: 16px 0;
+    padding: 8px 0;
     transition: all var(--duration-normal) var(--ease-out);
 }
 .premium-nav.scrolled {
@@ -420,7 +420,7 @@ a:hover { color: var(--accent-2); }
     box-shadow: var(--shadow-sm);
 }
 .nav-brand img {
-    height: 40px;
+    height: 34px;
     transition: height var(--duration-normal) var(--ease-out);
 }
 .premium-nav.scrolled .nav-brand img { height: 34px; }
@@ -1160,7 +1160,7 @@ a:hover { color: var(--accent-2); }
     .cta-premium { padding: 50px 24px; }
 }
 @media (max-width: 576px) {
-    :root { --section-py: 48px; --nav-height: 64px; }
+    :root { --section-py: 48px; --nav-height: 50px; }
     .glass-card { border-radius: var(--radius-md); }
     .glow-btn { padding: 12px 24px; font-size: 0.9rem; }
     .glow-btn-outline { padding: 12px 24px; font-size: 0.9rem; }

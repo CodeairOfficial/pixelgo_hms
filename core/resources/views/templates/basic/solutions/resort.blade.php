@@ -739,7 +739,7 @@
                 <div class="d-flex flex-wrap justify-content-center gap-4" data-gsap="from:{y:30, opacity:0, delay:0.2}">
                     <a href="{{ route('vendor.request') }}" class="btn-teal px-5 py-4 rounded-pill shadow-2xl fs-5"><span>@lang('Schedule Demo')</span></a>
                     <a href="{{ route('contact') }}" class="glass-btn px-5 py-4 rounded-pill shadow-xl fs-5"><span>@lang('Contact Sales')</span></a>
-                    <a href="{{ route('pricing') }}" class="outline-btn px-5 py-4 rounded-pill fs-5" style="border-color: #2dd4bf; color: #2dd4bf;"><span>@lang('View Pricing')</span></a>
+                    <a href="{{ route('contact') }}" class="outline-btn px-5 py-4 rounded-pill fs-5" style="border-color: #2dd4bf; color: #2dd4bf;"><span>@lang('View Pricing')</span></a>
                 </div>
                 <p class="text-white-30 mt-5 small" data-gsap="from:{y:30, opacity:0, delay:0.3}">
                     @lang('30-day free trial • Full implementation support • Dedicated onboarding team')
