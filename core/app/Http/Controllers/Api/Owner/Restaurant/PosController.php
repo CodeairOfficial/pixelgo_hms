@@ -57,7 +57,7 @@ class PosController extends Controller
             'booking_id' => 'nullable|exists:bookings,id',
             'charge_to_room' => 'nullable|boolean',
             'guest_name' => 'nullable|string|max:120',
-            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,online',
+            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,upi,card,online',
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|exists:restaurant_items,id',
             'items.*.quantity' => 'required|integer|min:1',

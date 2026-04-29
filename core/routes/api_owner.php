@@ -233,7 +233,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
@@ -241,7 +241,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
@@ -262,7 +262,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
@@ -329,7 +329,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('bill/{id}', 'bill');
                     Route::get('print/{id}', 'printBill');
                     Route::post('convert/{id}', 'convertToBill');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('extras/{id}', 'extras');
                     Route::get('live', 'live');
                     Route::get('live/data', 'liveData');

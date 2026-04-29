@@ -13,6 +13,9 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
   final ApiClient _api = ApiClient();
   bool _isLoading = true;
   List<dynamic> _orders = [];
+  int _page = 1;
+  bool _hasMore = true;
+  bool _paging = false;
 
   @override
   void initState() {
@@ -22,14 +25,24 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
 
   Future<void> _fetchOrders() async {
     try {
-      final endpoint = widget.isLive ? '/restaurant/order/live/data' : '/restaurant/order';
+      final endpoint = widget.isLive ? '/restaurant/order/live/data' : '/restaurant/order?page=$_page';
       final response = await _api.get(endpoint);
       if (mounted) {
         setState(() {
           if (widget.isLive) {
             _orders = response is List ? response : [];
           } else {
-            _orders = response['orders']['data'] ?? response['orders'] ?? [];
+            final list = response['orders'] ?? {};
+            final rows = list['data'] ?? list ?? [];
+            final currentPage = int.tryParse(list['current_page']?.toString() ?? '') ?? _page;
+            final lastPage = int.tryParse(list['last_page']?.toString() ?? '') ?? currentPage;
+            if (_page == 1) {
+              _orders = rows;
+            } else {
+              _orders = [..._orders, ...rows];
+            }
+            _hasMore = currentPage < lastPage;
+            _paging = false;
           }
           _isLoading = false;
         });
@@ -40,6 +53,29 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
+  }
+
+  Future<void> _refresh() async {
+    if (widget.isLive) {
+      setState(() => _isLoading = true);
+      await _fetchOrders();
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+      _page = 1;
+      _hasMore = true;
+    });
+    await _fetchOrders();
+  }
+
+  Future<void> _loadMore() async {
+    if (widget.isLive || _paging || !_hasMore) return;
+    setState(() {
+      _paging = true;
+      _page += 1;
+    });
+    await _fetchOrders();
   }
 
   Color _getStatusColor(String? status) {
@@ -70,6 +106,19 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
     final paidAmount = double.tryParse(o['paid_amount']?.toString() ?? '0') ?? 0;
     final due = (grandTotal - paidAmount) > 0 ? (grandTotal - paidAmount) : 0;
     final canRoomCharge = o['booking_id'] != null;
+
+    Future<void> updateStatus(String status, {String? reason}) async {
+      try {
+        await _api.post('/restaurant/order/status/$orderId', {'status': status, if (reason != null) 'reason': reason});
+        if (!mounted) return;
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Status updated')));
+        setState(() => _isLoading = true);
+        await _fetchOrders();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
 
     Future<void> addPayment() async {
       final amountCtrl = TextEditingController(text: due.toStringAsFixed(2));
@@ -171,9 +220,39 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
               const Divider(),
               ListTile(
                 title: const Text('Status'),
-                trailing: Chip(
-                  label: Text(o['status']?.toString().toUpperCase() ?? 'UNKNOWN', style: const TextStyle(color: Colors.white)),
-                  backgroundColor: _getStatusColor(o['status']),
+                trailing: DropdownButton<String>(
+                  value: (o['status']?.toString() ?? 'open'),
+                  items: const [
+                    DropdownMenuItem(value: 'open', child: Text('OPEN')),
+                    DropdownMenuItem(value: 'in_kitchen', child: Text('IN_KITCHEN')),
+                    DropdownMenuItem(value: 'served', child: Text('SERVED')),
+                    DropdownMenuItem(value: 'billed', child: Text('BILLED')),
+                    DropdownMenuItem(value: 'paid', child: Text('PAID')),
+                    DropdownMenuItem(value: 'hold', child: Text('HOLD')),
+                    DropdownMenuItem(value: 'void', child: Text('VOID')),
+                  ],
+                  onChanged: (v) async {
+                    if (v == null) return;
+                    if (v == 'void') {
+                      final reasonCtrl = TextEditingController();
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: const Text('Void Order'),
+                          content: TextField(controller: reasonCtrl, decoration: const InputDecoration(labelText: 'Reason (optional)')),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                            ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Void')),
+                          ],
+                        ),
+                      );
+                      if (ok == true) {
+                        await updateStatus('void', reason: reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim());
+                      }
+                      return;
+                    }
+                    await updateStatus(v);
+                  },
                 ),
               ),
               ListTile(
@@ -247,50 +326,42 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
 
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(widget.isLive ? 'Live Orders' : 'All Orders', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                IconButton(icon: const Icon(Icons.refresh), onPressed: () {
-                  setState(() => _isLoading = true);
-                  _fetchOrders();
-                })
-              ],
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: Card(
-                child: _orders.isEmpty
-                    ? const Center(child: Text('No orders found.'))
-                    : ListView.separated(
-                        itemCount: _orders.length,
-                        separatorBuilder: (context, index) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final order = _orders[index];
-                          final status = order['status']?.toString() ?? 'unknown';
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: _getStatusColor(status).withOpacity(0.2),
-                              child: Icon(Icons.receipt_long, color: _getStatusColor(status)),
-                            ),
-                            title: Text('Order #${order['id']} - \$${order['grand_total'] ?? order['total_amount'] ?? '0.00'}'),
-                            subtitle: Text('${order['guest'] ?? order['guest_name_snapshot'] ?? 'Walk-in'} • ${order['table'] ?? 'No Table'}'),
-                            trailing: Chip(
-                              label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
-                              backgroundColor: _getStatusColor(status),
-                            ),
-                            onTap: () => _showOrderDetails(order),
-                          );
-                        },
-                      ),
+      appBar: AppBar(
+        title: Text(widget.isLive ? 'Live Orders' : 'Orders'),
+        actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh))],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView.separated(
+          itemCount: _orders.length + (!widget.isLive && _hasMore ? 1 : 0),
+          separatorBuilder: (_, __) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            if (!widget.isLive && index >= _orders.length) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: _paging ? const CircularProgressIndicator() : OutlinedButton(onPressed: _loadMore, child: const Text('Load more')),
+                ),
+              );
+            }
+
+            final order = _orders[index];
+            final status = order['status']?.toString() ?? '';
+            final guest = order['guest'] ?? order['guest_name_snapshot'] ?? 'Walk-in';
+            final table = order['table']?['name'] ?? order['table_name'] ?? 'N/A';
+            final total = order['grand_total'] ?? order['total_amount'] ?? 0;
+
+            return ListTile(
+              leading: CircleAvatar(
+                backgroundColor: _getStatusColor(status).withOpacity(0.2),
+                child: Text('${order['id'] ?? ''}'),
               ),
-            ),
-          ],
+              title: Text('Table: $table • $guest'),
+              subtitle: Text('Status: $status'),
+              trailing: Text('\$$total'),
+              onTap: () => _showOrderDetails(order),
+            );
+          },
         ),
       ),
     );

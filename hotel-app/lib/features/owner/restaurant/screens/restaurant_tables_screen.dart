@@ -13,6 +13,9 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
   bool _isLoading = true;
   List<dynamic> _tables = [];
   List<dynamic> _areas = [];
+  int _page = 1;
+  bool _hasMore = true;
+  bool _paging = false;
 
   @override
   void initState() {
@@ -22,12 +25,22 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
 
   Future<void> _fetchTables() async {
     try {
-      final response = await _api.get('/restaurant/table');
+      final response = await _api.get('/restaurant/table?page=$_page');
+      final list = response['tables'] ?? {};
+      final rows = list['data'] ?? list ?? [];
+      final currentPage = int.tryParse(list['current_page']?.toString() ?? '') ?? _page;
+      final lastPage = int.tryParse(list['last_page']?.toString() ?? '') ?? currentPage;
       if (mounted) {
         setState(() {
-          _tables = response['tables']['data'] ?? response['tables'] ?? [];
-          _areas = response['areas'] ?? [];
+          if (_page == 1) {
+            _tables = rows;
+          } else {
+            _tables = [..._tables, ...rows];
+          }
+          _areas = response['areas'] ?? _areas;
+          _hasMore = currentPage < lastPage;
           _isLoading = false;
+          _paging = false;
         });
       }
     } catch (e) {
@@ -38,11 +51,78 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
     }
   }
 
+  Future<void> _refresh() async {
+    setState(() {
+      _isLoading = true;
+      _page = 1;
+      _hasMore = true;
+    });
+    await _fetchTables();
+  }
+
+  Future<void> _loadMore() async {
+    if (_paging || !_hasMore) return;
+    setState(() {
+      _paging = true;
+      _page += 1;
+    });
+    await _fetchTables();
+  }
+
+  Future<void> _toggle(int id) async {
+    try {
+      await _api.post('/restaurant/table/status/$id', {});
+      await _refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _delete(int id) async {
+    try {
+      await _api.post('/restaurant/table/delete/$id', {});
+      await _refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _generate() async {
+    final countCtrl = TextEditingController(text: '5');
+    final capCtrl = TextEditingController(text: '4');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Generate Tables'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: countCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Number of tables')),
+            TextField(controller: capCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Capacity')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Generate')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _api.post('/restaurant/table/generate', {
+        'number_of_tables': int.tryParse(countCtrl.text.trim()) ?? 1,
+        'capacity': int.tryParse(capCtrl.text.trim()) ?? 1,
+      });
+      await _refresh();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   void _showTableForm({dynamic table}) {
     final nameController = TextEditingController(text: table?['name']);
     final capacityController = TextEditingController(text: table?['capacity']?.toString());
-    String? selectedArea = table?['restaurant_area_id']?.toString();
-    bool isActive = table?['status'] == 1 || table == null;
+    String? selectedArea = (table?['area_id'] ?? table?['area']?['id'])?.toString();
 
     showDialog(
       context: context,
@@ -78,12 +158,6 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
                       }).toList(),
                       onChanged: (val) => setDialogState(() => selectedArea = val),
                     ),
-                    const SizedBox(height: 16),
-                    SwitchListTile(
-                      title: const Text('Active Status'),
-                      value: isActive,
-                      onChanged: (val) => setDialogState(() => isActive = val),
-                    ),
                   ],
                 ),
               ),
@@ -100,12 +174,11 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
                       await _api.post(endpoint, {
                         'name': nameController.text,
                         'capacity': capacityController.text,
-                        'restaurant_area_id': selectedArea,
-                        'status': isActive ? 1 : 0,
+                        'area_id': selectedArea,
                       });
                       if (context.mounted) {
                         Navigator.pop(context);
-                        _fetchTables();
+                        _refresh();
                       }
                     } catch (e) {
                       if (context.mounted) {
@@ -137,28 +210,72 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Manage Tables', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Manage Tables', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                OutlinedButton.icon(onPressed: _generate, icon: const Icon(Icons.auto_fix_high), label: const Text('Generate')),
+              ],
+            ),
             const SizedBox(height: 16),
             Expanded(
               child: Card(
-                child: ListView.separated(
-                  itemCount: _tables.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final table = _tables[index];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: table['status'] == 1 ? Colors.green.shade100 : Colors.red.shade100,
-                        child: Icon(Icons.table_restaurant, color: table['status'] == 1 ? Colors.green : Colors.red),
-                      ),
-                      title: Text(table['name'] ?? 'Unnamed Table'),
-                      subtitle: Text('Capacity: ${table['capacity'] ?? 0} • Area: ${table['area']?['name'] ?? 'N/A'}'),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.blue),
-                        onPressed: () => _showTableForm(table: table),
-                      ),
-                    );
-                  },
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: ListView.separated(
+                    itemCount: _tables.length + (_hasMore ? 1 : 0),
+                    separatorBuilder: (context, index) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      if (index >= _tables.length) {
+                        return Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Center(
+                            child: _paging
+                                ? const CircularProgressIndicator()
+                                : OutlinedButton(onPressed: _loadMore, child: const Text('Load more')),
+                          ),
+                        );
+                      }
+
+                      final table = _tables[index];
+                      final active = (table['is_active'] ?? 1) == 1;
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: active ? Colors.green.shade100 : Colors.red.shade100,
+                          child: Icon(Icons.table_restaurant, color: active ? Colors.green : Colors.red),
+                        ),
+                        title: Text(table['name'] ?? 'Unnamed Table'),
+                        subtitle: Text('Capacity: ${table['capacity'] ?? 0} • Area: ${table['area']?['name'] ?? 'N/A'}'),
+                        trailing: PopupMenuButton<String>(
+                          itemBuilder: (c) => const [
+                            PopupMenuItem(value: 'edit', child: Text('Edit')),
+                            PopupMenuItem(value: 'toggle', child: Text('Toggle status')),
+                            PopupMenuItem(value: 'delete', child: Text('Delete')),
+                          ],
+                          onSelected: (v) async {
+                            if (v == 'edit') {
+                              _showTableForm(table: table);
+                            } else if (v == 'toggle') {
+                              await _toggle(table['id']);
+                            } else if (v == 'delete') {
+                              final ok = await showDialog<bool>(
+                                context: context,
+                                builder: (c) => AlertDialog(
+                                  title: const Text('Delete Table'),
+                                  content: const Text('Are you sure?'),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                                    ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+                                  ],
+                                ),
+                              );
+                              if (ok == true) await _delete(table['id']);
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

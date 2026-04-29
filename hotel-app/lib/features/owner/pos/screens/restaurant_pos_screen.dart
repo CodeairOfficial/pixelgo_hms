@@ -24,6 +24,8 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> {
   int? _selectedBookingId;
   bool _chargeToRoom = true;
   String _paymentMethod = 'cash';
+  bool _payNow = true;
+  final _paymentRefCtrl = TextEditingController();
   final _guestNameCtrl = TextEditingController();
 
   final Map<String, _CartLine> _cart = {};
@@ -37,6 +39,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> {
   @override
   void dispose() {
     _guestNameCtrl.dispose();
+    _paymentRefCtrl.dispose();
     super.dispose();
   }
 
@@ -137,6 +140,9 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> {
           if (_mode == 'room_delivery' && _guestType != 'hotel_guest') {
             _guestType = 'hotel_guest';
           }
+          if (_guestType == 'hotel_guest' && _chargeToRoom) {
+            _payNow = false;
+          }
           if (!canRoomDelivery && _mode == 'room_delivery') {
             _mode = 'takeaway';
           }
@@ -175,7 +181,15 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> {
             };
 
             try {
-              await _api.post('/restaurant/pos/order', payload);
+              final res = await _api.post('/restaurant/pos/order', payload);
+              final orderId = (res is Map) ? res['order_id'] : null;
+              if ((_payNow && orderId != null) && (_guestType == 'new' || (_guestType == 'hotel_guest' && !_chargeToRoom))) {
+                await _api.post('/restaurant/order/$orderId/payments', {
+                  'method': _paymentMethod,
+                  'amount': _cartTotal,
+                  'reference': _paymentRefCtrl.text.trim().isEmpty ? null : _paymentRefCtrl.text.trim(),
+                });
+              }
               if (!mounted) return;
               Navigator.pop(c);
               setState(() => _cart.clear());
@@ -273,9 +287,22 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> {
                     decoration: const InputDecoration(labelText: 'Payment Method'),
                     items: const [
                       DropdownMenuItem(value: 'cash', child: Text('Cash')),
-                      DropdownMenuItem(value: 'online', child: Text('Online')),
+                      DropdownMenuItem(value: 'upi', child: Text('UPI')),
+                      DropdownMenuItem(value: 'card', child: Text('Card')),
                     ],
                     onChanged: (v) => setModalState(() => _paymentMethod = v ?? _paymentMethod),
+                  ),
+                if (_guestType == 'new' || (_guestType == 'hotel_guest' && !_chargeToRoom))
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _payNow,
+                    onChanged: (v) => setModalState(() => _payNow = v),
+                    title: const Text('Pay now'),
+                  ),
+                if ((_guestType == 'new' || (_guestType == 'hotel_guest' && !_chargeToRoom)) && _payNow)
+                  TextField(
+                    controller: _paymentRefCtrl,
+                    decoration: const InputDecoration(labelText: 'Reference (optional)'),
                   ),
                 const SizedBox(height: 12),
                 Row(
