@@ -593,6 +593,24 @@ Route::get('debug/fix-booking-action-histories', function () {
 // Vendor Payment Webhooks
 Route::post('webhook/payment/{gateway}/{owner_id}', [\App\Http\Controllers\Gateway\PaymentController::class, 'vendorWebhook'])->name('webhook.payment');
 
+Route::get('/{key}', [\App\Http\Controllers\MarketingController::class, 'show'])
+    ->whereIn('key', [
+        'hotel-management',
+        'restaurant-pos',
+        'bar-system',
+        'banquet-events',
+        'resort-management',
+        'mobile-app',
+        'analytics-dashboard',
+        'about',
+        'mission',
+        'careers',
+        'partner-program',
+        'contact-sales',
+        'support-center',
+    ])
+    ->name('marketing.show');
+
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::post('/contact', 'contactSubmit');
