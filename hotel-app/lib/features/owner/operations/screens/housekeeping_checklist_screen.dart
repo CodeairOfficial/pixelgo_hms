@@ -23,7 +23,7 @@ class _HousekeepingChecklistScreenState extends State<HousekeepingChecklistScree
     try {
       final res = await _api.get('/housekeeping/checklist');
       setState(() {
-        _items = res['checklist']?['data'] ?? res['checklist'] ?? [];
+        _items = res['checklistItems']?['data'] ?? res['checklistItems'] ?? [];
         _loading = false;
       });
     } catch (e) {
@@ -33,21 +33,21 @@ class _HousekeepingChecklistScreenState extends State<HousekeepingChecklistScree
   }
 
   Future<void> _openForm({Map<String, dynamic>? item}) async {
-    final nameCtrl = TextEditingController(text: item?['name']?.toString() ?? '');
+    final nameCtrl = TextEditingController(text: item?['task_name']?.toString() ?? '');
     await showDialog(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(item == null ? 'Add Checklist Item' : 'Edit Checklist Item'),
-        content: TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
+        content: TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Task Name')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () async {
               try {
                 if (item == null) {
-                  await _api.post('/housekeeping/checklist/store', {'name': nameCtrl.text.trim()});
+                  await _api.post('/housekeeping/checklist/store', {'task_name': nameCtrl.text.trim()});
                 } else {
-                  await _api.post('/housekeeping/checklist/update/${item['id']}', {'name': nameCtrl.text.trim()});
+                  await _api.post('/housekeeping/checklist/update/${item['id']}', {'task_name': nameCtrl.text.trim()});
                 }
                 if (mounted) Navigator.pop(c);
                 await _fetch();
@@ -87,7 +87,7 @@ class _HousekeepingChecklistScreenState extends State<HousekeepingChecklistScree
                   return CheckboxListTile(
                     value: (it['is_active'] ?? 1) == 1,
                     onChanged: (_) => _openForm(item: it),
-                    title: Text(it['name'] ?? ''),
+                    title: Text(it['task_name'] ?? ''),
                     secondary: IconButton(
                       icon: const Icon(Icons.delete, color: Colors.redAccent),
                       onPressed: () async {

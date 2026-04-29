@@ -33,8 +33,9 @@ class _HousekeepingProductsScreenState extends State<HousekeepingProductsScreen>
   }
 
   Future<void> _openForm({Map<String, dynamic>? item}) async {
-    final nameCtrl = TextEditingController(text: item?['name']?.toString() ?? '');
+    final nameCtrl = TextEditingController(text: item?['product_name']?.toString() ?? '');
     final qtyCtrl = TextEditingController(text: item?['quantity']?.toString() ?? '');
+    final unitCtrl = TextEditingController(text: item?['unit']?.toString() ?? '');
     await showDialog(
       context: context,
       builder: (c) => AlertDialog(
@@ -42,8 +43,9 @@ class _HousekeepingProductsScreenState extends State<HousekeepingProductsScreen>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Product Name')),
             TextField(controller: qtyCtrl, decoration: const InputDecoration(labelText: 'Quantity'), keyboardType: TextInputType.number),
+            TextField(controller: unitCtrl, decoration: const InputDecoration(labelText: 'Unit (optional)')),
           ],
         ),
         actions: [
@@ -51,7 +53,11 @@ class _HousekeepingProductsScreenState extends State<HousekeepingProductsScreen>
           ElevatedButton(
             onPressed: () async {
               try {
-                final payload = {'name': nameCtrl.text.trim(), 'quantity': int.tryParse(qtyCtrl.text.trim()) ?? 0};
+                final payload = {
+                  'product_name': nameCtrl.text.trim(),
+                  'quantity': int.tryParse(qtyCtrl.text.trim()) ?? 0,
+                  'unit': unitCtrl.text.trim().isEmpty ? null : unitCtrl.text.trim(),
+                };
                 if (item == null) {
                   await _api.post('/housekeeping/products/store', payload);
                 } else {
@@ -93,8 +99,8 @@ class _HousekeepingProductsScreenState extends State<HousekeepingProductsScreen>
                 itemBuilder: (ctx, i) {
                   final p = _items[i];
                   return ListTile(
-                    title: Text(p['name'] ?? ''),
-                    subtitle: Text('Qty: ${p['quantity'] ?? 0}'),
+                    title: Text(p['product_name']?.toString() ?? ''),
+                    subtitle: Text('Qty: ${p['quantity'] ?? 0}${(p['unit'] != null && p['unit'].toString().isNotEmpty) ? ' ${p['unit']}' : ''}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
