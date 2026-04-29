@@ -230,7 +230,7 @@ class RestaurantOrderController extends Controller
         return $pdf->download('order_bill_' . $order->id . '.pdf');
     }
 
-    public function convertToBill($id)
+    public function convertToBill(Request $request, $id)
     {
         $order = RestaurantOrder::where(function($q){
                 $q->where('owner_id', getOwnerParentId())
@@ -242,6 +242,10 @@ class RestaurantOrderController extends Controller
             if (!$order->billed_at) { $order->billed_at = now(); }
             $order->save();
         }
+        if ($request->expectsJson()) {
+            return responseSuccess('success', ['Bill generated.'], ['order_id' => $order->id, 'status' => $order->status]);
+        }
+
         return redirect()->route('owner.restaurant.order.bill', $order->id)->withNotify([['success','Bill generated.']]);
     }
 
