@@ -83,12 +83,13 @@ class _WebsitePagesScreenState extends State<WebsitePagesScreen> {
                   onPressed: () async {
                     try {
                       final endpoint = page == null ? '/website/pages/store' : '/website/pages/update/${page['id']}';
-                      await _api.post(endpoint, {
+                      final payload = <String, dynamic>{
                         'title': titleController.text,
                         'slug': slugController.text,
                         'content': contentController.text,
-                        'is_published': isPublished ? 1 : 0,
-                      });
+                        if (page != null) 'is_published': isPublished ? 1 : 0,
+                      };
+                      await _api.post(endpoint, payload);
                       if (context.mounted) {
                         Navigator.pop(context);
                         _fetchPages();

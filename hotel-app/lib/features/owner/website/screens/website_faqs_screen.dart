@@ -39,6 +39,7 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
   void _showFaqForm({dynamic faq}) {
     final questionController = TextEditingController(text: faq?['question']);
     final answerController = TextEditingController(text: faq?['answer']);
+    final positionController = TextEditingController(text: faq?['position']?.toString() ?? '0');
     bool isActive = faq?['is_active'] == 1 || faq == null;
 
     showDialog(
@@ -63,6 +64,12 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
                       decoration: const InputDecoration(labelText: 'Answer', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 16),
+                    TextField(
+                      controller: positionController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Sort Position', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 16),
                     SwitchListTile(
                       title: const Text('Active Status'),
                       value: isActive,
@@ -82,6 +89,7 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
                       await _api.post(endpoint, {
                         'question': questionController.text,
                         'answer': answerController.text,
+                        'position': positionController.text,
                         if (isActive) 'is_active': '1',
                       });
                       if (context.mounted) {

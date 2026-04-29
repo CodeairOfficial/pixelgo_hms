@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 
@@ -13,6 +15,8 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
   bool _isLoading = true;
   Map<String, dynamic>? _website;
   List<dynamic> _templates = [];
+  File? _logoFile;
+  File? _faviconFile;
 
   final _formKey = GlobalKey<FormState>();
   final _seoTitleController = TextEditingController();
@@ -55,12 +59,25 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
     
     setState(() => _isLoading = true);
     try {
-      await _api.post('/website/settings', {
-        'template_id': _selectedTemplateId,
+      final fields = <String, String>{
+        'template_id': _selectedTemplateId ?? '',
         'seo_title': _seoTitleController.text,
         'seo_description': _seoDescriptionController.text,
         'primary_color': _primaryColorController.text,
-      });
+      };
+
+      if (_logoFile != null) {
+        await _api.multipartPost('/website/settings', 'logo_image', _logoFile!, additionalFields: fields);
+      }
+      if (_faviconFile != null) {
+        await _api.multipartPost('/website/settings', 'favicon', _faviconFile!, additionalFields: fields);
+      }
+      if (_logoFile == null && _faviconFile == null) {
+        await _api.post('/website/settings', fields);
+      }
+
+      _logoFile = null;
+      _faviconFile = null;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Settings updated successfully')));
         _fetchSettings();
@@ -134,6 +151,50 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
                       maxLines: 3,
                       decoration: const InputDecoration(labelText: 'SEO Description', border: OutlineInputBorder()),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Branding', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.image),
+                            label: Text(_logoFile == null ? 'Pick Logo' : 'Logo Selected'),
+                            onPressed: () async {
+                              final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+                              if (picked == null || picked.files.isEmpty) return;
+                              final path = picked.files.single.path;
+                              if (path == null) return;
+                              setState(() => _logoFile = File(path));
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.bookmark),
+                            label: Text(_faviconFile == null ? 'Pick Favicon' : 'Favicon Selected'),
+                            onPressed: () async {
+                              final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+                              if (picked == null || picked.files.isEmpty) return;
+                              final path = picked.files.single.path;
+                              if (path == null) return;
+                              setState(() => _faviconFile = File(path));
+                            },
+                          ),
+                        ),
+                      ],
+                    )
                   ],
                 ),
               ),

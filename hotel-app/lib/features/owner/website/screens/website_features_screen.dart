@@ -24,7 +24,7 @@ class _WebsiteFeaturesScreenState extends State<WebsiteFeaturesScreen> {
       final response = await _api.get('/website/features');
       if (mounted) {
         setState(() {
-          _features = response['features']['data'] ?? response['features'] ?? [];
+          _features = response['features'] ?? [];
           _isLoading = false;
         });
       }
@@ -90,13 +90,14 @@ class _WebsiteFeaturesScreenState extends State<WebsiteFeaturesScreen> {
                   onPressed: () async {
                     try {
                       final endpoint = feature == null ? '/website/features/store' : '/website/features/update/${feature['id']}';
-                      await _api.post(endpoint, {
+                      final payload = <String, dynamic>{
                         'name': nameController.text,
                         'icon': iconController.text,
                         'position': positionController.text,
                         'description': descriptionController.text,
-                        'is_active': isActive ? 1 : 0,
-                      });
+                        if (isActive) 'is_active': '1',
+                      };
+                      await _api.post(endpoint, payload);
                       if (context.mounted) {
                         Navigator.pop(context);
                         _fetchFeatures();

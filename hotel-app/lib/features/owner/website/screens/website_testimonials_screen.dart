@@ -24,7 +24,7 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
       final response = await _api.get('/website/testimonials');
       if (mounted) {
         setState(() {
-          _testimonials = response['testimonials'] ?? [];
+          _testimonials = response['testimonials']?['data'] ?? response['testimonials'] ?? [];
           _isLoading = false;
         });
       }
@@ -107,14 +107,15 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
                       final endpoint = testimonial == null 
                           ? '/website/testimonials/store' 
                           : '/website/testimonials/update/${testimonial['id']}';
-                      await _api.post(endpoint, {
+                      final payload = <String, dynamic>{
                         'guest_name': guestNameController.text,
-                        'guest_email': guestEmailController.text,
+                        'guest_email': guestEmailController.text.trim().isEmpty ? null : guestEmailController.text.trim(),
                         'title': titleController.text,
                         'rating': rating.toInt(),
                         'review_text': reviewTextController.text,
                         if (isApproved) 'is_approved': '1',
-                      });
+                      };
+                      await _api.post(endpoint, payload);
                       if (context.mounted) {
                         Navigator.pop(context);
                         _fetchTestimonials();

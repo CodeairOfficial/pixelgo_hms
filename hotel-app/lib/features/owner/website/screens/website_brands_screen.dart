@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 
@@ -38,9 +40,9 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
 
   void _showBrandForm({dynamic brand}) {
     final nameController = TextEditingController(text: brand?['name']);
-    final urlController = TextEditingController(text: brand?['url']);
     final positionController = TextEditingController(text: brand?['position']?.toString() ?? '0');
     bool isActive = brand?['is_active'] == 1 || brand == null;
+    File? selectedImage;
 
     showDialog(
       context: context,
@@ -58,9 +60,16 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                       decoration: const InputDecoration(labelText: 'Brand Name', border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 16),
-                    TextField(
-                      controller: urlController,
-                      decoration: const InputDecoration(labelText: 'Website URL (Optional)', border: OutlineInputBorder()),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.image),
+                      label: Text(selectedImage == null ? (brand == null ? 'Pick Logo (required)' : 'Pick Logo (optional)') : 'Logo Selected'),
+                      onPressed: () async {
+                        final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+                        if (picked == null || picked.files.isEmpty) return;
+                        final path = picked.files.single.path;
+                        if (path == null) return;
+                        setDialogState(() => selectedImage = File(path));
+                      },
                     ),
                     const SizedBox(height: 16),
                     TextField(
@@ -85,12 +94,24 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                       final endpoint = brand == null 
                           ? '/website/brands/store' 
                           : '/website/brands/update/${brand['id']}';
-                      await _api.post(endpoint, {
-                        'name': nameController.text,
-                        'url': urlController.text,
-                        'position': positionController.text,
+                      final fields = <String, String>{
+                        'name': nameController.text.trim(),
+                        'position': positionController.text.trim(),
                         if (isActive) 'is_active': '1',
-                      });
+                      };
+
+                      if (brand == null && selectedImage == null) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Logo image is required')));
+                        }
+                        return;
+                      }
+
+                      if (selectedImage != null) {
+                        await _api.multipartPost(endpoint, 'image', selectedImage!, additionalFields: fields);
+                      } else {
+                        await _api.post(endpoint, fields);
+                      }
                       if (context.mounted) {
                         Navigator.pop(context);
                         _fetchBrands();
@@ -157,7 +178,7 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                             icon: const Icon(Icons.image, color: Colors.purple),
                             tooltip: 'Update Logo',
                             onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Image upload coming soon...')));
+                              _showBrandForm(brand: brand);
                             },
                           ),
                           IconButton(
