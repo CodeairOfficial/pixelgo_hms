@@ -56,6 +56,15 @@ class ApiClient {
     return _processResponse(response);
   }
 
+  Future<dynamic> delete(String endpoint) async {
+    final baseUrl = await _getBaseUrl();
+    final response = await http.delete(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: await _getHeaders(),
+    );
+    return _processResponse(response);
+  }
+
   Future<dynamic> multipartPost(String path, String fileField, File file, {Map<String, String>? additionalFields}) async {
     final baseUrl = await _getBaseUrl();
     final url = Uri.parse('$baseUrl$path');

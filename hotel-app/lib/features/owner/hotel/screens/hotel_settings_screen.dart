@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/api/api_client.dart';
 
 class HotelSettingsScreen extends StatefulWidget {
@@ -10,6 +11,7 @@ class HotelSettingsScreen extends StatefulWidget {
 
 class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
   final ApiClient _api = ApiClient();
+  final _storage = const FlutterSecureStorage();
   bool _loading = true;
   Map<String, dynamic>? _setting;
   final _formKey = GlobalKey<FormState>();
@@ -70,6 +72,20 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
     try {
       final data = await _api.get('/hotel/setting');
       final setting = data['setting'] ?? {};
+      final generalSetting = data['generalSetting'] ?? {};
+      String? subdomain;
+      String? customDomain;
+      final activeHotelId = await _storage.read(key: 'active_hotel_id');
+      if (activeHotelId != null && activeHotelId.isNotEmpty) {
+        try {
+          final hotelData = await _api.get('/hotels/$activeHotelId/edit');
+          final website = hotelData['hotel']?['vendor_website'];
+          if (website is Map) {
+            subdomain = website['subdomain']?.toString();
+            customDomain = website['custom_domain']?.toString();
+          }
+        } catch (_) {}
+      }
       setState(() {
         _setting = setting;
         _hotelAddressCtrl.text = setting['hotel_address']?.toString() ?? '';
@@ -84,12 +100,16 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
         _upcomingCheckinDaysCtrl.text = setting['upcoming_checkin_days']?.toString() ?? '';
         _upcomingCheckoutDaysCtrl.text = setting['upcoming_checkout_days']?.toString() ?? '';
         _roomExtensionTimeLimitCtrl.text = setting['room_extension_time_limit']?.toString() ?? '';
+        _gracePeriodCtrl.text = generalSetting['default_grace_period_minutes']?.toString() ?? '';
+        _lateCheckoutLimitCtrl.text = generalSetting['late_checkout_hourly_limit']?.toString() ?? '';
         _descriptionCtrl.text = setting['description']?.toString() ?? '';
         _cancellationPolicyCtrl.text = setting['cancellation_policy']?.toString() ?? '';
         _kycRequired = setting['kyc_required_for_booking'] == 1;
         _landingEnabled = setting['landing_page_enabled'] == 1;
         _guestSiteEnabled = setting['guest_site_enabled'] == 1;
         _guestRestaurantEnabled = setting['guest_restaurant_enabled'] == 1;
+        _subdomainCtrl.text = subdomain ?? '';
+        _customDomainCtrl.text = customDomain ?? '';
         _loading = false;
       });
     } catch (e) {

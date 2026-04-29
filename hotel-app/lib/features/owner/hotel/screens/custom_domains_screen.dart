@@ -46,7 +46,7 @@ class _CustomDomainsScreenState extends State<CustomDomainsScreen> {
 
   Future<void> _delete(int id) async {
     try {
-      final res = await _api.postRaw('/api/owner/hotel/custom-domain/delete/$id', {'_method': 'DELETE'});
+      await _api.delete('/hotel/custom-domain/delete/$id');
       await _fetch();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Domain removed')));
     } catch (e) {
