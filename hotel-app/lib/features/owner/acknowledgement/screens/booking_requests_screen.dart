@@ -12,6 +12,10 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
   final ApiClient _api = ApiClient();
   bool _loading = true;
   List<dynamic> _requests = [];
+  int _page = 1;
+  bool _hasMore = true;
+  bool _paging = false;
+  final _searchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -19,13 +23,32 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
     _fetch();
   }
 
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetch() async {
     try {
-      final res = await _api.get('/booking/requests');
+      final params = <String, String>{'page': _page.toString()};
+      if (_searchCtrl.text.trim().isNotEmpty) params['search'] = _searchCtrl.text.trim();
+      final qs = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+      final res = await _api.get('/booking/requests?$qs');
+      final list = res['bookingRequests'] ?? {};
+      final rows = list['data'] ?? [];
+      final currentPage = int.tryParse(list['current_page']?.toString() ?? '') ?? _page;
+      final lastPage = int.tryParse(list['last_page']?.toString() ?? '') ?? currentPage;
       if (mounted) {
         setState(() {
-          _requests = res['bookingRequests']?['data'] ?? [];
+          if (_page == 1) {
+            _requests = rows;
+          } else {
+            _requests = [..._requests, ...rows];
+          }
+          _hasMore = currentPage < lastPage;
           _loading = false;
+          _paging = false;
         });
       }
     } catch (e) {
@@ -34,6 +57,24 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _loading = true;
+      _page = 1;
+      _hasMore = true;
+    });
+    await _fetch();
+  }
+
+  Future<void> _loadMore() async {
+    if (_paging || !_hasMore) return;
+    setState(() {
+      _paging = true;
+      _page += 1;
+    });
+    await _fetch();
   }
 
   Future<void> _approve(int id) async {
@@ -109,6 +150,12 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
         return '$mm/$dd/${d.year}';
       }
 
+      String ymd(DateTime d) {
+        final mm = d.month.toString().padLeft(2, '0');
+        final dd = d.day.toString().padLeft(2, '0');
+        return '${d.year}-$mm-$dd';
+      }
+
       List<DateTime> nights = [];
       var day = DateTime(checkIn.year, checkIn.month, checkIn.day);
       final endExclusive = DateTime(checkOut.year, checkOut.month, checkOut.day);
@@ -125,17 +172,23 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
         final requiredRooms = int.tryParse(rd['number_of_rooms']?.toString() ?? '') ?? 0;
         final availability = roomAvailability[rtId.toString()] ?? roomAvailability[rtId] ?? {};
         final rooms = (availability['rooms'] as List?) ?? [];
-        final freeRooms = rooms.where((r) => (r['booked_dates'] as List?)?.isEmpty ?? true).toList();
-        if (freeRooms.length < requiredRooms) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Not enough available rooms for room type $rtId')),
-            );
-          }
-          return;
-        }
-        final selectedRooms = freeRooms.take(requiredRooms).toList();
         for (final date in nights) {
+          final dateKey = ymd(date);
+          final availableForDate = rooms.where((r) {
+            final booked = (r['booked_dates'] as List?) ?? [];
+            return !booked.map((e) => e.toString()).contains(dateKey);
+          }).toList();
+
+          if (availableForDate.length < requiredRooms) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Not enough available rooms for room type $rtId on $dateKey')),
+              );
+            }
+            return;
+          }
+
+          final selectedRooms = availableForDate.take(requiredRooms).toList();
           for (final r in selectedRooms) {
             roomAssignments.add('${r['id']}-${mmddyyyy(date)}');
           }
@@ -155,7 +208,7 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
       }
 
       await _api.post('/booking/assign-room', payload);
-      await _fetch();
+      await _refresh();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
@@ -164,7 +217,7 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
   Future<void> _cancel(int id) async {
     try {
       await _api.post('/booking/request/cancel/$id', {});
-      await _fetch();
+      await _refresh();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
@@ -181,14 +234,40 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
           children: [
             const Text('Booking Requests', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
+            TextField(
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                hintText: 'Search guest (email/username)...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    _refresh();
+                  },
+                ),
+              ),
+              onSubmitted: (_) => _refresh(),
+            ),
+            const SizedBox(height: 16),
             Expanded(
               child: Card(
                 child: _requests.isEmpty
                     ? const Center(child: Text('No booking requests found'))
                     : ListView.separated(
-                        itemCount: _requests.length,
+                        itemCount: _requests.length + (_hasMore ? 1 : 0),
                         separatorBuilder: (c, i) => const Divider(height: 1),
                         itemBuilder: (context, index) {
+                          if (index >= _requests.length) {
+                            return Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Center(
+                                child: _paging
+                                    ? const CircularProgressIndicator()
+                                    : OutlinedButton(onPressed: _loadMore, child: const Text('Load more')),
+                              ),
+                            );
+                          }
                           final r = _requests[index];
                           final guest = r['user']?['username'] ?? r['user']?['email'] ?? 'Guest';
                           final rooms = r['total_room'] ?? 0;
