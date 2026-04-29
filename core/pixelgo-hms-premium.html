@@ -63,6 +63,12 @@ body {
   transition: background var(--transition), color var(--transition);
   cursor: none;
 }
+body.no-scroll { overflow: hidden; }
+
+@media (pointer: coarse) {
+  body { cursor: auto; }
+  #cursor, #cursor-ring { display: none; }
+}
 
 /* Custom cursor */
 #cursor {
@@ -114,7 +120,7 @@ body::after {
   display: flex; align-items: center; gap: 10px;
   text-decoration: none; flex-shrink: 0;
 }
-.logo-icon {
+.logo-icon, .logo-img {
   width: 34px; height: 34px;
   background: linear-gradient(135deg, var(--gold), var(--gold-dim));
   display: flex; align-items: center; justify-content: center;
@@ -123,7 +129,14 @@ body::after {
   clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
   transition: transform 0.3s;
 }
+.logo-img {
+  background: transparent;
+  clip-path: none;
+  border-radius: 10px;
+  object-fit: contain;
+}
 .h-logo:hover .logo-icon { transform: rotate(15deg) scale(1.1); }
+.h-logo:hover .logo-img { transform: rotate(6deg) scale(1.05); }
 .logo-text {
   font-family: var(--font-display);
   font-size: 1.25rem; font-weight: 700;
@@ -158,33 +171,209 @@ body::after {
 /* Header right controls */
 .h-controls { display: flex; align-items: center; gap: 12px; }
 
-.theme-toggle {
-  width: 40px; height: 40px;
+.h-auth-btn {
+  padding: 10px 18px;
   border: 1px solid var(--border);
   background: transparent;
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  cursor: none; font-size: 1rem;
-  transition: background 0.3s, border-color 0.3s, transform 0.3s;
   color: var(--text-2);
-}
-.theme-toggle:hover { background: var(--gold-pale); border-color: var(--gold-dim); transform: rotate(20deg); }
-
-.h-demo-btn {
-  padding: 10px 22px;
-  background: linear-gradient(135deg, var(--gold), #A07828);
-  color: #0A0800;
-  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-  text-decoration: none; border-radius: 2px;
-  transition: transform 0.25s, box-shadow 0.25s, filter 0.25s;
-  box-shadow: 0 4px 20px rgba(201,168,76,0.3);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: 2px;
+  cursor: none;
+  transition: transform 0.25s, border-color 0.25s, color 0.25s, background 0.25s, box-shadow 0.25s;
   white-space: nowrap;
 }
-.h-demo-btn:hover {
+.h-auth-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 32px rgba(201,168,76,0.45);
-  filter: brightness(1.1);
+  border-color: var(--gold-dim);
+  color: var(--gold);
+  background: rgba(201,168,76,0.06);
 }
+.h-auth-btn.primary {
+  background: linear-gradient(135deg, var(--gold), #A07828);
+  color: #0A0800;
+  border-color: transparent;
+  box-shadow: 0 4px 20px rgba(201,168,76,0.28);
+}
+.h-auth-btn.primary:hover {
+  color: #0A0800;
+  box-shadow: 0 8px 32px rgba(201,168,76,0.45);
+  filter: brightness(1.05);
+}
+
+.nav-burger {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  background: transparent;
+  border-radius: 10px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: none;
+  transition: border-color 0.25s, background 0.25s, transform 0.25s;
+  color: var(--text-2);
+}
+.nav-burger:hover {
+  border-color: var(--gold-dim);
+  background: rgba(201,168,76,0.06);
+  transform: translateY(-1px);
+}
+.nav-burger span { font-size: 1.2rem; line-height: 1; }
+
+.offcanvas-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+  z-index: 1100;
+}
+.offcanvas-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.offcanvas {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(380px, 88vw);
+  background: rgba(15,17,24,0.92);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  border-left: 1px solid var(--border);
+  transform: translateX(105%);
+  transition: transform 0.45s cubic-bezier(0.4,0,0.2,1);
+  z-index: 1150;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.offcanvas.open { transform: translateX(0); }
+.oc-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.oc-close {
+  width: 42px; height: 42px;
+  border: 1px solid var(--border);
+  background: transparent;
+  border-radius: 10px;
+  cursor: none;
+  color: var(--text-2);
+  transition: border-color 0.25s, background 0.25s, transform 0.25s;
+}
+.oc-close:hover { border-color: var(--gold-dim); background: rgba(201,168,76,0.06); transform: rotate(6deg); }
+.oc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+}
+.oc-nav a {
+  padding: 12px 14px;
+  border: 1px solid var(--border-2);
+  border-radius: 12px;
+  color: rgba(237,232,223,0.85);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  font-size: 0.85rem;
+  transition: border-color 0.25s, background 0.25s, transform 0.25s, color 0.25s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.oc-nav a:hover {
+  border-color: var(--gold-dim);
+  background: rgba(201,168,76,0.08);
+  color: var(--gold);
+  transform: translateX(4px);
+}
+.oc-actions {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.auth-modal {
+  width: min(520px, 92vw);
+  background: rgba(17,21,32,0.92);
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  position: relative;
+}
+.auth-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  background: transparent;
+  border-radius: 12px;
+  color: var(--text-2);
+  cursor: none;
+  transition: border-color 0.25s, background 0.25s, transform 0.25s;
+}
+.auth-modal-close:hover { border-color: var(--gold-dim); background: rgba(201,168,76,0.06); transform: rotate(8deg); }
+.auth-modal-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.auth-modal-sub {
+  color: var(--text-2);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+.auth-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.auth-option {
+  border: 1px solid var(--border);
+  background: rgba(22,27,36,0.7);
+  border-radius: 14px;
+  padding: 16px 14px;
+  cursor: none;
+  transition: border-color 0.25s, transform 0.25s, background 0.25s;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.auth-option:hover { border-color: var(--gold-dim); transform: translateY(-3px); background: rgba(201,168,76,0.06); }
+.ao-icon { font-size: 1.3rem; }
+.ao-title { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.75rem; color: var(--gold); }
+.ao-desc { font-size: 0.8rem; color: var(--text-2); line-height: 1.6; }
+.ao-arrow { margin-top: auto; font-size: 0.85rem; color: rgba(237,232,223,0.7); }
+.auth-option:hover .ao-arrow { color: var(--gold); }
 
 /* Scroll progress bar */
 #progress-bar-wrap {
@@ -274,9 +463,9 @@ body::after {
 
 .hero-content {
   position: relative; z-index: 10;
-  max-width: 1100px; width: 100%;
+  max-width: 1240px; width: 100%;
   margin: 0 auto;
-  padding-top: 70px;
+  padding-top: 110px;
 }
 
 .hero-eyebrow {
@@ -303,6 +492,7 @@ body::after {
   letter-spacing: -0.02em;
   color: #EDE8DF;
   overflow: hidden;
+  max-width: 1120px;
 }
 .hero-title .line { overflow: hidden; display: block; }
 .hero-title .word { display: inline-block; }
@@ -1063,6 +1253,8 @@ body::after {
 @media (max-width: 1100px) {
   .header-inner { padding: 0 28px; }
   .h-nav { display: none; }
+  .h-auth-btn { display: none; }
+  .nav-burger { display: flex; }
   .footer-top { grid-template-columns: 1fr 1fr; gap: 40px; }
 }
 @media (max-width: 900px) {
@@ -1076,13 +1268,15 @@ body::after {
   .phone-wrapper { order: -1; }
   .footer-top { grid-template-columns: 1fr; padding: 60px 28px 40px; }
   .footer-bottom { padding: 20px 28px; flex-direction: column; text-align: center; }
-  .cta-section { padding: 80px 24px; }
+  #cta-section { padding: 80px 24px; }
+  .hero-content { padding-top: 96px; }
 }
 @media (max-width: 600px) {
   .biz-grid { grid-template-columns: 1fr; }
   .stats-inner { grid-template-columns: 1fr 1fr; }
   .hero-title { font-size: clamp(2.4rem, 10vw, 4rem); }
   .hero-stats { gap: 28px; }
+  .auth-options { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -1095,10 +1289,10 @@ body::after {
 <!-- ═══ HEADER ═══ -->
 <header id="header">
   <div class="header-inner">
-    <a href="#" class="h-logo">
-      <div class="logo-icon">P</div>
+    <a href="__URL_HOME__" class="h-logo">
+      <img src="__SITE_LOGO__" alt="__SITE_NAME__" class="logo-img">
       <div>
-        <div class="logo-text">Pixel<span>Go</span> HMS</div>
+        <div class="logo-text">__SITE_NAME__</div>
         <span class="logo-sub">Hospitality OS</span>
       </div>
     </a>
@@ -1112,14 +1306,66 @@ body::after {
     </nav>
 
     <div class="h-controls">
-      <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
-      <a href="#cta-section" class="h-demo-btn">Get Demo</a>
+      <a href="#" class="h-auth-btn" data-auth-action="login">Login</a>
+      <a href="#" class="h-auth-btn primary" data-auth-action="register">Register</a>
+      <button class="nav-burger" id="navBurger" aria-label="Open menu"><span>☰</span></button>
     </div>
   </div>
   <div id="progress-bar-wrap">
     <div id="progress-bar"></div>
   </div>
 </header>
+
+<div class="offcanvas-backdrop" id="offcanvasBackdrop"></div>
+<aside class="offcanvas" id="offcanvas">
+  <div class="oc-top">
+    <a href="__URL_HOME__" class="h-logo">
+      <img src="__SITE_LOGO__" alt="__SITE_NAME__" class="logo-img">
+      <div>
+        <div class="logo-text" style="font-size:1.15rem;">__SITE_NAME__</div>
+        <span class="logo-sub">Hospitality OS</span>
+      </div>
+    </a>
+    <button class="oc-close" id="offcanvasClose" aria-label="Close menu">✕</button>
+  </div>
+  <nav class="oc-nav">
+    <a href="#businesses"><span>Businesses</span><span>→</span></a>
+    <a href="#connect"><span>How It Works</span><span>→</span></a>
+    <a href="#mobile-app"><span>Mobile App</span><span>→</span></a>
+    <a href="#cta-section"><span>Pricing</span><span>→</span></a>
+    <a href="#footer"><span>Contact</span><span>→</span></a>
+  </nav>
+  <div class="oc-actions">
+    <a href="#" class="h-auth-btn" data-auth-action="login">Login</a>
+    <a href="#" class="h-auth-btn primary" data-auth-action="register">Register</a>
+  </div>
+</aside>
+
+<div class="modal-backdrop" id="authModal"
+  data-business-login="__URL_OWNER_LOGIN__"
+  data-reseller-login="__URL_RESELLER_LOGIN__"
+  data-business-register="__URL_VENDOR_REQUEST__"
+  data-reseller-register="__URL_RESELLER_REGISTER__">
+  <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <button class="auth-modal-close" id="authModalClose" aria-label="Close">✕</button>
+    <div class="auth-modal-title" id="authModalTitle">Continue</div>
+    <div class="auth-modal-sub" id="authModalSub">Choose where you want to proceed</div>
+    <div class="auth-options">
+      <button class="auth-option" data-auth-choice="business">
+        <div class="ao-icon">🏨</div>
+        <div class="ao-title">Business</div>
+        <div class="ao-desc">Hotel · Restaurant · Bar · Resort · Banquet</div>
+        <div class="ao-arrow">Continue →</div>
+      </button>
+      <button class="auth-option" data-auth-choice="reseller">
+        <div class="ao-icon">🤝</div>
+        <div class="ao-title">Reseller</div>
+        <div class="ao-desc">Refer vendors and earn recurring commissions</div>
+        <div class="ao-arrow">Continue →</div>
+      </button>
+    </div>
+  </div>
+</div>
 
 <!-- ═══ HERO ═══ -->
 <section id="hero">
@@ -1136,9 +1382,8 @@ body::after {
     </div>
 
     <h1 class="hero-title">
-      <span class="line"><span class="word">Run Every</span></span>
-      <span class="line"><em class="word">Outlet,</em></span>
-      <span class="line"><span class="word">One System.</span></span>
+      <span class="line"><span class="word">Run</span> <span class="word">Every</span> <em class="word">Outlet,</em></span>
+      <span class="line"><span class="word">One</span> <span class="word">System.</span></span>
     </h1>
 
     <div class="hero-divider" id="heroDivider"></div>
@@ -1534,9 +1779,9 @@ body::after {
 
     <!-- Col 1: Brand -->
     <div class="f-brand footer-reveal">
-      <a href="#" class="f-logo">
-        <div class="f-logo-icon">P</div>
-        <div class="f-logo-text">Pixel<span>Go</span> HMS</div>
+      <a href="__URL_HOME__" class="f-logo">
+        <img src="__SITE_LOGO__" alt="__SITE_NAME__" class="f-logo-icon" style="background:none; clip-path:none; border-radius:10px; object-fit:contain;">
+        <div class="f-logo-text">__SITE_NAME__</div>
       </a>
       <p class="f-brand-desc">
         India's first truly unified Hospitality Operating System. Built to run Hotels, Restaurants, Bars, Resorts, and Banquets — from one powerful platform.
@@ -1624,12 +1869,8 @@ body::after {
   </div>
 
   <div class="footer-bottom">
-    <div class="fb-copy">© 2025 PixelGo HMS. All rights reserved.</div>
-    <div class="fb-links">
-      <a href="#">Privacy Policy</a>
-      <a href="#">Terms of Service</a>
-      <a href="#">Cookie Policy</a>
-    </div>
+    <div class="fb-copy">© __CURRENT_YEAR__ __SITE_NAME__. All rights reserved.</div>
+    <div class="fb-links">__POLICY_LINKS__</div>
     <div class="fb-made">Built in India <span>♥</span> for India</div>
   </div>
 </footer>
@@ -1641,33 +1882,36 @@ body::after {
 gsap.registerPlugin(ScrollTrigger);
 
 /* ── Cursor ── */
-const cursor = document.getElementById('cursor');
-const ring = document.getElementById('cursor-ring');
-let mx = 0, my = 0, rx = 0, ry = 0;
+const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+if (!isCoarsePointer) {
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
 
-document.addEventListener('mousemove', e => {
-  mx = e.clientX; my = e.clientY;
-  gsap.set(cursor, { x: mx, y: my });
-});
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    gsap.set(cursor, { x: mx, y: my });
+  });
 
-function animateRing() {
-  rx += (mx - rx) * 0.12;
-  ry += (my - ry) * 0.12;
-  gsap.set(ring, { x: rx, y: ry });
-  requestAnimationFrame(animateRing);
+  function animateRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    gsap.set(ring, { x: rx, y: ry });
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  document.querySelectorAll('a, button, .biz-card, .benefit-card, .af-item, .stat-item, .oc-nav a, .auth-option').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      gsap.to(cursor, { width: 6, height: 6, duration: 0.2 });
+      gsap.to(ring, { width: 60, height: 60, borderColor: 'rgba(201,168,76,0.7)', duration: 0.3 });
+    });
+    el.addEventListener('mouseleave', () => {
+      gsap.to(cursor, { width: 12, height: 12, duration: 0.2 });
+      gsap.to(ring, { width: 36, height: 36, borderColor: 'rgba(201,168,76,0.5)', duration: 0.3 });
+    });
+  });
 }
-animateRing();
-
-document.querySelectorAll('a, button, .biz-card, .benefit-card, .af-item, .stat-item').forEach(el => {
-  el.addEventListener('mouseenter', () => {
-    gsap.to(cursor, { width: 6, height: 6, duration: 0.2 });
-    gsap.to(ring, { width: 60, height: 60, borderColor: 'rgba(201,168,76,0.7)', duration: 0.3 });
-  });
-  el.addEventListener('mouseleave', () => {
-    gsap.to(cursor, { width: 12, height: 12, duration: 0.2 });
-    gsap.to(ring, { width: 36, height: 36, borderColor: 'rgba(201,168,76,0.5)', duration: 0.3 });
-  });
-});
 
 /* ── Progress Bar + Header scroll ── */
 const header = document.getElementById('header');
@@ -1679,13 +1923,80 @@ window.addEventListener('scroll', () => {
   header.classList.toggle('elevated', scrolled > 20);
 });
 
-/* ── Theme Toggle ── */
-const toggle = document.getElementById('themeToggle');
-let isDark = true;
-toggle.addEventListener('click', () => {
-  isDark = !isDark;
-  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  toggle.textContent = isDark ? '🌙' : '☀️';
+/* ── Mobile Nav ── */
+const navBurger = document.getElementById('navBurger');
+const offcanvas = document.getElementById('offcanvas');
+const offcanvasBackdrop = document.getElementById('offcanvasBackdrop');
+const offcanvasClose = document.getElementById('offcanvasClose');
+
+function openOffcanvas() {
+  offcanvas.classList.add('open');
+  offcanvasBackdrop.classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+function closeOffcanvas() {
+  offcanvas.classList.remove('open');
+  offcanvasBackdrop.classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+if (navBurger) navBurger.addEventListener('click', openOffcanvas);
+if (offcanvasBackdrop) offcanvasBackdrop.addEventListener('click', closeOffcanvas);
+if (offcanvasClose) offcanvasClose.addEventListener('click', closeOffcanvas);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeOffcanvas();
+    closeAuthModal();
+  }
+});
+
+document.querySelectorAll('.oc-nav a').forEach(a => {
+  a.addEventListener('click', () => {
+    closeOffcanvas();
+  });
+});
+
+/* ── Auth Modal ── */
+const authModal = document.getElementById('authModal');
+const authModalClose = document.getElementById('authModalClose');
+const authModalTitle = document.getElementById('authModalTitle');
+const authModalSub = document.getElementById('authModalSub');
+let authMode = 'login';
+
+function openAuthModal(mode) {
+  authMode = mode;
+  if (authModalTitle) authModalTitle.textContent = mode === 'register' ? 'Register' : 'Login';
+  if (authModalSub) authModalSub.textContent = mode === 'register' ? 'Select your account type to register' : 'Select your account type to login';
+  if (authModal) authModal.classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+function closeAuthModal() {
+  if (authModal) authModal.classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+if (authModalClose) authModalClose.addEventListener('click', closeAuthModal);
+if (authModal) authModal.addEventListener('click', (e) => {
+  if (e.target === authModal) closeAuthModal();
+});
+
+document.querySelectorAll('[data-auth-action]').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeOffcanvas();
+    openAuthModal(btn.getAttribute('data-auth-action') || 'login');
+  });
+});
+
+document.querySelectorAll('[data-auth-choice]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!authModal) return;
+    const choice = btn.getAttribute('data-auth-choice');
+    const url = authMode === 'register'
+      ? (choice === 'reseller' ? authModal.dataset.resellerRegister : authModal.dataset.businessRegister)
+      : (choice === 'reseller' ? authModal.dataset.resellerLogin : authModal.dataset.businessLogin);
+    if (url) window.location.href = url;
+  });
 });
 
 /* ── HERO Animations ── */
@@ -1849,7 +2160,7 @@ gsap.utils.toArray('.footer-reveal').forEach((el, i) => {
 });
 
 /* ── Magnetic buttons ── */
-document.querySelectorAll('.btn-gold, .btn-cta-main, .h-demo-btn').forEach(btn => {
+document.querySelectorAll('.btn-gold, .btn-cta-main, .h-auth-btn.primary').forEach(btn => {
   btn.addEventListener('mousemove', e => {
     const r = btn.getBoundingClientRect();
     const x = e.clientX - r.left - r.width / 2;

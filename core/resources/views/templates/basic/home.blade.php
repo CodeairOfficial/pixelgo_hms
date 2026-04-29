@@ -29,7 +29,6 @@
         }
         return url($fallbackPath);
     };
-
     $replacements = [
         '__SITE_LOGO__' => e(siteLogo()),
         '__SITE_NAME__' => e(gs('site_name')),
