@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/api/api_client.dart';
@@ -14,6 +16,10 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
   final _storage = const FlutterSecureStorage();
   bool _loading = true;
   Map<String, dynamic>? _setting;
+  List<dynamic> _images = [];
+  final Set<int> _keepCoverPhotoIds = {};
+  final List<File> _newCoverPhotos = [];
+  File? _logoFile;
   final _formKey = GlobalKey<FormState>();
 
   final _hotelAddressCtrl = TextEditingController();
@@ -73,6 +79,7 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
       final data = await _api.get('/hotel/setting');
       final setting = data['setting'] ?? {};
       final generalSetting = data['generalSetting'] ?? {};
+      final images = data['images'] ?? [];
       String? subdomain;
       String? customDomain;
       final activeHotelId = await _storage.read(key: 'active_hotel_id');
@@ -88,6 +95,12 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
       }
       setState(() {
         _setting = setting;
+        _images = images is List ? images : [];
+        _keepCoverPhotoIds
+          ..clear()
+          ..addAll(_images.map((e) => e is Map ? e['id'] : null).whereType<int>());
+        _newCoverPhotos.clear();
+        _logoFile = null;
         _hotelAddressCtrl.text = setting['hotel_address']?.toString() ?? '';
         _latitudeCtrl.text = setting['latitude']?.toString() ?? '';
         _longitudeCtrl.text = setting['longitude']?.toString() ?? '';
@@ -122,7 +135,7 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
     if (_setting == null) return;
     if (!_formKey.currentState!.validate()) return;
     try {
-      await _api.post('/hotel/setting/update/${_setting!['id']}', {
+      final payload = <String, dynamic>{
         'hotel_address': _hotelAddressCtrl.text.trim(),
         'latitude': double.tryParse(_latitudeCtrl.text.trim()),
         'longitude': double.tryParse(_longitudeCtrl.text.trim()),
@@ -137,15 +150,33 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
         'room_extension_time_limit': int.tryParse(_roomExtensionTimeLimitCtrl.text.trim()) ?? 1,
         'description': _descriptionCtrl.text.trim(),
         'cancellation_policy': _cancellationPolicyCtrl.text.trim(),
-        'kyc_required_for_booking': _kycRequired ? 1 : 0,
-        'landing_page_enabled': _landingEnabled ? 1 : 0,
-        'guest_site_enabled': _guestSiteEnabled ? 1 : 0,
-        'guest_restaurant_enabled': _guestRestaurantEnabled ? 1 : 0,
+        if (_kycRequired) 'kyc_required_for_booking': '1',
+        if (_landingEnabled) 'landing_page_enabled': '1',
+        if (_guestSiteEnabled) 'guest_site_enabled': '1',
+        if (_guestRestaurantEnabled) 'guest_restaurant_enabled': '1',
         'default_grace_period_minutes': int.tryParse(_gracePeriodCtrl.text.trim()) ?? 30,
         'late_checkout_hourly_limit': int.tryParse(_lateCheckoutLimitCtrl.text.trim()) ?? 4,
         'subdomain': _subdomainCtrl.text.trim().isEmpty ? null : _subdomainCtrl.text.trim(),
         'custom_domain': _customDomainCtrl.text.trim().isEmpty ? null : _customDomainCtrl.text.trim(),
-      });
+      };
+
+      final hasFiles = _logoFile != null || _newCoverPhotos.isNotEmpty;
+      if (hasFiles) {
+        final fields = payload.map((k, v) => MapEntry(k, v?.toString() ?? ''));
+        final fileFields = <String, List<File>>{};
+        if (_logoFile != null) fileFields['image'] = [_logoFile!];
+        if (_newCoverPhotos.isNotEmpty) fileFields['cover_photos[]'] = _newCoverPhotos;
+        await _api.multipartPostMany(
+          '/hotel/setting/update/${_setting!['id']}',
+          fields: fields,
+          arrayFields: {'old': _keepCoverPhotoIds.map((e) => e.toString()).toList()},
+          fileFields: fileFields,
+        );
+      } else {
+        payload['old'] = _keepCoverPhotoIds.toList();
+        await _api.post('/hotel/setting/update/${_setting!['id']}', payload);
+      }
+
       await _fetch();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Settings saved')));
     } catch (e) {
@@ -220,6 +251,57 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                         const SizedBox(height: 8),
                         TextFormField(controller: _subdomainCtrl, decoration: const InputDecoration(labelText: 'Subdomain')),
                         TextFormField(controller: _customDomainCtrl, decoration: const InputDecoration(labelText: 'Custom Domain')),
+                        const SizedBox(height: 16),
+                        Align(alignment: Alignment.centerLeft, child: Text('Logo', style: Theme.of(context).textTheme.titleMedium)),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.image),
+                          label: Text(_logoFile == null ? 'Pick Logo (optional)' : 'Logo Selected'),
+                          onPressed: () async {
+                            final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+                            if (picked == null || picked.files.isEmpty) return;
+                            final path = picked.files.single.path;
+                            if (path == null) return;
+                            setState(() => _logoFile = File(path));
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        Align(alignment: Alignment.centerLeft, child: Text('Cover Photos', style: Theme.of(context).textTheme.titleMedium)),
+                        if (_images.isNotEmpty)
+                          SizedBox(
+                            height: 140,
+                            child: ListView(
+                              children: _images.map((img) {
+                                final id = img is Map ? img['id'] : null;
+                                final src = img is Map ? img['src']?.toString() : null;
+                                final keep = id != null && _keepCoverPhotoIds.contains(id);
+                                return CheckboxListTile(
+                                  value: keep,
+                                  title: Text(id == null ? 'Image' : 'Image #$id'),
+                                  subtitle: Text(src ?? ''),
+                                  onChanged: id == null
+                                      ? null
+                                      : (v) => setState(() {
+                                          if (v == true) {
+                                            _keepCoverPhotoIds.add(id);
+                                          } else {
+                                            _keepCoverPhotoIds.remove(id);
+                                          }
+                                        }),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.photo_library),
+                          label: Text(_newCoverPhotos.isEmpty ? 'Add Cover Photos' : '${_newCoverPhotos.length} New Cover Photo(s)'),
+                          onPressed: () async {
+                            final picked = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: true);
+                            if (picked == null) return;
+                            final paths = picked.files.map((f) => f.path).whereType<String>().toList();
+                            if (paths.isEmpty) return;
+                            setState(() => _newCoverPhotos.addAll(paths.map((p) => File(p))));
+                          },
+                        ),
                         const SizedBox(height: 16),
                         Row(
                           children: [

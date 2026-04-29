@@ -13,6 +13,12 @@ class _OwnerRoomsScreenState extends State<OwnerRoomsScreen> {
   bool _isLoading = true;
   List<dynamic> _rooms = [];
   List<dynamic> _roomTypes = [];
+  int _page = 1;
+  bool _hasMore = true;
+  bool _paging = false;
+  int? _roomTypeFilterId;
+  String? _statusFilter;
+  final _searchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -20,14 +26,35 @@ class _OwnerRoomsScreenState extends State<OwnerRoomsScreen> {
     _fetchRooms();
   }
 
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchRooms() async {
     try {
-      final response = await _api.get('/hotel/room');
+      final params = <String, String>{'page': _page.toString()};
+      if (_roomTypeFilterId != null) params['room_type_id'] = _roomTypeFilterId.toString();
+      if (_statusFilter != null && _statusFilter!.isNotEmpty) params['status'] = _statusFilter!;
+      if (_searchCtrl.text.trim().isNotEmpty) params['search'] = _searchCtrl.text.trim();
+      final qs = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+      final response = await _api.get('/hotel/room?$qs');
+      final rooms = response['rooms'] ?? {};
+      final rows = rooms['data'] ?? [];
+      final currentPage = int.tryParse(rooms['current_page']?.toString() ?? '') ?? _page;
+      final lastPage = int.tryParse(rooms['last_page']?.toString() ?? '') ?? currentPage;
       if (mounted) {
         setState(() {
-          _rooms = response['rooms']['data'] ?? [];
-          _roomTypes = response['roomTypes'] ?? [];
+          if (_page == 1) {
+            _rooms = rows;
+          } else {
+            _rooms = [..._rooms, ...rows];
+          }
+          _roomTypes = response['roomTypes'] ?? _roomTypes;
+          _hasMore = currentPage < lastPage;
           _isLoading = false;
+          _paging = false;
         });
       }
     } catch (e) {
@@ -36,6 +63,24 @@ class _OwnerRoomsScreenState extends State<OwnerRoomsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _isLoading = true;
+      _page = 1;
+      _hasMore = true;
+    });
+    await _fetchRooms();
+  }
+
+  Future<void> _loadMore() async {
+    if (_paging || !_hasMore) return;
+    setState(() {
+      _paging = true;
+      _page += 1;
+    });
+    await _fetchRooms();
   }
 
   Future<void> _toggleStatus(int id) async {
@@ -162,38 +207,117 @@ class _OwnerRoomsScreenState extends State<OwnerRoomsScreen> {
           IconButton(icon: const Icon(Icons.add), onPressed: () => _openForm()),
         ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _rooms.length,
-        itemBuilder: (context, index) {
-          final room = _rooms[index];
-          final rt = room['roomType'] ?? room['room_type'];
-          final roomTypeName = rt?['name']?.toString() ?? 'Standard';
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: Colors.blue.shade100,
-                child: const Icon(Icons.hotel, color: Colors.blue),
-              ),
-              title: Text('Room ${room['room_number']} - $roomTypeName'),
-              subtitle: Text('Status: ${room['status'] == 1 ? 'Active' : 'Inactive'}'),
-              trailing: PopupMenuButton(
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit Room')),
-                  const PopupMenuItem(value: 'status', child: Text('Toggle Status')),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: _rooms.length + (_hasMore ? 2 : 1),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Column(
+                children: [
+                  TextField(
+                    controller: _searchCtrl,
+                    decoration: InputDecoration(
+                      hintText: 'Search room number...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          _refresh();
+                        },
+                      ),
+                    ),
+                    onSubmitted: (_) => _refresh(),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<int?>(
+                          value: _roomTypeFilterId,
+                          decoration: const InputDecoration(labelText: 'Room Type'),
+                          items: [
+                            const DropdownMenuItem<int?>(value: null, child: Text('All')),
+                            ..._roomTypes.map<DropdownMenuItem<int?>>(
+                              (rt) => DropdownMenuItem<int?>(
+                                value: rt['id'],
+                                child: Text(rt['name']?.toString() ?? 'Room Type'),
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _roomTypeFilterId = v);
+                            _refresh();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<String?>(
+                          value: _statusFilter,
+                          decoration: const InputDecoration(labelText: 'Status'),
+                          items: const [
+                            DropdownMenuItem<String?>(value: null, child: Text('All')),
+                            DropdownMenuItem<String?>(value: '1', child: Text('Active')),
+                            DropdownMenuItem<String?>(value: '0', child: Text('Inactive')),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _statusFilter = v);
+                            _refresh();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                 ],
-                onSelected: (value) {
-                  if (value == 'edit') {
-                    _openForm(room: room);
-                  } else if (value == 'status') {
-                    _toggleStatus(room['id']);
-                  }
-                },
+              );
+            }
+
+            final listIndex = index - 1;
+            if (listIndex >= _rooms.length) {
+              if (!_hasMore) return const SizedBox(height: 24);
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Center(
+                  child: _paging
+                      ? const CircularProgressIndicator()
+                      : OutlinedButton(onPressed: _loadMore, child: const Text('Load more')),
+                ),
+              );
+            }
+
+            final room = _rooms[listIndex];
+            final rt = room['roomType'] ?? room['room_type'];
+            final roomTypeName = rt?['name']?.toString() ?? 'Standard';
+            return Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: Colors.blue.shade100,
+                  child: const Icon(Icons.hotel, color: Colors.blue),
+                ),
+                title: Text('Room ${room['room_number']} - $roomTypeName'),
+                subtitle: Text('Status: ${room['status'] == 1 ? 'Active' : 'Inactive'}'),
+                trailing: PopupMenuButton(
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(value: 'edit', child: Text('Edit Room')),
+                    const PopupMenuItem(value: 'status', child: Text('Toggle Status')),
+                  ],
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      _openForm(room: room);
+                    } else if (value == 'status') {
+                      _toggleStatus(room['id']);
+                    }
+                  },
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

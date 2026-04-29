@@ -12,6 +12,9 @@ class _PremiumServicesScreenState extends State<PremiumServicesScreen> {
   final ApiClient _api = ApiClient();
   bool _loading = true;
   List<dynamic> _items = [];
+  int _page = 1;
+  bool _hasMore = true;
+  bool _paging = false;
 
   @override
   void initState() {
@@ -21,15 +24,34 @@ class _PremiumServicesScreenState extends State<PremiumServicesScreen> {
 
   Future<void> _fetch() async {
     try {
-      final data = await _api.get('/hotel/premium-service');
+      final data = await _api.get('/hotel/premium-service?page=$_page');
+      final list = data['extraServices'];
+      final rows = list?['data'] ?? list ?? [];
+      final currentPage = int.tryParse(list?['current_page']?.toString() ?? '') ?? _page;
+      final lastPage = int.tryParse(list?['last_page']?.toString() ?? '') ?? currentPage;
       setState(() {
-        _items = (data['extraServices']?['data']) ?? data['extraServices'] ?? [];
+        if (_page == 1) {
+          _items = rows;
+        } else {
+          _items = [..._items, ...rows];
+        }
+        _hasMore = currentPage < lastPage;
         _loading = false;
+        _paging = false;
       });
     } catch (e) {
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
+  }
+
+  Future<void> _loadMore() async {
+    if (_paging || !_hasMore) return;
+    setState(() {
+      _paging = true;
+      _page += 1;
+    });
+    await _fetch();
   }
 
   Future<void> _openForm({Map<String, dynamic>? item}) async {
@@ -67,6 +89,11 @@ class _PremiumServicesScreenState extends State<PremiumServicesScreen> {
                   });
                 }
                 if (mounted) Navigator.pop(c);
+                  setState(() {
+                    _page = 1;
+                    _hasMore = true;
+                    _loading = true;
+                  });
                 await _fetch();
               } catch (e) {
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -91,11 +118,28 @@ class _PremiumServicesScreenState extends State<PremiumServicesScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _fetch,
+              onRefresh: () async {
+                setState(() {
+                  _page = 1;
+                  _hasMore = true;
+                  _loading = true;
+                });
+                await _fetch();
+              },
               child: ListView.separated(
-                itemCount: _items.length,
+                itemCount: _items.length + (_hasMore ? 1 : 0),
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
+                  if (i >= _items.length) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: _paging
+                            ? const CircularProgressIndicator()
+                            : OutlinedButton(onPressed: _loadMore, child: const Text('Load more')),
+                      ),
+                    );
+                  }
                   final it = _items[i];
                   final active = (it['status'] ?? 1) == 1;
                   return ListTile(

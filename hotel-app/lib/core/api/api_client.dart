@@ -28,6 +28,12 @@ class ApiClient {
     };
   }
 
+  Future<Map<String, String>> _getMultipartHeaders() async {
+    final headers = await _getHeaders();
+    headers.remove('Content-Type');
+    return headers;
+  }
+
   Future<dynamic> get(String endpoint) async {
     final baseUrl = await _getBaseUrl();
     final response = await http.get(
@@ -70,8 +76,7 @@ class ApiClient {
     final url = Uri.parse('$baseUrl$path');
     
     final request = http.MultipartRequest('POST', url);
-    final headers = await _getHeaders();
-    request.headers.addAll(headers);
+    request.headers.addAll(await _getMultipartHeaders());
     
     if (additionalFields != null) {
       request.fields.addAll(additionalFields);
@@ -79,6 +84,47 @@ class ApiClient {
     
     request.files.add(await http.MultipartFile.fromPath(fileField, file.path));
     
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    return _processResponse(response);
+  }
+
+  Future<dynamic> multipartPostMany(
+    String path, {
+    Map<String, String>? fields,
+    Map<String, List<String>>? arrayFields,
+    Map<String, List<File>>? fileFields,
+  }) async {
+    final baseUrl = await _getBaseUrl();
+    final url = Uri.parse('$baseUrl$path');
+
+    final request = http.MultipartRequest('POST', url);
+    request.headers.addAll(await _getMultipartHeaders());
+
+    if (fields != null) {
+      request.fields.addAll(fields);
+    }
+
+    if (arrayFields != null) {
+      for (final entry in arrayFields.entries) {
+        final rawKey = entry.key;
+        final baseKey = rawKey.endsWith('[]') ? rawKey.substring(0, rawKey.length - 2) : rawKey;
+        for (var i = 0; i < entry.value.length; i++) {
+          request.fields['$baseKey[$i]'] = entry.value[i];
+        }
+      }
+    }
+
+    if (fileFields != null) {
+      for (final entry in fileFields.entries) {
+        final isArray = entry.key.endsWith('[]') || entry.value.length > 1;
+        final fieldName = isArray ? (entry.key.endsWith('[]') ? entry.key : '${entry.key}[]') : entry.key;
+        for (final file in entry.value) {
+          request.files.add(await http.MultipartFile.fromPath(fieldName, file.path));
+        }
+      }
+    }
+
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
     return _processResponse(response);
