@@ -4,7 +4,10 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
-  static const String baseDomain = 'https://pixelgo.live';
+  static const String baseDomain = String.fromEnvironment(
+    'API_BASE_DOMAIN',
+    defaultValue: 'https://pixelgo.live',
+  );
   final _storage = const FlutterSecureStorage();
 
   Future<String> _getBaseUrl() async {

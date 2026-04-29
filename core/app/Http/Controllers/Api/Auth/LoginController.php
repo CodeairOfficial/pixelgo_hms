@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Lib\SocialLogin;
+use App\Models\Owner;
+use App\Models\User;
 use App\Models\UserLogin;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -55,32 +58,35 @@ class LoginController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $credentials = request([$this->username, 'password']);
+        $loginId = $request->{$this->username};
 
-        // Try User Login
-        if (Auth::attempt($credentials)) {
-            $user = $request->user();
+        $user = User::where($this->username, $loginId)->first();
+        if ($user && Hash::check($request->password, $user->password)) {
+            if ($user->status != Status::USER_ACTIVE) {
+                $notify[] = 'Account is not active';
+                return responseError('account_inactive', $notify);
+            }
+
             $tokenResult = $user->createToken('auth_token', ['user'])->plainTextToken;
             $this->authenticated($request, $user);
             $notify[] = 'Login Successful';
 
             return responseSuccess('login_success', $notify, [
-                'user' => auth()->user(),
+                'user' => $user,
                 'user_type' => 'user',
                 'access_token' => $tokenResult,
                 'token_type' => 'Bearer'
             ]);
         }
 
-        // Try Owner Login
-        if (Auth::guard('owner')->attempt($credentials)) {
-            $owner = Auth::guard('owner')->user();
-            if ($owner->status != 1) {
+        $owner = Owner::where($this->username, $loginId)->first();
+        if ($owner && Hash::check($request->password, $owner->password)) {
+            if ($owner->status != Status::USER_ACTIVE) {
                 $notify[] = 'Account is not active';
                 return responseError('account_inactive', $notify);
             }
-            $tokenResult = $owner->createToken('owner_token', ['owner'])->plainTextToken;
 
+            $tokenResult = $owner->createToken('owner_token', ['owner'])->plainTextToken;
             $notify[] = 'Login Successful';
             return responseSuccess('login_success', $notify, [
                 'user' => $owner,

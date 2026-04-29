@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'core/api/api_client.dart';
 import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/guest/providers/cart_provider.dart';
@@ -88,6 +89,7 @@ void main() async {
     runApp(
       MultiProvider(
         providers: [
+          Provider(create: (_) => ApiClient()),
           ChangeNotifierProvider.value(value: authProvider),
           ChangeNotifierProvider(create: (_) => CartProvider()),
           ChangeNotifierProvider(create: (_) => ActiveModuleProvider()),
