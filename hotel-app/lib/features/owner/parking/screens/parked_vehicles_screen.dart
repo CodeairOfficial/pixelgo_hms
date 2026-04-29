@@ -36,7 +36,9 @@ class _ParkedVehiclesScreenState extends State<ParkedVehiclesScreen> {
 
   Future<void> _entry() async {
     String? slotId;
-    final plateCtrl = TextEditingController();
+    final vehicleNoCtrl = TextEditingController();
+    final driverNameCtrl = TextEditingController();
+    final driverMobileCtrl = TextEditingController();
     await showDialog(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -45,11 +47,22 @@ class _ParkedVehiclesScreenState extends State<ParkedVehiclesScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: plateCtrl, decoration: const InputDecoration(labelText: 'Vehicle Plate')),
+              TextField(controller: vehicleNoCtrl, decoration: const InputDecoration(labelText: 'Vehicle Number')),
+              const SizedBox(height: 8),
+              TextField(controller: driverNameCtrl, decoration: const InputDecoration(labelText: 'Driver Name (optional)')),
+              const SizedBox(height: 8),
+              TextField(controller: driverMobileCtrl, decoration: const InputDecoration(labelText: 'Driver Mobile (optional)')),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 value: slotId,
-                items: _slots.map<DropdownMenuItem<String>>((s) => DropdownMenuItem(value: s['id'].toString(), child: Text('${s['name']} (${s['zone']?['name'] ?? 'Zone'})'))).toList(),
+                items: _slots
+                    .map<DropdownMenuItem<String>>(
+                      (s) => DropdownMenuItem(
+                        value: s['id'].toString(),
+                        child: Text('Slot ${s['slot_number']} (${s['zone']?['name'] ?? 'Zone'})'),
+                      ),
+                    )
+                    .toList(),
                 onChanged: (v) => setModal(() => slotId = v),
                 decoration: const InputDecoration(labelText: 'Slot'),
               ),
@@ -60,7 +73,12 @@ class _ParkedVehiclesScreenState extends State<ParkedVehiclesScreen> {
             ElevatedButton(
               onPressed: () async {
                 try {
-                  await _api.post('/parking/vehicles/entry', {'plate': plateCtrl.text.trim(), 'slot_id': int.tryParse(slotId ?? '')});
+                  await _api.post('/parking/vehicles/entry', {
+                    'parking_slot_id': int.tryParse(slotId ?? ''),
+                    'vehicle_number': vehicleNoCtrl.text.trim(),
+                    'driver_name': driverNameCtrl.text.trim().isEmpty ? null : driverNameCtrl.text.trim(),
+                    'driver_mobile': driverMobileCtrl.text.trim().isEmpty ? null : driverMobileCtrl.text.trim(),
+                  });
                   if (mounted) Navigator.pop(c);
                   await _fetch();
                 } catch (e) {
@@ -76,8 +94,26 @@ class _ParkedVehiclesScreenState extends State<ParkedVehiclesScreen> {
   }
 
   Future<void> _exit(int id) async {
+    final feeCtrl = TextEditingController(text: '0');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Vehicle Exit'),
+        content: TextField(
+          controller: feeCtrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Fee'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Exit')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
     try {
-      await _api.post('/parking/vehicles/exit/$id', {});
+      await _api.post('/parking/vehicles/exit/$id', {'fee': double.tryParse(feeCtrl.text.trim()) ?? 0});
       await _fetch();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -97,8 +133,8 @@ class _ParkedVehiclesScreenState extends State<ParkedVehiclesScreen> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
                   final v = _vehicles[i];
-                  final plate = v['plate'] ?? v['vehicle_plate'] ?? 'Vehicle';
-                  final slot = v['slot']?['name'] ?? v['slot_name'] ?? 'Slot';
+                  final plate = v['vehicle_number'] ?? 'Vehicle';
+                  final slot = v['slot']?['slot_number'] ?? 'Slot';
                   final inAt = v['entry_time'] ?? v['created_at'] ?? '';
                   final id = v['id'];
                   return ListTile(

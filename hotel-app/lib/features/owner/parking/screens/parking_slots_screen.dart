@@ -35,8 +35,10 @@ class _ParkingSlotsScreenState extends State<ParkingSlotsScreen> {
   }
 
   Future<void> _openForm({Map<String, dynamic>? slot}) async {
-    String? zoneId = slot?['zone_id']?.toString();
-    final nameCtrl = TextEditingController(text: slot?['name']?.toString() ?? '');
+    String? zoneId = (slot?['parking_zone_id'] ?? slot?['zone']?['id'])?.toString();
+    final slotNumberCtrl = TextEditingController(text: slot?['slot_number']?.toString() ?? '');
+    final vehicleTypeCtrl = TextEditingController(text: slot?['vehicle_type']?.toString() ?? '');
+    bool active = (slot?['status'] ?? 1) == 1;
     await showDialog(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -52,7 +54,15 @@ class _ParkingSlotsScreenState extends State<ParkingSlotsScreen> {
                 decoration: const InputDecoration(labelText: 'Zone'),
               ),
               const SizedBox(height: 8),
-              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Slot Name')),
+              TextField(controller: slotNumberCtrl, decoration: const InputDecoration(labelText: 'Slot Number')),
+              const SizedBox(height: 8),
+              TextField(controller: vehicleTypeCtrl, decoration: const InputDecoration(labelText: 'Vehicle Type')),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: active,
+                onChanged: (v) => setModal(() => active = v),
+                title: const Text('Active'),
+              ),
             ],
           ),
           actions: [
@@ -60,7 +70,12 @@ class _ParkingSlotsScreenState extends State<ParkingSlotsScreen> {
             ElevatedButton(
               onPressed: () async {
                 try {
-                  final payload = {'zone_id': int.tryParse(zoneId ?? ''), 'name': nameCtrl.text.trim()};
+                  final payload = {
+                    'parking_zone_id': int.tryParse(zoneId ?? ''),
+                    'slot_number': slotNumberCtrl.text.trim(),
+                    'vehicle_type': vehicleTypeCtrl.text.trim(),
+                    'status': active ? 1 : 0,
+                  };
                   if (slot == null) {
                     await _api.post('/parking/slots/store', payload);
                   } else {
@@ -102,9 +117,11 @@ class _ParkingSlotsScreenState extends State<ParkingSlotsScreen> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
                   final s = _slots[i];
+                  final status = (s['status'] ?? 1) == 1 ? 'Active' : 'Inactive';
+                  final occupied = (s['is_occupied'] ?? 0) == 1 ? 'Occupied' : 'Free';
                   return ListTile(
-                    title: Text(s['name'] ?? ''),
-                    subtitle: Text('Zone: ${s['zone']?['name'] ?? s['zone_name'] ?? ''}'),
+                    title: Text('Slot ${s['slot_number'] ?? ''}'),
+                    subtitle: Text('Zone: ${s['zone']?['name'] ?? ''} • ${s['vehicle_type'] ?? ''} • $status • $occupied'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

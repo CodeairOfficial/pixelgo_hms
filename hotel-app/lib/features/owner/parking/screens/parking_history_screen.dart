@@ -23,7 +23,7 @@ class _ParkingHistoryScreenState extends State<ParkingHistoryScreen> {
     try {
       final res = await _api.get('/parking/history');
       setState(() {
-        _items = res['history']?['data'] ?? res['history'] ?? res['items'] ?? [];
+        _items = res['vehicles']?['data'] ?? res['vehicles'] ?? [];
         _loading = false;
       });
     } catch (e) {
@@ -45,12 +45,12 @@ class _ParkingHistoryScreenState extends State<ParkingHistoryScreen> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
                   final h = _items[i];
-                  final plate = h['plate'] ?? h['vehicle_plate'] ?? 'Vehicle';
-                  final slot = h['slot']?['name'] ?? h['slot_name'] ?? '';
+                  final plate = h['vehicle_number'] ?? 'Vehicle';
+                  final slot = h['slot']?['slot_number'] ?? '';
                   return ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.history)),
                     title: Text('$plate • $slot'),
-                    subtitle: Text('In: ${h['entry_time'] ?? ''}\nOut: ${h['exit_time'] ?? ''}'),
+                    subtitle: Text('In: ${h['entry_time'] ?? ''}\nOut: ${h['exit_time'] ?? ''}\nFee: ${h['fee'] ?? 0}'),
                   );
                 },
               ),

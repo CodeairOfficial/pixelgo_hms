@@ -34,30 +34,52 @@ class _ParkingZonesScreenState extends State<ParkingZonesScreen> {
 
   Future<void> _openForm({Map<String, dynamic>? zone}) async {
     final nameCtrl = TextEditingController(text: zone?['name']?.toString() ?? '');
+    final descCtrl = TextEditingController(text: zone?['description']?.toString() ?? '');
+    bool active = (zone?['status'] ?? 1) == 1;
     await showDialog(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(zone == null ? 'Add Zone' : 'Edit Zone'),
-        content: TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              try {
-                if (zone == null) {
-                  await _api.post('/parking/zones/store', {'name': nameCtrl.text.trim()});
-                } else {
-                  await _api.post('/parking/zones/update/${zone['id']}', {'name': nameCtrl.text.trim()});
-                }
-                if (mounted) Navigator.pop(c);
-                await _fetch();
-              } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-              }
-            },
-            child: const Text('Save'),
+      builder: (c) => StatefulBuilder(
+        builder: (c, setModal) => AlertDialog(
+          title: Text(zone == null ? 'Add Zone' : 'Edit Zone'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Name')),
+              const SizedBox(height: 8),
+              TextField(controller: descCtrl, decoration: const InputDecoration(labelText: 'Description (optional)')),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: active,
+                onChanged: (v) => setModal(() => active = v),
+                title: const Text('Active'),
+              ),
+            ],
           ),
-        ],
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  final payload = {
+                    'name': nameCtrl.text.trim(),
+                    'description': descCtrl.text.trim().isEmpty ? null : descCtrl.text.trim(),
+                    'status': active ? 1 : 0,
+                  };
+                  if (zone == null) {
+                    await _api.post('/parking/zones/store', payload);
+                  } else {
+                    await _api.post('/parking/zones/update/${zone['id']}', payload);
+                  }
+                  if (mounted) Navigator.pop(c);
+                  await _fetch();
+                } catch (e) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -84,8 +106,10 @@ class _ParkingZonesScreenState extends State<ParkingZonesScreen> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
                   final z = _zones[i];
+                  final status = (z['status'] ?? 1) == 1 ? 'Active' : 'Inactive';
                   return ListTile(
                     title: Text(z['name'] ?? ''),
+                    subtitle: Text(status),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
