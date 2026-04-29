@@ -1291,10 +1291,6 @@ body::after {
   <div class="header-inner">
     <a href="__URL_HOME__" class="h-logo">
       <img src="__SITE_LOGO__" alt="__SITE_NAME__" class="logo-img">
-      <div>
-        <div class="logo-text">__SITE_NAME__</div>
-        <span class="logo-sub">Hospitality OS</span>
-      </div>
     </a>
 
     <nav class="h-nav">
@@ -1321,10 +1317,6 @@ body::after {
   <div class="oc-top">
     <a href="__URL_HOME__" class="h-logo">
       <img src="__SITE_LOGO__" alt="__SITE_NAME__" class="logo-img">
-      <div>
-        <div class="logo-text" style="font-size:1.15rem;">__SITE_NAME__</div>
-        <span class="logo-sub">Hospitality OS</span>
-      </div>
     </a>
     <button class="oc-close" id="offcanvasClose" aria-label="Close menu">✕</button>
   </div>
@@ -1395,25 +1387,6 @@ body::after {
     <div class="hero-ctas" id="heroCtas">
       <a href="#cta-section" class="btn-gold">Book Free Demo</a>
       <a href="#businesses" class="btn-outline">Explore Platform ↓</a>
-    </div>
-
-    <div class="hero-stats" id="heroStats">
-      <div class="hs-item">
-        <div class="hs-num" data-count="5">0</div>
-        <div class="hs-label">Business Verticals</div>
-      </div>
-      <div class="hs-item">
-        <div class="hs-num">∞</div>
-        <div class="hs-label">Outlets per Vendor</div>
-      </div>
-      <div class="hs-item">
-        <div class="hs-num" data-count="100">0</div>
-        <div class="hs-label">% Revenue Captured</div>
-      </div>
-      <div class="hs-item">
-        <div class="hs-num" data-count="1">0</div>
-        <div class="hs-label">Unified Invoice</div>
-      </div>
     </div>
   </div>
 
@@ -1781,7 +1754,6 @@ body::after {
     <div class="f-brand footer-reveal">
       <a href="__URL_HOME__" class="f-logo">
         <img src="__SITE_LOGO__" alt="__SITE_NAME__" class="f-logo-icon" style="background:none; clip-path:none; border-radius:10px; object-fit:contain;">
-        <div class="f-logo-text">__SITE_NAME__</div>
       </a>
       <p class="f-brand-desc">
         India's first truly unified Hospitality Operating System. Built to run Hotels, Restaurants, Bars, Resorts, and Banquets — from one powerful platform.
@@ -2025,9 +1997,6 @@ heroTl.to('#heroSub', { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 1
 // CTAs
 heroTl.to('#heroCtas', { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 1.75);
 
-// Stats
-heroTl.to('#heroStats', { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' }, 2.0);
-
 // Scroll hint
 heroTl.to('#scrollHint', { opacity: 1, duration: 0.5 }, 2.4);
 
@@ -2085,16 +2054,6 @@ document.querySelectorAll('.stat-num[data-target]').forEach(el => {
       snap: { textContent: 1 },
       onUpdate: function() { el.textContent = Math.round(this.targets()[0].textContent); }
     })
-  });
-});
-
-/* ── Hero stat counters ── */
-document.querySelectorAll('.hs-num[data-count]').forEach(el => {
-  const count = parseInt(el.getAttribute('data-count'));
-  gsap.to(el, {
-    textContent: count,
-    duration: 1.8, ease: 'power2.out', delay: 2.2,
-    snap: { textContent: 1 }
   });
 });
 
