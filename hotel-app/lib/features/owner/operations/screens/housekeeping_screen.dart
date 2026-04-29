@@ -11,11 +11,14 @@ class HousekeepingScreen extends StatefulWidget {
 class _HousekeepingScreenState extends State<HousekeepingScreen> {
   final ApiClient _api = ApiClient();
   bool _isLoading = true;
+  bool _loadingMore = false;
   List<dynamic> _tasks = [];
   List<dynamic> _rooms = [];
   List<dynamic> _staff = [];
   List<dynamic> _products = [];
   List<dynamic> _checklistItems = [];
+  int _page = 1;
+  bool _hasMore = true;
 
   @override
   void initState() {
@@ -23,18 +26,41 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
     _fetchTasks();
   }
 
-  Future<void> _fetchTasks() async {
+  Future<void> _fetchTasks({bool refresh = false}) async {
+    if (_loadingMore) return;
+    if (refresh) {
+      _page = 1;
+      _hasMore = true;
+    }
+    if (!_hasMore) return;
     try {
-      final response = await _api.get('/housekeeping/');
+      if (!refresh && !_isLoading) setState(() => _loadingMore = true);
+      final response = await _api.get('/housekeeping/?page=$_page');
+      final next = response['tasks']?['data'] ?? response['tasks'] ?? [];
       if (mounted) {
         setState(() {
-          _tasks = response['tasks']?['data'] ?? response['tasks'] ?? [];
+          if (_page == 1) {
+            _tasks = next;
+          } else {
+            _tasks.addAll(next);
+          }
+          final lastPage = response['tasks']?['last_page'];
+          if (lastPage is int) {
+            _hasMore = _page < lastPage;
+          } else {
+            _hasMore = next.isNotEmpty;
+          }
+          _page += 1;
           _isLoading = false;
+          _loadingMore = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _loadingMore = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
@@ -329,26 +355,42 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
               child: Card(
                 child: _tasks.isEmpty
                     ? const Center(child: Text('No housekeeping tasks found.'))
-                    : ListView.separated(
-                        itemCount: _tasks.length,
-                        separatorBuilder: (context, index) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final task = _tasks[index];
-                          final status = task['status']?.toString() ?? 'unknown';
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: _getStatusColor(status).withOpacity(0.2),
-                              child: Icon(Icons.cleaning_services, color: _getStatusColor(status)),
-                            ),
-                            title: Text('Room ${task['room']?['room_number'] ?? 'N/A'}'),
-                            subtitle: Text('Assigned: ${task['staff']?['firstname'] ?? 'Unassigned'}'),
-                            trailing: Chip(
-                              label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
-                              backgroundColor: _getStatusColor(status),
-                            ),
-                            onTap: () => _showTaskDetails(task),
-                          );
-                        },
+                    : RefreshIndicator(
+                        onRefresh: () => _fetchTasks(refresh: true),
+                        child: ListView.separated(
+                          itemCount: _tasks.length + (_hasMore ? 1 : 0),
+                          separatorBuilder: (context, index) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            if (index >= _tasks.length) {
+                              return Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Center(
+                                  child: _loadingMore
+                                      ? const CircularProgressIndicator()
+                                      : OutlinedButton(
+                                          onPressed: () => _fetchTasks(),
+                                          child: const Text('Load more'),
+                                        ),
+                                ),
+                              );
+                            }
+                            final task = _tasks[index];
+                            final status = task['status']?.toString() ?? 'unknown';
+                            return ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: _getStatusColor(status).withOpacity(0.2),
+                                child: Icon(Icons.cleaning_services, color: _getStatusColor(status)),
+                              ),
+                              title: Text('Room ${task['room']?['room_number'] ?? 'N/A'}'),
+                              subtitle: Text('Assigned: ${task['staff']?['firstname'] ?? 'Unassigned'}'),
+                              trailing: Chip(
+                                label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                backgroundColor: _getStatusColor(status),
+                              ),
+                              onTap: () => _showTaskDetails(task),
+                            );
+                          },
+                        ),
                       ),
               ),
             ),

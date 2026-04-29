@@ -170,7 +170,7 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                         child: Icon(Icons.business, color: brand['is_active'] == 1 ? Colors.blue : Colors.grey),
                       ),
                       title: Text(brand['name'] ?? 'Unnamed Brand'),
-                      subtitle: Text(brand['url'] ?? 'No URL provided'),
+                      subtitle: Text('Position: ${brand['position'] ?? 0}'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

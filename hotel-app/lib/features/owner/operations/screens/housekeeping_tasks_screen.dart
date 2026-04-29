@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/api/api_client.dart';
 
 class HousekeepingTasksScreen extends StatefulWidget {
@@ -10,7 +11,9 @@ class HousekeepingTasksScreen extends StatefulWidget {
 
 class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
   final ApiClient _api = ApiClient();
+  final _storage = const FlutterSecureStorage();
   bool _loading = true;
+  bool _canCreate = true;
   List<dynamic> _tasks = [];
   List<dynamic> _rooms = [];
   List<dynamic> _staff = [];
@@ -20,7 +23,14 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
   @override
   void initState() {
     super.initState();
-    _fetch();
+    _init();
+  }
+
+  Future<void> _init() async {
+    final roleStr = await _storage.read(key: 'user_role');
+    if (!mounted) return;
+    setState(() => _canCreate = roleStr != 'staff');
+    await _fetch();
   }
 
   Future<void> _fetch() async {
@@ -45,6 +55,10 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
   }
 
   Future<void> _openForm() async {
+    if (!_canCreate) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not allowed')));
+      return;
+    }
     try {
       await _fetchCreateMeta();
     } catch (e) {
@@ -241,7 +255,10 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Housekeeping Tasks'), actions: [IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add))]),
+      appBar: AppBar(
+        title: const Text('Housekeeping Tasks'),
+        actions: _canCreate ? [IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add))] : null,
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

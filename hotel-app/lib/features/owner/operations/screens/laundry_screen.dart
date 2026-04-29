@@ -45,7 +45,7 @@ class _LaundryScreenState extends State<LaundryScreen> {
 
   void _updateStatus(int id, String newStatus) async {
     try {
-      await _api.postRaw('/api/owner/operations/laundry/$id/status', {'status': newStatus});
+      await _api.post('/operations/laundry/$id/status', {'status': newStatus});
       _fetchLaundry(); // Refresh list
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

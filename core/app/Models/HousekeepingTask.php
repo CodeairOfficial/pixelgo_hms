@@ -26,4 +26,9 @@ class HousekeepingTask extends Model
     {
         return $this->belongsTo(Owner::class, 'assigned_staff_id');
     }
+
+    public function staff()
+    {
+        return $this->assignedStaff();
+    }
 }

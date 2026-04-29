@@ -14,6 +14,7 @@ class ApiClient {
     final roleStr = await _storage.read(key: 'user_role');
     if (roleStr == 'admin') return '$baseDomain/api/admin';
     if (roleStr == 'guest') return '$baseDomain/api';
+    if (roleStr == 'staff') return '$baseDomain/api/staff';
     return '$baseDomain/api/owner'; // default
   }
 

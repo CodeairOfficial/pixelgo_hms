@@ -11,7 +11,10 @@ class WebsitePagesScreen extends StatefulWidget {
 class _WebsitePagesScreenState extends State<WebsitePagesScreen> {
   final ApiClient _api = ApiClient();
   bool _isLoading = true;
+  bool _loadingMore = false;
   List<dynamic> _pages = [];
+  int _page = 1;
+  bool _hasMore = true;
 
   @override
   void initState() {
@@ -19,18 +22,41 @@ class _WebsitePagesScreenState extends State<WebsitePagesScreen> {
     _fetchPages();
   }
 
-  Future<void> _fetchPages() async {
+  Future<void> _fetchPages({bool refresh = false}) async {
+    if (_loadingMore) return;
+    if (refresh) {
+      _page = 1;
+      _hasMore = true;
+    }
+    if (!_hasMore) return;
     try {
-      final response = await _api.get('/website/pages');
+      if (!refresh && !_isLoading) setState(() => _loadingMore = true);
+      final response = await _api.get('/website/pages?page=$_page');
+      final next = response['pages']?['data'] ?? response['pages'] ?? [];
       if (mounted) {
         setState(() {
-          _pages = response['pages']['data'] ?? response['pages'] ?? [];
+          if (_page == 1) {
+            _pages = next;
+          } else {
+            _pages.addAll(next);
+          }
+          final lastPage = response['pages']?['last_page'];
+          if (lastPage is int) {
+            _hasMore = _page < lastPage;
+          } else {
+            _hasMore = next.isNotEmpty;
+          }
+          _page += 1;
           _isLoading = false;
+          _loadingMore = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _loadingMore = false;
+        });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
@@ -92,7 +118,7 @@ class _WebsitePagesScreenState extends State<WebsitePagesScreen> {
                       await _api.post(endpoint, payload);
                       if (context.mounted) {
                         Navigator.pop(context);
-                        _fetchPages();
+                        _fetchPages(refresh: true);
                       }
                     } catch (e) {
                       if (context.mounted) {
@@ -113,7 +139,7 @@ class _WebsitePagesScreenState extends State<WebsitePagesScreen> {
   void _deletePage(int id) async {
     try {
       await _api.post('/website/pages/delete/$id', {});
-      _fetchPages();
+      _fetchPages(refresh: true);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
@@ -137,51 +163,67 @@ class _WebsitePagesScreenState extends State<WebsitePagesScreen> {
             const SizedBox(height: 16),
             Expanded(
               child: Card(
-                child: ListView.separated(
-                  itemCount: _pages.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final page = _pages[index];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: page['is_published'] == 1 ? Colors.green.shade100 : Colors.orange.shade100,
-                        child: Icon(Icons.article, color: page['is_published'] == 1 ? Colors.green : Colors.orange),
-                      ),
-                      title: Text(page['title'] ?? 'Unnamed Page'),
-                      subtitle: Text('/${page['slug'] ?? ''}'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit, color: Colors.blue),
-                            onPressed: () => _showPageForm(page: page),
+                child: RefreshIndicator(
+                  onRefresh: () => _fetchPages(refresh: true),
+                  child: ListView.separated(
+                    itemCount: _pages.length + (_hasMore ? 1 : 0),
+                    separatorBuilder: (context, index) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      if (index >= _pages.length) {
+                        return Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Center(
+                            child: _loadingMore
+                                ? const CircularProgressIndicator()
+                                : OutlinedButton(
+                                    onPressed: () => _fetchPages(),
+                                    child: const Text('Load more'),
+                                  ),
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (context) => AlertDialog(
-                                  title: const Text('Confirm Deletion'),
-                                  content: const Text('Are you sure you want to delete this page?'),
-                                  actions: [
-                                    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-                                    TextButton(
-                                      onPressed: () {
-                                        Navigator.pop(context);
-                                        _deletePage(page['id']);
-                                      },
-                                      child: const Text('Delete', style: TextStyle(color: Colors.red)),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                        );
+                      }
+                      final page = _pages[index];
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: page['is_published'] == 1 ? Colors.green.shade100 : Colors.orange.shade100,
+                          child: Icon(Icons.article, color: page['is_published'] == 1 ? Colors.green : Colors.orange),
+                        ),
+                        title: Text(page['title'] ?? 'Unnamed Page'),
+                        subtitle: Text('/${page['slug'] ?? ''}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit, color: Colors.blue),
+                              onPressed: () => _showPageForm(page: page),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (context) => AlertDialog(
+                                    title: const Text('Confirm Deletion'),
+                                    content: const Text('Are you sure you want to delete this page?'),
+                                    actions: [
+                                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                                      TextButton(
+                                        onPressed: () {
+                                          Navigator.pop(context);
+                                          _deletePage(page['id']);
+                                        },
+                                        child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),

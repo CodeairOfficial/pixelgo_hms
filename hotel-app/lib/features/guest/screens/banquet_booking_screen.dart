@@ -426,6 +426,8 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
           'event_name': widget.bookingData['eventName'] ?? 'Banquet Event',
           'event_type': widget.bookingData['eventType'] ?? 'general',
           'event_date': widget.bookingData['date']?.toIso8601String(),
+          'start_time': '10:00',
+          'end_time': '12:00',
           'guest_count': int.tryParse(widget.bookingData['guestCount'].toString()) ?? 50,
           'contact_person': widget.bookingData['contactPerson'] ?? 'Guest',
           'contact_phone': _contactPhoneController.text,

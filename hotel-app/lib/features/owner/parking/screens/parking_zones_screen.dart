@@ -11,7 +11,12 @@ class ParkingZonesScreen extends StatefulWidget {
 class _ParkingZonesScreenState extends State<ParkingZonesScreen> {
   final ApiClient _api = ApiClient();
   bool _loading = true;
+  bool _loadingMore = false;
   List<dynamic> _zones = [];
+  int _page = 1;
+  bool _hasMore = true;
+  String? _q;
+  String? _status;
 
   @override
   void initState() {
@@ -19,17 +24,88 @@ class _ParkingZonesScreenState extends State<ParkingZonesScreen> {
     _fetch();
   }
 
-  Future<void> _fetch() async {
+  Future<void> _fetch({bool refresh = false}) async {
+    if (_loadingMore) return;
+    if (refresh) {
+      _page = 1;
+      _hasMore = true;
+    }
+    if (!_hasMore) return;
     try {
-      final res = await _api.get('/parking/zones');
+      if (!refresh && !_loading) setState(() => _loadingMore = true);
+      final params = <String>[];
+      params.add('page=$_page');
+      if (_q != null && _q!.trim().isNotEmpty) params.add('q=${Uri.encodeComponent(_q!.trim())}');
+      if (_status != null && _status!.isNotEmpty) params.add('status=$_status');
+      final res = await _api.get('/parking/zones?${params.join("&")}');
+      final next = res['zones']?['data'] ?? res['zones'] ?? [];
       setState(() {
-        _zones = res['zones']?['data'] ?? res['zones'] ?? [];
+        if (_page == 1) {
+          _zones = next;
+        } else {
+          _zones.addAll(next);
+        }
+        final lastPage = res['zones']?['last_page'];
+        if (lastPage is int) {
+          _hasMore = _page < lastPage;
+        } else {
+          _hasMore = next.isNotEmpty;
+        }
+        _page += 1;
         _loading = false;
+        _loadingMore = false;
       });
     } catch (e) {
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
+  }
+
+  Future<void> _openFilters() async {
+    final qCtrl = TextEditingController(text: _q ?? '');
+    String? status = _status;
+    await showDialog(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setModal) => AlertDialog(
+          title: const Text('Filters'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: qCtrl, decoration: const InputDecoration(labelText: 'Search')),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String?>(
+                value: status,
+                decoration: const InputDecoration(labelText: 'Status'),
+                items: const [
+                  DropdownMenuItem(value: null, child: Text('All')),
+                  DropdownMenuItem(value: '1', child: Text('Active')),
+                  DropdownMenuItem(value: '0', child: Text('Inactive')),
+                ],
+                onChanged: (v) => setModal(() => status = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _q = qCtrl.text.trim().isEmpty ? null : qCtrl.text.trim();
+                  _status = status;
+                });
+                Navigator.pop(c);
+                _fetch(refresh: true);
+              },
+              child: const Text('Apply'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _openForm({Map<String, dynamic>? zone}) async {
@@ -96,15 +172,34 @@ class _ParkingZonesScreenState extends State<ParkingZonesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Parking Zones'), actions: [IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add))]),
+      appBar: AppBar(
+        title: const Text('Parking Zones'),
+        actions: [
+          IconButton(onPressed: _openFilters, icon: const Icon(Icons.filter_list)),
+          IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add)),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _fetch,
+              onRefresh: () => _fetch(refresh: true),
               child: ListView.separated(
-                itemCount: _zones.length,
+                itemCount: _zones.length + (_hasMore ? 1 : 0),
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
+                  if (i >= _zones.length) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: _loadingMore
+                            ? const CircularProgressIndicator()
+                            : OutlinedButton(
+                                onPressed: () => _fetch(),
+                                child: const Text('Load more'),
+                              ),
+                      ),
+                    );
+                  }
                   final z = _zones[i];
                   final status = (z['status'] ?? 1) == 1 ? 'Active' : 'Inactive';
                   return ListTile(

@@ -89,26 +89,31 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       setState(() => _isProcessing = false);
 
-      if (response != null && response['status'] == 'success') {
-        if (mounted) {
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Payment Submitted'),
-              content: const Text('Your payment has been successfully recorded. For manual payments, it is pending vendor approval.'),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    context.go('/');
-                  },
-                  child: const Text('Back to Home'),
-                )
-              ],
-            )
-          );
+      final redirectUrl = response is Map ? response['redirect_url']?.toString() : null;
+      if (redirectUrl != null && redirectUrl.isNotEmpty) {
+        final uri = Uri.tryParse(redirectUrl);
+        if (uri != null && await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
         }
       }
+
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Payment Submitted'),
+          content: const Text('Your payment has been successfully recorded. For manual payments, it is pending vendor approval.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                context.go('/');
+              },
+              child: const Text('Back to Home'),
+            )
+          ],
+        ),
+      );
     } catch (e) {
       setState(() => _isProcessing = false);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));

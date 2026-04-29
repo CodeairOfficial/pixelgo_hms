@@ -11,7 +11,10 @@ class HousekeepingProductsScreen extends StatefulWidget {
 class _HousekeepingProductsScreenState extends State<HousekeepingProductsScreen> {
   final ApiClient _api = ApiClient();
   bool _loading = true;
+  bool _loadingMore = false;
   List<dynamic> _items = [];
+  int _page = 1;
+  bool _hasMore = true;
 
   @override
   void initState() {
@@ -19,15 +22,38 @@ class _HousekeepingProductsScreenState extends State<HousekeepingProductsScreen>
     _fetch();
   }
 
-  Future<void> _fetch() async {
+  Future<void> _fetch({bool refresh = false}) async {
+    if (_loadingMore) return;
+    if (refresh) {
+      _page = 1;
+      _hasMore = true;
+    }
+    if (!_hasMore) return;
     try {
-      final res = await _api.get('/housekeeping/products');
+      if (!refresh && !_loading) setState(() => _loadingMore = true);
+      final res = await _api.get('/housekeeping/products?page=$_page');
+      final next = res['products']?['data'] ?? res['products'] ?? [];
       setState(() {
-        _items = res['products']?['data'] ?? res['products'] ?? [];
+        if (_page == 1) {
+          _items = next;
+        } else {
+          _items.addAll(next);
+        }
+        final lastPage = res['products']?['last_page'];
+        if (lastPage is int) {
+          _hasMore = _page < lastPage;
+        } else {
+          _hasMore = next.isNotEmpty;
+        }
+        _page += 1;
         _loading = false;
+        _loadingMore = false;
       });
     } catch (e) {
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
@@ -92,11 +118,24 @@ class _HousekeepingProductsScreenState extends State<HousekeepingProductsScreen>
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _fetch,
+              onRefresh: () => _fetch(refresh: true),
               child: ListView.separated(
-                itemCount: _items.length,
+                itemCount: _items.length + (_hasMore ? 1 : 0),
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
+                  if (i >= _items.length) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: _loadingMore
+                            ? const CircularProgressIndicator()
+                            : OutlinedButton(
+                                onPressed: () => _fetch(),
+                                child: const Text('Load more'),
+                              ),
+                      ),
+                    );
+                  }
                   final p = _items[i];
                   return ListTile(
                     title: Text(p['product_name']?.toString() ?? ''),

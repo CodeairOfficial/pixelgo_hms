@@ -11,7 +11,10 @@ class MaintenanceScreen extends StatefulWidget {
 class _MaintenanceScreenState extends State<MaintenanceScreen> {
   final ApiClient _api = ApiClient();
   bool _isLoading = true;
+  bool _loadingMore = false;
   List<dynamic> _requests = [];
+  int _page = 1;
+  bool _hasMore = true;
 
   @override
   void initState() {
@@ -19,18 +22,41 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     _fetchRequests();
   }
 
-  Future<void> _fetchRequests() async {
+  Future<void> _fetchRequests({bool refresh = false}) async {
+    if (_loadingMore) return;
+    if (refresh) {
+      _page = 1;
+      _hasMore = true;
+    }
+    if (!_hasMore) return;
     try {
-      final response = await _api.get('/maintenance'); // Assuming from api_owner.php
+      if (!refresh && !_isLoading) setState(() => _loadingMore = true);
+      final response = await _api.get('/maintenance?page=$_page');
+      final next = response['tickets']?['data'] ?? response['tickets'] ?? [];
       if (mounted) {
         setState(() {
-          _requests = response['data'] ?? response['requests'] ?? [];
+          if (_page == 1) {
+            _requests = next;
+          } else {
+            _requests.addAll(next);
+          }
+          final lastPage = response['tickets']?['last_page'];
+          if (lastPage is int) {
+            _hasMore = _page < lastPage;
+          } else {
+            _hasMore = next.isNotEmpty;
+          }
+          _page += 1;
           _isLoading = false;
+          _loadingMore = false;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _loadingMore = false;
+        });
       }
     }
   }
@@ -64,25 +90,41 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               child: Card(
                 child: _requests.isEmpty
                     ? const Center(child: Text('No maintenance requests found.'))
-                    : ListView.separated(
-                        itemCount: _requests.length,
-                        separatorBuilder: (context, index) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final req = _requests[index];
-                          final status = req['status']?.toString() ?? 'unknown';
-                          return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: _getStatusColor(status).withOpacity(0.2),
-                              child: Icon(Icons.build, color: _getStatusColor(status)),
-                            ),
-                            title: Text(req['issue'] ?? 'Unknown Issue'),
-                            subtitle: Text('Room/Area: ${req['location'] ?? 'N/A'}'),
-                            trailing: Chip(
-                              label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
-                              backgroundColor: _getStatusColor(status),
-                            ),
-                          );
-                        },
+                    : RefreshIndicator(
+                        onRefresh: () => _fetchRequests(refresh: true),
+                        child: ListView.separated(
+                          itemCount: _requests.length + (_hasMore ? 1 : 0),
+                          separatorBuilder: (context, index) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            if (index >= _requests.length) {
+                              return Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Center(
+                                  child: _loadingMore
+                                      ? const CircularProgressIndicator()
+                                      : OutlinedButton(
+                                          onPressed: () => _fetchRequests(),
+                                          child: const Text('Load more'),
+                                        ),
+                                ),
+                              );
+                            }
+                            final req = _requests[index];
+                            final status = req['status']?.toString() ?? 'unknown';
+                            return ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: _getStatusColor(status).withOpacity(0.2),
+                                child: Icon(Icons.build, color: _getStatusColor(status)),
+                              ),
+                              title: Text(req['issue'] ?? 'Unknown Issue'),
+                              subtitle: Text('Asset: ${req['asset'] ?? 'N/A'}'),
+                              trailing: Chip(
+                                label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                backgroundColor: _getStatusColor(status),
+                              ),
+                            );
+                          },
+                        ),
                       ),
               ),
             ),

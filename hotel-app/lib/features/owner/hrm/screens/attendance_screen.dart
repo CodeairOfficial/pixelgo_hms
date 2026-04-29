@@ -14,6 +14,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   List<dynamic> _records = [];
   List<dynamic> _staffs = [];
 
+  String _timeOnly(dynamic v) {
+    if (v == null) return '--';
+    final s = v.toString();
+    if (s.contains(' ')) {
+      final t = s.split(' ').last;
+      return t.length >= 5 ? t.substring(0, 5) : t;
+    }
+    return s.length >= 5 ? s.substring(0, 5) : s;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -41,9 +51,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   void _showForm({dynamic record}) {
     String? staffId = record?['staff_id']?.toString();
     final dateController = TextEditingController(text: record?['date'] ?? '');
-    final inTimeController = TextEditingController(text: record?['in_time'] ?? '');
-    final outTimeController = TextEditingController(text: record?['out_time'] ?? '');
+    final inTimeController = TextEditingController(text: _timeOnly(record?['clock_in']).replaceAll('--', ''));
+    final outTimeController = TextEditingController(text: _timeOnly(record?['clock_out']).replaceAll('--', ''));
     String status = record?['status']?.toString() ?? 'present';
+    final noteController = TextEditingController(text: record?['note']?.toString() ?? '');
 
     showDialog(
       context: context,
@@ -98,10 +109,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
                       items: const [
                         DropdownMenuItem(value: 'present', child: Text('Present')),
+                        DropdownMenuItem(value: 'late', child: Text('Late')),
                         DropdownMenuItem(value: 'absent', child: Text('Absent')),
-                        DropdownMenuItem(value: 'leave', child: Text('On Leave')),
+                        DropdownMenuItem(value: 'on_leave', child: Text('On Leave')),
                       ],
                       onChanged: (v) => setDialogState(() => status = v ?? 'present'),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: noteController,
+                      decoration: const InputDecoration(labelText: 'Note (optional)', border: OutlineInputBorder()),
+                      maxLines: 2,
                     ),
                   ],
                 ),
@@ -119,9 +137,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       await _api.post(endpoint, {
                         'staff_id': staffId,
                         'date': dateController.text,
-                        'in_time': inTimeController.text,
-                        'out_time': outTimeController.text,
+                        'clock_in': inTimeController.text.trim().isEmpty ? null : inTimeController.text.trim(),
+                        'clock_out': outTimeController.text.trim().isEmpty ? null : outTimeController.text.trim(),
                         'status': status,
+                        'note': noteController.text.trim().isEmpty ? null : noteController.text.trim(),
                       });
                       if (context.mounted) {
                         Navigator.pop(context);
@@ -195,7 +214,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         child: Icon(Icons.schedule, color: _statusColor(status)),
                       ),
                       title: Text('$name • ${r['date'] ?? ''}'),
-                      subtitle: Text('In: ${r['in_time'] ?? '--'} • Out: ${r['out_time'] ?? '--'}'),
+                      subtitle: Text('In: ${_timeOnly(r['clock_in'])} • Out: ${_timeOnly(r['clock_out'])}'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

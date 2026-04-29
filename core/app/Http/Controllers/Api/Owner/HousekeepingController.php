@@ -13,16 +13,41 @@ use App\Models\HousekeepingTaskChecklist;
 use App\Models\LaundryOrder;
 use App\Models\LaundryOrderItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class HousekeepingController extends Controller
 {
     // --- Task Management ---
 
-    public function index()
+    public function index(Request $request)
     {
-        
-        
-        $tasks = HousekeepingTask::currentOwner()->with('room', 'staff')->orderByDesc('created_at')->paginate(getPaginate());
+        $q = HousekeepingTask::currentOwner()->with('room', 'staff')->orderByDesc('created_at');
+
+        if ($request->filled('status')) {
+            $q->where('status', $request->status);
+        }
+
+        if ($request->filled('priority')) {
+            $q->where('priority', $request->priority);
+        }
+
+        if ($request->filled('room_id')) {
+            $q->where('room_id', $request->room_id);
+        }
+
+        if ($request->filled('assigned_staff_id')) {
+            $q->where('assigned_staff_id', $request->assigned_staff_id);
+        }
+
+        if ($request->filled('from')) {
+            $q->whereDate('created_at', '>=', $request->from);
+        }
+
+        if ($request->filled('to')) {
+            $q->whereDate('created_at', '<=', $request->to);
+        }
+
+        $tasks = $q->paginate(getPaginate());
         return responseSuccess('success', ['Data fetched successfully'], ['tasks' => $tasks]);
     }
 
@@ -157,6 +182,142 @@ class HousekeepingController extends Controller
         $task->status = $status;
         $task->save();
         return responseSuccess('success', ['Status updated']);
+    }
+
+    public function show($id)
+    {
+        $task = HousekeepingTask::currentOwner()->with('room', 'staff')->findOrFail($id);
+        $checklists = HousekeepingTaskChecklist::where('task_id', $task->id)->with('checklistItem')->orderBy('id')->get();
+        $consumables = HousekeepingTaskConsumable::where('task_id', $task->id)->with('product')->orderBy('id')->get();
+
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'task' => $task,
+            'checklists' => $checklists,
+            'consumables' => $consumables,
+        ]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'title' => 'nullable|string|max:255',
+            'instructions' => 'nullable|string',
+            'priority' => 'nullable|in:low,medium,high',
+            'assigned_staff_id' => 'nullable|integer|exists:owners,id',
+            'scheduled_for' => 'nullable|date',
+            'status' => 'nullable|in:pending,in_progress,completed',
+        ]);
+
+        $task = HousekeepingTask::currentOwner()->findOrFail($id);
+        $task->title = $request->filled('title') ? $request->title : $task->title;
+        $task->instructions = $request->has('instructions') ? ($request->instructions ?: null) : $task->instructions;
+        $task->priority = $request->filled('priority') ? $request->priority : $task->priority;
+        $task->assigned_staff_id = $request->has('assigned_staff_id') ? $request->assigned_staff_id : $task->assigned_staff_id;
+        $task->scheduled_for = $request->has('scheduled_for') ? $request->scheduled_for : $task->scheduled_for;
+        if ($request->filled('status')) {
+            $task->status = $request->status;
+        }
+        $task->save();
+
+        return responseSuccess('success', ['Task updated successfully'], ['task' => $task]);
+    }
+
+    public function delete($id)
+    {
+        $task = HousekeepingTask::currentOwner()->findOrFail($id);
+
+        DB::transaction(function () use ($task) {
+            $consumables = HousekeepingTaskConsumable::where('task_id', $task->id)->get();
+            foreach ($consumables as $c) {
+                $prod = HousekeepingProduct::currentOwner()->find($c->product_id);
+                if ($prod) {
+                    $prod->increment('quantity', (int) $c->quantity);
+                }
+            }
+
+            HousekeepingTaskChecklist::where('task_id', $task->id)->delete();
+            HousekeepingTaskConsumable::where('task_id', $task->id)->delete();
+            $task->delete();
+        });
+
+        return responseSuccess('success', ['Task deleted successfully']);
+    }
+
+    public function toggleChecklistItem($id, $checklistId)
+    {
+        $task = HousekeepingTask::currentOwner()->findOrFail($id);
+        $row = HousekeepingTaskChecklist::where('task_id', $task->id)
+            ->where('checklist_item_id', $checklistId)
+            ->firstOrFail();
+        $row->is_completed = !$row->is_completed;
+        $row->save();
+
+        return responseSuccess('success', ['Checklist updated'], ['is_completed' => (int) $row->is_completed]);
+    }
+
+    public function updateConsumables(Request $request, $id)
+    {
+        $request->validate([
+            'products' => 'nullable|array',
+            'products.*' => 'exists:hk_products,id',
+            'product_quantities' => 'nullable|array',
+            'product_quantities.*' => 'numeric|min:0',
+        ]);
+
+        $task = HousekeepingTask::currentOwner()->findOrFail($id);
+
+        $products = $request->products ?: [];
+        $qtys = $request->product_quantities ?: [];
+
+        $desired = [];
+        foreach ($products as $i => $productId) {
+            $qty = (int) ($qtys[$i] ?? 0);
+            if ($qty > 0) {
+                $desired[(int) $productId] = $qty;
+            }
+        }
+
+        DB::transaction(function () use ($task, $desired) {
+            $existing = HousekeepingTaskConsumable::where('task_id', $task->id)->get()->keyBy('product_id');
+
+            foreach ($desired as $productId => $newQty) {
+                $oldQty = $existing->has($productId) ? (int) $existing[$productId]->quantity : 0;
+                $delta = $newQty - $oldQty;
+                $prod = HousekeepingProduct::currentOwner()->find($productId);
+                if ($prod && $delta > 0) {
+                    if ((int) $prod->quantity < $delta) {
+                        abort(422);
+                    }
+                    $prod->decrement('quantity', $delta);
+                }
+                if ($prod && $delta < 0) {
+                    $prod->increment('quantity', abs($delta));
+                }
+
+                if ($existing->has($productId)) {
+                    $existing[$productId]->quantity = $newQty;
+                    $existing[$productId]->save();
+                } else {
+                    HousekeepingTaskConsumable::create([
+                        'task_id' => $task->id,
+                        'product_id' => $productId,
+                        'quantity' => $newQty,
+                    ]);
+                }
+            }
+
+            foreach ($existing as $productId => $row) {
+                if (!isset($desired[(int) $productId])) {
+                    $prod = HousekeepingProduct::currentOwner()->find($productId);
+                    if ($prod) {
+                        $prod->increment('quantity', (int) $row->quantity);
+                    }
+                    $row->delete();
+                }
+            }
+        });
+
+        return responseSuccess('success', ['Consumables updated successfully']);
     }
 
     // --- Product Management ---

@@ -22,6 +22,12 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
   final _seoTitleController = TextEditingController();
   final _seoDescriptionController = TextEditingController();
   final _primaryColorController = TextEditingController();
+  final _secondaryColorController = TextEditingController();
+  final _seoKeywordsController = TextEditingController();
+  final _googleAnalyticsController = TextEditingController();
+  final _facebookPixelController = TextEditingController();
+  final _customCssController = TextEditingController();
+  final _customJsController = TextEditingController();
   String? _selectedTemplateId;
 
   @override
@@ -41,6 +47,12 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
           _seoTitleController.text = _website?['seo_title'] ?? '';
           _seoDescriptionController.text = _website?['seo_description'] ?? '';
           _primaryColorController.text = _website?['primary_color'] ?? '#000000';
+          _secondaryColorController.text = _website?['secondary_color'] ?? '';
+          _seoKeywordsController.text = _website?['seo_keywords'] ?? '';
+          _googleAnalyticsController.text = _website?['google_analytics_id'] ?? '';
+          _facebookPixelController.text = _website?['facebook_pixel_id'] ?? '';
+          _customCssController.text = _website?['custom_css'] ?? '';
+          _customJsController.text = _website?['custom_js'] ?? '';
           _selectedTemplateId = _website?['template_id']?.toString();
           
           _isLoading = false;
@@ -64,6 +76,12 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
         'seo_title': _seoTitleController.text,
         'seo_description': _seoDescriptionController.text,
         'primary_color': _primaryColorController.text,
+        'secondary_color': _secondaryColorController.text,
+        'seo_keywords': _seoKeywordsController.text,
+        'google_analytics_id': _googleAnalyticsController.text,
+        'facebook_pixel_id': _facebookPixelController.text,
+        'custom_css': _customCssController.text,
+        'custom_js': _customJsController.text,
       };
 
       if (_logoFile != null) {
@@ -128,6 +146,11 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
                       controller: _primaryColorController,
                       decoration: const InputDecoration(labelText: 'Primary Color (Hex)', border: OutlineInputBorder()),
                     ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _secondaryColorController,
+                      decoration: const InputDecoration(labelText: 'Secondary Color (Hex)', border: OutlineInputBorder()),
+                    ),
                   ],
                 ),
               ),
@@ -150,6 +173,11 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
                       controller: _seoDescriptionController,
                       maxLines: 3,
                       decoration: const InputDecoration(labelText: 'SEO Description', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _seoKeywordsController,
+                      decoration: const InputDecoration(labelText: 'SEO Keywords', border: OutlineInputBorder()),
                     ),
                   ],
                 ),
@@ -195,6 +223,52 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
                         ),
                       ],
                     )
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Tracking', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _googleAnalyticsController,
+                      decoration: const InputDecoration(labelText: 'Google Analytics ID', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _facebookPixelController,
+                      decoration: const InputDecoration(labelText: 'Facebook Pixel ID', border: OutlineInputBorder()),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Custom Code', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _customCssController,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Custom CSS', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _customJsController,
+                      maxLines: 4,
+                      decoration: const InputDecoration(labelText: 'Custom JS', border: OutlineInputBorder()),
+                    ),
                   ],
                 ),
               ),

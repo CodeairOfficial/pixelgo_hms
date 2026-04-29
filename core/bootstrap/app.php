@@ -4,6 +4,7 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\CheckOwnerStatus;
 use App\Http\Middleware\CheckStatus;
 use App\Http\Middleware\Demo;
+use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\MaintenanceMode;
 use App\Http\Middleware\OwnerPermissionMiddleware;
 use App\Http\Middleware\OwnerValidity;
@@ -70,6 +71,11 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->namespace('Api\User')
                     ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
                     ->group(base_path('routes/api_user.php'));
+
+                Route::prefix('api/staff')
+                    ->namespace('Api\Staff')
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
+                    ->group(base_path('routes/api_staff.php'));
 
                 Route::middleware(['web'])
                     ->namespace('Admin')
@@ -140,6 +146,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             'owner'                  => RedirectIfNotOwner::class,
             'owner.guest'            => RedirectIfOwner::class,
+            'staff'                  => EnsureStaff::class,
             'check.owner.status'     => CheckOwnerStatus::class,
             'owner.permission'       => OwnerPermissionMiddleware::class,
             'owner.validity'         => OwnerValidity::class,
@@ -179,4 +186,3 @@ return Application::configure(basePath: dirname(__DIR__))
             return $response;
         });
     })->create();
-

@@ -8,6 +8,7 @@ import '../../features/auth/screens/shift_selection_screen.dart';
 import '../../features/owner/dashboard/screens/owner_dashboard_screen.dart'; 
 import '../../features/admin/dashboard/screens/admin_dashboard_screen.dart'; 
 import '../../features/guest/screens/guest_main_navigation.dart';
+import '../../features/staff/dashboard/screens/staff_dashboard_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/login',
@@ -20,6 +21,7 @@ final router = GoRouter(
     if (!isAuth && !isLoggingIn && !isRegistering) return '/login';
     if (isAuth && (isLoggingIn || isRegistering)) {
       if (auth.role == UserRole.admin) return '/admin/dashboard';
+      if (auth.role == UserRole.staff) return '/staff/dashboard';
       if (auth.role == UserRole.guest) return '/guest/dashboard';
       return '/shift-selection'; // owner default
     }
@@ -56,6 +58,11 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/dashboard',
       builder: (context, state) => const GuestMainNavigation(),
+    ),
+    // Staff Routes
+    GoRoute(
+      path: '/staff/dashboard',
+      builder: (context, state) => const StaffDashboardScreen(),
     ),
   ],
 );

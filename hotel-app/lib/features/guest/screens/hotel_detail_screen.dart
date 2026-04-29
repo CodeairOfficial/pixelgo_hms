@@ -14,6 +14,9 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
   bool _isLoading = true;
   Map<String, dynamic> _hotel = {};
   List<dynamic> _rooms = [];
+  List<String> _amenities = [];
+  String _imageUrl = '';
+  String _address = '';
 
   @override
   void initState() {
@@ -34,7 +37,36 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
           } else {
             _hotel = {};
           }
-          _rooms = response['rooms'] ?? [];
+          final roomTypes = _hotel['room_types'] ?? _hotel['roomTypes'] ?? [];
+          _rooms = roomTypes is List ? roomTypes : [];
+
+          final amenitiesRaw = response['amenities'] ?? _hotel['amenities'] ?? [];
+          if (amenitiesRaw is List) {
+            _amenities = amenitiesRaw
+                .map((a) {
+                  if (a is Map) {
+                    return (a['name'] ?? a['title'] ?? a['amenity_name'] ?? '').toString();
+                  }
+                  return a.toString();
+                })
+                .where((s) => s.trim().isNotEmpty)
+                .toList();
+          } else {
+            _amenities = [];
+          }
+
+          final coverPhotos = _hotel['cover_photos'] ?? _hotel['coverPhotos'] ?? [];
+          String coverUrl = '';
+          if (coverPhotos is List && coverPhotos.isNotEmpty) {
+            final first = coverPhotos.first;
+            if (first is Map) {
+              coverUrl = (first['cover_photo_url'] ?? first['coverPhotoUrl'] ?? '').toString();
+            }
+          }
+          _imageUrl = (_hotel['image'] ?? coverUrl ?? '').toString();
+
+          final setting = _hotel['hotel_setting'] ?? _hotel['hotelSetting'];
+          _address = (_hotel['address'] ?? (setting is Map ? (setting['address'] ?? '') : '') ?? '').toString();
           _isLoading = false;
         });
       }
@@ -73,11 +105,15 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                     width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      image: DecorationImage(
-                        image: NetworkImage(_hotel['image'] ?? ''),
-                        fit: BoxFit.cover,
-                      ),
+                      color: Colors.grey.shade200,
+                      image: _imageUrl.isNotEmpty
+                          ? DecorationImage(
+                              image: NetworkImage(_imageUrl),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
                     ),
+                    child: _imageUrl.isEmpty ? const Icon(Icons.image, size: 48, color: Colors.grey) : null,
                   ),
                   const SizedBox(height: 16),
 
@@ -88,7 +124,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _hotel['address'] ?? '',
+                    _address,
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 16),
@@ -102,9 +138,7 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: (_hotel['amenities'] as List? ?? [])
-                        .map((amenity) => Chip(label: Text(amenity.toString())))
-                        .toList(),
+                    children: _amenities.map((amenity) => Chip(label: Text(amenity))).toList(),
                   ),
                   const SizedBox(height: 24),
 
@@ -122,6 +156,10 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
   }
 
   Widget _buildRoomCard(Map<String, dynamic> room) {
+    final name = (room['name'] ?? room['type_name'] ?? 'Room').toString();
+    final price = room['fare'] ?? room['daily_price'] ?? room['price_per_night'] ?? 0;
+    final description = (room['description'] ?? '').toString();
+    final availableRooms = room['available_rooms'];
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -133,28 +171,30 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    room['type_name'] ?? 'Room',
+                    name,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
-                  '\$${room['price_per_night'] ?? '0'}/night',
+                  '\$${price.toString()}/night',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(room['description'] ?? ''),
+            if (description.isNotEmpty) Text(description),
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.people, size: 16, color: Colors.grey.shade600),
-                const SizedBox(width: 4),
-                Text('${room['capacity'] ?? '2'} guests'),
-                const SizedBox(width: 16),
                 Icon(Icons.bed, size: 16, color: Colors.grey.shade600),
                 const SizedBox(width: 4),
-                Text('${room['bed_count'] ?? '1'} bed(s)'),
+                Text((room['beds'] is List && (room['beds'] as List).isNotEmpty) ? '${(room['beds'] as List).length} bed type(s)' : 'Beds'),
+                if (availableRooms != null) ...[
+                  const SizedBox(width: 16),
+                  Icon(Icons.meeting_room, size: 16, color: Colors.grey.shade600),
+                  const SizedBox(width: 4),
+                  Text('Available: ${availableRooms.toString()}'),
+                ],
               ],
             ),
             const SizedBox(height: 16),
@@ -195,7 +235,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
   }
 
   void _calculateTotal() {
-    final basePrice = double.tryParse(widget.room['price_per_night']?.toString() ?? '0') ?? 0;
+    final rawPrice = widget.room['fare'] ?? widget.room['daily_price'] ?? widget.room['price_per_night'] ?? 0;
+    final basePrice = double.tryParse(rawPrice.toString()) ?? 0;
     final days = _selectedDates != null ? _selectedDates!.duration.inDays : 1;
     _totalPrice = basePrice * days * _roomCount;
   }
