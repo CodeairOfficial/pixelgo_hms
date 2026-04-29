@@ -56,11 +56,10 @@
                 <div class="card-title">Sales & Onboarding</div>
                 <div class="card-desc">Need help choosing modules or planning rollout?</div>
                 <div class="cta-row">
-                    <a class="btn-outline" href="{{ route('marketing.show', 'contact-sales') }}">Contact Sales</a>
+                    <a class="btn-outline" href="{{ route('contact') }}">Contact</a>
                     <a class="btn-gold" href="{{ route('vendor.request') }}" style="border:none;">Register</a>
                 </div>
             </div>
         </div>
     </section>
 @endsection
-

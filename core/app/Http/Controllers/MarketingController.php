@@ -241,23 +241,6 @@ class MarketingController extends Controller
                 ],
                 'cta' => ['label' => 'Register as Reseller', 'href' => '__URL_RESELLER_REGISTER__'],
             ],
-            'contact-sales' => [
-                'title' => 'Contact Sales',
-                'eyebrow' => 'Sales',
-                'hero' => 'Talk to Sales. Get a Demo. Plan Your Rollout.',
-                'sub' => 'Share your business model and outlets, and we’ll recommend the right setup for your operations.',
-                'features' => [
-                    ['title' => 'Solution Consultation', 'desc' => 'We help you choose the right modules for your business model.'],
-                    ['title' => 'Deployment Planning', 'desc' => 'Plan onboarding, staff roles, and rollout sequence.'],
-                    ['title' => 'Pricing & Packages', 'desc' => 'Get clear pricing aligned to your outlets and features.'],
-                    ['title' => 'Support & Training', 'desc' => 'Onboarding support ensures your team is productive quickly.'],
-                ],
-                'benefits' => [
-                    ['title' => 'Faster Go‑Live', 'desc' => 'Clear setup plan reduces delays and confusion.'],
-                    ['title' => 'Right Fit', 'desc' => 'Get recommendations based on how you operate.'],
-                ],
-                'cta' => ['label' => 'Register Your Hotel', 'href' => '__URL_VENDOR_REQUEST__'],
-            ],
             'support-center' => [
                 'title' => 'Support Center',
                 'eyebrow' => 'Support',
@@ -283,10 +266,6 @@ class MarketingController extends Controller
 
     public function show(string $key)
     {
-        if ($key === 'contact-sales') {
-            $pageTitle = 'Contact Sales';
-            return view('Template::marketing.contact_sales', compact('pageTitle'));
-        }
         if ($key === 'support-center') {
             $pageTitle = 'Support Center';
             return view('Template::marketing.support_center', compact('pageTitle'));
@@ -294,6 +273,60 @@ class MarketingController extends Controller
 
         $page = $this->pageData($key);
         $pageTitle = $page['title'];
+
+        $images = [
+            'hotel-management' => [
+                'hero' => 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1400&q=85&auto=format',
+            ],
+            'restaurant-pos' => [
+                'hero' => 'https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1400&q=85&auto=format',
+            ],
+            'bar-system' => [
+                'hero' => 'https://images.unsplash.com/photo-1525268323446-0505b6fe7778?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1514361892635-6b07e31e75f9?w=1400&q=85&auto=format',
+            ],
+            'banquet-events' => [
+                'hero' => 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1519167758481-83f29c52b74b?w=1400&q=85&auto=format',
+            ],
+            'resort-management' => [
+                'hero' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=1400&q=85&auto=format',
+            ],
+            'mobile-app' => [
+                'hero' => 'https://images.unsplash.com/photo-1523475472560-d2df97ec485c?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1523475472560-d2df97ec485c?w=1400&q=85&auto=format',
+            ],
+            'analytics-dashboard' => [
+                'hero' => 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1545239351-1141bd82e8a6?w=1400&q=85&auto=format',
+            ],
+            'about' => [
+                'hero' => 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1400&q=85&auto=format',
+            ],
+            'mission' => [
+                'hero' => 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1400&q=85&auto=format',
+            ],
+            'careers' => [
+                'hero' => 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1400&q=85&auto=format',
+            ],
+            'partner-program' => [
+                'hero' => 'https://images.unsplash.com/photo-1556761175-4b46a572b786?w=1400&q=85&auto=format',
+                'mid' => 'https://images.unsplash.com/photo-1556761175-4b46a572b786?w=1400&q=85&auto=format',
+            ],
+        ];
+
+        $outcomes = [
+            ['title' => 'Faster Execution', 'desc' => 'Clear workflows reduce manual steps and delays across teams.'],
+            ['title' => 'Less Leakage', 'desc' => 'Tracked operations + unified billing ensures revenue is captured.'],
+            ['title' => 'Cleaner Visibility', 'desc' => 'Dashboards and reports help owners spot issues early.'],
+            ['title' => 'Scalable Growth', 'desc' => 'Add outlets and modules without rebuilding your process.'],
+        ];
 
         $defaultCta = [
             'label' => 'Book Free Demo',
@@ -314,6 +347,9 @@ class MarketingController extends Controller
             'benefits' => $page['benefits'] ?? [],
             'cta' => $cta,
             'key' => $key,
+            'heroImage' => $images[$key]['hero'] ?? null,
+            'midImage' => $images[$key]['mid'] ?? null,
+            'outcomes' => $outcomes,
         ]);
     }
 }

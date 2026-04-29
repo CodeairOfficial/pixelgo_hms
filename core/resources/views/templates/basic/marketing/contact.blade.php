@@ -7,9 +7,13 @@
 @section('content')
     <section class="page-hero">
         <div class="page-hero-inner">
-            <div class="s-label">Sales</div>
-            <h1 class="hero-title">Talk to Sales. Get a <em>Demo</em>. Plan Your Rollout.</h1>
-            <p class="s-desc">Share your business model and outlets. We’ll recommend the right modules and a clean rollout plan.</p>
+            <div class="s-label">Contact</div>
+            <h1 class="hero-title">Let’s talk about your <em>outlets</em> and setup.</h1>
+            <p class="s-desc">We’ll help you choose modules, rollout sequence, and best practices for smooth day-to-day operations.</p>
+            <div class="cta-row">
+                <a class="btn-gold" href="{{ route('vendor.request') }}">Register Your Hotel</a>
+                <a class="btn-outline" href="{{ route('ticket.open') }}">Open Support Ticket</a>
+            </div>
         </div>
     </section>
 
@@ -18,7 +22,7 @@
             <div class="card">
                 <div class="card-title">Contact Details</div>
                 <div class="card-desc" style="margin-top:14px;">
-                    <div style="display:grid; gap:10px;">
+                    <div style="display:grid; gap:12px;">
                         <div>
                             <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Address</div>
                             <div style="margin-top:6px; color:var(--text-2); line-height:1.7;">{{ __(@$contactUs->data_values->address) }}</div>
@@ -33,14 +37,11 @@
                         </div>
                     </div>
                 </div>
-                <div class="cta-row" style="margin-top:18px;">
-                    <a class="btn-outline" href="{{ route('vendor.request') }}">Register Your Hotel</a>
-                </div>
             </div>
 
             <div class="card">
                 <div class="card-title">{{ __(@$contactUs->data_values->form_title) ?: 'Send a Message' }}</div>
-                <div class="card-desc">{{ __(@$contactUs->data_values->form_subtitle) ?: 'Tell us about your outlets and what you want to automate.' }}</div>
+                <div class="card-desc">{{ __(@$contactUs->data_values->form_subtitle) ?: 'Tell us about your business model and number of outlets.' }}</div>
 
                 <form method="post" action="{{ route('contact') }}" class="verify-gcaptcha disableSubmission" style="margin-top:18px;">
                     @csrf
@@ -76,7 +77,7 @@
 
                     <div class="cta-row" style="margin-top:14px;">
                         <button type="submit" class="btn-gold" style="border:none; cursor:none;">Send Message</button>
-                        <a class="btn-outline" href="{{ route('owner.login') }}">Business Login</a>
+                        <a class="btn-outline" href="{{ route('vendor.request') }}">Start Onboarding</a>
                     </div>
                 </form>
             </div>

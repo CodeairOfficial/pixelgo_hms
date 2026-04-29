@@ -3,12 +3,21 @@
 @section('content')
     <section class="page-hero">
         <div class="page-hero-inner">
-            <div class="s-label">{{ $eyebrow }}</div>
-            <h1 class="hero-title">{!! nl2br(e($hero)) !!}</h1>
-            <p class="s-desc">{{ $sub }}</p>
-            <div class="cta-row">
-                <a class="btn-gold" href="{{ $cta['href'] }}">{{ $cta['label'] }}</a>
-                <a class="btn-outline" href="{{ route('marketing.show', 'contact-sales') }}">Talk to Sales</a>
+            <div class="page-hero-grid">
+                <div>
+                    <div class="s-label">{{ $eyebrow }}</div>
+                    <h1 class="hero-title">{!! nl2br(e($hero)) !!}</h1>
+                    <p class="s-desc">{{ $sub }}</p>
+                    <div class="cta-row">
+                        <a class="btn-gold" href="{{ $cta['href'] }}">{{ $cta['label'] }}</a>
+                        <a class="btn-outline" href="{{ route('contact') }}">Contact</a>
+                    </div>
+                </div>
+                @if (!empty($heroImage))
+                    <div class="hero-media">
+                        <img src="{{ $heroImage }}" alt="{{ $pageTitle }}">
+                    </div>
+                @endif
             </div>
         </div>
     </section>
@@ -18,15 +27,49 @@
         <h2 class="s-title">Everything you need for <em>{{ $pageTitle }}</em></h2>
         <p class="s-desc">These capabilities are designed to improve execution, reduce leakage, and help vendors scale across outlets.</p>
 
-        <div class="grid-2">
+        <div class="feature-grid">
             @foreach ($features as $f)
-                <div class="card">
-                    <div class="card-title">{{ $f['title'] }}</div>
-                    <div class="card-desc">{{ $f['desc'] }}</div>
+                <div class="feature-card">
+                    <div class="feature-top">
+                        <div class="feature-pill">Feature</div>
+                        <div style="color:var(--text-3); font-size:0.78rem;">→</div>
+                    </div>
+                    <div class="feature-title">{{ $f['title'] }}</div>
+                    <div class="feature-desc">{{ $f['desc'] }}</div>
+                    <div class="feature-more">
+                        <div style="display:grid; gap:8px;">
+                            <div>Designed to reduce manual steps and improve team execution.</div>
+                            <div>Improves visibility and accountability through structured workflows.</div>
+                            <div>Supports scalable growth across outlets with consistent operations.</div>
+                        </div>
+                    </div>
                 </div>
             @endforeach
         </div>
     </section>
+
+    @if (!empty($midImage))
+        <section class="section-wrap" style="padding-top:0;">
+            <div class="s-label">How It Helps</div>
+            <h2 class="s-title">Cleaner workflows. <em>Better margins.</em></h2>
+            <p class="s-desc">Reduce delays, remove confusion, and make performance measurable across staff, outlets, and services.</p>
+            <div class="media-split" style="margin-top:34px;">
+                <div class="media-card">
+                    <img src="{{ $midImage }}" alt="{{ $pageTitle }} workflow">
+                </div>
+                <div>
+                    <div class="mini-grid">
+                        @foreach (($outcomes ?? []) as $o)
+                            <div class="card">
+                                <div class="card-title">{{ $o['title'] }}</div>
+                                <div class="card-desc">{{ $o['desc'] }}</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </section>
+    @endif
 
     @if (!empty($benefits))
         <section class="section-wrap" style="padding-top:0;">

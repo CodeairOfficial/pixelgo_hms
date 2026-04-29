@@ -49,7 +49,7 @@ class SiteController extends Controller
         $sections = Page::where('tempname', activeTemplate())->where('slug', 'contact')->first();
         $seoContents = @$sections->seo_content;
         $seoImage = @$seoContents->image ? getImage(getFilePath('seo') . '/' . @$seoContents->image, getFileSize('seo')) : null;
-        return view('Template::contact', compact('pageTitle', 'user', 'sections', 'seoContents', 'seoImage'));
+        return view('Template::marketing.contact', compact('pageTitle', 'user', 'sections', 'seoContents', 'seoImage'));
     }
 
 

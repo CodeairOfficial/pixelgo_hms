@@ -606,7 +606,6 @@ Route::get('/{key}', [\App\Http\Controllers\MarketingController::class, 'show'])
         'mission',
         'careers',
         'partner-program',
-        'contact-sales',
         'support-center',
     ])
     ->name('marketing.show');

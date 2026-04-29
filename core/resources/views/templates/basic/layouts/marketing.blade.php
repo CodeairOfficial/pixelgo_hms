@@ -329,8 +329,65 @@
             overflow: hidden;
         }
         .page-hero-inner { max-width: 1320px; margin: 0 auto; padding: 84px 60px 76px; }
+        .page-hero-grid { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 28px; align-items: center; }
         .hero-title { font-family: var(--font-display); font-size: clamp(2.4rem, 5.5vw, 4.6rem); font-weight: 400; line-height: 1.06; max-width: 980px; }
         .hero-title em { font-style: italic; color: var(--gold); }
+        .hero-media {
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            background: var(--bg3);
+            box-shadow: var(--shadow);
+            position: relative;
+            min-height: 260px;
+        }
+        .hero-media::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 20% 10%, rgba(201,168,76,0.18), transparent 55%), linear-gradient(180deg, rgba(0,0,0,0.22), rgba(0,0,0,0.65));
+            pointer-events: none;
+        }
+        .hero-media img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.05); }
+        .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 36px; }
+        .feature-card {
+            padding: 22px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: border-color 0.25s, transform 0.25s, background 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card:hover { border-color: var(--gold-dim); transform: translateY(-4px); background: var(--bg3); }
+        .feature-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .feature-pill { font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(201,168,76,0.28); padding: 6px 10px; border-radius: 999px; background: rgba(201,168,76,0.06); }
+        .feature-title { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.78rem; margin-top: 14px; color: rgba(237,232,223,0.92); }
+        .feature-desc { margin-top: 10px; color: var(--text-2); font-size: 0.9rem; line-height: 1.75; }
+        .feature-more {
+            margin-top: 14px;
+            border-top: 1px dashed var(--border);
+            padding-top: 12px;
+            color: rgba(237,232,223,0.78);
+            font-size: 0.84rem;
+            line-height: 1.7;
+            max-height: 0;
+            opacity: 0;
+            transition: max-height 0.35s ease, opacity 0.35s ease;
+            overflow: hidden;
+        }
+        .feature-card:hover .feature-more { max-height: 160px; opacity: 1; }
+        .media-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; }
+        .media-card {
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            overflow: hidden;
+            background: var(--bg3);
+            min-height: 320px;
+            box-shadow: var(--shadow);
+        }
+        .media-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 24px; }
         #footer { background: var(--bg2); border-top: 1px solid var(--border); }
         .footer-top {
             max-width: 1320px; margin: 0 auto;
@@ -368,7 +425,11 @@
         @media (max-width: 900px) {
             .section-wrap { padding: 76px 28px; }
             .page-hero-inner { padding: 72px 28px 62px; }
+            .page-hero-grid { grid-template-columns: 1fr; }
             .grid-2 { grid-template-columns: 1fr; }
+            .feature-grid { grid-template-columns: 1fr; }
+            .media-split { grid-template-columns: 1fr; }
+            .mini-grid { grid-template-columns: 1fr; }
             .footer-top { grid-template-columns: 1fr; padding: 60px 28px 40px; }
             .footer-bottom { padding: 20px 28px; flex-direction: column; text-align: center; }
         }
@@ -392,7 +453,7 @@
             <a href="{{ route('marketing.show', 'hotel-management') }}">Solutions</a>
             <a href="{{ route('marketing.show', 'mobile-app') }}">Mobile App</a>
             <a href="{{ route('marketing.show', 'analytics-dashboard') }}">Analytics</a>
-            <a href="{{ route('marketing.show', 'contact-sales') }}">Contact</a>
+            <a href="{{ route('contact') }}">Contact</a>
         </nav>
 
         <div class="h-controls">
@@ -417,7 +478,7 @@
         <a href="{{ route('marketing.show', 'hotel-management') }}"><span>Solutions</span><span>→</span></a>
         <a href="{{ route('marketing.show', 'mobile-app') }}"><span>Mobile App</span><span>→</span></a>
         <a href="{{ route('marketing.show', 'analytics-dashboard') }}"><span>Analytics</span><span>→</span></a>
-        <a href="{{ route('marketing.show', 'contact-sales') }}"><span>Contact Sales</span><span>→</span></a>
+        <a href="{{ route('contact') }}"><span>Contact</span><span>→</span></a>
     </nav>
     <div class="oc-actions">
         <a href="#" class="h-auth-btn" data-auth-action="login">Login</a>
@@ -486,7 +547,7 @@
                 <li><a href="{{ route('marketing.show', 'mission') }}">Our Mission</a></li>
                 <li><a href="{{ route('marketing.show', 'careers') }}">Careers</a></li>
                 <li><a href="{{ route('marketing.show', 'partner-program') }}">Partner Program</a></li>
-                <li><a href="{{ route('marketing.show', 'contact-sales') }}">Contact Sales</a></li>
+                <li><a href="{{ route('contact') }}">Contact</a></li>
                 <li><a href="{{ route('marketing.show', 'support-center') }}">Support Center</a></li>
             </ul>
         </div>
@@ -632,4 +693,3 @@
 </script>
 </body>
 </html>
-
