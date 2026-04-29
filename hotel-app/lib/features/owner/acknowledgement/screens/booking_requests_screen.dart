@@ -21,10 +21,10 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
 
   Future<void> _fetch() async {
     try {
-      final res = await _api.post('/booking-requests', {});
+      final res = await _api.get('/booking/requests');
       if (mounted) {
         setState(() {
-          _requests = res['requests']['data'] ?? res['requests'] ?? [];
+          _requests = res['bookingRequests']?['data'] ?? [];
           _loading = false;
         });
       }
@@ -38,8 +38,124 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
 
   Future<void> _approve(int id) async {
     try {
-      await _api.post('/approve-request/$id', {});
-      _fetch();
+      final data = await _api.get('/booking/request/detail/$id');
+      final bookingRequest = data['bookingRequest'];
+      final paymentSystems = (data['paymentSystems'] as List?) ?? [];
+      final roomAvailability = (data['roomAvailability'] as Map?) ?? {};
+      if (bookingRequest == null) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid booking request')));
+        return;
+      }
+
+      final paidAmountCtrl = TextEditingController(text: '0');
+      int? selectedPaymentSystemId;
+      if (paymentSystems.isNotEmpty) {
+        selectedPaymentSystemId = paymentSystems.first['id'];
+      }
+
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => StatefulBuilder(
+          builder: (c, setModalState) => AlertDialog(
+            title: const Text('Approve Request'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Check-in: ${bookingRequest['check_in'] ?? ''}'),
+                  Text('Check-out: ${bookingRequest['check_out'] ?? ''}'),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: paidAmountCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Paid Amount (optional)'),
+                  ),
+                  if (paymentSystems.isNotEmpty)
+                    DropdownButtonFormField<int>(
+                      value: selectedPaymentSystemId,
+                      decoration: const InputDecoration(labelText: 'Payment System'),
+                      items: paymentSystems
+                          .map<DropdownMenuItem<int>>((ps) => DropdownMenuItem<int>(
+                                value: ps['id'],
+                                child: Text(ps['name']?.toString() ?? 'Payment System'),
+                              ))
+                          .toList(),
+                      onChanged: (v) => setModalState(() => selectedPaymentSystemId = v),
+                    ),
+                  const SizedBox(height: 12),
+                  const Text('Rooms will be auto-assigned based on availability.', style: TextStyle(color: Colors.grey)),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+              ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Approve')),
+            ],
+          ),
+        ),
+      );
+      if (ok != true) return;
+
+      final checkIn = DateTime.tryParse(bookingRequest['check_in']?.toString() ?? '');
+      final checkOut = DateTime.tryParse(bookingRequest['check_out']?.toString() ?? '');
+      if (checkIn == null || checkOut == null) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid date range')));
+        return;
+      }
+
+      String mmddyyyy(DateTime d) {
+        final mm = d.month.toString().padLeft(2, '0');
+        final dd = d.day.toString().padLeft(2, '0');
+        return '$mm/$dd/${d.year}';
+      }
+
+      List<DateTime> nights = [];
+      var day = DateTime(checkIn.year, checkIn.month, checkIn.day);
+      final endExclusive = DateTime(checkOut.year, checkOut.month, checkOut.day);
+      while (day.isBefore(endExclusive)) {
+        nights.add(day);
+        day = day.add(const Duration(days: 1));
+      }
+
+      final roomAssignments = <String>[];
+      final requestDetails = (bookingRequest['booking_request_details'] as List?) ?? (bookingRequest['bookingRequestDetails'] as List?) ?? [];
+
+      for (final rd in requestDetails) {
+        final rtId = rd['room_type_id'];
+        final requiredRooms = int.tryParse(rd['number_of_rooms']?.toString() ?? '') ?? 0;
+        final availability = roomAvailability[rtId.toString()] ?? roomAvailability[rtId] ?? {};
+        final rooms = (availability['rooms'] as List?) ?? [];
+        final freeRooms = rooms.where((r) => (r['booked_dates'] as List?)?.isEmpty ?? true).toList();
+        if (freeRooms.length < requiredRooms) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Not enough available rooms for room type $rtId')),
+            );
+          }
+          return;
+        }
+        final selectedRooms = freeRooms.take(requiredRooms).toList();
+        for (final date in nights) {
+          for (final r in selectedRooms) {
+            roomAssignments.add('${r['id']}-${mmddyyyy(date)}');
+          }
+        }
+      }
+
+      final paidAmount = double.tryParse(paidAmountCtrl.text.trim()) ?? 0;
+      final payload = <String, dynamic>{
+        'booking_request_id': id,
+        'room': roomAssignments,
+      };
+      if (paidAmount > 0) {
+        payload['paid_amount'] = paidAmount;
+        if (selectedPaymentSystemId != null) {
+          payload['payment_system_id'] = selectedPaymentSystemId;
+        }
+      }
+
+      await _api.post('/booking/assign-room', payload);
+      await _fetch();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
@@ -47,8 +163,8 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
 
   Future<void> _cancel(int id) async {
     try {
-      await _api.post('/cancel-request/$id', {});
-      _fetch();
+      await _api.post('/booking/request/cancel/$id', {});
+      await _fetch();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
@@ -74,8 +190,8 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
                         separatorBuilder: (c, i) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final r = _requests[index];
-                          final guest = r['guest']?['name'] ?? r['guest_name'] ?? 'Guest';
-                          final rooms = r['total_room'] ?? r['rooms']?.length ?? 0;
+                          final guest = r['user']?['username'] ?? r['user']?['email'] ?? 'Guest';
+                          final rooms = r['total_room'] ?? 0;
                           return ListTile(
                             leading: const CircleAvatar(child: Icon(Icons.mail_outline)),
                             title: Text('$guest'),

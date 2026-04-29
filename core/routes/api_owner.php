@@ -465,6 +465,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::get('room/search', 'searchRoom');
                 Route::post('room/session-data/update', 'updateRoomSessionData');
                 Route::get('available_room', 'getRooms');
+                Route::post('available-rooms', 'availableRooms');
             });
 
             Route::name('booking.')->prefix('booking')->group(function () {
