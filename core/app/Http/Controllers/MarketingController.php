@@ -283,6 +283,15 @@ class MarketingController extends Controller
 
     public function show(string $key)
     {
+        if ($key === 'contact-sales') {
+            $pageTitle = 'Contact Sales';
+            return view('Template::marketing.contact_sales', compact('pageTitle'));
+        }
+        if ($key === 'support-center') {
+            $pageTitle = 'Support Center';
+            return view('Template::marketing.support_center', compact('pageTitle'));
+        }
+
         $page = $this->pageData($key);
         $pageTitle = $page['title'];
 
@@ -308,4 +317,3 @@ class MarketingController extends Controller
         ]);
     }
 }
-
