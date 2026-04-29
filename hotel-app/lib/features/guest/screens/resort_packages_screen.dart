@@ -32,10 +32,10 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
       final response = await _api.get('/resorts/${widget.ownerId}/packages');
       if (mounted) {
         setState(() {
-          final packages = response['data']['packages'] as List<dynamic>? ?? [];
+          final packages = response['packages'] as List<dynamic>? ?? [];
           _dayOutingPackages = packages.where((p) => p['type'] == 'day_outing').toList();
           _stayPackages = packages.where((p) => p['type'] == 'overnight').toList();
-          _activities = response['data']['activities'] as List<dynamic>? ?? [];
+          _activities = response['activities'] as List<dynamic>? ?? [];
           _isLoading = false;
         });
       }

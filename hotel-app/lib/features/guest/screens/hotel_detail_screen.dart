@@ -23,10 +23,17 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
 
   Future<void> _fetchHotelDetails() async {
     try {
-      final response = await _api.get('/guest/hotels/${widget.hotelId}');
+      final response = await _api.get('/hotel/detail/${widget.hotelId}');
       if (mounted) {
         setState(() {
-          _hotel = response['hotel'] ?? {};
+          final hotel = response['hotel'];
+          if (hotel is Map<String, dynamic>) {
+            _hotel = hotel;
+          } else if (hotel is Map) {
+            _hotel = Map<String, dynamic>.from(hotel);
+          } else {
+            _hotel = {};
+          }
           _rooms = response['rooms'] ?? [];
           _isLoading = false;
         });

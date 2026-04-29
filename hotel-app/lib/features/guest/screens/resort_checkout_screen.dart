@@ -54,7 +54,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
     });
 
     try {
-      final response = await _api.post('/resorts/book', {
+      await _api.post('/resorts/book', {
         'owner_id': widget.ownerId,
         'resort_package_id': widget.package['id'],
         'date': _selectedDate!.toIso8601String().split('T')[0],
@@ -65,12 +65,8 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
 
       if (!mounted) return;
 
-      if (response['status'] == 'success') {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking successful!')));
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(response['message'] ?? 'Failed to book package')));
-      }
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking initiated. Complete payment to confirm.')));
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('An error occurred during booking.')));
     } finally {

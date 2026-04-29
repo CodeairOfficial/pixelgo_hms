@@ -13,16 +13,18 @@ class ApiClient {
   Future<String> _getBaseUrl() async {
     final roleStr = await _storage.read(key: 'user_role');
     if (roleStr == 'admin') return '$baseDomain/api/admin';
-    if (roleStr == 'guest') return '$baseDomain/api/user';
+    if (roleStr == 'guest') return '$baseDomain/api';
     return '$baseDomain/api/owner'; // default
   }
 
   Future<Map<String, String>> _getHeaders() async {
     final token = await _storage.read(key: 'auth_token');
+    final activeHotelId = await _storage.read(key: 'active_hotel_id');
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (token != null) 'Authorization': 'Bearer $token',
+      if (activeHotelId != null && activeHotelId.isNotEmpty) 'X-Hotel-Id': activeHotelId,
     };
   }
 
