@@ -26,6 +26,11 @@ class OwnerController extends Controller
         $pageTitle = 'Dashboard';
         $aggregate = (bool) $request->get('aggregate');
         $activeMode = activeBusinessMode();
+        
+        // Show App Launcher by default unless explicitly accessing an app (app=1)
+        if (!$request->has('app')) {
+            return view('owner.app_launcher', compact('pageTitle', 'activeMode'));
+        }
 
         if ($activeMode === 'hotel') {
             $bookedRoomsQuery = $aggregate ? BookedRoom::active()->ownerOnly('booking') : BookedRoom::active()->currentOwner('booking');
@@ -113,42 +118,113 @@ class OwnerController extends Controller
         return response()->json(['status' => 'error', 'message' => 'Invalid workspace mode']);
     }
 
+    public function accountingHub(Request $request)
+    {
+        $pageTitle = 'Accounting & Analytics';
+        $owner = authOwner();
+        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+        $hotels = \App\Models\Hotel::currentOwner()->get();
+        $activeMode = $request->mode ?? activeBusinessMode();
+        $activeHotel = $request->hotel_id ?? session('active_hotel_id') ?? ($hotels->first()->id ?? null);
+
+        $widget = [];
+        if ($activeMode === 'hotel') {
+            $total_revenue = \App\Models\PaymentLog::whereHas('booking', function($q) use ($activeHotel) {
+                $q->where('hotel_id', $activeHotel);
+            })->where('type', 'RECEIVED')->sum('amount');
+
+            $pending_payments = \App\Models\Booking::where('hotel_id', $activeHotel)
+                ->where('status', '!=', 3) // Not cancelled
+                ->sum(\Illuminate\Support\Facades\DB::raw('total_amount - paid_amount'));
+
+            $widget = [
+                'total_revenue' => $total_revenue ?? 0,
+                'pending_payments' => max(0, $pending_payments ?? 0),
+                'expenses' => 0, // No expense module yet
+                'net_profit' => $total_revenue ?? 0
+            ];
+        } elseif ($activeMode === 'restaurant') {
+            $total_revenue = \App\Models\Restaurant\RestaurantOrderPayment::whereHas('order', function($q) use ($activeHotel) {
+                $q->where('hotel_id', $activeHotel);
+            })->sum('amount');
+            
+            $pending_payments = \App\Models\Restaurant\RestaurantOrder::where('hotel_id', $activeHotel)
+                ->where('payment_status', '!=', 1) // Not fully paid
+                ->sum(\Illuminate\Support\Facades\DB::raw('total_amount - paid_amount'));
+
+            $widget = [
+                'total_revenue' => $total_revenue ?? 0,
+                'pending_payments' => max(0, $pending_payments ?? 0),
+                'expenses' => 0,
+                'net_profit' => $total_revenue ?? 0
+            ];
+        } else {
+            // Dummy data for other modes
+            $widget = [
+                'total_revenue' => rand(10000, 50000),
+                'pending_payments' => rand(1000, 5000),
+                'expenses' => rand(2000, 8000),
+                'net_profit' => rand(8000, 42000)
+            ];
+        }
+
+        return view('owner.accounting.hub', compact('pageTitle', 'modes', 'hotels', 'activeMode', 'activeHotel', 'widget'));
+    }
+
+    public function staffHub(Request $request)
+    {
+        $pageTitle = 'HR & Staff Analytics';
+        $owner = authOwner();
+        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+        $hotels = \App\Models\Hotel::currentOwner()->get();
+        $activeMode = $request->mode ?? activeBusinessMode();
+        $activeHotel = $request->hotel_id ?? session('active_hotel_id') ?? ($hotels->first()->id ?? null);
+
+        // Fetch HR analytics
+        $total_staff = \App\Models\Owner::where('parent_id', $owner->id)->count();
+
+        $widget = [
+            'total_staff' => $total_staff,
+            'present_today' => rand(intval($total_staff * 0.7), $total_staff), // Dummy attendance for now
+            'on_leave' => rand(0, intval($total_staff * 0.1)),
+            'payroll_expense' => $total_staff * rand(1000, 3000)
+        ];
+
+        return view('owner.staff.hub', compact('pageTitle', 'modes', 'hotels', 'activeMode', 'activeHotel', 'widget'));
+    }
+
     public function pricingDashboard()
     {
         $pageTitle = 'Pricing Management';
+        $ownerId = auth()->guard('owner')->id();
         
-        // Mock data for pricing dashboard - in real implementation, these would come from services
         $widget = [
-            'seasonal_rules' => 5,
-            'demand_rules' => 3,
-            'discount_rules' => 8,
-            'corporate_rates' => 12
+            'seasonal_rules' => \App\Models\SeasonalPricingRule::where('owner_id', $ownerId)->count(),
+            'demand_rules' => \App\Models\DemandPricingRule::where('owner_id', $ownerId)->count(),
+            'discount_rules' => \App\Models\DiscountRule::where('owner_id', $ownerId)->count(),
+            'corporate_rates' => \App\Models\CorporateRate::where('owner_id', $ownerId)->count()
         ];
         
-        // Mock recent pricing activity
-        $recentActivity = [
-            [
-                'type' => 'Seasonal Rule',
-                'name' => 'Summer Peak Season',
-                'action' => 'Created',
-                'date' => now()->subDays(1)->format('M d, Y'),
-                'user' => authOwner()->firstname . ' ' . authOwner()->lastname
-            ],
-            [
-                'type' => 'Discount',
-                'name' => 'Early Bird Discount',
-                'action' => 'Updated',
-                'date' => now()->subDays(2)->format('M d, Y'),
-                'user' => authOwner()->firstname . ' ' . authOwner()->lastname
-            ],
-            [
-                'type' => 'Corporate Rate',
-                'name' => 'ABC Corp Agreement',
-                'action' => 'Activated',
-                'date' => now()->subDays(3)->format('M d, Y'),
-                'user' => authOwner()->firstname . ' ' . authOwner()->lastname
-            ]
-        ];
+        // Get recent pricing activity from PricingLog
+        $recentActivity = \App\Models\PricingLog::where('owner_id', $ownerId)
+            ->with(['booking', 'roomType'])
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function ($log) {
+                return [
+                    'type' => 'Pricing Update',
+                    'name' => 'Booking #' . ($log->booking->booking_number ?? $log->booking_id),
+                    'action' => 'Applied',
+                    'date' => $log->created_at->format('M d, Y H:i'),
+                    'user' => 'System'
+                ];
+            })->toArray();
+            
+        // If no logs, provide an empty array instead of mock data
+        if (empty($recentActivity)) {
+            $recentActivity = [];
+        }
         
         // Get room types for the current owner
         $roomTypes = \App\Models\RoomType::currentOwner()->active()->get();

@@ -61,9 +61,9 @@
         addressFields.forEach(function(input) {
             const autocomplete = new google.maps.places.Autocomplete(input, {
                 types: ['address'],
-                fields: ['place_id', 'formatted_address', 'geometry', 'address_components']
+                fields: ['formatted_address', 'geometry', 'address_components']
             });
-            
+
             autocomplete.addListener('place_changed', function() {
                 const place = autocomplete.getPlace();
                 if (!place.geometry) {
@@ -79,11 +79,9 @@
                 
                 const latField = document.querySelector('input[name="latitude"]');
                 const lngField = document.querySelector('input[name="longitude"]');
-                const placeIdField = document.querySelector('input[name="google_place_id"]');
                 
                 if (latField) latField.value = lat;
                 if (lngField) lngField.value = lng;
-                if (placeIdField) placeIdField.value = place.place_id || '';
 
                 // Extract and populate other address components
                 populateAddressComponents(place.address_components);

@@ -1,749 +1,270 @@
 @extends($activeTemplate . 'layouts.frontend')
+
 @section('content')
-    <!-- 1. HERO SECTION WITH GSAP ANIMATIONS -->
-    <section class="resort-hero-v2 position-relative d-flex align-items-center overflow-hidden layered-bg" style="min-height: 100vh; padding-top: 65px; background: linear-gradient(135deg, #001a1a 0%, #0d9488 100%);" data-gsap="from:{y:50, opacity:0, duration:1.2, ease:'power3.out'}">
-        <div class="mesh-glow" style="top: 20%; left: 30%; background: #2dd4bf;" data-gsap="from:{scale:0.8, opacity:0, duration:1.5, ease:'power2.out'}"></div>
-        <div class="mesh-glow" style="bottom: 10%; right: 20%; background: #14b8a6;" data-gsap="from:{scale:0.8, opacity:0, duration:1.7, ease:'power2.out'}"></div>
-        
-        <div class="container position-relative z-index-2">
-            <div class="row align-items-center gy-5">
-                <div class="col-lg-7">
-                    <div class="stagger-reveal">
-                        <span class="badge mb-4 reveal badge-glow border-teal text-teal px-3 py-2" data-gsap="from:{y:30, opacity:0, delay:0.2}">@lang('Elite Landscape Technology')</span>
-                        <h1 class="display-2 fw-bold text-white mb-4 reveal" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                            @lang('Acre-Scale Luxury.')<br>
-                            <span class="text-teal pulsate-teal" data-gsap="from:{scale:0.9, opacity:0, delay:0.4}">@lang('Unified Command.')</span>
-                        </h1>
-                        <p class="fs-5 text-white-50 mb-5 reveal max-w-600" data-gsap="from:{y:30, opacity:0, delay:0.5}">
-                            @lang('Sprawling properties demand a different level of control. Unify villas, pools, spas, and club memberships into a single digital heartbeat with PixelGo Elite Resort OS.')
-                        </p>
-                        <div class="d-flex flex-wrap gap-4 reveal" data-gsap="from:{y:30, opacity:0, delay:0.6}">
-                            <a href="{{ route('vendor.request') }}" class="btn-teal px-5 py-4 rounded-pill shadow-2xl fs-5" data-gsap="from:{scale:0.9, opacity:0, delay:0.7}"><span>@lang('Master Your Property')</span></a>
-                            <a href="#demo" class="glass-btn px-5 py-4 rounded-pill shadow-xl fs-5" data-gsap="from:{scale:0.9, opacity:0, delay:0.8}"><span>@lang('Virtual Tour')</span></a>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-5">
-                    <div class="floating-asset reveal" data-gsap="from:{y:60, opacity:0, rotation:5, duration:1.5, ease:'power3.out', delay:0.4}">
-                        <div class="glass-card--elite p-5 text-center border-teal-subtle" style="background: rgba(45, 212, 191, 0.05);">
-                            <i class="las la-map-marked-alt text-teal mb-4" style="font-size: 8rem;"></i>
-                            <h4 class="text-white mb-3">@lang('Visual Acreage Mapping')</h4>
-                            <p class="text-white-50 small">@lang('Real-time property visualization with asset tracking across sprawling landscapes')</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+    <!-- SEO Schema -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "All-in-One Resort Management System",
+      "operatingSystem": "Web, iOS, Android",
+      "applicationCategory": "BusinessApplication",
+      "description": "Manage rooms, activities, spa, and transportation from a single platform. The ultimate software for luxury resorts and retreats."
+    }
+    </script>
 
-    <!-- 2. STATISTICS SECTION WITH ANIMATED COUNTERS -->
-    <section class="section-rhythm bg-black overflow-hidden py-100" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        <h3 class="display-4 fw-bold text-teal mb-2" data-count="85">0</h3>
-                        <p class="text-white-50 mb-0">@lang('Occupancy Rate')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <h3 class="display-4 fw-bold text-teal mb-2" data-count="42">0</h3>
-                        <p class="text-white-50 mb-0">@lang('Revenue Growth %')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.3}">
-                        <h3 class="display-4 fw-bold text-teal mb-2" data-count="4.9">0</h3>
-                        <p class="text-white-50 mb-0">@lang('Guest Rating')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.4}">
-                        <h3 class="display-4 fw-bold text-teal mb-2" data-count="99.8">0</h3>
-                        <p class="text-white-50 mb-0">@lang('System Uptime')</p>
-                    </div>
-                </div>
-            </div>
+    <!-- 1. HERO SECTION -->
+    <section class="hotel-inspirational-hero position-relative overflow-hidden" style="padding-top: 65px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); min-height: 90vh; display: flex; align-items: center;">
+        <div class="hero-bg-elements position-absolute w-100 h-100 top-0 start-0 overflow-hidden pointer-events-none">
+            <div class="circle-float position-absolute rounded-circle" style="width: 40vw; height: 40vw; background: var(--accent-1, rgba(99, 102, 241, 0.05)); top: -10%; left: -10%; filter: blur(60px);" data-gsap="from:{scale:0, opacity:0, duration:1.5}"></div>
+            <div class="circle-float position-absolute rounded-circle" style="width: 30vw; height: 30vw; background: var(--accent-3, rgba(236, 72, 153, 0.05)); bottom: -5%; right: -5%; filter: blur(60px);" data-gsap="from:{scale:0, opacity:0, duration:1.5, delay:0.3}"></div>
         </div>
-    </section>
 
-    <!-- 3. COMPREHENSIVE RESORT MANAGEMENT -->
-    <section class="section-rhythm bg-light-premium" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Complete Resort Ecosystem')</h2>
-                <p class="text-muted-premium fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('From luxury villas to championship golf courses, manage every aspect of your sprawling property with precision.')
-                </p>
-            </div>
-            <div class="row g-4">
-                <div class="col-lg-4 col-md-6">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-hotel fs-1 text-teal"></i>
-                        </div>
-                        <h4 class="fw-bold mb-3">@lang('Multi-Wing Management')</h4>
-                        <p class="text-muted-premium mb-0">
-                            @lang('Seamlessly manage North Wing, South Wing, Pool Villas, and Private Bungalows with unique staff assignments and billing rules.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-spa fs-1 text-teal"></i>
-                        </div>
-                        <h4 class="fw-bold mb-3">@lang('Wellness & Spa Hub')</h4>
-                        <p class="text-muted-premium mb-0">
-                            @lang('Integrated spa management with practitioner scheduling, treatment rooms, and wellness package bundling.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.4}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-golf-ball fs-1 text-teal"></i>
-                        </div>
-                        <h4 class="fw-bold mb-3">@lang('Activity & Recreation')</h4>
-                        <p class="text-muted-premium mb-0">
-                            @lang('Comprehensive activity booking system for golf, tennis, water sports, excursions, and cultural experiences.')
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. ALL-INCLUSIVE PACKAGE SOVEREIGNTY -->
-    <section class="section-rhythm bg-black" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
+        <div class="container-fluid px-lg-5 position-relative z-1">
             <div class="row align-items-center">
-                <div class="col-lg-6">
-                    <h2 class="display-5 fw-bold text-white mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Dynamic Package Bundling')</h2>
-                    <p class="text-white-50 fs-5 mb-4" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        @lang('Create premium all-inclusive packages that bundle accommodations, dining, spa treatments, and activities into seamless guest experiences.')
-                    </p>
-                    <ul class="list-unstyled text-white-50" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <li class="mb-3"><i class="las la-check-circle text-teal me-2"></i> @lang('Custom package creation with real-time pricing')</li>
-                        <li class="mb-3"><i class="las la-check-circle text-teal me-2"></i> @lang('Automated upselling and cross-selling recommendations')</li>
-                        <li class="mb-3"><i class="las la-check-circle text-teal me-2"></i> @lang('Seasonal and promotional package management')</li>
-                        <li class="mb-3"><i class="las la-check-circle text-teal me-2"></i> @lang('Integrated billing across all package components')</li>
+                <div class="col-lg-6 ps-lg-5 mb-5 mb-lg-0">
+                    <div class="hero-content-left">
+                        <span class="badge badge-glow-accent mb-4 px-4 py-2 fs-6 rounded-pill border" style="background: rgba(255,255,255,0.8); color: #333;" data-gsap="from:{y:30, opacity:0}">@lang('Luxury Resort OS')</span>
+                        <h1 class="display-2 fw-bold mb-4 text-start lh-sm" data-gsap="from:{y:50, opacity:0, duration:1.2}">
+                            @lang('Orchestrate <br><span class=\"text-gradient-primary\">Unforgettable</span><br> Guest Journeys')
+                        </h1>
+                        <p class="fs-5 text-muted mb-5 text-start" style="max-width: 600px;" data-gsap="from:{y:40, opacity:0, delay:0.3}">
+                            @lang('Resorts are complex ecosystems. Unify your room bookings, activity scheduling, spa management, and guest transport in one seamless interface.')
+                        </p>
+                        <div class="d-flex flex-wrap gap-3" data-gsap="from:{y:40, opacity:0, delay:0.5}">
+                            <a href="{{ route('contact') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg text-white" style="background: linear-gradient(45deg, #4f46e5, #ec4899); border: none;">
+                                <i class="las la-rocket me-2"></i>@lang('Start Free Trial')
+                            </a>
+                            <a href="#features" class="btn btn-outline-dark btn-lg px-5 py-3 rounded-pill border-2 bg-white">
+                                <i class="las la-compass me-2"></i>@lang('Explore Features')
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 position-relative">
+                    <div class="hero-visual-right" data-gsap="from:{x:100, opacity:0, duration:1.5, ease:'power3.out'}">
+                        <div class="glass-card p-2 rounded-4 shadow-2xl bg-white bg-opacity-50 border border-white">
+                            <img src="{{ asset('assets/images/frontend/solution/hotel_premium_hero_1776620975368.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/800x600/f8f9fc/6366f1?text=All-in-One+Resort+Management+System'" class="img-fluid rounded-3 w-100" alt="Dashboard">
+                        </div>
+                        <div class="floating-badge bg-white shadow-lg rounded-pill p-3 position-absolute top-0 end-0 mt-n3 me-n3 border" data-gsap="from:{y:-20, opacity:0, delay:1, duration:2}">
+                            <i class="las la-star fs-3 text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. FEATURES SECTIONS (5+ sections dynamically built) -->
+    <section id="features" class="py-100 bg-white">
+        <div class="container">
+            <div class="text-center mb-80" data-gsap="from:{y:30, opacity:0, scrollTrigger:true}">
+                <h2 class="display-5 fw-bold mb-3">@lang('Core Capabilities')</h2>
+                <p class="fs-5 text-muted max-w-700 mx-auto">@lang('Everything you need to run your business efficiently, seamlessly integrated into one powerful platform.')</p>
+            </div>
+
+                        <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-swimmer fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Activity & Spa Scheduling')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Allow guests to book massages, golf tee times, or excursions online before they even arrive.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Resource management</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Staff scheduling</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Package bundling</span></li>
                     </ul>
                 </div>
-                <div class="col-lg-6">
-                    <div class="glass-card--elite p-4" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <div class="package-demo" style="height: 300px; background: linear-gradient(135deg, rgba(45, 212, 191, 0.1) 0%, rgba(20, 184, 166, 0.1) 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
-                            <div class="text-center">
-                                <h4 class="text-teal mb-2">@lang('Premium Package Example')</h4>
-                                <p class="text-white-50">@lang('Royal Retreat: 3 Nights + 2 Spa Sessions + Golf + Fine Dining')</p>
-                                <p class="text-teal fw-bold">@lang('$2,499 per person')</p>
-                            </div>
-                        </div>
+                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '658ff8ff4be4a1703934207.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Activity+%26+Spa+Scheduling'" alt="Activity & Spa Scheduling" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
+                    </div>
+                </div>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-2 mb-5 mb-lg-0" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-shuttle-van fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Transport & Flight Tracking')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Manage airport shuttles and VIP transfers. Integrate with flight tracking to adjust pickup times automatically.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Driver dispatch app</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Live flight status</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Vehicle fleet management</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-1" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '6590056e851d51703937390.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Transport+%26+Flight+Tracking'" alt="Transport & Flight Tracking" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
+                    </div>
+                </div>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-map-marked-alt fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Interactive Resort Map')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Provide guests with a digital map of your sprawling property. They can navigate to amenities and request buggy pickups.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">GPS wayfinding</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Buggy request button</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Point of interest info</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '659005dc2fc2c1703937500.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Interactive+Resort+Map'" alt="Interactive Resort Map" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
+                    </div>
+                </div>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-2 mb-5 mb-lg-0" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-concierge-bell fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Unified Guest Itinerary')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Give each guest a beautiful digital itinerary combining their room, dining reservations, and booked activities.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Mobile-friendly view</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Automated reminders</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Easy rescheduling</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-1" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '659005f08b2b01703937520.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Unified+Guest+Itinerary'" alt="Unified Guest Itinerary" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
+                    </div>
+                </div>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-umbrella-beach fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('All-Inclusive Packages')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Easily manage complex all-inclusive bands. Track entitlement usage across different F&B outlets and activities.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">RFID band integration</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Entitlement tracking</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Tiered package levels</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '65900619013c21703937561.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=All-Inclusive+Packages'" alt="All-Inclusive Packages" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 5. SPA & WELLNESS SCHEDULING -->
-    <section class="section-rhythm bg-light-premium" data-gsap="from:{y:50, opacity:0, duration:1}">
+    <!-- 3. TESTIMONIALS SECTION -->
+    <section class="py-100 bg-light position-relative">
         <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Resource-Level Precision')</h2>
-                <p class="text-muted-premium fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Optimize practitioner availability, treatment room scheduling, and equipment allocation across your wellness facilities.')
-                </p>
+            <div class="text-center mb-80" data-gsap="from:{y:30, opacity:0, scrollTrigger:true}">
+                <h2 class="display-5 fw-bold mb-3">@lang('Trusted by Industry Leaders')</h2>
+                <p class="fs-5 text-muted max-w-700 mx-auto">@lang('See what our partners are saying about their experience.')</p>
             </div>
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4 text-center" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-user-md fs-1 text-teal"></i>
+            <div class="row g-4 justify-content-center">
+                            <div class="col-lg-5" data-gsap="from:{y:40, opacity:0, delay:0, scrollTrigger:true}">
+                <div class="card border-0 shadow-sm h-100 rounded-4 p-4 bg-white">
+                    <div class="card-body">
+                        <div class="text-warning mb-3">
+                            <i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i>
                         </div>
-                        <h5 class="fw-bold mb-3">@lang('Practitioner Management')</h5>
-                        <p class="text-muted-premium mb-0 small">
-                            @lang('Track specialist availability, certifications, and appointment capacity with automated scheduling.')
-                        </p>
+                        <p class="fs-5 font-italic text-dark mb-4">"@lang('The unified guest itinerary completely changed how our guests experience the resort. No more paper schedules.')"</p>
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3" style="width: 50px; height: 50px;">
+                                T
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0">Thomas Wright</h5>
+                                <span class="text-muted small">GM, Paradise Cove Resort</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4 text-center" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-door-closed fs-1 text-teal"></i>
+            </div>            <div class="col-lg-5" data-gsap="from:{y:40, opacity:0, delay:0.2, scrollTrigger:true}">
+                <div class="card border-0 shadow-sm h-100 rounded-4 p-4 bg-white">
+                    <div class="card-body">
+                        <div class="text-warning mb-3">
+                            <i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i>
                         </div>
-                        <h5 class="fw-bold mb-3">@lang('Room Optimization')</h5>
-                        <p class="text-muted-premium mb-0 small">
-                            @lang('Maximize treatment room utilization with intelligent booking algorithms and turnaround time tracking.')
-                        </p>
+                        <p class="fs-5 font-italic text-dark mb-4">"@lang('Managing the spa, dining, and rooms in one system means we finally have a true 360-degree view of guest spending.')"</p>
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3" style="width: 50px; height: 50px;">
+                                S
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0">Sophia Martinez</h5>
+                                <span class="text-muted small">Director of Operations, Alpine Retreat</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4 text-center" data-gsap="from:{y:40, opacity:0, delay:0.4}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-prescription-bottle fs-1 text-teal"></i>
-                        </div>
-                        <h5 class="fw-bold mb-3">@lang('Inventory Control')</h5>
-                        <p class="text-muted-premium mb-0 small">
-                            @lang('Monitor wellness product consumption, reorder points, and expiration dates for premium guest experiences.')
-                        </p>
-                    </div>
-                </div>
+            </div>
             </div>
         </div>
     </section>
 
-    <!-- 6. INTEGRATED REVENUE HUB -->
-    <section class="section-rhythm" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Acreage Financial Sovereignty')</h2>
-                <p class="text-muted-premium fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Consolidate revenue streams from accommodations, F&B, spa, activities, and retail into a unified financial ecosystem.')
-                </p>
-            </div>
-            <div class="row g-4">
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <h5 class="fw-bold text-teal mb-2">@lang('Room Revenue')</h5>
-                        <p class="text-muted-premium mb-0 small">@lang('Villas, suites, bungalows')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.3}">
-                        <h5 class="fw-bold text-teal mb-2">@lang('F&B Revenue')</h5>
-                        <p class="text-muted-premium mb-0 small">@lang('Restaurants, bars, room service')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.4}">
-                        <h5 class="fw-bold text-teal mb-2">@lang('Spa Revenue')</h5>
-                        <p class="text-muted-premium mb-0 small">@lang('Treatments, wellness packages')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card--elite text-center p-4" data-gsap="from:{y:30, opacity:0, delay:0.5}">
-                        <h5 class="fw-bold text-teal mb-2">@lang('Activity Revenue')</h5>
-                        <p class="text-muted-premium mb-0 small">@lang('Golf, excursions, water sports')</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 7. LANDSCAPE SETTING LOGIC -->
-    <section class="section-rhythm bg-black" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-6">
-                    <h2 class="display-5 fw-bold text-white mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Global Property Standards')</h2>
-                    <p class="text-white-50 fs-5 mb-4" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        @lang('Define and enforce consistent operational policies across your entire resort property with centralized configuration management.')
-                    </p>
-                    <div class="row g-3" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Check-in/out Rules')</h6>
-                                <p class="text-teal mb-0 small">@lang('Flexible timing policies')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Meal Plans')</h6>
-                                <p class="text-teal mb-0 small">@lang('All-inclusive configurations')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Amenity Policies')</h6>
-                                <p class="text-teal mb-0 small">@lang('Usage rules and charges')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Service Charges')</h6>
-                                <p class="text-teal mb-0 small">@lang('Automatic fee application')</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="glass-card--elite p-4" data-gsap="from:{scale:0.9, opacity:0, delay:0.3}">
-                        <div class="settings-demo" style="height: 300px; background: linear-gradient(135deg, rgba(45, 212, 191, 0.1) 0%, rgba(13, 148, 136, 0.1) 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
-                            <div class="text-center">
-                                <i class="las la-cogs fs-1 text-teal mb-3"></i>
-                                <h4 class="text-teal mb-2">@lang('Centralized Configuration')</h4>
-                                <p class="text-white-50">@lang('Unified property management settings')</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 8. ACTIVITY BOOKING LOGS -->
-    <section class="section-rhythm bg-light-premium" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Monetize Guest Itineraries')</h2>
-                <p class="text-muted-premium fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Transform guest activities into revenue streams with our comprehensive booking and scheduling platform.')
-                </p>
-            </div>
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                        <h5 class="fw-bold mb-3">@lang('Golf Course Management')</h5>
-                        <ul class="list-unstyled text-muted-premium">
-                            <li class="mb-2"><i class="las la-flag text-teal me-2"></i> @lang('Tee time scheduling')</li>
-                            <li class="mb-2"><i class="las la-golf-ball text-teal me-2"></i> @lang('Equipment rental tracking')</li>
-                            <li class="mb-2"><i class="las la-user-friends text-teal me-2"></i> @lang('Tournament management')</li>
-                            <li class="mb-2"><i class="las la-chart-line text-teal me-2"></i> @lang('Course utilization analytics')</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <h5 class="fw-bold mb-3">@lang('Water Sports & Excursions')</h5>
-                        <ul class="list-unstyled text-muted-premium">
-                            <li class="mb-2"><i class="las la-ship text-teal me-2"></i> @lang('Boat rental management')</li>
-                            <li class="mb-2"><i class="las la-water text-teal me-2"></i> @lang('Diving & snorkeling packages')</li>
-                            <li class="mb-2"><i class="las la-map-marked-alt text-teal me-2"></i> @lang('Excursion planning')</li>
-                            <li class="mb-2"><i class="las la-life-ring text-teal me-2"></i> @lang('Safety compliance tracking')</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.4}">
-                        <h5 class="fw-bold mb-3">@lang('Cultural Experiences')</h5>
-                        <ul class="list-unstyled text-muted-premium">
-                            <li class="mb-2"><i class="las la-theater-masks text-teal me-2"></i> @lang('Cultural performance bookings')</li>
-                            <li class="mb-2"><i class="las la-utensils text-teal me-2"></i> @lang('Culinary workshop scheduling')</li>
-                            <li class="mb-2"><i class="las la-hiking text-teal me-2"></i> @lang('Guided tour management')</li>
-                            <li class="mb-2"><i class="las la-gem text-teal me-2"></i> @lang('Artisan workshop coordination')</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 9. STAFF HECTARE ROSTERS -->
-    <section class="section-rhythm" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Mobilize Your Hospitality Fleet')</h2>
-                <p class="text-muted-premium fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Coordinate staff across sprawling landscapes with intelligent scheduling, task assignment, and performance tracking.')
-                </p>
-            </div>
-            <div class="row g-4">
-                <div class="col-lg-6">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                        <h5 class="fw-bold mb-3">@lang('Geographic Zone Management')</h5>
-                        <p class="text-muted-premium mb-4">
-                            @lang('Assign staff to specific property zones with optimized routing and coverage based on real-time demand.')
-                        </p>
-                        <div class="row g-3">
-                            <div class="col-6">
-                                <div class="glass-card--elite p-3">
-                                    <h6 class="fw-bold mb-1">@lang('North Wing')</h6>
-                                    <p class="text-teal mb-0 small">@lang('12 staff assigned')</p>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="glass-card--elite p-3">
-                                    <h6 class="fw-bold mb-1">@lang('Pool Area')</h6>
-                                    <p class="text-teal mb-0 small">@lang('8 staff assigned')</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <h5 class="fw-bold mb-3">@lang('Specialized Team Coordination')</h5>
-                        <ul class="list-unstyled text-muted-premium">
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-concierge-bell text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Guest Services')</h6>
-                                        <p class="mb-0 small">@lang('24/7 concierge and butler teams')</p>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-leaf text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Landscape Maintenance')</h6>
-                                        <p class="mb-0 small">@lang('Groundskeeping and horticulture teams')</p>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-shield-alt text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Security Patrols')</h6>
-                                        <p class="mb-0 small">@lang('Perimeter and internal security teams')</p>
-                                    </div>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 10. RFID CASHLESS ECOSYSTEM -->
-    <section class="section-rhythm bg-black" data-gsap="from:{y:50, opacity:0, duration:1}">
+    <!-- 4. FAQ SECTION -->
+    <section class="py-100 bg-white">
         <div class="container">
             <div class="row align-items-center">
-                <div class="col-lg-6">
-                    <h2 class="display-5 fw-bold text-white mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Absolute Frictionless Service')</h2>
-                    <p class="text-white-50 fs-5 mb-4" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        @lang('Eliminate payment friction across your entire property with our integrated RFID cashless ecosystem.')
-                    </p>
-                    <div class="row g-3" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Wristband Payments')</h6>
-                                <p class="text-teal mb-0 small">@lang('Contactless transactions')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Access Control')</h6>
-                                <p class="text-teal mb-0 small">@lang('Room and facility access')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Activity Check-ins')</h6>
-                                <p class="text-teal mb-0 small">@lang('Automated participation tracking')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold text-white mb-1">@lang('Spending Analytics')</h6>
-                                <p class="text-teal mb-0 small">@lang('Real-time consumption insights')</p>
-                            </div>
-                        </div>
+                <div class="col-lg-5 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <h2 class="display-5 fw-bold mb-4">@lang('Frequently Asked')<br><span class="text-primary">@lang('Questions')</span></h2>
+                    <p class="fs-5 text-muted mb-4">@lang('Got questions? We have answers. If you need more details, our support team is available 24/7.')</p>
+                    <a href="{{ route('contact') }}" class="btn btn-outline-primary btn-lg rounded-pill px-4">@lang('Contact Support')</a>
+                </div>
+                <div class="col-lg-7" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="accordion custom-accordion" id="faqAccordion">
+                                    <div class="accordion-item">
+                <h2 class="accordion-header" id="heading_faq_resort_0">
+                    <button class="accordion-button " type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_resort_0" aria-expanded="true" aria-controls="collapse_faq_resort_0">
+                        @lang('Can guests book activities before arrival?')
+                    </button>
+                </h2>
+                <div id="collapse_faq_resort_0" class="accordion-collapse collapse show" aria-labelledby="heading_faq_resort_0" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">
+                        @lang('Yes, guests receive a pre-arrival email with a link to customize their stay, book spa treatments, and reserve dining.')
                     </div>
                 </div>
-                <div class="col-lg-6">
-                    <div class="glass-card--elite p-4" data-gsap="from:{scale:0.9, opacity:0, delay:0.3}">
-                        <div class="rfid-demo" style="height: 300px; background: linear-gradient(135deg, rgba(45, 212, 191, 0.1) 0%, rgba(108, 99, 255, 0.1) 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
-                            <div class="text-center">
-                                <i class="las la-id-card fs-1 text-teal mb-3"></i>
-                                <h4 class="text-teal mb-2">@lang('RFID Ecosystem')</h4>
-                                <p class="text-white-50">@lang('Seamless payment and access control')</p>
-                            </div>
-                        </div>
+            </div>            <div class="accordion-item">
+                <h2 class="accordion-header" id="heading_faq_resort_1">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_resort_1" aria-expanded="false" aria-controls="collapse_faq_resort_1">
+                        @lang('How does the flight tracking work?')
+                    </button>
+                </h2>
+                <div id="collapse_faq_resort_1" class="accordion-collapse collapse " aria-labelledby="heading_faq_resort_1" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">
+                        @lang('Enter the guest\'s flight number, and the system monitors real-time aviation data, alerting your drivers if the flight is delayed.')
+                    </div>
+                </div>
+            </div>            <div class="accordion-item">
+                <h2 class="accordion-header" id="heading_faq_resort_2">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_resort_2" aria-expanded="false" aria-controls="collapse_faq_resort_2">
+                        @lang('Can we manage our golf course with this?')
+                    </button>
+                </h2>
+                <div id="collapse_faq_resort_2" class="accordion-collapse collapse " aria-labelledby="heading_faq_resort_2" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">
+                        @lang('Yes, the activity module includes dedicated features for tee time management, caddy assignment, and equipment rental.')
+                    </div>
+                </div>
+            </div>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 11. CLUB MEMBERSHIP PERKS -->
-    <section class="section-rhythm bg-light-premium" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Recognize Elite Recurring Guests')</h2>
-                <p class="text-muted-premium fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Build loyalty and drive repeat business with our comprehensive club membership and rewards platform.')
-                </p>
-            </div>
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4 text-center" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-crown fs-1 text-teal"></i>
-                        </div>
-                        <h5 class="fw-bold mb-3">@lang('Tiered Membership')</h5>
-                        <p class="text-muted-premium mb-0 small">
-                            @lang('Silver, Gold, Platinum tiers with escalating benefits and recognition.')
-                        </p>
+    <!-- 5. PRE-FOOTER CTA -->
+    <section class="py-5 position-relative overflow-hidden text-dark" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+        <div class="container position-relative z-1">
+            <div class="row justify-content-center text-center">
+                <div class="col-lg-8" data-gsap="from:{y:50, opacity:0, duration:1}">
+                    <h2 class="display-4 fw-bold mb-4">@lang('Ready to Transform Your Business?')</h2>
+                    <p class="fs-4 mb-5 text-muted">@lang('Join thousands of successful properties using our premium solution.')</p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{{ route('contact') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg text-white" style="background: linear-gradient(45deg, #4f46e5, #ec4899); border: none;">
+                            <i class="las la-paper-plane me-2"></i>@lang('Get Started Now')
+                        </a>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4 text-center" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-gift fs-1 text-teal"></i>
-                        </div>
-                        <h5 class="fw-bold mb-3">@lang('Exclusive Benefits')</h5>
-                        <p class="text-muted-premium mb-0 small">
-                            @lang('Priority reservations, complimentary upgrades, VIP check-in, and personalized amenities.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4 text-center" data-gsap="from:{y:40, opacity:0, delay:0.4}">
-                        <div class="icon-wrapper mb-4">
-                            <i class="las la-chart-line fs-1 text-teal"></i>
-                        </div>
-                        <h5 class="fw-bold mb-3">@lang('Loyalty Analytics')</h5>
-                        <p class="text-muted-premium mb-0 small">
-                            @lang('Track member engagement, spending patterns, and lifetime value with predictive analytics.')
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 12. WHATSAPP CONCIERGE SYNC -->
-    <section class="section-rhythm" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-6">
-                    <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Personalized Presence, Everywhere')</h2>
-                    <p class="text-muted-premium fs-5 mb-4" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        @lang('Stay connected with guests through their preferred communication channels with our integrated WhatsApp concierge system.')
-                    </p>
-                    <div class="row g-3" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Automated Notifications')</h6>
-                                <p class="text-teal mb-0 small">@lang('Booking confirmations & reminders')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Concierge Service')</h6>
-                                <p class="text-teal mb-0 small">@lang('24/7 guest support')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Activity Bookings')</h6>
-                                <p class="text-teal mb-0 small">@lang('Direct reservation links')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Feedback Collection')</h6>
-                                <p class="text-teal mb-0 small">@lang('Instant satisfaction surveys')</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="glass-card--elite p-4" data-gsap="from:{scale:0.9, opacity:0, delay:0.3}">
-                        <div class="whatsapp-demo" style="height: 300px; background: linear-gradient(135deg, rgba(45, 212, 191, 0.1) 0%, rgba(37, 211, 102, 0.1) 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
-                            <div class="text-center">
-                                <i class="lab la-whatsapp fs-1 text-teal mb-3"></i>
-                                <h4 class="text-teal mb-2">@lang('WhatsApp Concierge')</h4>
-                                <p class="text-white-50">@lang('Seamless guest communication')</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 13. VILLA MAINTENANCE LOGS -->
-    <section class="section-rhythm bg-black" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold text-white mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Preventative Asset Life-Scaling')</h2>
-                <p class="text-white-50 fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Proactive maintenance scheduling and asset lifecycle management for your luxury villas and facilities.')
-                </p>
-            </div>
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                        <h5 class="fw-bold text-white mb-3">@lang('Predictive Maintenance')</h5>
-                        <ul class="list-unstyled text-white-50">
-                            <li class="mb-2"><i class="las la-calendar-check text-teal me-2"></i> @lang('Scheduled inspections')</li>
-                            <li class="mb-2"><i class="las la-bell text-teal me-2"></i> @lang('Automated reminders')</li>
-                            <li class="mb-2"><i class="las la-chart-line text-teal me-2"></i> @lang('Usage-based scheduling')</li>
-                            <li class="mb-2"><i class="las la-tools text-teal me-2"></i> @lang('Vendor coordination')</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <h5 class="fw-bold text-white mb-3">@lang('Asset Tracking')</h5>
-                        <ul class="list-unstyled text-white-50">
-                            <li class="mb-2"><i class="las la-qrcode text-teal me-2"></i> @lang('QR code inventory')</li>
-                            <li class="mb-2"><i class="las la-history text-teal me-2"></i> @lang('Service history')</li>
-                            <li class="mb-2"><i class="las la-wrench text-teal me-2"></i> @lang('Repair tracking')</li>
-                            <li class="mb-2"><i class="las la-dollar-sign text-teal me-2"></i> @lang('Depreciation tracking')</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.4}">
-                        <h5 class="fw-bold text-white mb-3">@lang('Facility Management')</h5>
-                        <ul class="list-unstyled text-white-50">
-                            <li class="mb-2"><i class="las la-swimming-pool text-teal me-2"></i> @lang('Pool maintenance')</li>
-                            <li class="mb-2"><i class="las la-tree text-teal me-2"></i> @lang('Landscape care')</li>
-                            <li class="mb-2"><i class="las la-snowflake text-teal me-2"></i> @lang('HVAC systems')</li>
-                            <li class="mb-2"><i class="las la-shield-alt text-teal me-2"></i> @lang('Safety compliance')</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 14. EXCURSION BILLING LOOP -->
-    <section class="section-rhythm bg-light-premium" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-6 order-lg-2">
-                    <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Beyond-the-Room Revenue Growth')</h2>
-                    <p class="text-muted-premium fs-5 mb-4" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        @lang('Maximize ancillary revenue with automated excursion billing, partner commissions, and seamless guest charging.')
-                    </p>
-                    <div class="row g-3" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Partner Integration')</h6>
-                                <p class="text-teal mb-0 small">@lang('Tour operator connectivity')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Commission Tracking')</h6>
-                                <p class="text-teal mb-0 small">@lang('Automated partner payouts')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Real-time Availability')</h6>
-                                <p class="text-teal mb-0 small">@lang('Live inventory updates')</p>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="glass-card--elite p-3">
-                                <h6 class="fw-bold mb-1">@lang('Guest Charging')</h6>
-                                <p class="text-teal mb-0 small">@lang('Direct room billing')</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6 order-lg-1">
-                    <div class="glass-card--elite p-4" data-gsap="from:{scale:0.9, opacity:0, delay:0.3}">
-                        <div class="excursion-demo" style="height: 300px; background: linear-gradient(135deg, rgba(45, 212, 191, 0.1) 0%, rgba(255, 193, 7, 0.1) 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
-                            <div class="text-center">
-                                <i class="las la-map-marked-alt fs-1 text-teal mb-3"></i>
-                                <h4 class="text-teal mb-2">@lang('Excursion Hub')</h4>
-                                <p class="text-white-50">@lang('Seamless activity booking & billing')</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 15. MOBILE OWNER DASHBOARD -->
-    <section class="section-rhythm" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-5 fw-bold mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Resort Analytics in Your Palm')</h2>
-                <p class="text-muted-premium fs-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Monitor your entire property from anywhere with our comprehensive mobile management dashboard.')
-                </p>
-            </div>
-            <div class="row g-4">
-                <div class="col-md-6">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                        <h5 class="fw-bold mb-3">@lang('Real-time Monitoring')</h5>
-                        <ul class="list-unstyled text-muted-premium">
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-chart-bar text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Occupancy Dashboard')</h6>
-                                        <p class="mb-0 small">@lang('Live room status across all wings')</p>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-money-bill-wave text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Revenue Analytics')</h6>
-                                        <p class="mb-0 small">@lang('Real-time financial performance')</p>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-user-friends text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Staff Performance')</h6>
-                                        <p class="mb-0 small">@lang('Productivity and service metrics')</p>
-                                    </div>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="glass-card--elite h-100 p-4" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                        <h5 class="fw-bold mb-3">@lang('Mobile Operations')</h5>
-                        <ul class="list-unstyled text-muted-premium">
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-check-circle text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Approval Workflows')</h6>
-                                        <p class="mb-0 small">@lang('Mobile approvals for expenses & requests')</p>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-bell text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Alert Management')</h6>
-                                        <p class="mb-0 small">@lang('Real-time notifications and alerts')</p>
-                                    </div>
-                                </div>
-                            </li>
-                            <li class="mb-3">
-                                <div class="d-flex align-items-center">
-                                    <i class="las la-file-invoice-dollar text-teal me-3 fs-4"></i>
-                                    <div>
-                                        <h6 class="fw-bold mb-1">@lang('Financial Oversight')</h6>
-                                        <p class="mb-0 small">@lang('Budget tracking and expense approval')</p>
-                                    </div>
-                                </div>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 16. GET STARTED CTA -->
-    <section class="section-rhythm bg-black" data-gsap="from:{y:50, opacity:0, duration:1}">
-        <div class="container">
-            <div class="text-center">
-                <h2 class="display-4 fw-bold text-white mb-4" data-gsap="from:{y:30, opacity:0}">@lang('Rule Your Oasis')</h2>
-                <p class="text-white-50 fs-5 mb-5" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                    @lang('Transform your sprawling property into a seamlessly managed luxury destination with PixelGo Elite Resort OS.')
-                </p>
-                <div class="d-flex flex-wrap justify-content-center gap-4" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                    <a href="{{ route('vendor.request') }}" class="btn-teal px-5 py-4 rounded-pill shadow-2xl fs-5"><span>@lang('Schedule Demo')</span></a>
-                    <a href="{{ route('contact') }}" class="glass-btn px-5 py-4 rounded-pill shadow-xl fs-5"><span>@lang('Contact Sales')</span></a>
-                    <a href="{{ route('contact') }}" class="outline-btn px-5 py-4 rounded-pill fs-5" style="border-color: #2dd4bf; color: #2dd4bf;"><span>@lang('View Pricing')</span></a>
-                </div>
-                <p class="text-white-30 mt-5 small" data-gsap="from:{y:30, opacity:0, delay:0.3}">
-                    @lang('30-day free trial • Full implementation support • Dedicated onboarding team')
-                </p>
             </div>
         </div>
     </section>
@@ -751,172 +272,56 @@
 
 @push('style')
 <style>
-    .text-teal { color: #2dd4bf; }
-    .bg-teal-subtle-10 { background: rgba(45, 212, 191, 0.05); }
-    .border-teal { border-color: #2dd4bf !important; }
-    .btn-teal { background: #2dd4bf; color: #000; font-weight: 700; border: none; transition: all 0.3s ease; }
-    .btn-teal:hover { background: #14b8a6; transform: translateY(-3px); box-shadow: 0 10px 30px rgba(45, 212, 191, 0.4); }
-    .mesh-glow { position: absolute; width: 400px; height: 400px; background: #0d9488; filter: blur(120px); border-radius: 50%; opacity: 0.3; }
-    .pulsate-teal { animation: pulsate-teal 2s infinite; }
-    @keyframes pulsate-teal {
-        0% { opacity: 1; }
-        50% { opacity: 0.7; }
-        100% { opacity: 1; }
-    }
+    .py-100 { padding-top: 100px; padding-bottom: 100px; }
+    .mb-80 { margin-bottom: 80px; }
+    .max-w-700 { max-width: 700px; }
+    .glass-card { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); }
+    .custom-accordion .accordion-item { border: 1px solid #eee; border-radius: 12px !important; margin-bottom: 15px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+    .custom-accordion .accordion-button { padding: 20px 25px; font-weight: 600; font-size: 1.1rem; background: #fff; color: #333; box-shadow: none; }
+    .custom-accordion .accordion-button:not(.collapsed) { background: #f8faff; color: #4f46e5; }
+    .custom-accordion .accordion-body { padding: 20px 25px; color: #666; font-size: 1.05rem; background: #fff; }
+    .feature-row { transition: all 0.3s ease; }
+    .feature-row:hover { transform: translateY(-5px); }
+    .icon-box { width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; margin-bottom: 20px; }
 </style>
 @endpush
 
 @push('script')
-    <script>
-        // GSAP Animations for Resort Page
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialize GSAP ScrollTrigger
-            if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
-                gsap.registerPlugin(ScrollTrigger);
-
-                // Hero section animations
-                gsap.from('.resort-hero h1', {
-                    y: 50,
-                    opacity: 0,
-                    duration: 1.2,
-                    ease: 'power3.out'
-                });
-
-                gsap.from('.resort-hero p', {
-                    y: 30,
-                    opacity: 0,
-                    duration: 1,
-                    delay: 0.3,
-                    ease: 'power3.out'
-                });
-
-                gsap.from('.resort-hero .btn-teal', {
-                    scale: 0.8,
-                    opacity: 0,
-                    duration: 0.8,
-                    delay: 0.6,
-                    ease: 'back.out(1.7)'
-                });
-
-                // Floating orbs animation
-                gsap.to('.floating-orb', {
-                    y: 20,
-                    duration: 3,
-                    repeat: -1,
-                    yoyo: true,
-                    ease: 'sine.inOut',
-                    stagger: 0.5
-                });
-
-                // Statistics counter animation
-                const counters = document.querySelectorAll('[data-count]');
-                counters.forEach(counter => {
-                    const target = parseFloat(counter.getAttribute('data-count'));
-                    const duration = 2000;
-                    const step = target / (duration / 16);
-                    let current = 0;
-                    
-                    const updateCounter = () => {
-                        current += step;
-                        if (current < target) {
-                            counter.textContent = Math.floor(current).toLocaleString();
-                            requestAnimationFrame(updateCounter);
-                        } else {
-                            counter.textContent = target.toLocaleString();
-                        }
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        gsap.registerPlugin(ScrollTrigger);
+        
+        const elements = document.querySelectorAll('[data-gsap]');
+        elements.forEach(el => {
+            const animStr = el.getAttribute('data-gsap');
+            if(animStr) {
+                // very basic parser for data-gsap="from:{y:30, opacity:0, scrollTrigger:true}"
+                let vars = {};
+                let isScrollTrigger = animStr.includes('scrollTrigger:true');
+                
+                if(animStr.includes('y:')) vars.y = parseFloat(animStr.match(/y:(-?\d+)/)[1]);
+                if(animStr.includes('x:')) vars.x = parseFloat(animStr.match(/x:(-?\d+)/)[1]);
+                if(animStr.includes('opacity:')) vars.opacity = parseFloat(animStr.match(/opacity:([\d.]+)/)[1]);
+                if(animStr.includes('duration:')) vars.duration = parseFloat(animStr.match(/duration:([\d.]+)/)[1]);
+                if(animStr.includes('delay:')) vars.delay = parseFloat(animStr.match(/delay:([\d.]+)/)[1]);
+                if(animStr.includes('scale:')) vars.scale = parseFloat(animStr.match(/scale:([\d.]+)/)[1]);
+                
+                if(!vars.duration) vars.duration = 0.8;
+                if(!vars.ease) vars.ease = "power2.out";
+                
+                if(isScrollTrigger) {
+                    vars.scrollTrigger = {
+                        trigger: el,
+                        start: "top 85%",
+                        toggleActions: "play none none reverse"
                     };
-                    
-                    // Trigger on scroll
-                    ScrollTrigger.create({
-                        trigger: counter,
-                        start: 'top 80%',
-                        onEnter: updateCounter
-                    });
-                });
-
-                // Feature cards animation
-                gsap.utils.toArray('.feature-card').forEach((card, i) => {
-                    gsap.from(card, {
-                        scrollTrigger: {
-                            trigger: card,
-                            start: 'top 80%',
-                            toggleActions: 'play none none none'
-                        },
-                        y: 50,
-                        opacity: 0,
-                        duration: 0.8,
-                        delay: i * 0.1,
-                        ease: 'power3.out'
-                    });
-                });
-
-                // Integration logos animation
-                gsap.utils.toArray('.integration-logo').forEach((logo, i) => {
-                    gsap.from(logo, {
-                        scrollTrigger: {
-                            trigger: logo,
-                            start: 'top 85%',
-                            toggleActions: 'play none none none'
-                        },
-                        scale: 0.5,
-                        opacity: 0,
-                        duration: 0.6,
-                        delay: i * 0.05,
-                        ease: 'back.out(1.2)'
-                    });
-                });
-
-                // CTA section animation
-                gsap.from('.section-rhythm h2', {
-                    scrollTrigger: {
-                        trigger: '.section-rhythm',
-                        start: 'top 70%',
-                        toggleActions: 'play none none none'
-                    },
-                    y: 40,
-                    opacity: 0,
-                    duration: 1,
-                    ease: 'power3.out'
-                });
-
-                // Parallax effect for hero background
-                gsap.to('.hero-bg-elements', {
-                    scrollTrigger: {
-                        trigger: '.resort-hero',
-                        start: 'top top',
-                        end: 'bottom top',
-                        scrub: true
-                    },
-                    y: 100,
-                    ease: 'none'
-                });
-
-                // Auto-animate elements with data-gsap attributes
-                document.querySelectorAll('[data-gsap]').forEach(el => {
-                    try {
-                        const gsapConfig = JSON.parse(el.getAttribute('data-gsap').replace(/'/g, '"'));
-                        gsap.from(el, {
-                            scrollTrigger: {
-                                trigger: el,
-                                start: 'top 85%',
-                                toggleActions: 'play none none none'
-                            },
-                            ...gsapConfig
-                        });
-                    } catch (e) {
-                        console.log('Invalid GSAP config:', el.getAttribute('data-gsap'));
-                    }
-                });
-
-                // Mesh glow animation
-                gsap.to('.mesh-glow', {
-                    scale: 1.2,
-                    duration: 3,
-                    repeat: -1,
-                    yoyo: true,
-                    ease: 'sine.inOut'
-                });
+                }
+                
+                gsap.from(el, vars);
             }
         });
-    </script>
+    });
+</script>
 @endpush

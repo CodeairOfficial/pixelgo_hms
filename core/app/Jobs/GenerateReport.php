@@ -254,14 +254,79 @@ class GenerateReport implements ShouldQueue
     private function generateReportFile(array $reportData): string
     {
         $timestamp = now()->format('Ymd_His');
-        $filename = "report_{$this->reportType}_{$timestamp}.{$this->format}";
+        $format = $this->format === 'excel' ? 'csv' : $this->format; // Fallback Excel to CSV
+        $filename = "report_{$this->reportType}_{$timestamp}.{$format}";
         $filePath = "reports/{$filename}";
         
-        // In a real implementation, you would use a PDF/Excel library
-        // For now, create a simple JSON file as placeholder
-        $content = json_encode($reportData, JSON_PRETTY_PRINT);
-        
-        Storage::disk('local')->put($filePath, $content);
+        if ($format === 'pdf') {
+            $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . htmlspecialchars(ucfirst($this->reportType) . ' Report') . '</title>';
+            $html .= '<style>
+                body { font-family: sans-serif; font-size: 12px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                th { background-color: #f4f4f4; font-weight: bold; }
+                h2 { margin-bottom: 5px; }
+                p { color: #666; font-size: 11px; margin-top: 0; }
+            </style></head><body>';
+            
+            $html .= '<h2>' . htmlspecialchars(ucfirst(str_replace('_', ' ', $this->reportType)) . ' Report') . '</h2>';
+            $html .= '<p>Generated on: ' . now()->format('Y-m-d H:i:s') . '</p>';
+            
+            // Try to extract tabular data if present
+            $tabularData = $reportData['data'] ?? $reportData;
+            if (is_array($tabularData) && !empty($tabularData) && is_array(reset($tabularData))) {
+                $columns = array_keys((array)reset($tabularData));
+                $html .= '<table><thead><tr>';
+                foreach ($columns as $column) {
+                    $html .= '<th>' . htmlspecialchars(ucwords(str_replace('_', ' ', $column))) . '</th>';
+                }
+                $html .= '</tr></thead><tbody>';
+                
+                foreach ($tabularData as $row) {
+                    $html .= '<tr>';
+                    foreach ($columns as $column) {
+                        $value = ((array)$row)[$column] ?? '';
+                        $html .= '<td>' . htmlspecialchars((string)$value) . '</td>';
+                    }
+                    $html .= '</tr>';
+                }
+                $html .= '</tbody></table>';
+            } else {
+                $html .= '<pre>' . htmlspecialchars(json_encode($reportData, JSON_PRETTY_PRINT)) . '</pre>';
+            }
+            
+            $html .= '</body></html>';
+            
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)->setPaper('a4', 'landscape');
+            Storage::disk('local')->put($filePath, $pdf->output());
+        } elseif ($format === 'csv' || $format === 'excel') {
+            $tabularData = $reportData['data'] ?? $reportData;
+            if (is_array($tabularData) && !empty($tabularData) && is_array(reset($tabularData))) {
+                $output = fopen('php://temp', 'r+');
+                $columns = array_keys((array)reset($tabularData));
+                fputcsv($output, $columns);
+                
+                foreach ($tabularData as $row) {
+                    $csvRow = [];
+                    foreach ($columns as $column) {
+                        $csvRow[] = ((array)$row)[$column] ?? '';
+                    }
+                    fputcsv($output, $csvRow);
+                }
+                rewind($output);
+                $content = stream_get_contents($output);
+                fclose($output);
+            } else {
+                $content = json_encode($reportData, JSON_PRETTY_PRINT);
+            }
+            Storage::disk('local')->put($filePath, $content);
+        } else {
+            // Fallback to JSON
+            $filename = "report_{$this->reportType}_{$timestamp}.json";
+            $filePath = "reports/{$filename}";
+            $content = json_encode($reportData, JSON_PRETTY_PRINT);
+            Storage::disk('local')->put($filePath, $content);
+        }
         
         return $filePath;
     }

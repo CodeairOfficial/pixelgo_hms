@@ -382,9 +382,18 @@ class DemandPricingController extends Controller
         $date = $request->date ? now()->parse($request->date) : now();
         $roomType = RoomType::currentOwner()->findOrFail($request->room_type_id);
 
-        // Calculate occupancy rate (this would typically involve checking bookings)
-        $totalRooms = $roomType->total_room ?? 1;
-        $bookedRooms = 0; // This should be calculated from actual bookings
+        // Calculate actual occupancy rate from BookedRoom
+        $totalRooms = $roomType->rooms()->active()->count();
+        if ($totalRooms == 0) {
+            $totalRooms = $roomType->total_room ?? 1; // Fallback
+        }
+        
+        $bookedRooms = \App\Models\BookedRoom::active()
+            ->whereHas('room', function($q) use ($roomType) {
+                $q->where('room_type_id', $roomType->id);
+            })
+            ->whereDate('booked_for', $date->format('Y-m-d'))
+            ->count();
         
         $occupancyRate = $totalRooms > 0 ? ($bookedRooms / $totalRooms) * 100 : 0;
 
@@ -395,7 +404,7 @@ class DemandPricingController extends Controller
                 'date' => $date->format('Y-m-d'),
                 'total_rooms' => $totalRooms,
                 'booked_rooms' => $bookedRooms,
-                'available_rooms' => $totalRooms - $bookedRooms,
+                'available_rooms' => max(0, $totalRooms - $bookedRooms),
                 'occupancy_rate' => round($occupancyRate, 2)
             ]
         ]);
@@ -426,9 +435,17 @@ class DemandPricingController extends Controller
 
         $roomType = RoomType::currentOwner()->findOrFail($request->room_type_id);
 
-        // Calculate booking velocity (this would typically involve checking booking patterns)
-        $bookingCount = 0; // This should be calculated from actual bookings
-        $days = $dateFrom->diffInDays($dateTo) + 1;
+        // Calculate actual booking velocity
+        $bookingCount = \App\Models\Booking::currentOwner()
+            ->whereHas('bookedRooms', function($q) use ($roomType) {
+                $q->whereHas('room', function($rq) use ($roomType) {
+                    $rq->where('room_type_id', $roomType->id);
+                });
+            })
+            ->whereBetween('created_at', [$dateFrom->startOfDay(), $dateTo->endOfDay()])
+            ->count();
+            
+        $days = max(1, $dateFrom->diffInDays($dateTo));
         
         $velocity = $days > 0 ? $bookingCount / $days : 0;
 

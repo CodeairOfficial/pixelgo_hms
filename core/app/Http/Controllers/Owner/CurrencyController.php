@@ -16,7 +16,8 @@ class CurrencyController extends Controller
 
     public function __construct()
     {
-        $this->currencyService = new CurrencyExchangeService(authOwner()->id);
+        $ownerId = authOwner() ? authOwner()->id : null;
+        $this->currencyService = new CurrencyExchangeService($ownerId);
     }
 
     /**
@@ -76,6 +77,13 @@ class CurrencyController extends Controller
         ]);
         
         if ($validator->fails()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
             return back()->withErrors($validator)->withInput();
         }
         
@@ -93,6 +101,14 @@ class CurrencyController extends Controller
         
         $config->supported_currencies = $request->supported_currencies;
         $config->save();
+        
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Currency configuration updated successfully',
+                'data' => $config,
+            ]);
+        }
         
         $notify[] = ['success', 'Currency configuration updated successfully'];
         return back()->withNotify($notify);

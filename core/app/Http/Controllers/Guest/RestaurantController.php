@@ -54,7 +54,7 @@ class RestaurantController extends Controller
         }
         if (!session()->get('guest_active_booking_id')) {
             $request->validate(['booking_number' => 'nullable|string']);
-            if (!$this->resolveActiveBooking($request)) {
+            if (!$this->resolveActiveBooking($request->booking_number)) {
                 return response()->json(['error' => 'Active booking required'], 403);
             }
         }
@@ -96,7 +96,7 @@ class RestaurantController extends Controller
         }
         if (!session()->get('guest_active_booking_id')) {
             $request->validate(['booking_number' => 'nullable|string']);
-            if (!$this->resolveActiveBooking($request)) {
+            if (!$this->resolveActiveBooking($request->booking_number)) {
                 return response()->json(['error' => 'Active booking required'], 403);
             }
         }
@@ -161,7 +161,7 @@ class RestaurantController extends Controller
         return response()->json(['success' => true]);
     }
 
-    protected function resolveActiveBooking(Request $request)
+    protected function resolveActiveBooking($bookingNumber = null)
     {
         $bookingId = session()->get('guest_active_booking_id');
         if ($bookingId) {
@@ -169,8 +169,8 @@ class RestaurantController extends Controller
             if ($exists) { return true; }
             session()->forget('guest_active_booking_id');
         }
-        if ($request->booking_number) {
-            $booking = \App\Models\Booking::currentOwner()->active()->where('booking_number', $request->booking_number)->first();
+        if ($bookingNumber) {
+            $booking = \App\Models\Booking::currentOwner()->active()->where('booking_number', $bookingNumber)->first();
             if ($booking) {
                 session()->put('guest_active_booking_id', $booking->id);
                 session()->put('guest_active_booking_number', $booking->booking_number);
@@ -381,9 +381,7 @@ class RestaurantController extends Controller
     public function reorder($id)
     {
         if (!session()->get('guest_active_booking_id')) {
-            $fakeReq = new \Illuminate\Http\Request();
-            $fakeReq->merge(['booking_number' => session()->get('guest_active_booking_number')]);
-            if (!$this->resolveActiveBooking($fakeReq)) {
+            if (!$this->resolveActiveBooking(session()->get('guest_active_booking_number'))) {
                 return response()->json(['error' => 'Active booking required'], 403);
             }
         }

@@ -9,6 +9,12 @@ use Illuminate\Http\Request;
 
 class GuestAnalyticsController extends Controller
 {
+    public function dashboard(Request $request)
+    {
+        $pageTitle = 'Analytics Dashboard';
+        return view('owner.analytics.dashboard', compact('pageTitle'));
+    }
+
     public function index(Request $request)
     {
         $pageTitle = 'Guest Analytics';

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class BusinessSettingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $pageTitle = 'Business Settings';
         $vendor = authOwner();
@@ -18,12 +18,37 @@ class BusinessSettingController extends Controller
             $activeModes = ['hotel']; // fallback
         }
         
+        // Check if we're viewing settings for a specific outlet
+        $outlet = null;
+        $outletId = $request->input('outlet_id') ?: session()->get('active_outlet_id');
+        
+        if ($outletId) {
+            $outlet = BusinessOutlet::where('owner_id', $vendor->id)
+                ->find($outletId);
+            
+            // Filter to only include modes that match the outlet's module
+            if ($outlet) {
+                $activeModes = array_filter($activeModes, function($mode) use ($outlet) {
+                    return $mode === $outlet->module;
+                });
+            }
+        }
+        
+        // Get hotel ID for backward compatibility
         $hotelId = getCurrentHotelId();
-        $settings = OwnerBusinessSetting::where('owner_id', $vendor->id)
-            ->where('hotel_id', $hotelId)
-            ->get()->keyBy('module');
+        
+        // Get settings - prefer outlet_id if available, otherwise use hotel_id
+        $query = OwnerBusinessSetting::where('owner_id', $vendor->id);
+        
+        if ($outletId && $outlet) {
+            $query->where('outlet_id', $outletId);
+        } else {
+            $query->where('hotel_id', $hotelId);
+        }
+        
+        $settings = $query->get()->keyBy('module');
 
-        return view('owner.business_settings.index', compact('pageTitle', 'activeModes', 'settings', 'hotelId'));
+        return view('owner.business_settings.index', compact('pageTitle', 'activeModes', 'settings', 'hotelId', 'outlet'));
     }
 
     public function update(Request $request)
@@ -39,12 +64,31 @@ class BusinessSettingController extends Controller
 
         $vendorId = authOwner()->id;
         $hotelId = getCurrentHotelId();
+        
+        // Check if we're updating settings for a specific outlet
+        $outletId = $request->input('outlet_id') ?: session()->get('active_outlet_id');
+        $outlet = null;
+        
+        if ($outletId) {
+            $outlet = BusinessOutlet::where('owner_id', $vendorId)
+                ->find($outletId);
+        }
 
-        $setting = OwnerBusinessSetting::firstOrNew([
+        // Create or update setting
+        $settingData = [
             'owner_id' => $vendorId,
-            'hotel_id' => $hotelId,
             'module' => $request->module
-        ]);
+        ];
+        
+        if ($outlet) {
+            $settingData['outlet_id'] = $outletId;
+            $settingData['hotel_id'] = null; // Clear hotel_id when using outlet_id
+        } else {
+            $settingData['hotel_id'] = $hotelId;
+            $settingData['outlet_id'] = null; // Clear outlet_id when using hotel_id
+        }
+
+        $setting = OwnerBusinessSetting::firstOrNew($settingData);
 
         $setting->business_name = $request->business_name;
         $setting->email = $request->email;

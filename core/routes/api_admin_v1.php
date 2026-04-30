@@ -14,13 +14,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public routes
-Route::post('login', [\App\Http\Controllers\Api\V1\Admin\Auth\LoginController::class, 'login']);
+Route::post('login', [\App\Http\Controllers\Api\Admin\Auth\LoginController::class, 'login']);
 
 // Protected routes
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     
     // Dashboard & Analytics
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\DashboardController::class)->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\DashboardController::class)->group(function () {
         Route::get('dashboard', 'index');
         Route::get('analytics/system', 'systemAnalytics');
         Route::get('analytics/performance', 'performanceAnalytics');
@@ -28,7 +28,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
     
     // System Management
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\SystemController::class)->prefix('system')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\SystemController::class)->prefix('system')->group(function () {
         Route::get('health', 'health');
         Route::get('performance', 'performance');
         Route::get('logs', 'logs');
@@ -37,7 +37,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
     
     // User Management
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\UserController::class)->prefix('users')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\UserController::class)->prefix('users')->group(function () {
         Route::get('/', 'index');
         Route::get('/{id}', 'show');
         Route::post('/', 'store');
@@ -48,7 +48,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
     
     // Owner Management
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\OwnerController::class)->prefix('owners')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\OwnerController::class)->prefix('owners')->group(function () {
         Route::get('/', 'index');
         Route::get('/{id}', 'show');
         Route::post('/', 'store');
@@ -59,7 +59,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
     
     // Hotel Management
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\HotelController::class)->prefix('hotels')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\HotelController::class)->prefix('hotels')->group(function () {
         Route::get('/', 'index');
         Route::get('/{id}', 'show');
         Route::post('/', 'store');
@@ -70,7 +70,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
     
     // Settings
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\SettingController::class)->prefix('settings')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\SettingController::class)->prefix('settings')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'update');
         Route::get('general', 'general');
@@ -84,7 +84,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
     
     // Reports
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\ReportController::class)->prefix('reports')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\ReportController::class)->prefix('reports')->group(function () {
         Route::get('financial', 'financial');
         Route::get('booking', 'booking');
         Route::get('user', 'user');
@@ -95,7 +95,7 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     });
     
     // Legacy compatibility routes
-    Route::controller(\App\Http\Controllers\Api\V1\Admin\AdminController::class)->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Admin\AdminController::class)->group(function () {
         Route::get('profile', 'profile');
         Route::post('profile/update', 'profileUpdate');
         Route::get('notifications', 'notifications');

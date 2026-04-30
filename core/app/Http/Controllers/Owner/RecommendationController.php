@@ -41,11 +41,10 @@ class RecommendationController extends Controller
         
         $models = $query->orderBy('name')->paginate($request->get('per_page', 20));
         
-        return response()->json([
-            'success' => true,
-            'models' => $models,
-            'statistics' => $this->recommendationService->getStatistics()
-        ]);
+        $pageTitle = 'Recommendation Models';
+        $emptyMessage = 'No recommendation models found';
+        
+        return view('owner.recommendations.index', compact('pageTitle', 'emptyMessage', 'models'));
     }
 
     /**
@@ -62,10 +61,14 @@ class RecommendationController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'errors' => $validator->errors()
-            ], 422);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+            
+            return back()->withErrors($validator)->withInput();
         }
 
         $model = RecommendationModel::create([
@@ -79,11 +82,16 @@ class RecommendationController extends Controller
             'metadata' => $request->metadata ?? []
         ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Recommendation model created successfully',
-            'model' => $model
-        ]);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Recommendation model created successfully',
+                'model' => $model
+            ]);
+        }
+        
+        $notify[] = ['success', 'Recommendation model created successfully'];
+        return back()->withNotify($notify);
     }
 
     /**

@@ -140,8 +140,14 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        if (gs('force_ssl') && !app()->isLocal()) {
-            \URL::forceScheme('https');
+        try {
+            if (gs('force_ssl')) {
+                \Illuminate\Support\Facades\URL::forceScheme('https');
+            }
+        } catch (\Throwable $e) {}
+
+        if (request()->header('x-forwarded-proto') === 'https' || isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 
 

@@ -14,15 +14,15 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public routes
-Route::controller(\App\Http\Controllers\Api\V1\User\Auth\LoginController::class)->group(function () {
+Route::controller(\App\Http\Controllers\Api\User\Auth\LoginController::class)->group(function () {
     Route::post('login', 'login');
     Route::post('social-login', 'socialLogin');
 });
 
 // Temporarily commented out to allow migrations to run - missing __invoke method
-// Route::post('register', \App\Http\Controllers\Api\V1\User\Auth\RegisterController::class);
+// Route::post('register', \App\Http\Controllers\Api\User\Auth\RegisterController::class);
 
-Route::controller(\App\Http\Controllers\Api\V1\User\Auth\ForgotPasswordController::class)->prefix('password')->group(function () {
+Route::controller(\App\Http\Controllers\Api\User\Auth\ForgotPasswordController::class)->prefix('password')->group(function () {
     Route::post('email', 'sendResetCodeEmail');
     Route::post('verify-code', 'verifyCode');
     Route::post('reset', 'reset');
@@ -32,7 +32,7 @@ Route::controller(\App\Http\Controllers\Api\V1\User\Auth\ForgotPasswordControlle
 Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     
     // User Profile
-    Route::controller(\App\Http\Controllers\Api\V1\User\ProfileController::class)->prefix('profile')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\ProfileController::class)->prefix('profile')->group(function () {
         Route::get('/', 'show');
         Route::post('/', 'update');
         Route::post('password', 'changePassword');
@@ -41,14 +41,14 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Dashboard
-    Route::controller(\App\Http\Controllers\Api\V1\User\DashboardController::class)->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\DashboardController::class)->group(function () {
         Route::get('dashboard', 'index');
         Route::get('home', 'home');
         Route::get('user-info', 'userInfo');
     });
     
     // Bookings
-    Route::controller(\App\Http\Controllers\Api\V1\User\BookingController::class)->prefix('bookings')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\BookingController::class)->prefix('bookings')->group(function () {
         Route::get('/', 'history');
         Route::get('/{id}', 'detail');
         Route::post('/', 'create');
@@ -58,7 +58,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Hotels
-    Route::controller(\App\Http\Controllers\Api\V1\User\HotelController::class)->prefix('hotels')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\HotelController::class)->prefix('hotels')->group(function () {
         Route::get('/', 'search');
         Route::get('/featured', 'featured');
         Route::get('/popular', 'popular');
@@ -69,7 +69,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Payments
-    Route::controller(\App\Http\Controllers\Api\V1\User\PaymentController::class)->prefix('payments')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\PaymentController::class)->prefix('payments')->group(function () {
         Route::get('/', 'history');
         Route::get('/methods', 'methods');
         Route::post('/', 'create');
@@ -78,7 +78,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Notifications
-    Route::controller(\App\Http\Controllers\Api\V1\User\NotificationController::class)->prefix('notifications')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\NotificationController::class)->prefix('notifications')->group(function () {
         Route::get('/', 'index');
         Route::post('/read/{id}', 'read');
         Route::post('/read-all', 'readAll');
@@ -86,7 +86,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Support Tickets
-    Route::controller(\App\Http\Controllers\Api\V1\User\TicketController::class)->prefix('tickets')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\TicketController::class)->prefix('tickets')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'create');
         Route::get('/{id}', 'show');
@@ -96,7 +96,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // KYC
-    Route::controller(\App\Http\Controllers\Api\V1\User\KycController::class)->prefix('kyc')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\KycController::class)->prefix('kyc')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'submit');
         Route::put('/', 'update');
@@ -105,15 +105,15 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::post('/documents', 'uploadDocuments');
     });
     
-    // Recommendations
-    Route::controller(\App\Http\Controllers\Api\V1\User\RecommendationController::class)->prefix('recommendations')->group(function () {
-        Route::get('/', 'index');
-        Route::get('/personalized', 'personalized');
-        Route::post('/feedback', 'submitFeedback');
-    });
+    // Recommendations - Commented out as controller may not exist
+    // Route::controller(\App\Http\Controllers\Api\User\RecommendationController::class)->prefix('recommendations')->group(function () {
+    //     Route::get('/', 'index');
+    //     Route::get('/personalized', 'personalized');
+    //     Route::post('/feedback', 'submitFeedback');
+    // });
     
     // Loyalty & Rewards
-    Route::controller(\App\Http\Controllers\Api\V1\User\LoyaltyController::class)->prefix('loyalty')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\LoyaltyController::class)->prefix('loyalty')->group(function () {
         Route::get('/', 'points');
         Route::get('/rewards', 'rewards');
         Route::post('/redeem', 'redeem');
@@ -121,7 +121,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Digital Keys
-    Route::controller(\App\Http\Controllers\Api\V1\User\DigitalKeyController::class)->prefix('digital-keys')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\DigitalKeyController::class)->prefix('digital-keys')->group(function () {
         Route::get('/', 'index');
         Route::get('/{bookingId}', 'show');
         Route::post('/{bookingId}/activate', 'activate');
@@ -130,7 +130,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Chat
-    Route::controller(\App\Http\Controllers\Api\V1\User\ChatController::class)->prefix('chat')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\ChatController::class)->prefix('chat')->group(function () {
         Route::get('/', 'conversations');
         Route::get('/{userId}', 'messages');
         Route::post('/{userId}', 'send');
@@ -138,12 +138,12 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     });
     
     // Voice Commands
-    Route::controller(\App\Http\Controllers\Api\V1\User\VoiceCommandController::class)->prefix('voice')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\User\VoiceCommandController::class)->prefix('voice')->group(function () {
         Route::post('/command', 'process');
         Route::get('/history', 'history');
         Route::delete('/history/{id}', 'delete');
     });
     
     // Logout
-    Route::post('logout', [\App\Http\Controllers\Api\V1\User\Auth\LoginController::class, 'logout']);
+    Route::post('logout', [\App\Http\Controllers\Api\User\Auth\LoginController::class, 'logout']);
 });

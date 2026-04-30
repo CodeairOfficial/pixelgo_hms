@@ -399,18 +399,21 @@ class RecommendationService
      */
     private function findSimilarUsers(int $userId, float $threshold = 0.7): array
     {
-        // This is a simplified implementation
-        // In a real system, you would use a proper similarity algorithm
-        return DB::table('user_interactions')
-            ->select('user_id', DB::raw('COUNT(*) as common_interactions'))
-            ->whereIn('entity_id', function ($query) use ($userId) {
-                $query->select('entity_id')
-                    ->from('user_interactions')
-                    ->where('user_id', $userId);
-            })
+        // Get actual user interactions from the database to find similar users
+        $userInteractions = RecommendationTrainingData::where('user_id', $userId)
+            ->whereNotNull('entity_id')
+            ->pluck('entity_id')
+            ->toArray();
+            
+        if (empty($userInteractions)) {
+            return [];
+        }
+
+        return RecommendationTrainingData::select('user_id', DB::raw('COUNT(DISTINCT entity_id) as common_interactions'))
+            ->whereIn('entity_id', $userInteractions)
             ->where('user_id', '!=', $userId)
             ->groupBy('user_id')
-            ->having('common_interactions', '>=', 5)
+            ->having('common_interactions', '>=', 2)
             ->orderBy('common_interactions', 'desc')
             ->limit(10)
             ->get()
@@ -423,17 +426,15 @@ class RecommendationService
      */
     private function getItemsFromSimilarUsers(int $userId, array $similarUsers, array $filters): array
     {
-        // Simplified implementation
-        return DB::table('user_interactions as ui')
-            ->select('ui.entity_id', 'ui.entity_type', DB::raw('COUNT(*) as popularity'))
-            ->whereIn('ui.user_id', $similarUsers)
-            ->whereNotExists(function ($query) use ($userId) {
-                $query->select(DB::raw(1))
-                    ->from('user_interactions as ui2')
-                    ->whereRaw('ui2.entity_id = ui.entity_id AND ui2.entity_type = ui.entity_type')
-                    ->where('ui2.user_id', $userId);
+        // Get actual items interacted with by similar users
+        return RecommendationTrainingData::select('entity_id', 'entity_type', DB::raw('COUNT(*) as popularity'))
+            ->whereIn('user_id', $similarUsers)
+            ->whereNotIn('entity_id', function ($query) use ($userId) {
+                $query->select('entity_id')
+                    ->from('recommendation_training_data')
+                    ->where('user_id', $userId);
             })
-            ->groupBy('ui.entity_id', 'ui.entity_type')
+            ->groupBy('entity_id', 'entity_type')
             ->orderBy('popularity', 'desc')
             ->limit(20)
             ->get()
@@ -469,15 +470,44 @@ class RecommendationService
      */
     private function extractUserPreferences(int $userId): array
     {
-        // Simplified implementation
-        // In a real system, you would analyze user interactions, bookings, preferences, etc.
-        return [
-            'price_range' => 'medium',
-            'room_type' => 'deluxe',
-            'amenities' => ['wifi', 'breakfast', 'pool'],
-            'location_preference' => 'city_center',
-            'booking_frequency' => 'monthly'
+        // Extract preferences based on user's past bookings
+        $bookings = Booking::where('guest_id', $userId)
+            ->with(['room.roomType', 'bookedServices'])
+            ->get();
+            
+        $preferences = [
+            'room_types' => [],
+            'services' => [],
+            'average_spend' => 0,
+            'booking_frequency' => $bookings->count() > 0 ? 'frequent' : 'new'
         ];
+        
+        $totalSpend = 0;
+        foreach ($bookings as $booking) {
+            $totalSpend += $booking->total_amount;
+            if ($booking->room && $booking->room->roomType) {
+                $preferences['room_types'][] = $booking->room->roomType->name;
+            }
+            foreach ($booking->bookedServices as $service) {
+                $preferences['services'][] = $service->name;
+            }
+        }
+        
+        if ($bookings->count() > 0) {
+            $preferences['average_spend'] = $totalSpend / $bookings->count();
+            if ($preferences['average_spend'] > 500) {
+                $preferences['price_range'] = 'high';
+            } elseif ($preferences['average_spend'] > 200) {
+                $preferences['price_range'] = 'medium';
+            } else {
+                $preferences['price_range'] = 'low';
+            }
+        }
+        
+        $preferences['room_types'] = array_unique($preferences['room_types']);
+        $preferences['services'] = array_unique($preferences['services']);
+        
+        return $preferences;
     }
 
     /**
@@ -485,29 +515,36 @@ class RecommendationService
      */
     private function findMatchingItems(array $userPreferences, array $filters): array
     {
-        // Simplified implementation
-        // In a real system, you would query the database with feature matching
-        return [
-            [
-                'id' => 101,
+        $items = [];
+        
+        // Query room types matching user preferences
+        $roomTypes = \App\Models\RoomType::whereIn('name', $userPreferences['room_types'] ?? [])
+            ->orWhere(function($q) use ($userPreferences) {
+                if (($userPreferences['price_range'] ?? '') == 'high') {
+                    $q->where('daily_price', '>', 200);
+                } elseif (($userPreferences['price_range'] ?? '') == 'medium') {
+                    $q->whereBetween('daily_price', [100, 200]);
+                }
+            })
+            ->limit(5)
+            ->get();
+            
+        foreach ($roomTypes as $roomType) {
+            $items[] = [
+                'id' => $roomType->id,
                 'type' => 'room',
                 'features' => [
-                    'price_range' => 'medium',
-                    'room_type' => 'deluxe',
-                    'amenities' => ['wifi', 'breakfast', 'pool', 'gym'],
-                    'location' => 'city_center'
+                    'price_range' => $roomType->daily_price > 200 ? 'high' : 'medium',
+                    'room_type' => $roomType->name,
+                    'amenities' => $roomType->amenities->pluck('name')->toArray() ?? [],
                 ]
-            ],
-            [
-                'id' => 102,
-                'type' => 'service',
-                'features' => [
-                    'category' => 'spa',
-                    'duration' => '60min',
-                    'price_range' => 'high'
-                ]
-            ]
-        ];
+            ];
+        }
+        
+        // Add services based on preferences
+        // ... (similar logic for services/addons if available)
+        
+        return $items;
     }
 
     /**

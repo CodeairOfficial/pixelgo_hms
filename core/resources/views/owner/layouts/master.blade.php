@@ -23,6 +23,8 @@
     <link href="{{ asset('assets/owner/css/app.css') }}" rel="stylesheet">
     <link href="{{ asset('assets/owner/css/custom.css') }}" rel="stylesheet">
     
+    @include('owner.partials.theme')
+    
     @stack('style')
 </head>
 

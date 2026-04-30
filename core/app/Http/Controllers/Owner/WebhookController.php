@@ -22,7 +22,7 @@ class WebhookController extends Controller
     /**
      * Display a listing of webhooks.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request)
     {
         $ownerId = $request->user()->id;
         
@@ -33,25 +33,22 @@ class WebhookController extends Controller
             ->withCount(['deliveries as failed_deliveries' => function ($query) {
                 $query->where('is_successful', false);
             }])
+            ->with(['deliveries' => function ($query) {
+                $query->orderBy('created_at', 'desc')->limit(1);
+            }])
             ->orderBy('created_at', 'desc')
             ->paginate($request->get('per_page', 20));
         
-        return response()->json([
-            'success' => true,
-            'data' => $webhooks->items(),
-            'pagination' => [
-                'current_page' => $webhooks->currentPage(),
-                'last_page' => $webhooks->lastPage(),
-                'per_page' => $webhooks->perPage(),
-                'total' => $webhooks->total(),
-            ],
-        ]);
+        $pageTitle = 'Webhooks Management';
+        $emptyMessage = 'No webhooks found';
+        
+        return view('owner.webhooks.index', compact('pageTitle', 'emptyMessage', 'webhooks'));
     }
 
     /**
      * Store a newly created webhook.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
@@ -68,11 +65,15 @@ class WebhookController extends Controller
         ]);
         
         if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $validator->errors(),
-            ], 422);
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
+            
+            return back()->withErrors($validator)->withInput();
         }
         
         $webhook = Webhook::create([
@@ -91,11 +92,16 @@ class WebhookController extends Controller
             'filters' => $request->filters,
         ]);
         
-        return response()->json([
-            'success' => true,
-            'message' => 'Webhook created successfully',
-            'data' => $webhook,
-        ], 201);
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Webhook created successfully',
+                'data' => $webhook,
+            ], 201);
+        }
+        
+        $notify[] = ['success', 'Webhook created successfully'];
+        return back()->withNotify($notify);
     }
 
     /**

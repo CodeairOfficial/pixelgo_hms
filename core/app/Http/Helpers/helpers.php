@@ -25,7 +25,7 @@ use App\Services\VendorContext;
 function systemDetails()
 {
     $system['name'] = 'PixelGo HMS';
-    $system['version'] = '3.6.0';
+    $system['version'] = '3.7.0';
     $system['build_version'] = '6.2.0';
     return $system;
 }
@@ -785,6 +785,71 @@ function getCurrentHotelId()
             return $hotelId;
         }
     }
+    return 0;
+}
+
+function getCurrentOutletId()
+{
+    $outletId = (int) session()->get('active_outlet_id');
+    
+    // For API requests: check X-Outlet-Id header when session is not available
+    if (!$outletId && request()->hasHeader('X-Outlet-Id')) {
+        $outletId = (int) request()->header('X-Outlet-Id');
+    }
+    
+    if ($outletId) {
+        // Verify the outlet belongs to the current owner
+        $ownerId = getOwnerParentId();
+        if ($ownerId) {
+            $outletExists = \App\Models\BusinessOutlet::where('owner_id', $ownerId)
+                ->where('id', $outletId)
+                ->exists();
+            
+            if ($outletExists) {
+                return $outletId;
+            } else {
+                session()->forget('active_outlet_id');
+            }
+        }
+    }
+    
+    // If no outlet is selected, try to get default outlet for current module
+    $ownerId = getOwnerParentId();
+    if ($ownerId) {
+        // Try to get outlet based on current hotel context
+        $hotelId = getCurrentHotelId();
+        if ($hotelId) {
+            $outlet = \App\Models\BusinessOutlet::where('owner_id', $ownerId)
+                ->where('hotel_id', $hotelId)
+                ->first();
+            
+            if ($outlet) {
+                session()->put('active_outlet_id', $outlet->id);
+                return $outlet->id;
+            }
+        }
+        
+        // Get default outlet for the owner
+        $outlet = \App\Models\BusinessOutlet::where('owner_id', $ownerId)
+            ->where('is_default', true)
+            ->first();
+        
+        if ($outlet) {
+            session()->put('active_outlet_id', $outlet->id);
+            return $outlet->id;
+        }
+        
+        // Get first outlet
+        $outlet = \App\Models\BusinessOutlet::where('owner_id', $ownerId)
+            ->orderBy('id')
+            ->first();
+        
+        if ($outlet) {
+            session()->put('active_outlet_id', $outlet->id);
+            return $outlet->id;
+        }
+    }
+    
     return 0;
 }
 

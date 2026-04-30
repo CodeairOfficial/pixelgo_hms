@@ -1,5 +1,8 @@
 @php
-    $sidenav = json_decode($sidenav);
+    if (!isset($sidenav)) {
+        $sidenav = file_get_contents(resource_path('views/admin/partials/sidenav.json'));
+    }
+    $sidenav = is_string($sidenav) ? json_decode($sidenav) : $sidenav;
 
     $settings = file_get_contents(resource_path('views/admin/setting/settings.json'));
     $settings = json_decode($settings);
@@ -18,7 +21,7 @@
 @endphp
 
 <!-- navbar-wrapper start -->
-<nav class="navbar-wrapper bg--dark d-flex flex-wrap">
+<nav class="navbar-wrapper d-flex flex-wrap {{ isset($is_launcher) && $is_launcher ? 'app-launcher-header' : 'system-header' }}">
     <div class="navbar__left">
         <button type="button" class="res-sidebar-open-btn me-3"><i class="las la-bars"></i></button>
         <form class="navbar-search">
@@ -30,6 +33,11 @@
     </div>
     <div class="navbar__right">
         <ul class="navbar__action-list">
+            <li class="me-2 d-none d-lg-block">
+                <a href="{{ route('admin.dashboard') }}" class="btn {{ isset($is_launcher) && $is_launcher ? 'btn-outline-dark' : 'btn-outline-light' }} h-45 d-flex align-items-center justify-content-center p-0" style="border-radius: 50%; width: 45px; transition: all 0.3s ease;">
+                    <i class="las la-home m-0" style="font-size: 1.5rem; line-height: 1;"></i>
+                </a>
+            </li>
             @if(version_compare(gs('available_version'),systemDetails()['version'],'>'))
             <li><button type="button" class="primary--layer" data-bs-toggle="tooltip" data-bs-placement="bottom" title="@lang('Update Available')"><a href="{{ route('admin.system.update') }}" class="primary--layer"><i class="las la-download text--warning"></i></a> </button></li>
             @endif
@@ -122,6 +130,64 @@
     </div>
 </nav>
 <!-- navbar-wrapper end -->
+
+@push('style')
+<style>
+    /* System Header Styling for non-launcher pages */
+    .system-header {
+        background-color: #ffffff !important;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.03) !important;
+        border-bottom: none !important;
+        position: relative;
+    }
+
+    .system-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        width: 100%;
+        background: linear-gradient(90deg, #3498db, #e67e22, #9b59b6, #1abc9c, #f1c40f, #3498db);
+        background-size: 200% 100%;
+        animation: gradientMove 5s linear infinite;
+    }
+
+    @keyframes gradientMove {
+        0% { background-position: 100% 0; }
+        100% { background-position: -100% 0; }
+    }
+
+    .system-header .navbar-user__name,
+    .system-header .icon i,
+    .system-header .notification-bell i,
+    .system-header .navbar-search i,
+    .system-header .navbar-search-field::placeholder,
+    .system-header .navbar-search-field,
+    .system-header .las.la-ellipsis-v,
+    .system-header .res-sidebar-open-btn i {
+        color: #2c3e50 !important;
+    }
+
+    .system-header .navbar-search-field {
+        background-color: rgba(0, 0, 0, 0.03) !important;
+        border: 1px solid rgba(0, 0, 0, 0.05) !important;
+        border-radius: 20px;
+    }
+
+    .system-header .btn-outline-light {
+        color: #2c3e50 !important;
+        border-color: #2c3e50 !important;
+    }
+    .system-header .btn-outline-light:hover {
+        background-color: #2c3e50 !important;
+        color: #fff !important;
+    }
+    .system-header .primary--layer i {
+        color: #2c3e50 !important;
+    }
+</style>
+@endpush
 
 @push('script')
 <script>

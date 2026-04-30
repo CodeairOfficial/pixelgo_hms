@@ -28,6 +28,7 @@ Route::namespace('Auth')->group(function () {
 
 Route::middleware('admin')->group(function () {
     Route::controller('AdminController')->group(function () {
+        Route::post('switch-mode', 'switchMode')->name('switch.mode');
         Route::get('dashboard', 'dashboard')->name('dashboard');
         Route::get('chart/deposit-withdraw', 'depositAndWithdrawReport')->name('chart.deposit.withdraw');
         Route::get('chart/transaction', 'transactionReport')->name('chart.transaction');

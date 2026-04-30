@@ -11,6 +11,7 @@ class Hotel extends Model
 
     protected $fillable = [
         'owner_id',
+        'outlet_id',
         'name',
         'slug',
         'city_id',
@@ -22,6 +23,14 @@ class Hotel extends Model
     public function owner()
     {
         return $this->belongsTo(Owner::class);
+    }
+
+    /**
+     * Get the business outlet associated with this hotel.
+     */
+    public function outlet()
+    {
+        return $this->belongsTo(BusinessOutlet::class, 'outlet_id');
     }
 
     public function setting()

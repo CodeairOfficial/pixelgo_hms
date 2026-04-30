@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class CustomReportController extends Controller
 {
@@ -296,7 +297,7 @@ class CustomReportController extends Controller
      */
     protected function generateReportFile(CustomSavedReport $report, $format)
     {
-        $filename = Str::slug($report->name) . '_' . now()->format('Ymd_His') . '.' . $format;
+        $filename = Str::slug($report->name) . '_' . now()->format('Ymd_His') . '.' . ($format === 'excel' ? 'xlsx' : $format);
         $path = 'reports/' . auth()->guard('owner')->id() . '/' . $filename;
         
         switch ($format) {
@@ -306,17 +307,54 @@ class CustomReportController extends Controller
                 break;
                 
             case 'excel':
-                // TODO: Implement Excel export using Laravel Excel
-                // For now, save as CSV
+                // Since maatwebsite/excel is not installed, use CSV format for Excel export
+                // Saving it as .csv but identifying as Excel export
                 $content = $report->getAsCsv();
+                $path = 'reports/' . auth()->guard('owner')->id() . '/' . Str::slug($report->name) . '_' . now()->format('Ymd_His') . '.csv';
                 Storage::put($path, $content);
                 break;
                 
             case 'pdf':
-                // TODO: Implement PDF export
-                // For now, save as CSV
-                $content = $report->getAsCsv();
-                Storage::put($path, $content);
+                $data = $report->data;
+                $columns = !empty($data) ? array_keys((array)$data[0]) : [];
+                
+                $html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . htmlspecialchars($report->name) . '</title>';
+                $html .= '<style>
+                    body { font-family: sans-serif; font-size: 12px; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                    th { background-color: #f4f4f4; font-weight: bold; }
+                    h2 { margin-bottom: 5px; }
+                    p { color: #666; font-size: 11px; margin-top: 0; }
+                </style></head><body>';
+                
+                $html .= '<h2>' . htmlspecialchars($report->name) . '</h2>';
+                $html .= '<p>Generated on: ' . now()->format('Y-m-d H:i:s') . '</p>';
+                
+                if (!empty($data)) {
+                    $html .= '<table><thead><tr>';
+                    foreach ($columns as $column) {
+                        $html .= '<th>' . htmlspecialchars(ucwords(str_replace('_', ' ', $column))) . '</th>';
+                    }
+                    $html .= '</tr></thead><tbody>';
+                    
+                    foreach ($data as $row) {
+                        $html .= '<tr>';
+                        foreach ($columns as $column) {
+                            $value = ((array)$row)[$column] ?? '';
+                            $html .= '<td>' . htmlspecialchars((string)$value) . '</td>';
+                        }
+                        $html .= '</tr>';
+                    }
+                    $html .= '</tbody></table>';
+                } else {
+                    $html .= '<p>No data available for this report.</p>';
+                }
+                
+                $html .= '</body></html>';
+                
+                $pdf = Pdf::loadHTML($html)->setPaper('a4', 'landscape');
+                Storage::put($path, $pdf->output());
                 break;
         }
         

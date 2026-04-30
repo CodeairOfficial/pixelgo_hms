@@ -14,14 +14,14 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Public routes
-Route::post('login', [\App\Http\Controllers\Api\V1\Owner\Auth\LoginController::class, 'login']);
-Route::post('password/email', [\App\Http\Controllers\Api\V1\Owner\Auth\ForgotPasswordController::class, 'sendResetCodeEmail']);
+Route::post('login', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'login']);
+Route::post('password/email', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'sendResetCodeEmail']);
 
 // Protected routes
 Route::middleware(['auth:sanctum', 'owner'])->group(function () {
     
     // Dashboard & Analytics
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\DashboardController::class)->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\DashboardController::class)->group(function () {
         Route::get('dashboard', 'index');
         Route::get('analytics/advanced', 'advancedAnalytics');
         Route::get('analytics/real-time', 'realTimeMetrics');
@@ -30,7 +30,7 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
     });
     
     // Staff Performance
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\StaffPerformanceController::class)->prefix('staff-performance')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\StaffPerformanceController::class)->prefix('staff-performance')->group(function () {
         Route::get('/', 'index');
         Route::get('trends', 'performanceTrends');
         Route::get('report/{staffId}', 'staffReport');
@@ -38,8 +38,8 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
         Route::get('download-report', 'downloadReport');
     });
     
-    // Recommendations
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\RecommendationController::class)->prefix('recommendations')->group(function () {
+    // Recommendations - Now implemented with proper controller
+    Route::controller(\App\Http\Controllers\Api\Owner\RecommendationController::class)->prefix('recommendations')->group(function () {
         Route::get('/', 'index');
         Route::get('performance', 'performance');
         Route::get('upselling', 'upselling');
@@ -47,8 +47,8 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
         Route::post('train', 'train');
     });
     
-    // Webhooks
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\WebhookController::class)->prefix('webhooks')->group(function () {
+    // Webhooks - Now implemented with proper controller
+    Route::controller(\App\Http\Controllers\Api\Owner\WebhookController::class)->prefix('webhooks')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'store');
         Route::put('/{id}', 'update');
@@ -59,8 +59,8 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
         Route::get('/deliveries', 'deliveries');
     });
     
-    // Custom Reports
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\CustomReportController::class)->prefix('custom-reports')->group(function () {
+    // Custom Reports - Now implemented with proper controller
+    Route::controller(\App\Http\Controllers\Api\Owner\CustomReportController::class)->prefix('custom-reports')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'create');
         Route::get('/{id}', 'show');
@@ -71,8 +71,8 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
         Route::get('/templates', 'templates');
     });
     
-    // Multi-currency
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\CurrencyController::class)->prefix('currencies')->group(function () {
+    // Multi-currency - Now implemented with proper controller
+    Route::controller(\App\Http\Controllers\Api\Owner\CurrencyController::class)->prefix('currencies')->group(function () {
         Route::get('/', 'index');
         Route::get('/rates', 'exchangeRates');
         Route::post('/convert', 'convert');
@@ -80,7 +80,7 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
     });
     
     // Legacy compatibility routes (redirect to v1 controllers)
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\OwnerController::class)->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\OwnerController::class)->group(function () {
         Route::get('profile', 'profile');
         Route::post('profile/update', 'profileUpdate');
         Route::get('notifications', 'notifications');
@@ -88,26 +88,26 @@ Route::middleware(['auth:sanctum', 'owner'])->group(function () {
         Route::post('notifications/read-all', 'readAll');
     });
     
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\StaffController::class)->prefix('staff')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\StaffController::class)->prefix('staff')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'save');
         Route::get('/{id}', 'status');
         Route::post('/{id}/login', 'login');
     });
     
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\HotelController::class)->prefix('hotel')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\HotelController::class)->prefix('hotel')->group(function () {
         Route::get('settings', 'settings');
         Route::post('settings/update', 'updateSettings');
     });
     
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\BookingController::class)->prefix('bookings')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\BookingController::class)->prefix('bookings')->group(function () {
         Route::get('/', 'index');
         Route::get('/{id}', 'show');
         Route::post('/{id}/manage', 'manage');
         Route::post('/{id}/cancel', 'cancel');
     });
     
-    Route::controller(\App\Http\Controllers\Api\V1\Owner\ReportController::class)->prefix('reports')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\ReportController::class)->prefix('reports')->group(function () {
         Route::get('transaction', 'transaction');
         Route::get('bookings', 'bookings');
         Route::get('late-checkouts', 'lateCheckouts');

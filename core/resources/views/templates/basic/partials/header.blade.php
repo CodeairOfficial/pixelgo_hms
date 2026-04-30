@@ -38,7 +38,7 @@
                 </a>
 
                 <!-- Mobile Toggle -->
-                <button class="nav-toggle" onclick="openMobileNav()" aria-label="Open menu">
+                <button class="nav-toggle d-lg-none" onclick="openMobileNav()" aria-label="Open menu">
                     <i class="las la-bars"></i>
                 </button>
             </div>
@@ -75,6 +75,8 @@
         </a>
     </div>
 </div>
+
+
 
 @push('script')
 <script>

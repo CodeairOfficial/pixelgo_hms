@@ -1,40 +1,53 @@
 @extends($activeTemplate . 'layouts.frontend')
+
 @section('content')
+    <!-- SEO Schema -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Advanced Bar & Nightclub POS System",
+      "operatingSystem": "Web, iOS, Android",
+      "applicationCategory": "BusinessApplication",
+      "description": "Fast, reliable POS designed specifically for high-volume bars and nightclubs. Features tab management, recipe costing, and happy hour automations."
+    }
+    </script>
+
     <!-- 1. HERO SECTION -->
-    <section class="bar-hero position-relative d-flex align-items-center overflow-hidden layered-bg" style="min-height: 100vh; padding-top: 65px; background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);">
-        <div class="bg-glow-purple" style="top: -10%; right: -5%; width: 600px; height: 600px; background: radial-gradient(circle, rgba(147, 51, 234, 0.15) 0%, rgba(147, 51, 234, 0) 70%);"></div>
-        <div class="bg-glow-blue" style="bottom: -10%; left: -5%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, rgba(59, 130, 246, 0) 70%);"></div>
-        <div class="container position-relative z-index-2">
-            <div class="row align-items-center gy-5">
-                <div class="col-lg-6">
-                    <div class="stagger-reveal">
-                        <span class="badge mb-4 reveal badge-glow border-purple text-purple px-4 py-2" data-gsap="from:{y:30, opacity:0}">@lang('Nightlife Intelligence Platform')</span>
-                        <h1 class="display-2 fw-bold text-white mb-4 reveal" data-gsap="from:{y:40, opacity:0, delay:0.2}">
-                            @lang('Elevate Every<br>Pour with')
-                            <span class="text-gradient-purple-blue">@lang('Precision')</span>
+    <section class="hotel-inspirational-hero position-relative overflow-hidden" style="padding-top: 65px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); min-height: 90vh; display: flex; align-items: center;">
+        <div class="hero-bg-elements position-absolute w-100 h-100 top-0 start-0 overflow-hidden pointer-events-none">
+            <div class="circle-float position-absolute rounded-circle" style="width: 40vw; height: 40vw; background: var(--accent-1, rgba(99, 102, 241, 0.05)); top: -10%; left: -10%; filter: blur(60px);" data-gsap="from:{scale:0, opacity:0, duration:1.5}"></div>
+            <div class="circle-float position-absolute rounded-circle" style="width: 30vw; height: 30vw; background: var(--accent-3, rgba(236, 72, 153, 0.05)); bottom: -5%; right: -5%; filter: blur(60px);" data-gsap="from:{scale:0, opacity:0, duration:1.5, delay:0.3}"></div>
+        </div>
+
+        <div class="container-fluid px-lg-5 position-relative z-1">
+            <div class="row align-items-center">
+                <div class="col-lg-6 ps-lg-5 mb-5 mb-lg-0">
+                    <div class="hero-content-left">
+                        <span class="badge badge-glow-accent mb-4 px-4 py-2 fs-6 rounded-pill border" style="background: rgba(255,255,255,0.8); color: #333;" data-gsap="from:{y:30, opacity:0}">@lang('High-Volume Bar POS')</span>
+                        <h1 class="display-2 fw-bold mb-4 text-start lh-sm" data-gsap="from:{y:50, opacity:0, duration:1.2}">
+                            @lang('Pour Faster, <br><span class=\"text-gradient-primary\">Track Every Drop,</span><br> Maximize Profits')
                         </h1>
-                        <p class="fs-5 text-white-70 mb-5 reveal" data-gsap="from:{y:30, opacity:0, delay:0.4}">
-                            @lang('From micro-pour tracking to VIP lounge reservations, PixelGo Bar is the definitive OS for high-stakes nightlife properties. Real-time inventory, automated pricing, and guest experience analytics in one unified platform.')
+                        <p class="fs-5 text-muted mb-5 text-start" style="max-width: 600px;" data-gsap="from:{y:40, opacity:0, delay:0.3}">
+                            @lang('Built for speed and accuracy. Manage open tabs, automate happy hours, and keep your liquor inventory tightly controlled.')
                         </p>
-                        <div class="d-flex flex-wrap gap-3 reveal" data-gsap="from:{y:30, opacity:0, delay:0.6}">
-                            <a href="{{ route('vendor.request') }}" class="btn-gradient-purple px-5 py-3 rounded-pill shadow-lg fs-5 fw-semibold">
-                                @lang('Start Free Trial')
+                        <div class="d-flex flex-wrap gap-3" data-gsap="from:{y:40, opacity:0, delay:0.5}">
+                            <a href="{{ route('contact') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg text-white" style="background: linear-gradient(45deg, #4f46e5, #ec4899); border: none;">
+                                <i class="las la-rocket me-2"></i>@lang('Start Free Trial')
                             </a>
-                            <a href="#features" class="btn-glass px-5 py-3 rounded-pill border border-purple-500 text-purple-300 fs-5">
-                                @lang('Explore Features')
+                            <a href="#features" class="btn btn-outline-dark btn-lg px-5 py-3 rounded-pill border-2 bg-white">
+                                <i class="las la-compass me-2"></i>@lang('Explore Features')
                             </a>
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-6">
-                    <div class="floating-asset reveal" data-gsap="from:{y:50, opacity:0, delay:0.8}">
-                        <div class="position-relative">
-                            <img src="{{ getImage('assets/images/frontend/solution/bar_premium_hero_1776621115508.png') }}" 
-                                 class="img-fluid rounded-4 shadow-2xl border border-white-10" 
-                                 alt="Elite Bar Dashboard">
-                            <div class="floating-badge position-absolute top-0 start-0 mt-4 ms-4 bg-dark-purple text-white px-3 py-2 rounded-pill">
-                                <i class="las la-chart-line me-2"></i>@lang('Live Analytics')
-                            </div>
+                <div class="col-lg-6 position-relative">
+                    <div class="hero-visual-right" data-gsap="from:{x:100, opacity:0, duration:1.5, ease:'power3.out'}">
+                        <div class="glass-card p-2 rounded-4 shadow-2xl bg-white bg-opacity-50 border border-white">
+                            <img src="{{ asset('assets/images/frontend/solution/hotel_premium_hero_1776620975368.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/800x600/f8f9fc/6366f1?text=Advanced+Bar+%26+Nightclub+POS+System'" class="img-fluid rounded-3 w-100" alt="Dashboard">
+                        </div>
+                        <div class="floating-badge bg-white shadow-lg rounded-pill p-3 position-absolute top-0 end-0 mt-n3 me-n3 border" data-gsap="from:{y:-20, opacity:0, delay:1, duration:2}">
+                            <i class="las la-star fs-3 text-warning"></i>
                         </div>
                     </div>
                 </div>
@@ -42,744 +55,273 @@
         </div>
     </section>
 
-    <!-- 2. STATISTICS SECTION -->
-    <section class="py-100 bg-dark-900" id="statistics">
+    <!-- 2. FEATURES SECTIONS (5+ sections dynamically built) -->
+    <section id="features" class="py-100 bg-white">
         <div class="container">
-            <div class="row g-4">
-                <div class="col-md-3 col-6">
-                    <div class="glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0}">
-                        <div class="stat-icon mb-3 text-purple">
-                            <i class="las la-glass-martini-alt fs-1"></i>
-                        </div>
-                        <h3 class="counter fw-bold text-white mb-2" data-count="98.5">0</h3>
-                        <p class="text-white-60 mb-0">@lang('Pour Accuracy %')</p>
+            <div class="text-center mb-80" data-gsap="from:{y:30, opacity:0, scrollTrigger:true}">
+                <h2 class="display-5 fw-bold mb-3">@lang('Core Capabilities')</h2>
+                <p class="fs-5 text-muted max-w-700 mx-auto">@lang('Everything you need to run your business efficiently, seamlessly integrated into one powerful platform.')</p>
+            </div>
+
+                        <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-glass-martini fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Lightning-Fast Ordering')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('A UI designed for speed. Bartenders can ring up complex rounds in seconds with customizable quick-keys.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Custom modifiers</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Combo meal pricing</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Dark mode interface</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '658ff8ff4be4a1703934207.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Lightning-Fast+Ordering'" alt="Lightning-Fast Ordering" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
                     </div>
                 </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        <div class="stat-icon mb-3 text-blue">
-                            <i class="las la-wine-bottle fs-1"></i>
-                        </div>
-                        <h3 class="counter fw-bold text-white mb-2" data-count="23.7">0</h3>
-                        <p class="text-white-60 mb-0">@lang('Inventory Waste Reduction %')</p>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-2 mb-5 mb-lg-0" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-credit-card fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Pre-Authorized Tabs')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Secure a credit card with a quick swipe and keep the tab open. Guests can close out with any bartender.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Card pre-authorization</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Name/Face tab tracking</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Auto-close at end of night</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-1" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '6590056e851d51703937390.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Pre-Authorized+Tabs'" alt="Pre-Authorized Tabs" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
                     </div>
                 </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="stat-icon mb-3 text-green">
-                            <i class="las la-couch fs-1"></i>
-                        </div>
-                        <h3 class="counter fw-bold text-white mb-2" data-count="42">0</h3>
-                        <p class="text-white-60 mb-0">@lang('VIP Table Turnover Increase %')</p>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-clock fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Automated Happy Hours')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Set complex pricing rules that activate and deactivate automatically based on time, day, or special events.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">BOGO rules</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Time-based discounts</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">VIP pricing tiers</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '659005dc2fc2c1703937500.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Automated+Happy+Hours'" alt="Automated Happy Hours" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
                     </div>
                 </div>
-                <div class="col-md-3 col-6">
-                    <div class="glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.3}">
-                        <div class="stat-icon mb-3 text-pink">
-                            <i class="las la-user-friends fs-1"></i>
-                        </div>
-                        <h3 class="counter fw-bold text-white mb-2" data-count="65">0</h3>
-                        <p class="text-white-60 mb-0">@lang('Guest Satisfaction Score')</p>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-2 mb-5 mb-lg-0" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-wine-bottle fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('Liquor Pour Control')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Integrate with smart pourers or use our detailed recipe costing to track variance between poured and sold liquor.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Variance reporting</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Keg &amp; bottle tracking</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Dead stock alerts</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-1" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '659005f08b2b01703937520.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Liquor+Pour+Control'" alt="Liquor Pour Control" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
+                    </div>
+                </div>
+            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
+                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <div class="icon-box shadow-sm">
+                        <i class="las la-id-card fs-1"></i>
+                    </div>
+                    <h3 class="display-6 fw-bold mb-4">@lang('ID Verification Integration')</h3>
+                    <p class="fs-5 text-muted mb-4">@lang('Scan driver\'s licenses to verify age instantly and flag banned patrons at the door or bar.')</p>
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Age verification</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">VIP flagging</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Capacity counting</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="position-relative">
+                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
+                        <img src="{{ asset('assets/images/frontend/feature/' . '65900619013c21703937561.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=ID+Verification+Integration'" alt="ID Verification Integration" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 3. FEATURES OVERVIEW -->
-    <section class="py-100 bg-black" id="features">
+    <!-- 3. TESTIMONIALS SECTION -->
+    <section class="py-100 bg-light position-relative">
         <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-4 fw-bold text-white mb-4 reveal" data-gsap="from:{y:40, opacity:0}">
-                    @lang('Comprehensive Bar Management<br>')
-                    <span class="text-gradient-purple-blue">@lang('Platform Features')</span>
-                </h2>
-                <p class="fs-5 text-white-60 mx-auto reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}" style="max-width: 700px;">
-                    @lang('Everything you need to run a profitable, efficient, and guest-centric bar operation.')
-                </p>
+            <div class="text-center mb-80" data-gsap="from:{y:30, opacity:0, scrollTrigger:true}">
+                <h2 class="display-5 fw-bold mb-3">@lang('Trusted by Industry Leaders')</h2>
+                <p class="fs-5 text-muted max-w-700 mx-auto">@lang('See what our partners are saying about their experience.')</p>
             </div>
-            
-            <div class="row g-4">
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0}">
-                        <div class="feature-icon mb-4 text-purple">
-                            <i class="las la-wine-bottle fs-2"></i>
+            <div class="row g-4 justify-content-center">
+                            <div class="col-lg-5" data-gsap="from:{y:40, opacity:0, delay:0, scrollTrigger:true}">
+                <div class="card border-0 shadow-sm h-100 rounded-4 p-4 bg-white">
+                    <div class="card-body">
+                        <div class="text-warning mb-3">
+                            <i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i>
                         </div>
-                        <h4 class="text-white mb-3">@lang('Smart Inventory Tracking')</h4>
-                        <p class="text-white-60 mb-0">
-                            @lang('Track every bottle, keg, and ingredient with milliliter precision. Automatic stock alerts, par level management, and supplier integration.')
-                        </p>
+                        <p class="fs-5 font-italic text-dark mb-4">"@lang('On a busy Friday night, speed is everything. This POS is the fastest we\'ve ever used.')"</p>
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3" style="width: 50px; height: 50px;">
+                                M
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0">Marcus Thorne</h5>
+                                <span class="text-muted small">Owner, The Neon Room</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        <div class="feature-icon mb-4 text-blue">
-                            <i class="las la-calculator fs-2"></i>
+            </div>            <div class="col-lg-5" data-gsap="from:{y:40, opacity:0, delay:0.2, scrollTrigger:true}">
+                <div class="card border-0 shadow-sm h-100 rounded-4 p-4 bg-white">
+                    <div class="card-body">
+                        <div class="text-warning mb-3">
+                            <i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i>
                         </div>
-                        <h4 class="text-white mb-3">@lang('Pour Cost Control')</h4>
-                        <p class="text-white-60 mb-0">
-                            @lang('Monitor pour costs in real-time with variance analysis. Set target pour costs and get alerts when actual costs deviate.')
-                        </p>
+                        <p class="fs-5 font-italic text-dark mb-4">"@lang('The variance reporting finally gave us a handle on our pour costs. We saved thousands in lost inventory.')"</p>
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3" style="width: 50px; height: 50px;">
+                                J
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0">Julia Vance</h5>
+                                <span class="text-muted small">Bar Manager, Crafted</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="feature-icon mb-4 text-green">
-                            <i class="las la-couch fs-2"></i>
-                        </div>
-                        <h4 class="text-white mb-3">@lang('VIP Table Management')</h4>
-                        <p class="text-white-60 mb-0">
-                            @lang('Manage VIP sections, bottle service, and table reservations. Dynamic pricing, minimum spend enforcement, and guest history tracking.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0, delay:0.3}">
-                        <div class="feature-icon mb-4 text-pink">
-                            <i class="las la-clock fs-2"></i>
-                        </div>
-                        <h4 class="text-white mb-3">@lang('Dynamic Pricing Engine')</h4>
-                        <p class="text-white-60 mb-0">
-                            @lang('Automated happy hour pricing, peak time surcharges, and event-based pricing. Real-time price adjustments based on demand.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0, delay:0.4}">
-                        <div class="feature-icon mb-4 text-yellow">
-                            <i class="las la-chart-bar fs-2"></i>
-                        </div>
-                        <h4 class="text-white mb-3">@lang('Staff Performance Analytics')</h4>
-                        <p class="text-white-60 mb-0">
-                            @lang('Track bartender efficiency, sales performance, and pour accuracy. Identify training opportunities and reward top performers.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6">
-                    <div class="feature-card glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0, delay:0.5}">
-                        <div class="feature-icon mb-4 text-cyan">
-                            <i class="las la-receipt fs-2"></i>
-                        </div>
-                        <h4 class="text-white mb-3">@lang('Compliance & Reporting')</h4>
-                        <p class="text-white-60 mb-0">
-                            @lang('Automated excise tax calculations, sales reporting, and audit trails. Generate compliance reports with one click.')
-                        </p>
-                    </div>
-                </div>
+            </div>
             </div>
         </div>
     </section>
 
-    <!-- 4. INVENTORY MANAGEMENT DEMO -->
-    <section class="py-100 bg-dark-900">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-6">
-                    <div class="reveal" data-gsap="from:{x:-50, opacity:0}">
-                        <span class="badge bg-purple-900 text-purple-300 mb-3">@lang('Inventory Intelligence')</span>
-                        <h2 class="display-5 fw-bold text-white mb-4">
-                            @lang('Real-Time Stock<br>Visibility')
-                        </h2>
-                        <p class="text-white-60 mb-4">
-                            @lang('Track every bottle from delivery to pour. Get real-time alerts when stock reaches reorder points, track shrinkage, and optimize inventory levels.')
-                        </p>
-                        <ul class="list-unstyled text-white-60 mb-5">
-                            <li class="mb-3">
-                                <i class="las la-check-circle text-purple me-2"></i>
-                                @lang('ML-based consumption forecasting')
-                            </li>
-                            <li class="mb-3">
-                                <i class="las la-check-circle text-purple me-2"></i>
-                                @lang('Automated supplier ordering')
-                            </li>
-                            <li class="mb-3">
-                                <i class="las la-check-circle text-purple me-2"></i>
-                                @lang('Theoretical vs actual variance tracking')
-                            </li>
-                            <li class="mb-3">
-                                <i class="las la-check-circle text-purple me-2"></i>
-                                @lang('Batch and expiry date tracking')
-                            </li>
-                        </ul>
-                        <a href="#demo" class="btn-gradient-purple px-4 py-3 rounded-pill">
-                            @lang('View Live Demo')
-                        </a>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="glass-card p-4 reveal" data-gsap="from:{x:50, opacity:0, delay:0.3}">
-                        <div class="inventory-demo">
-                            <div class="d-flex justify-content-between align-items-center mb-4">
-                                <h5 class="text-white mb-0">@lang('Live Inventory Dashboard')</h5>
-                                <span class="badge bg-green-900 text-green-300">@lang('Updated 2 min ago')</span>
-                            </div>
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="text-white-60">@lang('Premium Whiskey')</span>
-                                    <span class="text-white">12.5L / 60L</span>
-                                </div>
-                                <div class="progress bg-dark-700" style="height: 8px;">
-                                    <div class="progress-bar bg-gradient-purple" style="width: 21%;"></div>
-                                </div>
-                            </div>
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="text-white-60">@lang('Vodka')</span>
-                                    <span class="text-white">45L / 120L</span>
-                                </div>
-                                <div class="progress bg-dark-700" style="height: 8px;">
-                                    <div class="progress-bar bg-gradient-blue" style="width: 38%;"></div>
-                                </div>
-                            </div>
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="text-white-60">@lang('Craft Beer')</span>
-                                    <span class="text-white">18 kegs / 40 kegs</span>
-                                </div>
-                                <div class="progress bg-dark-700" style="height: 8px;">
-                                    <div class="progress-bar bg-gradient-green" style="width: 45%;"></div>
-                                </div>
-                            </div>
-                            <div class="alert alert-purple mt-4">
-                                <i class="las la-bell me-2"></i>
-                                @lang('Reorder alert: Gin stock below 20%')
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 5. VIP TABLE MANAGEMENT -->
-    <section class="py-100 bg-black">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-4 fw-bold text-white mb-4 reveal" data-gsap="from:{y:40, opacity:0}">
-                    @lang('Elite VIP Table<br>')
-                    <span class="text-gradient-purple-blue">@lang('Management System')</span>
-                </h2>
-                <p class="fs-5 text-white-60 mx-auto reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}" style="max-width: 700px;">
-                    @lang('Maximize revenue from premium seating with intelligent table management, dynamic pricing, and guest experience tracking.')
-                </p>
-            </div>
-            
-            <div class="row g-4">
-                <div class="col-md-4">
-                    <div class="glass-card p-5 h-100 text-center reveal" data-gsap="from:{y:30, opacity:0}">
-                        <div class="vip-icon mb-4">
-                            <div class="rounded-circle bg-purple-900 p-4 d-inline-block">
-                                <i class="las la-crown fs-2 text-purple"></i>
-                            </div>
-                        </div>
-                        <h4 class="text-white mb-3">@lang('Table Reservation')</h4>
-                        <p class="text-white-60">
-                            @lang('Online reservations with deposit collection, guest preferences, and special requests. Integration with booking platforms.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="glass-card p-5 h-100 text-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        <div class="vip-icon mb-4">
-                            <div class="rounded-circle bg-blue-900 p-4 d-inline-block">
-                                <i class="las la-champagne-glasses fs-2 text-blue"></i>
-                            </div>
-                        </div>
-                        <h4 class="text-white mb-3">@lang('Bottle Service')</h4>
-                        <p class="text-white-60">
-                            @lang('End-to-end bottle service management from ordering to delivery. Track bottle history, mixers, and garnish preferences.')
-                        </p>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="glass-card p-5 h-100 text-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="vip-icon mb-4">
-                            <div class="rounded-circle bg-pink-900 p-4 d-inline-block">
-                                <i class="las la-user-tie fs-2 text-pink"></i>
-                            </div>
-                        </div>
-                        <h4 class="text-white mb-3">@lang('Guest Recognition')</h4>
-                        <p class="text-white-60">
-                            @lang('Recognize VIP guests, track preferences, and provide personalized service. Integration with CRM for guest history.')
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 6. DYNAMIC PRICING SYSTEM -->
-    <section class="py-100 bg-dark-900">
+    <!-- 4. FAQ SECTION -->
+    <section class="py-100 bg-white">
         <div class="container">
             <div class="row align-items-center">
-                <div class="col-lg-6 order-lg-2">
-                    <div class="reveal" data-gsap="from:{x:50, opacity:0}">
-                        <span class="badge bg-blue-900 text-blue-300 mb-3">@lang('Revenue Optimization')</span>
-                        <h2 class="display-5 fw-bold text-white mb-4">
-                            @lang('Intelligent Dynamic<br>Pricing')
-                        </h2>
-                        <p class="text-white-60 mb-4">
-                            @lang('Automatically adjust prices based on demand, time of day, events, and inventory levels. Maximize revenue during peak hours.')
-                        </p>
-                        <div class="row">
-                            <div class="col-md-6 mb-4">
-                                <div class="d-flex align-items-start">
-                                    <i class="las la-bolt text-blue fs-4 me-3 mt-1"></i>
-                                    <div>
-                                        <h5 class="text-white mb-2">@lang('Peak Pricing')</h5>
-                                        <p class="text-white-60 small mb-0">@lang('Automatic price increases during busy hours')</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-4">
-                                <div class="d-flex align-items-start">
-                                    <i class="las la-clock text-purple fs-4 me-3 mt-1"></i>
-                                    <div>
-                                        <h5 class="text-white mb-2">@lang('Happy Hour')</h5>
-                                        <p class="text-white-60 small mb-0">@lang('Scheduled discounts during off-peak times')</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-4">
-                                <div class="d-flex align-items-start">
-                                    <i class="las la-calendar-alt text-green fs-4 me-3 mt-1"></i>
-                                    <div>
-                                        <h5 class="text-white mb-2">@lang('Event Pricing')</h5>
-                                        <p class="text-white-60 small mb-0">@lang('Special pricing for concerts, sports events')</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-4">
-                                <div class="d-flex align-items-start">
-                                    <i class="las la-percent text-pink fs-4 me-3 mt-1"></i>
-                                    <div>
-                                        <h5 class="text-white mb-2">@lang('Inventory-Based')</h5>
-                                        <p class="text-white-60 small mb-0">@lang('Discount slow-moving stock automatically')</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="col-lg-5 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
+                    <h2 class="display-5 fw-bold mb-4">@lang('Frequently Asked')<br><span class="text-primary">@lang('Questions')</span></h2>
+                    <p class="fs-5 text-muted mb-4">@lang('Got questions? We have answers. If you need more details, our support team is available 24/7.')</p>
+                    <a href="{{ route('contact') }}" class="btn btn-outline-primary btn-lg rounded-pill px-4">@lang('Contact Support')</a>
                 </div>
-                <div class="col-lg-6 order-lg-1">
-                    <div class="glass-card p-5 reveal" data-gsap="from:{x:-50, opacity:0, delay:0.3}">
-                        <div class="pricing-demo">
-                            <div class="d-flex justify-content-between align-items-center mb-4">
-                                <h5 class="text-white mb-0">@lang('Live Pricing Dashboard')</h5>
-                                <div class="badge bg-purple-900 text-purple-300">@lang('Active Now')</div>
-                            </div>
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="text-white-60">@lang('Friday Night (8PM-12AM)')</span>
-                                    <span class="text-white">+25%</span>
-                                </div>
-                                <div class="progress bg-dark-700" style="height: 8px;">
-                                    <div class="progress-bar bg-gradient-purple" style="width: 85%;"></div>
-                                </div>
-                            </div>
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="text-white-60">@lang('Happy Hour (4PM-7PM)')</span>
-                                    <span class="text-white">-15%</span>
-                                </div>
-                                <div class="progress bg-dark-700" style="height: 8px;">
-                                    <div class="progress-bar bg-gradient-blue" style="width: 40%;"></div>
-                                </div>
-                            </div>
-                            <div class="mb-4">
-                                <div class="d-flex justify-content-between mb-2">
-                                    <span class="text-white-60">@lang('Concert Night Surcharge')</span>
-                                    <span class="text-white">+35%</span>
-                                </div>
-                                <div class="progress bg-dark-700" style="height: 8px;">
-                                    <div class="progress-bar bg-gradient-pink" style="width: 95%;"></div>
-                                </div>
-                            </div>
-                            <div class="alert alert-info mt-4">
-                                <i class="las la-chart-line me-2"></i>
-                                @lang('Dynamic pricing increased revenue by 23% this month')
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 7. STAFF PERFORMANCE ANALYTICS -->
-    <section class="py-100 bg-black">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-4 fw-bold text-white mb-4 reveal" data-gsap="from:{y:40, opacity:0}">
-                    @lang('Bartender Performance<br>')
-                    <span class="text-gradient-purple-blue">@lang('& Analytics')</span>
+                <div class="col-lg-7" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
+                    <div class="accordion custom-accordion" id="faqAccordion">
+                                    <div class="accordion-item">
+                <h2 class="accordion-header" id="heading_faq_bar_0">
+                    <button class="accordion-button " type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_bar_0" aria-expanded="true" aria-controls="collapse_faq_bar_0">
+                        @lang('Can multiple bartenders work on the same terminal?')
+                    </button>
                 </h2>
-                <p class="fs-5 text-white-60 mx-auto reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}" style="max-width: 700px;">
-                    @lang('Track, analyze, and optimize your staff performance with real-time metrics and actionable insights.')
-                </p>
-            </div>
-            
-            <div class="row g-4">
-                <div class="col-md-6">
-                    <div class="glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0}">
-                        <h4 class="text-white mb-4">
-                            <i class="las la-tachometer-alt text-purple me-2"></i>
-                            @lang('Performance Metrics')
-                        </h4>
-                        <div class="staff-metrics">
-                            <div class="metric-item d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-white-60">@lang('Pour Accuracy')</span>
-                                <span class="text-white fw-bold">98.7%</span>
-                            </div>
-                            <div class="metric-item d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-white-60">@lang('Sales per Hour')</span>
-                                <span class="text-white fw-bold">$245</span>
-                            </div>
-                            <div class="metric-item d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-white-60">@lang('Upsell Rate')</span>
-                                <span class="text-white fw-bold">32%</span>
-                            </div>
-                            <div class="metric-item d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-white-60">@lang('Guest Satisfaction')</span>
-                                <span class="text-white fw-bold">4.8/5</span>
-                            </div>
-                        </div>
+                <div id="collapse_faq_bar_0" class="accordion-collapse collapse show" aria-labelledby="heading_faq_bar_0" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">
+                        @lang('Yes, quick PIN or RFID wristband logins allow staff to switch instantly without slowing down service.')
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <div class="glass-card p-5 h-100 reveal" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        <h4 class="text-white mb-4">
-                            <i class="las la-award text-blue me-2"></i>
-                            @lang('Incentive Programs')
-                        </h4>
-                        <p class="text-white-60 mb-4">
-                            @lang('Automated incentive calculations based on performance metrics. Reward top performers and identify training opportunities.')
-                        </p>
-                        <ul class="list-unstyled text-white-60">
-                            <li class="mb-2">
-                                <i class="las la-check-circle text-green me-2"></i>
-                                @lang('Monthly performance bonuses')
-                            </li>
-                            <li class="mb-2">
-                                <i class="las la-check-circle text-green me-2"></i>
-                                @lang('Upsell commission tracking')
-                            </li>
-                            <li class="mb-2">
-                                <i class="las la-check-circle text-green me-2"></i>
-                                @lang('Accuracy-based rewards')
-                            </li>
-                            <li class="mb-2">
-                                <i class="las la-check-circle text-green me-2"></i>
-                                @lang('Guest feedback incentives')
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 8. COMPLIANCE & REPORTING -->
-    <section class="py-100 bg-dark-900">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-6">
-                    <div class="reveal" data-gsap="from:{x:-50, opacity:0}">
-                        <span class="badge bg-green-900 text-green-300 mb-3">@lang('Compliance Ready')</span>
-                        <h2 class="display-5 fw-bold text-white mb-4">
-                            @lang('Automated Compliance<br>& Tax Reporting')
-                        </h2>
-                        <p class="text-white-60 mb-4">
-                            @lang('Stay compliant with liquor laws, excise taxes, and sales reporting requirements. Automated calculations and audit-ready reports.')
-                        </p>
-                        <div class="compliance-features">
-                            <div class="row">
-                                <div class="col-md-6 mb-4">
-                                    <div class="d-flex align-items-start">
-                                        <div class="compliance-icon rounded-circle bg-green-900 p-3 me-3">
-                                            <i class="las la-file-invoice-dollar text-green fs-4"></i>
-                                        </div>
-                                        <div>
-                                            <h5 class="text-white mb-2">@lang('Excise Tax')</h5>
-                                            <p class="text-white-60 small mb-0">@lang('Automated tax calculations by category')</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-4">
-                                    <div class="d-flex align-items-start">
-                                        <div class="compliance-icon rounded-circle bg-blue-900 p-3 me-3">
-                                            <i class="las la-shield-alt text-blue fs-4"></i>
-                                        </div>
-                                        <div>
-                                            <h5 class="text-white mb-2">@lang('Age Verification')</h5>
-                                            <p class="text-white-60 small mb-0">@lang('Digital ID scanning and validation')</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-4">
-                                    <div class="d-flex align-items-start">
-                                        <div class="compliance-icon rounded-circle bg-purple-900 p-3 me-3">
-                                            <i class="las la-chart-pie text-purple fs-4"></i>
-                                        </div>
-                                        <div>
-                                            <h5 class="text-white mb-2">@lang('Sales Reporting')</h5>
-                                            <p class="text-white-60 small mb-0">@lang('Real-time sales tax calculations')</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mb-4">
-                                    <div class="d-flex align-items-start">
-                                        <div class="compliance-icon rounded-circle bg-pink-900 p-3 me-3">
-                                            <i class="las la-clipboard-check text-pink fs-4"></i>
-                                        </div>
-                                        <div>
-                                            <h5 class="text-white mb-2">@lang('Audit Trail')</h5>
-                                            <p class="text-white-60 small mb-0">@lang('Complete transaction history tracking')</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6">
-                    <div class="glass-card p-5 reveal" data-gsap="from:{x:50, opacity:0, delay:0.3}">
-                        <div class="compliance-demo">
-                            <h5 class="text-white mb-4">@lang('Compliance Dashboard')</h5>
-                            <div class="compliance-status mb-4">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="text-white-60">@lang('Excise Tax Due')</span>
-                                    <span class="text-white fw-bold">$2,847.50</span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="text-white-60">@lang('Sales Tax Collected')</span>
-                                    <span class="text-white fw-bold">$8,452.30</span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                                    <span class="text-white-60">@lang('Age Verifications')</span>
-                                    <span class="text-white fw-bold">1,247</span>
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="text-white-60">@lang('Compliance Score')</span>
-                                    <span class="badge bg-green-900 text-green-300">98%</span>
-                                </div>
-                            </div>
-                            <div class="alert alert-success mt-4">
-                                <i class="las la-check-circle me-2"></i>
-                                @lang('All compliance requirements met for current period')
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 9. INTEGRATION ECOSYSTEM -->
-    <section class="py-100 bg-black">
-        <div class="container">
-            <div class="text-center mb-80">
-                <h2 class="display-4 fw-bold text-white mb-4 reveal" data-gsap="from:{y:40, opacity:0}">
-                    @lang('Seamless<br>')
-                    <span class="text-gradient-purple-blue">@lang('Integration Ecosystem')</span>
+            </div>            <div class="accordion-item">
+                <h2 class="accordion-header" id="heading_faq_bar_1">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_bar_1" aria-expanded="false" aria-controls="collapse_faq_bar_1">
+                        @lang('How does the system handle walk-outs?')
+                    </button>
                 </h2>
-                <p class="fs-5 text-white-60 mx-auto reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}" style="max-width: 700px;">
-                    @lang('Connect with your existing systems and third-party services for a unified bar management experience.')
-                </p>
+                <div id="collapse_faq_bar_1" class="accordion-collapse collapse " aria-labelledby="heading_faq_bar_1" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">
+                        @lang('With pre-authorized tabs, you can automatically close out and charge all open tabs at the end of the night with a 20% default gratuity.')
+                    </div>
+                </div>
+            </div>            <div class="accordion-item">
+                <h2 class="accordion-header" id="heading_faq_bar_2">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_bar_2" aria-expanded="false" aria-controls="collapse_faq_bar_2">
+                        @lang('Can we track complex cocktails?')
+                    </button>
+                </h2>
+                <div id="collapse_faq_bar_2" class="accordion-collapse collapse " aria-labelledby="heading_faq_bar_2" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body">
+                        @lang('Absolutely. You can build recipes down to the dash and splash, automatically updating your liquor inventory with every sale.')
+                    </div>
+                </div>
             </div>
-            
-            <div class="row g-4">
-                <div class="col-md-3 col-6">
-                    <div class="integration-card glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0}">
-                        <div class="integration-icon mb-3">
-                            <i class="las la-cash-register fs-2 text-purple"></i>
-                        </div>
-                        <h6 class="text-white mb-2">@lang('POS Systems')</h6>
-                        <p class="text-white-60 small mb-0">@lang('Toast, Square, Lightspeed')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="integration-card glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0}">
-                        <div class="integration-icon mb-3">
-                            <i class="las la-boxes fs-2 text-blue"></i>
-                        </div>
-                        <h6 class="text-white mb-2">@lang('Inventory Systems')</h6>
-                        <p class="text-white-60 small mb-0">@lang('BevSpot, BarTrack, BinWise')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="integration-card glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.1}">
-                        <div class="integration-icon mb-3">
-                            <i class="las la-credit-card fs-2 text-green"></i>
-                        </div>
-                        <h6 class="text-white mb-2">@lang('Payment Gateways')</h6>
-                        <p class="text-white-60 small mb-0">@lang('Stripe, PayPal, Square')</p>
-                    </div>
-                </div>
-                <div class="col-md-3 col-6">
-                    <div class="integration-card glass-card p-4 text-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        <div class="integration-icon mb-3">
-                            <i class="las la-calendar-check fs-2 text-rose"></i>
-                        </div>
-                        <h6 class="text-white mb-2">@lang('Reservation Systems')</h6>
-                        <p class="text-white-60 small mb-0">@lang('OpenTable, Resy, SevenRooms')</p>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 10. CTA SECTION -->
-    <section class="py-100 bg-gradient-dark position-relative overflow-hidden">
-        <div class="bg-glow-purple" style="top: 50%; left: 50%; transform: translate(-50%, -50%); width: 800px; height: 800px; background: radial-gradient(circle, rgba(147, 51, 234, 0.1) 0%, rgba(147, 51, 234, 0) 70%);"></div>
-        <div class="container position-relative z-index-2">
-            <div class="row justify-content-center">
-                <div class="col-lg-8 text-center">
-                    <h2 class="display-3 fw-bold text-white mb-4 reveal" data-gsap="from:{y:40, opacity:0}">
-                        @lang('Ready to Transform<br>Your Bar Operations?')
-                    </h2>
-                    <p class="fs-5 text-white-70 mb-5 reveal" data-gsap="from:{y:30, opacity:0, delay:0.2}">
-                        @lang('Join 500+ elite bars, lounges, and nightclubs using PixelGo Bar to increase revenue by 35% and reduce waste by 22%.')
-                    </p>
-                    <div class="d-flex flex-wrap gap-3 justify-content-center reveal" data-gsap="from:{y:30, opacity:0, delay:0.4}">
-                        <a href="{{ route('vendor.request') }}" class="btn-gradient-purple px-5 py-3 rounded-pill shadow-lg fs-5 fw-semibold">
-                            @lang('Start Free 14-Day Trial')
-                        </a>
-                        <a href="#features" class="btn-glass px-5 py-3 rounded-pill border border-white-20 text-white fs-5">
-                            <i class="las la-play-circle me-2"></i>@lang('Watch Demo')
+    <!-- 5. PRE-FOOTER CTA -->
+    <section class="py-5 position-relative overflow-hidden text-dark" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+        <div class="container position-relative z-1">
+            <div class="row justify-content-center text-center">
+                <div class="col-lg-8" data-gsap="from:{y:50, opacity:0, duration:1}">
+                    <h2 class="display-4 fw-bold mb-4">@lang('Ready to Transform Your Business?')</h2>
+                    <p class="fs-4 mb-5 text-muted">@lang('Join thousands of successful properties using our premium solution.')</p>
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{{ route('contact') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg text-white" style="background: linear-gradient(45deg, #4f46e5, #ec4899); border: none;">
+                            <i class="las la-paper-plane me-2"></i>@lang('Get Started Now')
                         </a>
                     </div>
-                    <p class="text-white-50 mt-4 small reveal" data-gsap="from:{y:20, opacity:0, delay:0.6}">
-                        @lang('No credit card required • Cancel anytime • Full support included')
-                    </p>
                 </div>
             </div>
         </div>
     </section>
 @endsection
 
+@push('style')
+<style>
+    .py-100 { padding-top: 100px; padding-bottom: 100px; }
+    .mb-80 { margin-bottom: 80px; }
+    .max-w-700 { max-width: 700px; }
+    .glass-card { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); }
+    .custom-accordion .accordion-item { border: 1px solid #eee; border-radius: 12px !important; margin-bottom: 15px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+    .custom-accordion .accordion-button { padding: 20px 25px; font-weight: 600; font-size: 1.1rem; background: #fff; color: #333; box-shadow: none; }
+    .custom-accordion .accordion-button:not(.collapsed) { background: #f8faff; color: #4f46e5; }
+    .custom-accordion .accordion-body { padding: 20px 25px; color: #666; font-size: 1.05rem; background: #fff; }
+    .feature-row { transition: all 0.3s ease; }
+    .feature-row:hover { transform: translateY(-5px); }
+    .icon-box { width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; margin-bottom: 20px; }
+</style>
+@endpush
+
 @push('script')
-    <script>
-        // GSAP Animations for Bar Page
-        document.addEventListener('DOMContentLoaded', function() {
-            // Initialize GSAP ScrollTrigger
-            gsap.registerPlugin(ScrollTrigger);
-
-            // Hero section animations
-            gsap.from('.bar-hero h1', {
-                y: 50,
-                opacity: 0,
-                duration: 1.2,
-                ease: 'power3.out'
-            });
-
-            gsap.from('.bar-hero p', {
-                y: 30,
-                opacity: 0,
-                duration: 1,
-                delay: 0.3,
-                ease: 'power3.out'
-            });
-
-            gsap.from('.bar-hero .btn-gradient-purple', {
-                scale: 0.8,
-                opacity: 0,
-                duration: 0.8,
-                delay: 0.6,
-                ease: 'back.out(1.7)'
-            });
-
-            // Floating asset animation
-            gsap.to('.floating-asset', {
-                y: 20,
-                duration: 3,
-                repeat: -1,
-                yoyo: true,
-                ease: 'sine.inOut'
-            });
-
-            // Statistics counter animation
-            const counters = document.querySelectorAll('.counter');
-            counters.forEach(counter => {
-                const target = parseInt(counter.getAttribute('data-target'));
-                const duration = 2000;
-                const step = target / (duration / 16);
-                let current = 0;
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        gsap.registerPlugin(ScrollTrigger);
+        
+        const elements = document.querySelectorAll('[data-gsap]');
+        elements.forEach(el => {
+            const animStr = el.getAttribute('data-gsap');
+            if(animStr) {
+                // very basic parser for data-gsap="from:{y:30, opacity:0, scrollTrigger:true}"
+                let vars = {};
+                let isScrollTrigger = animStr.includes('scrollTrigger:true');
                 
-                const updateCounter = () => {
-                    current += step;
-                    if (current < target) {
-                        counter.textContent = Math.floor(current).toLocaleString();
-                        requestAnimationFrame(updateCounter);
-                    } else {
-                        counter.textContent = target.toLocaleString();
-                    }
-                };
+                if(animStr.includes('y:')) vars.y = parseFloat(animStr.match(/y:(-?\d+)/)[1]);
+                if(animStr.includes('x:')) vars.x = parseFloat(animStr.match(/x:(-?\d+)/)[1]);
+                if(animStr.includes('opacity:')) vars.opacity = parseFloat(animStr.match(/opacity:([\d.]+)/)[1]);
+                if(animStr.includes('duration:')) vars.duration = parseFloat(animStr.match(/duration:([\d.]+)/)[1]);
+                if(animStr.includes('delay:')) vars.delay = parseFloat(animStr.match(/delay:([\d.]+)/)[1]);
+                if(animStr.includes('scale:')) vars.scale = parseFloat(animStr.match(/scale:([\d.]+)/)[1]);
                 
-                // Trigger on scroll
-                ScrollTrigger.create({
-                    trigger: counter,
-                    start: 'top 80%',
-                    onEnter: updateCounter
-                });
-            });
-
-            // Feature cards animation
-            gsap.utils.toArray('.feature-card').forEach((card, i) => {
-                gsap.from(card, {
-                    scrollTrigger: {
-                        trigger: card,
-                        start: 'top 80%',
-                        toggleActions: 'play none none none'
-                    },
-                    y: 50,
-                    opacity: 0,
-                    duration: 0.8,
-                    delay: i * 0.1,
-                    ease: 'power3.out'
-                });
-            });
-
-            // Integration cards animation
-            gsap.utils.toArray('.integration-card').forEach((card, i) => {
-                gsap.from(card, {
-                    scrollTrigger: {
-                        trigger: card,
-                        start: 'top 85%',
-                        toggleActions: 'play none none none'
-                    },
-                    scale: 0.8,
-                    opacity: 0,
-                    duration: 0.6,
-                    delay: i * 0.05,
-                    ease: 'back.out(1.2)'
-                });
-            });
-
-            // CTA section animation
-            gsap.from('.bg-gradient-dark h2', {
-                scrollTrigger: {
-                    trigger: '.bg-gradient-dark',
-                    start: 'top 70%',
-                    toggleActions: 'play none none none'
-                },
-                y: 40,
-                opacity: 0,
-                duration: 1,
-                ease: 'power3.out'
-            });
-
-            // Parallax effect for hero background
-            gsap.to('.bg-glow-purple', {
-                scrollTrigger: {
-                    trigger: '.bar-hero',
-                    start: 'top top',
-                    end: 'bottom top',
-                    scrub: true
-                },
-                y: 100,
-                ease: 'none'
-            });
+                if(!vars.duration) vars.duration = 0.8;
+                if(!vars.ease) vars.ease = "power2.out";
+                
+                if(isScrollTrigger) {
+                    vars.scrollTrigger = {
+                        trigger: el,
+                        start: "top 85%",
+                        toggleActions: "play none none reverse"
+                    };
+                }
+                
+                gsap.from(el, vars);
+            }
         });
-    </script>
+    });
+</script>
 @endpush

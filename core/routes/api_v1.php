@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::name('api.v1.')->group(function () {
 
-    Route::controller('App\Http\Controllers\Api\V1\AppController')->group(function () {
+    Route::controller('App\Http\Controllers\Api\AppController')->group(function () {
         Route::get('general-setting', 'generalSetting');
         Route::get('get-countries', 'getCountries');
         Route::get('language/{key?}','getLanguage');
@@ -32,15 +32,15 @@ Route::name('api.v1.')->group(function () {
     });
 
     Route::group([], function () {
-        Route::controller('App\Http\Controllers\Api\V1\Auth\LoginController')->group(function () {
+        Route::controller('App\Http\Controllers\Api\Auth\LoginController')->group(function () {
             Route::post('login', 'login');
             Route::post('check-token', 'checkToken');
             Route::post('social-login', 'socialLogin');
         });
 
-        Route::post('register', 'App\Http\Controllers\Api\V1\Auth\RegisterController@register');
+        Route::post('register', 'App\Http\Controllers\Api\Auth\RegisterController@register');
 
-        Route::controller('App\Http\Controllers\Api\V1\Auth\ForgotPasswordController')->group(function () {
+        Route::controller('App\Http\Controllers\Api\Auth\ForgotPasswordController')->group(function () {
             Route::post('password/email', 'sendResetCodeEmail');
             Route::post('password/verify-code', 'verifyCode');
             Route::post('password/reset', 'reset');
@@ -49,10 +49,10 @@ Route::name('api.v1.')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
 
-        Route::post('user-data-submit', 'App\Http\Controllers\Api\V1\UserController@userDataSubmit');
+        Route::post('user-data-submit', 'App\Http\Controllers\Api\UserController@userDataSubmit');
 
         //authorization
-        Route::middleware('registration.complete')->controller('App\Http\Controllers\Api\V1\AuthorizationController')->group(function () {
+        Route::middleware('registration.complete')->controller('App\Http\Controllers\Api\AuthorizationController')->group(function () {
             Route::get('authorization', 'authorization');
             Route::get('resend-verify/{type}', 'sendVerifyCode');
             Route::post('verify-email', 'emailVerification');
@@ -62,7 +62,7 @@ Route::name('api.v1.')->group(function () {
         Route::middleware(['check.status'])->group(function () {
 
             Route::middleware('registration.complete')->group(function () {
-                Route::controller('App\Http\Controllers\Api\V1\UserController')->group(function () {
+                Route::controller('App\Http\Controllers\Api\UserController')->group(function () {
                     Route::get('download-attachments/{file_hash}', 'downloadAttachment')->name('download.attachment');
                     Route::get('home', 'home');
                     Route::get('dashboard', 'dashboard');
@@ -84,7 +84,7 @@ Route::name('api.v1.')->group(function () {
                 });
 
                 //search and filter hotel
-                Route::controller('App\Http\Controllers\Api\V1\HotelController')->prefix('hotel')->group(function () {
+                Route::controller('App\Http\Controllers\Api\HotelController')->prefix('hotel')->group(function () {
                     Route::get('search', 'search');
                     Route::get('filter-by-city/{id}', 'filterByCity');
                     Route::get('filter-parameters', 'getFilterParameters');
@@ -92,26 +92,26 @@ Route::name('api.v1.')->group(function () {
                 });
 
                 //Booking Request
-                Route::controller('App\Http\Controllers\Api\V1\BookingRequestController')->prefix('booking-request')->group(function () {
+                Route::controller('App\Http\Controllers\Api\BookingRequestController')->prefix('booking-request')->group(function () {
                     Route::get('history', 'history');
                     Route::post('delete/{id}', 'delete');
                     Route::post('send', 'sendRequest');
                 });
 
                 // Payment
-                Route::controller('App\Http\Controllers\Api\V1\PaymentController')->prefix('payment')->group(function () {
+                Route::controller('App\Http\Controllers\Api\PaymentController')->prefix('payment')->group(function () {
                     Route::get('methods/{bookingId}', 'methods');
                     Route::post('insert', 'paymentInsert');
                 });
 
                 // Resort Bookings
-                Route::controller(\App\Http\Controllers\Api\V1\ResortBookingController::class)->prefix('resorts')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\ResortBookingController::class)->prefix('resorts')->group(function () {
                     Route::get('', 'getResorts');
                     Route::get('{ownerId}/packages', 'getPackages');
                     Route::post('book', 'book')->middleware('auth:sanctum');
                 });
 
-                Route::controller('App\Http\Controllers\Api\V1\TicketController')->prefix('ticket')->group(function () {
+                Route::controller('App\Http\Controllers\Api\TicketController')->prefix('ticket')->group(function () {
                     Route::get('/', 'supportTicket');
                     Route::post('create', 'storeSupportTicket');
                     Route::get('view/{ticket}', 'viewTicket');
@@ -121,7 +121,7 @@ Route::name('api.v1.')->group(function () {
                 });
 
                 // KYC API Routes
-                Route::controller('App\Http\Controllers\Api\V1\KycController')->prefix('kyc')->group(function () {
+                Route::controller('App\Http\Controllers\Api\KycController')->prefix('kyc')->group(function () {
                     Route::get('/', 'index');                    // GET /api/v1/kyc - Get KYC information
                     Route::post('/', 'store');                   // POST /api/v1/kyc - Submit KYC information
                     Route::put('/', 'update');                   // PUT /api/v1/kyc - Update KYC information
@@ -134,15 +134,15 @@ Route::name('api.v1.')->group(function () {
                     Route::post('/webhook/retry/{user}', 'retryWebhook');
                 });
 
-                // New v1 Features
-                Route::controller('App\Http\Controllers\Api\V1\RecommendationController')->prefix('recommendations')->group(function () {
+                // New v1 Features - Now implemented with proper controllers
+                Route::controller('App\Http\Controllers\Api\RecommendationController')->prefix('recommendations')->group(function () {
                     Route::get('/', 'index');
                     Route::get('/personalized', 'personalized');
                     Route::post('/feedback', 'submitFeedback');
                     Route::get('/performance', 'performance');
                 });
 
-                Route::controller('App\Http\Controllers\Api\V1\AnalyticsController')->prefix('analytics')->group(function () {
+                Route::controller('App\Http\Controllers\Api\AnalyticsController')->prefix('analytics')->group(function () {
                     Route::get('/dashboard', 'dashboard');
                     Route::get('/performance', 'performance');
                     Route::get('/revenue', 'revenue');
@@ -151,6 +151,6 @@ Route::name('api.v1.')->group(function () {
             });
         });
 
-        Route::get('logout', 'App\Http\Controllers\Api\V1\Auth\LoginController@logout');
+        Route::get('logout', 'App\Http\Controllers\Api\Auth\LoginController@logout');
     });
 });

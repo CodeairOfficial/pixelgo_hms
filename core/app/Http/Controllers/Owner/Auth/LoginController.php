@@ -156,6 +156,6 @@ class LoginController extends Controller
         $ownerLogin->os      = @$ownerAgent['os_platform'];
         $ownerLogin->save();
 
-        return to_route('owner.dashboard');
+        return to_route('owner.dashboard', ['launcher' => 1]);
     }
 }

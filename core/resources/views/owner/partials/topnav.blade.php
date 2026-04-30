@@ -1,5 +1,5 @@
 <!-- navbar-wrapper start -->
-<nav class="navbar-wrapper  bg--dark">
+<nav class="navbar-wrapper {{ isset($is_launcher) && $is_launcher ? 'app-launcher-header' : 'system-header' }}">
     <div class="navbar__left">
         <button class="res-sidebar-open-btn me-3" type="button"><i class="las la-bars"></i></button>
         <form class="navbar-search">
@@ -10,6 +10,12 @@
     </div>
     <div class="navbar__right">
         <ul class="navbar__action-list">
+
+            <li class="me-2 d-none d-lg-block">
+                <a href="{{ route('owner.dashboard') }}" class="btn {{ isset($is_launcher) && $is_launcher ? 'btn-outline-dark' : 'btn-outline-light' }} h-45 d-flex align-items-center justify-content-center p-0" style="border-radius: 50%; width: 45px; transition: all 0.3s ease;">
+                    <i class="las la-home m-0" style="font-size: 1.5rem; line-height: 1;"></i>
+                </a>
+            </li>
 
             @php
                 $owner = authOwner();
@@ -34,7 +40,7 @@
                 }
             </style>
             <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn-outline-light business-mode-btn dropdown-toggle fw-normal d-flex align-items-center gap-2 h-45" data-bs-toggle="dropdown" aria-expanded="false">
+                <button type="button" class="btn {{ isset($is_launcher) && $is_launcher ? 'btn-outline-dark' : 'btn-outline-light' }} business-mode-btn dropdown-toggle fw-normal d-flex align-items-center gap-2 h-45" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> 
                     <span>{{ ucfirst($activeMode) }} Operations</span>
                 </button>

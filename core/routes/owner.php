@@ -107,6 +107,8 @@ Route::middleware('owner')->group(function () {
         Route::controller(OwnerController::class)->group(function () {
             Route::get('dashboard', 'dashboard')->name('dashboard');
             Route::post('switch-mode', 'switchMode')->name('switch.mode');
+            Route::get('accounting-hub', 'accountingHub')->name('accounting.hub');
+            Route::get('staff-hub', 'staffHub')->name('staff.hub');
             Route::get('documentation', 'documentation')->name('documentation');
             Route::get('hotels/switch/{id}', 'switchHotel')->name('hotels.switch');
 
@@ -579,6 +581,7 @@ Route::middleware('owner')->group(function () {
 
             // Analytics & Integrations
             Route::controller(\App\Http\Controllers\Owner\GuestAnalyticsController::class)->prefix('analytics')->name('analytics.')->group(function () {
+                Route::get('/', 'dashboard')->name('dashboard');
                 Route::get('guests', 'index')->name('guests');
             });
 
@@ -693,9 +696,14 @@ Route::middleware('owner')->group(function () {
                 Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
             });
 
-            
-
+            Route::get('hotels', [\App\Http\Controllers\Owner\HotelController::class, 'index'])->name('hotels.index');
             Route::get('hotels/create', [\App\Http\Controllers\Owner\HotelController::class, 'create'])->name('hotels.create');
+            Route::post('hotels', [\App\Http\Controllers\Owner\HotelController::class, 'store'])->name('hotels.store');
+            Route::get('hotels/{id}/edit', [\App\Http\Controllers\Owner\HotelController::class, 'edit'])->name('hotels.edit');
+            Route::put('hotels/{id}', [\App\Http\Controllers\Owner\HotelController::class, 'update'])->name('hotels.update');
+            Route::delete('hotels/{id}', [\App\Http\Controllers\Owner\HotelController::class, 'destroy'])->name('hotels.destroy');
+            Route::post('hotels/{id}/toggle-active', [\App\Http\Controllers\Owner\HotelController::class, 'toggleActive'])->name('hotels.toggle.active');
+            Route::post('hotels/{id}/set-default', [\App\Http\Controllers\Owner\HotelController::class, 'setDefault'])->name('hotels.set.default');
 
             Route::controller(\App\Http\Controllers\Owner\HousekeepingController::class)->prefix('housekeeping')->name('housekeeping.')->group(function () {
                 Route::get('/', 'index')->name('index');
@@ -979,12 +987,24 @@ Route::middleware('owner')->group(function () {
                 Route::get('unviewed', 'getUnviewed')->name('unviewed');
                 Route::get('latest', 'getLatest')->name('latest');
             });
+
+            // Business Settings
+            Route::controller(\App\Http\Controllers\Owner\BusinessSettingController::class)->prefix('business-settings')->name('business.settings.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/update', 'update')->name('update');
+            });
+
         });
 
-        // Business Settings
-        Route::controller(\App\Http\Controllers\Owner\BusinessSettingController::class)->prefix('business-settings')->name('business.settings.')->group(function () {
+        // Business Outlets
+        Route::controller(\App\Http\Controllers\Owner\OutletController::class)->prefix('outlets')->name('outlets.')->group(function () {
             Route::get('/', 'index')->name('index');
-            Route::post('/update', 'update')->name('update');
+            Route::post('/store', 'store')->name('store');
+            Route::get('/edit/{id}', 'edit')->name('edit');
+            Route::post('/update/{id}', 'update')->name('update');
+            Route::post('/delete/{id}', 'delete')->name('delete');
+            Route::get('/settings/{id}', 'settings')->name('settings');
+            Route::get('/switch/{id}', 'switchOutlet')->name('switch');
         });
 
         // Webhooks
@@ -1215,15 +1235,5 @@ Route::middleware('owner')->group(function () {
         });
 
     });
+
 });
-            Route::controller(ManageHotelController::class)->prefix('hotels')->name('hotels.')->group(function () {
-                Route::get('/', 'index')->name('index');
-                Route::post('store', 'store')->name('store');
-                Route::get('{id}/edit', 'edit')->name('edit');
-                Route::match(['put', 'post'], '{id}/update', 'update')->name('update');
-                Route::post('{id}/toggle-active', 'toggleActive')->name('toggle.active');
-                Route::post('{id}/set-default', 'setDefault')->name('set.default');
-                Route::delete('{id}', 'destroy')->name('destroy');
-                Route::get('search/cities', 'searchCities')->name('search.cities');
-                Route::get('search/locations', 'searchLocations')->name('search.locations');
-            });

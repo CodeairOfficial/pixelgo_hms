@@ -124,8 +124,47 @@
     @stack('script')
 
     <script>
+        // ── Global Functions ──
+        window.toggleTheme = function() {
+            const html = document.documentElement;
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            
+            const icon = document.getElementById('themeIcon');
+            if (icon) {
+                icon.className = next === 'dark' ? 'las la-sun' : 'las la-moon';
+            }
+        };
+
+        window.openMobileNav = function() {
+            const drawer = document.getElementById('mobileDrawer');
+            const overlay = document.getElementById('mobileOverlay');
+            if (drawer) drawer.classList.add('active');
+            if (overlay) overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        };
+
+        window.closeMobileNav = function() {
+            const drawer = document.getElementById('mobileDrawer');
+            const overlay = document.getElementById('mobileOverlay');
+            if (drawer) drawer.classList.remove('active');
+            if (overlay) overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        };
+
         (function($) {
             "use strict";
+
+            // Set initial theme icon
+            $(function() {
+                const t = document.documentElement.getAttribute('data-theme');
+                const icon = document.getElementById('themeIcon');
+                if (icon) {
+                    icon.className = t === 'dark' ? 'las la-sun' : 'las la-moon';
+                }
+            });
 
             // ── Preloader ──
             $(window).on('load', function() {
@@ -249,40 +288,8 @@
                 });
             });
 
-            // ── Theme Toggle ──
-            window.toggleTheme = function() {
-                const html = document.documentElement;
-                const current = html.getAttribute('data-theme');
-                const next = current === 'dark' ? 'light' : 'dark';
-                html.setAttribute('data-theme', next);
-                localStorage.setItem('theme', next);
-                // Update toggle icon
-                const icon = document.getElementById('themeIcon');
-                if (icon) {
-                    icon.className = next === 'dark' ? 'las la-sun' : 'las la-moon';
-                }
-            };
-            // Set initial icon
-            $(function() {
-                const t = document.documentElement.getAttribute('data-theme');
-                const icon = document.getElementById('themeIcon');
-                if (icon) {
-                    icon.className = t === 'dark' ? 'las la-sun' : 'las la-moon';
-                }
-            });
-
-            // ── Mobile Nav ──
-            window.openMobileNav = function() {
-                document.getElementById('mobileDrawer').classList.add('open');
-                document.getElementById('mobileOverlay').classList.add('active');
-                document.body.style.overflow = 'hidden';
-            };
-            window.closeMobileNav = function() {
-                document.getElementById('mobileDrawer').classList.remove('open');
-                document.getElementById('mobileOverlay').classList.remove('active');
-                document.body.style.overflow = '';
-            };
-            document.getElementById('mobileOverlay').addEventListener('click', closeMobileNav);
+            // ── Mobile Nav Overlay Click ──
+            document.getElementById('mobileOverlay')?.addEventListener('click', closeMobileNav);
 
             // ── Payment Form Spinner ──
             $('#payment-form').on('submit', function() {

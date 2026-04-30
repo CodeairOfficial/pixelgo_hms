@@ -1,5 +1,31 @@
 @php
-    $sideBarLinks = json_decode($sidenav);
+    $sideBarLinks = json_decode($sidenav, true);
+    
+    $activeApp = session('active_admin_app', 'dashboard');
+    $appMap = [
+        'dashboard' => ['dashboard', 'gst_reports'],
+        'users' => ['manage_users', 'manage_hotels', 'vendor_requests', 'manage_resellers'],
+        'finance' => ['deposits', 'withdrawals', 'plans_group'],
+        'settings' => ['system_setting', 'cloudflare_settings', 'hotel_attributes', 'manage_locations', 'custom_domains', 'ads'],
+        'support' => ['support_ticket', 'reports', 'report_and_request', 'extra']
+    ];
+    $allowedKeys = $appMap[$activeApp] ?? $appMap['dashboard'];
+    
+    // Filter the sidebar links to only include the allowed keys
+    $filteredLinks = [];
+    foreach ($allowedKeys as $key) {
+        if (isset($sideBarLinks[$key])) {
+            $filteredLinks[$key] = (object) $sideBarLinks[$key];
+            if(isset($filteredLinks[$key]->submenu)){
+                $filteredLinks[$key]->submenu = array_map(function($item) {
+                    return (object) $item;
+                }, $filteredLinks[$key]->submenu);
+            }
+            if(isset($filteredLinks[$key]->params)){
+                $filteredLinks[$key]->params = (object) $filteredLinks[$key]->params;
+            }
+        }
+    }
 @endphp
 
 <div class="sidebar bg--dark">
@@ -10,7 +36,7 @@
         </div>
         <div class="sidebar__menu-wrapper">
             <ul class="sidebar__menu">
-                @foreach($sideBarLinks as $key => $data)
+                @foreach($filteredLinks as $key => $data)
                     @if (@$data->header)
                         <li class="sidebar__menu-header">{{ __($data->header) }}</li>
                     @endif

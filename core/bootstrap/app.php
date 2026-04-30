@@ -32,22 +32,22 @@ return Application::configure(basePath: dirname(__DIR__))
                 // Versioned API routes
                 Route::prefix('api/v1')
                     ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
-                    ->namespace('Api\V1')
+                    ->namespace('Api')
                     ->group(base_path('routes/api_v1.php'));
 
                 Route::prefix('api/v1/owner')
                     ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
-                    ->namespace('Api\V1\Owner')
+                    ->namespace('Api\Owner')
                     ->group(base_path('routes/api_owner_v1.php'));
 
                 Route::prefix('api/v1/admin')
                     ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
-                    ->namespace('Api\V1\Admin')
+                    ->namespace('Api\Admin')
                     ->group(base_path('routes/api_admin_v1.php'));
 
                 Route::prefix('api/v1/user')
                     ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':v1'])
-                    ->namespace('Api\V1\User')
+                    ->namespace('Api\User')
                     ->group(base_path('routes/api_user_v1.php'));
 
                 // Legacy API routes (backward compatibility)
@@ -104,6 +104,8 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->trustProxies(at: '*');
+        
         $middleware->group('web', [
             \App\Http\Middleware\TenantCustomDomainMiddleware::class,
             \App\Http\Middleware\QueryPerformanceMiddleware::class,

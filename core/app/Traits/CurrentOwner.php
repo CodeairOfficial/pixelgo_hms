@@ -16,10 +16,17 @@ trait CurrentOwner
 
         $ownerId = getOwnerParentId();
         $hotelId = function_exists('getCurrentHotelId') ? getCurrentHotelId() : 0;
+        $outletId = function_exists('getCurrentOutletId') ? getCurrentOutletId() : 0;
 
         if (Schema::hasColumn($query->from, 'owner_id')) {
             $query = $query->where('owner_id', $ownerId);
-            if ($hotelId && Schema::hasColumn($query->from, 'hotel_id')) {
+            
+            // First check for outlet_id (new multi-outlet system)
+            if ($outletId && Schema::hasColumn($query->from, 'outlet_id')) {
+                $query = $query->where('outlet_id', $outletId);
+            }
+            // Fallback to hotel_id for backward compatibility
+            elseif ($hotelId && Schema::hasColumn($query->from, 'hotel_id')) {
                 $query = $query->where('hotel_id', $hotelId);
             }
             return $query;
@@ -27,7 +34,13 @@ trait CurrentOwner
 
         if (Schema::hasColumn($query->from, 'vendor_id')) {
             $query = $query->where('vendor_id', $ownerId);
-            if ($hotelId && Schema::hasColumn($query->from, 'hotel_id')) {
+            
+            // First check for outlet_id (new multi-outlet system)
+            if ($outletId && Schema::hasColumn($query->from, 'outlet_id')) {
+                $query = $query->where('outlet_id', $outletId);
+            }
+            // Fallback to hotel_id for backward compatibility
+            elseif ($hotelId && Schema::hasColumn($query->from, 'hotel_id')) {
                 $query = $query->where('hotel_id', $hotelId);
             }
             return $query;

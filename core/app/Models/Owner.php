@@ -147,6 +147,77 @@ class Owner extends Authenticatable
         return $this->belongsToMany(\App\Models\Hotel::class, 'staff_outlets', 'staff_id', 'hotel_id');
     }
 
+    /**
+     * Get all business outlets for this owner.
+     */
+    public function businessOutlets()
+    {
+        return $this->hasMany(BusinessOutlet::class);
+    }
+
+    /**
+     * Get business outlets for a specific module.
+     */
+    public function businessOutletsByModule($module)
+    {
+        return $this->businessOutlets()->where('module', $module);
+    }
+
+    /**
+     * Get the default business outlet for a specific module.
+     */
+    public function defaultBusinessOutlet($module)
+    {
+        return $this->businessOutlets()
+            ->where('module', $module)
+            ->where('is_default', true)
+            ->first();
+    }
+
+    /**
+     * Get active business outlets for a specific module.
+     */
+    public function activeBusinessOutlets($module)
+    {
+        return $this->businessOutlets()
+            ->where('module', $module)
+            ->where('is_active', true);
+    }
+
+    /**
+     * Get all business settings for this owner.
+     */
+    public function businessSettings()
+    {
+        return $this->hasMany(OwnerBusinessSetting::class);
+    }
+
+    /**
+     * Get business settings for a specific outlet.
+     */
+    public function businessSettingsForOutlet($outletId)
+    {
+        return $this->businessSettings()->where('outlet_id', $outletId);
+    }
+
+    /**
+     * Get business settings for a specific module.
+     */
+    public function businessSettingsForModule($module)
+    {
+        return $this->businessSettings()->where('module', $module);
+    }
+
+    /**
+     * Get business settings for a specific module and outlet.
+     */
+    public function businessSettingsForModuleAndOutlet($module, $outletId)
+    {
+        return $this->businessSettings()
+            ->where('module', $module)
+            ->where('outlet_id', $outletId);
+    }
+
     public function mobileNumber(): Attribute
     {
         return new Attribute(

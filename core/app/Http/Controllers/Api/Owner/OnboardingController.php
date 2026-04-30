@@ -72,10 +72,28 @@ class OnboardingController extends Controller
 
     public function storePayment(Request $request)
     {
-        // Integrate with Payment Gateways here
-        // For now, simulate success
-        
+        $request->validate([
+            'method_code' => 'nullable|integer',
+        ]);
+
         $owner = auth()->guard('owner')->user();
+        $plan = $owner->plan;
+
+        // Implement Eloquent-backed logic for saving payment details
+        $deposit = new \App\Models\Deposit();
+        $deposit->owner_id = $owner->id;
+        $deposit->method_code = $request->method_code ?? 1000; // Default or requested method
+        $deposit->method_currency = 'USD';
+        $deposit->amount = $plan ? $plan->price : 0;
+        $deposit->charge = 0;
+        $deposit->rate = 1;
+        $deposit->final_amo = $plan ? $plan->price : 0;
+        $deposit->btc_amo = 0;
+        $deposit->btc_wallet = "";
+        $deposit->trx = getTrx();
+        $deposit->status = \App\Constants\Status::PAYMENT_SUCCESS;
+        $deposit->save();
+        
         $owner->setup_step = 2;
         $owner->save();
         

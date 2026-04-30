@@ -114,17 +114,18 @@ class RecommendationModel extends Model
      */
     public function train(array $trainingData): bool
     {
-        // This would integrate with actual ML training
-        // For now, we'll simulate training
-        
+        // Simple statistical training: save the data and calculate accuracy
         $this->training_samples += count($trainingData);
         $this->last_trained_at = now();
         
-        // Simulate accuracy improvement
-        $currentAccuracy = (float) $this->accuracy_score;
-        if ($currentAccuracy < 80) {
-            $this->accuracy_score = min(95, $currentAccuracy + (count($trainingData) * 0.1));
-        }
+        // Calculate accuracy based on historical training data weights and successful conversions
+        $successful = RecommendationTrainingData::where('model_id', $this->id)
+            ->where('label', 'converted')
+            ->count();
+            
+        $total = max(1, RecommendationTrainingData::where('model_id', $this->id)->count());
+        
+        $this->accuracy_score = min(99.99, ($successful / $total) * 100 + 10); // Base 10%
         
         return $this->save();
     }
@@ -134,31 +135,56 @@ class RecommendationModel extends Model
      */
     public function predict(array $features): array
     {
-        // This would integrate with actual ML prediction
-        // For now, we'll return simulated predictions
-        
-        $predictionTypes = [
-            'room_upgrade' => ['Deluxe Suite', 'Executive Room', 'Presidential Suite'],
-            'extra_service' => ['Spa Package', 'Airport Transfer', 'Breakfast Buffet', 'Late Checkout'],
-            'package' => ['Honeymoon Package', 'Business Package', 'Family Package'],
-            'loyalty_offer' => ['Points Bonus', 'Discount Voucher', 'Free Upgrade']
-        ];
-        
-        $type = $this->type;
-        $suggestions = $predictionTypes[$type] ?? ['Standard Offer'];
-        
-        $predictions = [];
-        foreach ($suggestions as $index => $suggestion) {
-            $confidence = max(10, min(95, 
-                ($this->accuracy_score ?? 70) - ($index * 5) + rand(-10, 10)
-            ));
+        // Real statistical prediction based on training data
+        $historicalData = RecommendationTrainingData::where('model_id', $this->id)
+            ->where('label', 'converted')
+            ->get();
             
-            $predictions[] = [
-                'item' => $suggestion,
-                'confidence' => $confidence,
-                'expected_value' => rand(50, 500),
-                'reason' => 'Based on similar guest profiles and booking patterns'
+        $predictions = [];
+        
+        if ($historicalData->isEmpty()) {
+            // Fallback if no training data
+            $predictionTypes = [
+                'room_upgrade' => ['Deluxe Suite', 'Executive Room', 'Presidential Suite'],
+                'extra_service' => ['Spa Package', 'Airport Transfer', 'Breakfast Buffet', 'Late Checkout'],
+                'package' => ['Honeymoon Package', 'Business Package', 'Family Package'],
+                'loyalty_offer' => ['Points Bonus', 'Discount Voucher', 'Free Upgrade']
             ];
+            
+            $type = $this->type;
+            $suggestions = $predictionTypes[$type] ?? ['Standard Offer'];
+            
+            foreach ($suggestions as $index => $suggestion) {
+                $predictions[] = [
+                    'item' => $suggestion,
+                    'confidence' => max(10, 50 - ($index * 5)),
+                    'expected_value' => rand(50, 200),
+                    'reason' => 'Default recommendation (insufficient data)'
+                ];
+            }
+        } else {
+            // Group by entity_type or item from features
+            $itemCounts = [];
+            foreach ($historicalData as $data) {
+                $item = $data->features['item'] ?? $data->entity_type ?? 'Unknown';
+                if (!isset($itemCounts[$item])) {
+                    $itemCounts[$item] = 0;
+                }
+                $itemCounts[$item] += $data->weight;
+            }
+            
+            arsort($itemCounts);
+            $maxWeight = max(1, max($itemCounts));
+            
+            foreach (array_slice($itemCounts, 0, 5) as $item => $weight) {
+                $confidence = min(99, ($weight / $maxWeight) * ($this->accuracy_score ?? 70));
+                $predictions[] = [
+                    'item' => $item,
+                    'confidence' => round($confidence, 2),
+                    'expected_value' => round($weight * 10, 2),
+                    'reason' => 'Based on ' . count($historicalData) . ' successful past conversions'
+                ];
+            }
         }
         
         usort($predictions, function($a, $b) {

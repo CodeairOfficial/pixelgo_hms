@@ -81,13 +81,8 @@ class PaymentGatewayController extends Controller
         } catch (\Exception $e) {
             Log::error("Razorpay Account creation failed: " . $e->getMessage());
             
-            // Dev Mock mechanism: if the keys are missing or invalid, we mock the creation so work can proceed locally
-            $owner->razorpay_account_id = 'acc_mocked_' . time();
-            $owner->kyc_status = 'verified';
-            $owner->save();
-            
-            $notify[] = ['warning', 'Saved with Mocked Razorpay API (Check Logs for details): ' . $e->getMessage()];
-            return back()->withNotify($notify);
+            $notify[] = ['error', 'Payment gateway setup failed: ' . $e->getMessage()];
+            return back()->withNotify($notify)->withInput();
         }
     }
 }

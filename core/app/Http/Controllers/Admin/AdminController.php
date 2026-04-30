@@ -22,9 +22,26 @@ use Illuminate\Support\Facades\Schema;
 class AdminController extends Controller
 {
 
-    public function dashboard()
+    public function switchMode(Request $request)
+    {
+        $request->validate([
+            'app' => 'required|string'
+        ]);
+
+        session(['active_admin_app' => strtolower($request->app)]);
+        return response()->json(['status' => 'success', 'message' => 'Switched successfully']);
+    }
+
+    public function dashboard(Request $request)
     {
         $pageTitle = 'Dashboard';
+
+        // Show App Launcher by default unless explicitly accessing an app (app=1)
+        if (!$request->has('app')) {
+            return view('admin.app_launcher', compact('pageTitle'));
+        }
+
+        $activeApp = session('active_admin_app', 'dashboard');
 
         $widget['total_users']              = User::count();
         $widget['total_owners']             = Owner::count();
