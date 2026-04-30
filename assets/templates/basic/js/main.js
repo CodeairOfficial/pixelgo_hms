@@ -186,5 +186,6 @@
     $('.preloader').fadeOut(1000);
   });
 
+  // Removed duplicate theme and mobile navigation functions as they are now handled globally in frontend.blade.php
 })(jQuery);
 

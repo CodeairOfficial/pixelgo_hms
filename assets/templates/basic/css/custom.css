@@ -343,3 +343,77 @@ Copy Animation .base-color {
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+/* Improved Section Spacing */
+.section-rhythm {
+  padding-top: 6rem !important;
+  padding-bottom: 6rem !important;
+}
+
+.py-100 {
+  padding-top: 6rem !important;
+  padding-bottom: 6rem !important;
+}
+
+.py-80 {
+  padding-top: 5rem !important;
+  padding-bottom: 5rem !important;
+}
+
+.mb-80 {
+  margin-bottom: 5rem !important;
+}
+
+.mb-60 {
+  margin-bottom: 3.75rem !important;
+}
+
+/* Mobile spacing adjustments */
+@media (max-width: 768px) {
+  .section-rhythm {
+    padding-top: 4rem !important;
+    padding-bottom: 4rem !important;
+  }
+  
+  .py-100 {
+    padding-top: 4rem !important;
+    padding-bottom: 4rem !important;
+  }
+  
+  .py-80 {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+  }
+  
+  .mb-80 {
+    margin-bottom: 3rem !important;
+  }
+  
+  .mb-60 {
+    margin-bottom: 2.5rem !important;
+  }
+}
+
+/* Better section transitions */
+section {
+  position: relative;
+}
+
+section + section {
+  margin-top: 0;
+}
+
+/* Hero section mobile padding fix */
+@media (max-width: 768px) {
+  .hotel-inspirational-hero {
+    padding-top: 40px !important;
+  }
+  
+  .hero-content-left h1.display-1 {
+    font-size: 2.5rem !important;
+  }
+  
+  .min-vh-90 {
+    min-height: 70vh !important;
+  }
+}

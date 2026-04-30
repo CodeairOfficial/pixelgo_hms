@@ -492,7 +492,7 @@ a:hover { color: var(--accent-2); }
     box-shadow: var(--shadow-xl);
     overflow-y: auto;
 }
-.mobile-drawer.open { right: 0; }
+.mobile-drawer.active { right: 0; }
 .mobile-drawer .nav-link-premium {
     display: block;
     padding: 12px 0 !important;

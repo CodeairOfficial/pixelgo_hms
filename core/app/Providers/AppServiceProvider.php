@@ -84,16 +84,16 @@ class AppServiceProvider extends ServiceProvider
 
         view()->composer('admin.partials.sidenav', function ($view) {
             $view->with([
-                'bannedUsersCount'           => User::banned()->count(),
+                'bannedUsersCount' => User::banned()->count(),
                 'emailUnverifiedUsersCount' => User::emailUnverified()->count(),
-                'mobileUnverifiedUsersCount'   => User::mobileUnverified()->count(),
-                'pendingTicketCount'         => SupportTicket::whereIN('status', [Status::TICKET_OPEN, Status::TICKET_REPLY])->count(),
-                'pendingDepositsCount'    => Deposit::pending()->count(),
-                'pendingWithdrawCount'    => Withdrawal::pending()->count(),
-                'bannedOwnersCount'           => Owner::owner()->banned()->count(),
-                'ownerRequestCount'           => Owner::ownerRequest()->count(),
+                'mobileUnverifiedUsersCount' => User::mobileUnverified()->count(),
+                'pendingTicketCount' => SupportTicket::whereIN('status', [Status::TICKET_OPEN, Status::TICKET_REPLY])->count(),
+                'pendingDepositsCount' => Deposit::pending()->count(),
+                'pendingWithdrawCount' => Withdrawal::pending()->count(),
+                'bannedOwnersCount' => Owner::owner()->banned()->count(),
+                'ownerRequestCount' => Owner::ownerRequest()->count(),
                 'pendingResellerWithdrawalsCount' => ResellerWithdrawal::where('status', 2)->count(),
-                'updateAvailable'    => version_compare(gs('available_version'), systemDetails()['version'], '>') ? 'v' . gs('available_version') : false,
+                'updateAvailable' => version_compare(gs('available_version'), systemDetails()['version'], '>') ? 'v' . gs('available_version') : false,
             ]);
         });
 
@@ -113,15 +113,15 @@ class AppServiceProvider extends ServiceProvider
 
         view()->composer('owner.partials.sidenav', function ($view) {
             $view->with([
-                'bookingRequestCount'    => BookingRequest::currentOwner()->initial()->count(),
-                'delayedCheckoutCount'       => Booking::currentOwner()->delayedCheckout()->count(),
-                'refundableBookingCount'     => Booking::currentOwner()->refundable()->count(),
-                'pendingCheckInsCount'    => Booking::currentOwner()->active()->keyNotGiven()->whereDate('check_in', '<=', now())->count(),
+                'bookingRequestCount' => BookingRequest::currentOwner()->initial()->count(),
+                'delayedCheckoutCount' => Booking::currentOwner()->delayedCheckout()->count(),
+                'refundableBookingCount' => Booking::currentOwner()->refundable()->count(),
+                'pendingCheckInsCount' => Booking::currentOwner()->active()->keyNotGiven()->whereDate('check_in', '<=', now())->count(),
                 'todayRestaurantOrdersCount' => RestaurantOrder::currentOwner()->whereDate('created_at', todaysDate())->count(),
                 'lowStockItemCount' => RestaurantInventoryItem::currentOwner()->whereNotNull('min_stock_alert')->whereColumn('current_qty', '<=', 'min_stock_alert')->count(),
                 'openRestaurantOrdersCount' => RestaurantOrder::currentOwner()->where('status', 'open')->count(),
                 'inKitchenRestaurantOrdersCount' => RestaurantOrder::currentOwner()->where('status', 'in_kitchen')->count(),
-                'liveRestaurantOrdersCount' => RestaurantOrder::currentOwner()->whereIn('status', ['open','in_kitchen','served','billed'])->count(),
+                'liveRestaurantOrdersCount' => RestaurantOrder::currentOwner()->whereIn('status', ['open', 'in_kitchen', 'served', 'billed'])->count(),
                 'unpaidBillsCount' => RestaurantOrder::currentOwner()->where('status', 'billed')->whereNull('paid_at')->count(),
                 'purchasesTodayCount' => DB::table('restaurant_purchases')->where('vendor_id', getOwnerParentId())->whereDate('created_at', todaysDate())->count(),
                 'inventoryMovementsTodayCount' => RestaurantInventoryMovement::currentOwner()->whereDate('created_at', todaysDate())->count(),
@@ -135,19 +135,22 @@ class AppServiceProvider extends ServiceProvider
 
         view()->composer('owner.partials.topnav', function ($view) {
             $view->with([
-                'ownerNotifications'     => OwnerNotification::currentOwner()->where('is_read', Status::NO)->with('user')->orderBy('id', 'desc')->take(10)->get(),
+                'ownerNotifications' => OwnerNotification::currentOwner()->where('is_read', Status::NO)->with('user')->orderBy('id', 'desc')->take(10)->get(),
                 'ownerNotificationCount' => OwnerNotification::currentOwner()->where('is_read', Status::NO)->count(),
             ]);
         });
 
         try {
-            if (gs('force_ssl')) {
+            if (gs('force_ssl') && env('APP_ENV') !== 'local') {
                 \Illuminate\Support\Facades\URL::forceScheme('https');
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         if (request()->header('x-forwarded-proto') === 'https' || isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') {
-            \Illuminate\Support\Facades\URL::forceScheme('https');
+            if (env('APP_ENV') !== 'local') {
+                \Illuminate\Support\Facades\URL::forceScheme('https');
+            }
         }
 
 
@@ -178,6 +181,7 @@ class AppServiceProvider extends ServiceProvider
             if (!($aiBAH && isset($aiBAH[0]) && $aiBAH[0]->ai)) {
                 \Illuminate\Support\Facades\DB::statement('ALTER TABLE `booking_action_histories` MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT');
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
     }
 }
