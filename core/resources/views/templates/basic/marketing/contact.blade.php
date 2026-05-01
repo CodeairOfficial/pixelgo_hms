@@ -11,7 +11,7 @@
             <h1 class="hero-title">Let’s talk about your <em>outlets</em> and setup.</h1>
             <p class="s-desc">We’ll help you choose modules, rollout sequence, and best practices for smooth day-to-day operations.</p>
             <div class="cta-row">
-                <a class="btn-gold" href="{{ route('vendor.request') }}">Register Your Hotel</a>
+                <a class="btn-gold" href="{{ route('vendor.request') }}">Register Your Business</a>
                 <a class="btn-outline" href="{{ route('ticket.open') }}">Open Support Ticket</a>
             </div>
         </div>
@@ -84,4 +84,3 @@
         </div>
     </section>
 @endsection
-

@@ -34,8 +34,10 @@ Route::controller('\App\Http\Controllers\TicketController')->prefix('ticket')->n
 
 Route::get('app/deposit/confirm/{hash}', '\\App\\Http\\Controllers\\Gateway\\PaymentController@appDepositConfirm')->name('deposit.app.confirm');
 
+Route::redirect('register-your-hotel', 'register-your-business', 301);
+
 Route::controller('\App\Http\Controllers\OwnerRequestController')->name('vendor.')->group(function () {
-    Route::get('register-your-hotel', 'ownerRequest')->name('request');
+    Route::get('register-your-business', 'ownerRequest')->name('request');
     Route::post('check', 'checkOwner')->name('check.user');
     Route::post('send-request', 'sendRequest')->name('request.send');
     Route::post('send-form-data/{id}', 'storeFormData')->name('send.form.data');

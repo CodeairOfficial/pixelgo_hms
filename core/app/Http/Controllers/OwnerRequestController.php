@@ -25,11 +25,11 @@ class OwnerRequestController extends Controller
         $step       = session()->get('STEP');
 
         if ($step == 2) {
-            $view = 'Template::registration_completed';
+            $view = 'Template::marketing.registration_completed';
         } elseif ($step == 1 && $ownerId != null) {
-            $view = 'Template::request_form_data';
+            $view = 'Template::marketing.request_form_data';
         } else {
-            $view = 'Template::owner_request';
+            $view = 'Template::marketing.vendor_request';
         }
 
         $info       = json_decode(json_encode(getIpInfo()), true);

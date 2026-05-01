@@ -555,7 +555,7 @@
         <div>
             <div class="f-col-title">Get Started</div>
             <ul class="f-links">
-                <li><a href="{{ route('vendor.request') }}">Register Your Hotel</a></li>
+                    <li><a href="{{ route('vendor.request') }}">Register Your Business</a></li>
                 <li><a href="{{ route('owner.login') }}">Business Login</a></li>
                 <li><a href="{{ route('reseller.register') }}">Reseller Register</a></li>
                 <li><a href="{{ route('reseller.login') }}">Reseller Login</a></li>
