@@ -420,10 +420,10 @@ a:hover { color: var(--accent-2); }
     box-shadow: var(--shadow-sm);
 }
 .nav-brand img {
-    height: 34px;
+    height: 48px;
     transition: height var(--duration-normal) var(--ease-out);
 }
-.premium-nav.scrolled .nav-brand img { height: 34px; }
+.premium-nav.scrolled .nav-brand img { height: 48px; }
 
 .nav-link-premium {
     font-family: var(--font-body);

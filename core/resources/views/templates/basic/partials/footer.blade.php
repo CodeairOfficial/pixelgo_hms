@@ -9,7 +9,7 @@
             <!-- Logo -->
             <div class="col-lg-3 col-md-4 text-center text-md-start">
                 <a href="{{ route('home') }}">
-                    <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" style="height: 36px;">
+                    <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" style="height: 44px;">
                 </a>
             </div>
 

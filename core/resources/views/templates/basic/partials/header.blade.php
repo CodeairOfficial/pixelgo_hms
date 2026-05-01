@@ -50,7 +50,7 @@
 <div class="mobile-drawer" id="mobileDrawer">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <a href="{{ route('home') }}">
-            <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" style="height:32px;">
+            <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" style="height:44px;">
         </a>
         <button class="nav-toggle" onclick="closeMobileNav()" aria-label="Close menu">
             <i class="las la-times"></i>
