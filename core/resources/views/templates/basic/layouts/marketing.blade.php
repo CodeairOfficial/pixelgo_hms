@@ -439,6 +439,8 @@
     </style>
 </head>
 <body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
 @include($activeTemplate . 'partials.header')
 
 <main class="main-wrap">
@@ -446,5 +448,32 @@
 </main>
 
 @include($activeTemplate . 'partials.footer')
+@stack('script')
+<script>
+    (function () {
+        const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (isCoarsePointer) return;
+        const cursor = document.getElementById('cursor');
+        const ring = document.getElementById('cursor-ring');
+        if (!cursor || !ring) return;
+        let mx = 0, my = 0, rx = 0, ry = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mx = e.clientX;
+            my = e.clientY;
+            cursor.style.left = mx + 'px';
+            cursor.style.top = my + 'px';
+        });
+
+        function animateRing() {
+            rx += (mx - rx) * 0.12;
+            ry += (my - ry) * 0.12;
+            ring.style.left = rx + 'px';
+            ring.style.top = ry + 'px';
+            requestAnimationFrame(animateRing);
+        }
+        animateRing();
+    })();
+</script>
 </body>
 </html>
