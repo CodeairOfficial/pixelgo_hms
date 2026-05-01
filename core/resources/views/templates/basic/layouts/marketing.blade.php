@@ -81,10 +81,10 @@
         .header-inner {
             display: flex; align-items: center; justify-content: space-between;
             max-width: 1400px; margin: 0 auto;
-            padding: 0 48px; height: 76px;
+            padding: 0; height: 76px;
         }
         .h-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
-        .logo-img { width: 48px; height: 48px; background: transparent; border-radius: 10px; object-fit: contain; transition: transform 0.3s; }
+        .logo-img { width: 180px; height: 50px; padding: 0; background: transparent; border-radius: 0; object-fit: contain; transition: transform 0.3s; }
         .h-logo:hover .logo-img { transform: rotate(6deg) scale(1.05); }
         .h-nav { display: flex; align-items: center; gap: 4px; }
         .h-nav a {
@@ -396,7 +396,7 @@
             gap: 60px;
         }
         .f-brand .f-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; text-decoration: none; }
-        .f-logo-icon { width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: transparent; }
+        .f-logo-icon { width: 180px; height: 50px; padding: 0; border-radius: 0; object-fit: contain; background: transparent; }
         .f-brand-desc { font-size: 0.83rem; line-height: 1.75; color: var(--text-2); margin-bottom: 24px; }
         .f-col-title { font-size: 0.7rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin-bottom: 24px; }
         .f-links { list-style: none; display: flex; flex-direction: column; gap: 11px; }
@@ -416,7 +416,7 @@
         .fb-made { font-size: 0.72rem; color: var(--text-3); display: flex; align-items: center; gap: 4px; }
         .fb-made span { color: var(--gold); }
         @media (max-width: 1100px) {
-            .header-inner { padding: 0 28px; }
+            .header-inner { padding: 0; }
             .h-nav { display: none; }
             .h-auth-btn { display: none; }
             .nav-burger { display: flex; }
@@ -439,257 +439,12 @@
     </style>
 </head>
 <body>
-<div id="cursor"></div>
-<div id="cursor-ring"></div>
-
-<header id="header">
-    <div class="header-inner">
-        <a href="{{ route('home') }}" class="h-logo">
-            <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" class="logo-img">
-        </a>
-
-        <nav class="h-nav">
-            <a href="{{ route('home') }}">Home</a>
-            <a href="{{ route('marketing.show', 'hotel-management') }}">Solutions</a>
-            <a href="{{ route('marketing.show', 'mobile-app') }}">Mobile App</a>
-            <a href="{{ route('marketing.show', 'analytics-dashboard') }}">Analytics</a>
-            <a href="{{ route('contact') }}">Contact</a>
-        </nav>
-
-        <div class="h-controls">
-            <a href="#" class="h-auth-btn" data-auth-action="login">Login</a>
-            <a href="#" class="h-auth-btn primary" data-auth-action="register">Register</a>
-            <button class="nav-burger" id="navBurger" aria-label="Open menu"><span>☰</span></button>
-        </div>
-    </div>
-    <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
-</header>
-
-<div class="offcanvas-backdrop" id="offcanvasBackdrop"></div>
-<aside class="offcanvas" id="offcanvas">
-    <div class="oc-top">
-        <a href="{{ route('home') }}" class="h-logo">
-            <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" class="logo-img">
-        </a>
-        <button class="oc-close" id="offcanvasClose" aria-label="Close menu">✕</button>
-    </div>
-    <nav class="oc-nav">
-        <a href="{{ route('home') }}"><span>Home</span><span>→</span></a>
-        <a href="{{ route('marketing.show', 'hotel-management') }}"><span>Solutions</span><span>→</span></a>
-        <a href="{{ route('marketing.show', 'mobile-app') }}"><span>Mobile App</span><span>→</span></a>
-        <a href="{{ route('marketing.show', 'analytics-dashboard') }}"><span>Analytics</span><span>→</span></a>
-        <a href="{{ route('contact') }}"><span>Contact</span><span>→</span></a>
-    </nav>
-    <div class="oc-actions">
-        <a href="#" class="h-auth-btn" data-auth-action="login">Login</a>
-        <a href="#" class="h-auth-btn primary" data-auth-action="register">Register</a>
-    </div>
-</aside>
-
-<div class="modal-backdrop" id="authModal"
-     data-business-login="{{ route('owner.login') }}"
-     data-reseller-login="{{ route('reseller.login') }}"
-     data-business-register="{{ route('vendor.request') }}"
-     data-reseller-register="{{ route('reseller.register') }}">
-    <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-        <button class="auth-modal-close" id="authModalClose" aria-label="Close">✕</button>
-        <div class="auth-modal-title" id="authModalTitle">Continue</div>
-        <div class="auth-modal-sub" id="authModalSub">Choose where you want to proceed</div>
-        <div class="auth-options">
-            <button class="auth-option" data-auth-choice="business">
-                <div class="ao-icon">🏨</div>
-                <div class="ao-title">Business</div>
-                <div class="ao-desc">Hotel · Restaurant · Bar · Resort · Banquet</div>
-                <div class="ao-arrow">Continue →</div>
-            </button>
-            <button class="auth-option" data-auth-choice="reseller">
-                <div class="ao-icon">🤝</div>
-                <div class="ao-title">Reseller</div>
-                <div class="ao-desc">Refer vendors and earn recurring commissions</div>
-                <div class="ao-arrow">Continue →</div>
-            </button>
-        </div>
-    </div>
-</div>
+@include($activeTemplate . 'partials.header')
 
 <main class="main-wrap">
     @yield('content')
 </main>
 
-<footer id="footer">
-    <div class="footer-top">
-        <div class="f-brand">
-            <a href="{{ route('home') }}" class="f-logo">
-                <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" class="f-logo-icon">
-            </a>
-            <p class="f-brand-desc">
-                India's unified Hospitality Operating System. Built to run Hotels, Restaurants, Bars, Resorts, and Banquets from one platform.
-            </p>
-        </div>
-
-        <div>
-            <div class="f-col-title">Product</div>
-            <ul class="f-links">
-                <li><a href="{{ route('marketing.show', 'hotel-management') }}">Hotel Management</a></li>
-                <li><a href="{{ route('marketing.show', 'restaurant-pos') }}">Restaurant POS</a></li>
-                <li><a href="{{ route('marketing.show', 'bar-system') }}">Bar System</a></li>
-                <li><a href="{{ route('marketing.show', 'banquet-events') }}">Banquet & Events</a></li>
-                <li><a href="{{ route('marketing.show', 'resort-management') }}">Resort Management</a></li>
-                <li><a href="{{ route('marketing.show', 'mobile-app') }}">Mobile App</a></li>
-                <li><a href="{{ route('marketing.show', 'analytics-dashboard') }}">Analytics Dashboard</a></li>
-            </ul>
-        </div>
-
-        <div>
-            <div class="f-col-title">Company</div>
-            <ul class="f-links">
-                <li><a href="{{ route('marketing.show', 'about') }}">About PixelGo</a></li>
-                <li><a href="{{ route('marketing.show', 'mission') }}">Our Mission</a></li>
-                <li><a href="{{ route('marketing.show', 'careers') }}">Careers</a></li>
-                <li><a href="{{ route('marketing.show', 'partner-program') }}">Partner Program</a></li>
-                <li><a href="{{ route('contact') }}">Contact</a></li>
-                <li><a href="{{ route('marketing.show', 'support-center') }}">Support Center</a></li>
-            </ul>
-        </div>
-
-        <div>
-            <div class="f-col-title">Get Started</div>
-            <ul class="f-links">
-                    <li><a href="{{ route('vendor.request') }}">Register Your Business</a></li>
-                <li><a href="{{ route('owner.login') }}">Business Login</a></li>
-                <li><a href="{{ route('reseller.register') }}">Reseller Register</a></li>
-                <li><a href="{{ route('reseller.login') }}">Reseller Login</a></li>
-                <li><a href="{{ route('contact') }}">Contact</a></li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="footer-bottom">
-        <div class="fb-copy">© {{ date('Y') }} {{ gs('site_name') }}. All rights reserved.</div>
-        <div class="fb-links">
-            @php
-                $policyPages = getContent('policy_pages.element', false, null, true);
-            @endphp
-            @foreach ($policyPages as $policy)
-                <a href="{{ route('policy.pages', $policy->slug) }}">{{ __($policy->data_values->title) }}</a>
-            @endforeach
-            <a href="{{ route('cookie.policy') }}">Cookie Policy</a>
-        </div>
-        <div class="fb-made">Built in India <span>♥</span> for India</div>
-    </div>
-</footer>
-
-<script>
-    gsap.registerPlugin(ScrollTrigger);
-
-    const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (!isCoarsePointer) {
-        const cursor = document.getElementById('cursor');
-        const ring = document.getElementById('cursor-ring');
-        let mx = 0, my = 0, rx = 0, ry = 0;
-
-        document.addEventListener('mousemove', e => {
-            mx = e.clientX; my = e.clientY;
-            gsap.set(cursor, { x: mx, y: my });
-        });
-
-        function animateRing() {
-            rx += (mx - rx) * 0.12;
-            ry += (my - ry) * 0.12;
-            gsap.set(ring, { x: rx, y: ry });
-            requestAnimationFrame(animateRing);
-        }
-        animateRing();
-
-        document.querySelectorAll('a, button, .card, .auth-option, .oc-nav a').forEach(el => {
-            el.addEventListener('mouseenter', () => {
-                gsap.to(cursor, { width: 6, height: 6, duration: 0.2 });
-                gsap.to(ring, { width: 60, height: 60, borderColor: 'rgba(201,168,76,0.7)', duration: 0.3 });
-            });
-            el.addEventListener('mouseleave', () => {
-                gsap.to(cursor, { width: 12, height: 12, duration: 0.2 });
-                gsap.to(ring, { width: 36, height: 36, borderColor: 'rgba(201,168,76,0.5)', duration: 0.3 });
-            });
-        });
-    }
-
-    const header = document.getElementById('header');
-    const progressBar = document.getElementById('progress-bar');
-    window.addEventListener('scroll', () => {
-        const scrolled = window.scrollY;
-        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-        if (progressBar) progressBar.style.width = (scrolled / maxScroll * 100) + '%';
-        if (header) header.classList.toggle('elevated', scrolled > 20);
-    });
-
-    const navBurger = document.getElementById('navBurger');
-    const offcanvas = document.getElementById('offcanvas');
-    const offcanvasBackdrop = document.getElementById('offcanvasBackdrop');
-    const offcanvasClose = document.getElementById('offcanvasClose');
-
-    function openOffcanvas() {
-        if (!offcanvas || !offcanvasBackdrop) return;
-        offcanvas.classList.add('open');
-        offcanvasBackdrop.classList.add('open');
-        document.body.classList.add('no-scroll');
-    }
-    function closeOffcanvas() {
-        if (!offcanvas || !offcanvasBackdrop) return;
-        offcanvas.classList.remove('open');
-        offcanvasBackdrop.classList.remove('open');
-        document.body.classList.remove('no-scroll');
-    }
-
-    if (navBurger) navBurger.addEventListener('click', openOffcanvas);
-    if (offcanvasBackdrop) offcanvasBackdrop.addEventListener('click', closeOffcanvas);
-    if (offcanvasClose) offcanvasClose.addEventListener('click', closeOffcanvas);
-
-    const authModal = document.getElementById('authModal');
-    const authModalClose = document.getElementById('authModalClose');
-    const authModalTitle = document.getElementById('authModalTitle');
-    const authModalSub = document.getElementById('authModalSub');
-    let authMode = 'login';
-
-    function openAuthModal(mode) {
-        authMode = mode;
-        if (authModalTitle) authModalTitle.textContent = mode === 'register' ? 'Register' : 'Login';
-        if (authModalSub) authModalSub.textContent = mode === 'register' ? 'Select your account type to register' : 'Select your account type to login';
-        if (authModal) authModal.classList.add('open');
-        document.body.classList.add('no-scroll');
-    }
-    function closeAuthModal() {
-        if (authModal) authModal.classList.remove('open');
-        document.body.classList.remove('no-scroll');
-    }
-
-    if (authModalClose) authModalClose.addEventListener('click', closeAuthModal);
-    if (authModal) authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
-
-    document.querySelectorAll('[data-auth-action]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            closeOffcanvas();
-            openAuthModal(btn.getAttribute('data-auth-action') || 'login');
-        });
-    });
-
-    document.querySelectorAll('[data-auth-choice]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (!authModal) return;
-            const choice = btn.getAttribute('data-auth-choice');
-            const url = authMode === 'register'
-                ? (choice === 'reseller' ? authModal.dataset.resellerRegister : authModal.dataset.businessRegister)
-                : (choice === 'reseller' ? authModal.dataset.resellerLogin : authModal.dataset.businessLogin);
-            if (url) window.location.href = url;
-        });
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            closeOffcanvas();
-            closeAuthModal();
-        }
-    });
-</script>
+@include($activeTemplate . 'partials.footer')
 </body>
 </html>
