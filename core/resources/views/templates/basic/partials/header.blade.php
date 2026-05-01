@@ -1,20 +1,61 @@
+@php
+    $headerContent = getContent('premium_header.content', true);
+    $headerLinks = getContent('premium_header.element', false, null, true);
+
+    $headerLogo = siteLogo();
+    if (@$headerContent->data_values->logo) {
+        $headerLogo = getImage('assets/images/frontend/premium_header/' . @$headerContent->data_values->logo, '180x50');
+    }
+
+    $loginText = __(@$headerContent->data_values->login_text ?? 'Login');
+    $registerText = __(@$headerContent->data_values->register_text ?? 'Register');
+    $logoAlt = __(@$headerContent->data_values->logo_alt ?? gs('site_name'));
+
+    $modalTitleLogin = __(@$headerContent->data_values->modal_title_login ?? 'Login');
+    $modalSubLogin = __(@$headerContent->data_values->modal_sub_login ?? 'Select your account type to login');
+    $modalTitleRegister = __(@$headerContent->data_values->modal_title_register ?? 'Register');
+    $modalSubRegister = __(@$headerContent->data_values->modal_sub_register ?? 'Select your account type to register');
+    $businessLabel = __(@$headerContent->data_values->business_label ?? 'Business');
+    $businessDesc = __(@$headerContent->data_values->business_desc ?? 'Hotel · Restaurant · Bar · Resort · Banquet');
+    $resellerLabel = __(@$headerContent->data_values->reseller_label ?? 'Reseller');
+    $resellerDesc = __(@$headerContent->data_values->reseller_desc ?? 'Refer vendors and earn recurring commissions');
+
+    $defaultLinks = [
+        ['label' => 'Home', 'url' => route('home')],
+        ['label' => 'Solutions', 'url' => route('marketing.show', 'hotel-management')],
+        ['label' => 'Mobile App', 'url' => route('marketing.show', 'mobile-app')],
+        ['label' => 'Analytics', 'url' => route('marketing.show', 'analytics-dashboard')],
+        ['label' => 'Contact', 'url' => route('contact')],
+    ];
+
+    $navLinks = [];
+    foreach ($headerLinks as $lnk) {
+        $label = trim((string) @$lnk->data_values->label);
+        $url = trim((string) @$lnk->data_values->url);
+        if ($label !== '' && $url !== '') {
+            $navLinks[] = ['label' => $label, 'url' => $url];
+        }
+    }
+    if (!count($navLinks)) {
+        $navLinks = $defaultLinks;
+    }
+@endphp
+
 <header id="header" class="pg-header">
     <div class="header-inner">
         <a href="{{ route('home') }}" class="h-logo">
-            <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" class="logo-img">
+            <img src="{{ $headerLogo }}" alt="{{ $logoAlt }}" class="logo-img">
         </a>
 
         <nav class="h-nav">
-            <a href="{{ route('home') }}">Home</a>
-            <a href="{{ route('marketing.show', 'hotel-management') }}">Solutions</a>
-            <a href="{{ route('marketing.show', 'mobile-app') }}">Mobile App</a>
-            <a href="{{ route('marketing.show', 'analytics-dashboard') }}">Analytics</a>
-            <a href="{{ route('contact') }}">Contact</a>
+            @foreach ($navLinks as $link)
+                <a href="{{ $link['url'] }}">{{ __($link['label']) }}</a>
+            @endforeach
         </nav>
 
         <div class="h-controls">
-            <a href="#" class="h-auth-btn" data-auth-action="login">Login</a>
-            <a href="#" class="h-auth-btn primary" data-auth-action="register">Register</a>
+            <a href="#" class="h-auth-btn" data-auth-action="login">{{ $loginText }}</a>
+            <a href="#" class="h-auth-btn primary" data-auth-action="register">{{ $registerText }}</a>
             <button class="nav-burger" id="navBurger" aria-label="Open menu"><span>☰</span></button>
         </div>
     </div>
@@ -49,19 +90,19 @@
      data-reseller-register="{{ route('reseller.register') }}">
     <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
         <button class="auth-modal-close" id="authModalClose" aria-label="Close">✕</button>
-        <div class="auth-modal-title" id="authModalTitle">Continue</div>
-        <div class="auth-modal-sub" id="authModalSub">Choose where you want to proceed</div>
+        <div class="auth-modal-title" id="authModalTitle">{{ $modalTitleLogin }}</div>
+        <div class="auth-modal-sub" id="authModalSub">{{ $modalSubLogin }}</div>
         <div class="auth-options">
             <button class="auth-option" type="button" data-auth-choice="business">
                 <div class="ao-icon">🏨</div>
-                <div class="ao-title">Business</div>
-                <div class="ao-desc">Hotel · Restaurant · Bar · Resort · Banquet</div>
+                <div class="ao-title">{{ $businessLabel }}</div>
+                <div class="ao-desc">{{ $businessDesc }}</div>
                 <div class="ao-arrow">Continue →</div>
             </button>
             <button class="auth-option" type="button" data-auth-choice="reseller">
                 <div class="ao-icon">🤝</div>
-                <div class="ao-title">Reseller</div>
-                <div class="ao-desc">Refer vendors and earn recurring commissions</div>
+                <div class="ao-title">{{ $resellerLabel }}</div>
+                <div class="ao-desc">{{ $resellerDesc }}</div>
                 <div class="ao-arrow">Continue →</div>
             </button>
         </div>
@@ -110,8 +151,8 @@
 
         function openAuthModal(mode) {
             authMode = mode;
-            if (authModalTitle) authModalTitle.textContent = mode === 'register' ? 'Register' : 'Login';
-            if (authModalSub) authModalSub.textContent = mode === 'register' ? 'Select your account type to register' : 'Select your account type to login';
+            if (authModalTitle) authModalTitle.textContent = mode === 'register' ? @json($modalTitleRegister) : @json($modalTitleLogin);
+            if (authModalSub) authModalSub.textContent = mode === 'register' ? @json($modalSubRegister) : @json($modalSubLogin);
             if (authModal) authModal.classList.add('open');
             document.body.classList.add('no-scroll');
         }

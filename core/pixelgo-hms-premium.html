@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>PixelGo HMS — India's Hospitality Operating System</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,900;1,400;1,500;1,700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
@@ -13,6 +13,7 @@
 ═══════════════════════════════════════ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; font-size: 16px; }
+html, body { overflow-x: hidden; max-width: 100%; }
 
 :root {
   --gold: #C9A84C;
@@ -1279,6 +1280,7 @@ body::after {
   .hero-title { font-size: clamp(2.4rem, 10vw, 4rem); }
   .hero-stats { gap: 28px; }
   .auth-options { grid-template-columns: 1fr; }
+  .hero-ctas .btn-outline { display: none; }
 }
 </style>
 </head>
