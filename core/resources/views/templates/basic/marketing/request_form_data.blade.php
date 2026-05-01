@@ -2,7 +2,7 @@
 
 @section('content')
     @php
-        $elements = getContent('owner_request.element', true, null, true);
+        $elements = getContent('owner_request.element', false, null, true);
         $vendorContent = getContent('vendor_form_data.content', true);
     @endphp
 
@@ -48,4 +48,3 @@
         </div>
     </section>
 @endsection
-

@@ -3,7 +3,7 @@
 @section('content')
     @php
         $content = getContent('owner_request.content', true);
-        $elements = getContent('owner_request.element', true, null, true);
+        $elements = getContent('owner_request.element', false, null, true);
     @endphp
 
     <section class="page-hero">
@@ -295,4 +295,3 @@
         })();
     </script>
 @endsection
-
