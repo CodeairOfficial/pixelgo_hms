@@ -31,6 +31,8 @@ Route::name('api.')->group(function () {
         Route::get('featured-hotels', 'featuredHotels');
     });
 
+    Route::post('newsletter/subscribe', 'App\Http\Controllers\Api\SiteNewsletterController@subscribe');
+
     Route::group([], function () {
         Route::controller('App\Http\Controllers\Api\Auth\LoginController')->group(function () {
             Route::post('login', 'login');

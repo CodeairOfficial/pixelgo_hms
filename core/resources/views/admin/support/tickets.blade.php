@@ -76,5 +76,18 @@
 
 
 @push('breadcrumb-plugins')
+    @php
+        $scope = 'all';
+        if (request()->routeIs('admin.ticket.pending')) {
+            $scope = 'pending';
+        } elseif (request()->routeIs('admin.ticket.closed')) {
+            $scope = 'closed';
+        } elseif (request()->routeIs('admin.ticket.answered')) {
+            $scope = 'answered';
+        }
+    @endphp
+    <a href="{{ route('admin.ticket.export', ['scope' => $scope, 'search' => request('search')]) }}" class="btn btn-sm btn-outline--primary">
+        <i class="las la-download"></i> @lang('Export CSV')
+    </a>
     <x-search-form placeholder="Search here..." />
 @endpush

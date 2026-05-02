@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SupportMessage;
 use App\Models\SupportTicket;
 use App\Traits\SupportTicketManager;
+use Illuminate\Http\Request;
 
 class SupportTicketController extends Controller
 {
@@ -45,6 +46,47 @@ class SupportTicketController extends Controller
         $pageTitle = 'Answered Tickets';
         $items = SupportTicket::searchable(['name','subject','ticket'])->orderBy('id','desc')->with('user')->answered()->paginate(getPaginate());
         return view('admin.support.tickets', compact('items', 'pageTitle'));
+    }
+
+    public function export(Request $request)
+    {
+        $scope = (string) $request->get('scope', 'all');
+
+        $query = SupportTicket::searchable(['name','subject','ticket'])->orderBy('id', 'desc')->with('user');
+
+        if ($scope === 'pending') {
+            $query->pending();
+        } elseif ($scope === 'closed') {
+            $query->closed();
+        } elseif ($scope === 'answered') {
+            $query->answered();
+        }
+
+        $fileName = 'support_tickets_' . $scope . '_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['id', 'ticket', 'name', 'email', 'subject', 'status', 'priority', 'user_id', 'created_at', 'last_reply']);
+            $query->chunk(1000, function ($rows) use ($out) {
+                foreach ($rows as $row) {
+                    fputcsv($out, [
+                        $row->id,
+                        $row->ticket,
+                        $row->name,
+                        $row->email,
+                        $row->subject,
+                        $row->status,
+                        $row->priority,
+                        $row->user_id,
+                        optional($row->created_at)->toDateTimeString(),
+                        optional($row->last_reply)->toDateTimeString(),
+                    ]);
+                }
+            });
+            fclose($out);
+        }, $fileName, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     public function ticketReply($id)
