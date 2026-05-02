@@ -211,6 +211,39 @@
                             </div>
                         </div>
 
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5 class="mb-3">@lang('Newsletter Settings')</h5>
+                            </div>
+                            <div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Newsletter Status')</label>
+                                    <select class="form-control" name="newsletter_enabled">
+                                        <option value="1" @selected(gs('newsletter_enabled') == 1)>@lang('Enabled')</option>
+                                        <option value="0" @selected(gs('newsletter_enabled') == 0)>@lang('Disabled')</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Success Message')</label>
+                                    <input class="form-control" type="text" name="newsletter_success_message" value="{{ gs('newsletter_success_message') }}">
+                                </div>
+                            </div>
+                            <div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Already Subscribed Message')</label>
+                                    <input class="form-control" type="text" name="newsletter_already_message" value="{{ gs('newsletter_already_message') }}">
+                                </div>
+                            </div>
+                            <div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Disabled Message')</label>
+                                    <input class="form-control" type="text" name="newsletter_disabled_message" value="{{ gs('newsletter_disabled_message') }}">
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="form-group">
                             <button type="submit" class="btn btn--primary w-100 h-45">@lang('Submit')</button>
                         </div>

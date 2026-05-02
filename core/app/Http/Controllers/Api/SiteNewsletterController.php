@@ -11,6 +11,13 @@ class SiteNewsletterController extends Controller
 {
     public function subscribe(Request $request)
     {
+        if (!gs('newsletter_enabled')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => (string) (gs('newsletter_disabled_message') ?? 'Newsletter is currently disabled'),
+            ], 403);
+        }
+
         $validated = $request->validate([
             'email' => 'required|email|max:255',
             'name' => 'nullable|string|max:255',
@@ -24,6 +31,7 @@ class SiteNewsletterController extends Controller
         $subscriber = SiteNewsletterSubscriber::where('email', $email)->first();
 
         if ($subscriber) {
+            $alreadyActive = (bool) $subscriber->is_active;
             $subscriber->name = $name ?: $subscriber->name;
             $subscriber->is_active = true;
             $subscriber->unsubscribed_at = null;
@@ -35,7 +43,9 @@ class SiteNewsletterController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Subscribed successfully',
+                'message' => $alreadyActive
+                    ? (string) (gs('newsletter_already_message') ?? 'You are already subscribed')
+                    : (string) (gs('newsletter_success_message') ?? 'Subscribed successfully'),
             ]);
         }
 
@@ -49,8 +59,7 @@ class SiteNewsletterController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Subscribed successfully',
+            'message' => (string) (gs('newsletter_success_message') ?? 'Subscribed successfully'),
         ]);
     }
 }
-
