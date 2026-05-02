@@ -1269,7 +1269,9 @@ body::after {
   .connect-grid { grid-template-columns: 1fr; }
   .mobile-inner { grid-template-columns: 1fr; padding: 80px 28px; }
   .phone-wrapper { order: -1; }
-  .footer-top { grid-template-columns: 1fr; padding: 60px 28px 40px; }
+  .footer-top { grid-template-columns: 1fr 1fr; padding: 60px 28px 40px; gap: 40px; }
+  .footer-top > :nth-child(1) { grid-column: 1 / -1; }
+  .footer-top > :nth-child(4) { grid-column: 1 / -1; }
   .footer-bottom { padding: 20px 28px; flex-direction: column; text-align: center; }
   #cta-section { padding: 80px 24px; }
   .hero-content { padding-top: 96px; }
@@ -1281,6 +1283,15 @@ body::after {
   .hero-stats { gap: 28px; }
   .auth-options { grid-template-columns: 1fr; }
   .hero-ctas .btn-outline { display: none; }
+  .logo-img { margin-left: -10px; }
+  .nav-burger { margin-right: 20px; }
+  .f-logo-icon { margin-left: -50px; }
+  .hero-content { padding-top: 84px; }
+  .hero-eyebrow { margin-bottom: 18px; }
+  .hero-divider { margin: 18px 0; }
+  .hero-ctas { margin-top: 24px; }
+  .hero-stats { margin-top: 32px; padding-top: 22px; }
+  .scroll-hint { display: none; }
 }
 </style>
 </head>
