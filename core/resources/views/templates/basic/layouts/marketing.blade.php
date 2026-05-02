@@ -430,11 +430,16 @@
             .feature-grid { grid-template-columns: 1fr; }
             .media-split { grid-template-columns: 1fr; }
             .mini-grid { grid-template-columns: 1fr; }
-            .footer-top { grid-template-columns: 1fr; padding: 60px 28px 40px; }
+            .footer-top { grid-template-columns: 1fr 1fr; padding: 60px 28px 40px; gap: 40px; }
+            .footer-top > :nth-child(1) { grid-column: 1 / -1; }
+            .footer-top > :nth-child(4) { grid-column: 1 / -1; }
             .footer-bottom { padding: 20px 28px; flex-direction: column; text-align: center; }
         }
         @media (max-width: 600px) {
             .auth-options { grid-template-columns: 1fr; }
+            .logo-img { margin-left: -10px; }
+            .nav-burger { margin-right: 20px; }
+            .f-logo-icon { margin-left: -50px; }
         }
     </style>
 </head>
