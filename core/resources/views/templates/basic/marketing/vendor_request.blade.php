@@ -112,17 +112,27 @@
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top:12px;">
                         <div>
                             <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">City <span style="color:#ff6b6b;">*</span></div>
-                            <select name="city" id="citySelect" required
-                                    style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                                <option value="" selected disabled>Select City</option>
-                            </select>
+                            <input type="hidden" name="city" id="cityId" value="{{ old('city') }}">
+                            <input name="city_name" id="cityInput" type="text" required value="{{ old('city_name') }}"
+                                   class="city-autocomplete"
+                                   placeholder="Type city"
+                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
+                            <div id="cityQuickList" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
+                            @error('city_name')
+                                <div style="margin-top:10px; color:#ff6b6b; font-size:0.85rem;">{{ $message }}</div>
+                            @enderror
                         </div>
                         <div>
                             <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Location <span style="color:#ff6b6b;">*</span></div>
-                            <select name="location" id="locationSelect" required
-                                    style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                                <option value="" selected disabled>Select Location</option>
-                            </select>
+                            <input type="hidden" name="location" id="locationId" value="{{ old('location') }}">
+                            <input name="location_name" id="locationInput" type="text" required value="{{ old('location_name') }}"
+                                   class="location-autocomplete"
+                                   placeholder="Type location"
+                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
+                            <div id="locationQuickList" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
+                            @error('location_name')
+                                <div style="margin-top:10px; color:#ff6b6b; font-size:0.85rem;">{{ $message }}</div>
+                            @enderror
                         </div>
                     </div>
 
@@ -181,8 +191,12 @@
             const cities = @json($cities);
             const locations = @json($locations);
             const countrySelect = document.getElementById('countrySelect');
-            const citySelect = document.getElementById('citySelect');
-            const locationSelect = document.getElementById('locationSelect');
+            const cityIdInput = document.getElementById('cityId');
+            const cityInput = document.getElementById('cityInput');
+            const cityQuickList = document.getElementById('cityQuickList');
+            const locationIdInput = document.getElementById('locationId');
+            const locationInput = document.getElementById('locationInput');
+            const locationQuickList = document.getElementById('locationQuickList');
             const mobileCodeText = document.getElementById('mobileCodeText');
             const mobileCodeInput = document.getElementById('mobileCode');
             const countryCodeInput = document.getElementById('countryCode');
@@ -194,19 +208,17 @@
             const csrf = '{{ csrf_token() }}';
             const checkUrl = '{{ route('vendor.check.user') }}';
 
-            function setOptions(select, items, placeholder) {
-                select.innerHTML = '';
-                const opt = document.createElement('option');
-                opt.disabled = true;
-                opt.selected = true;
-                opt.value = '';
-                opt.textContent = placeholder;
-                select.appendChild(opt);
-                items.forEach(({ id, name }) => {
-                    const o = document.createElement('option');
-                    o.value = String(id);
-                    o.textContent = name;
-                    select.appendChild(o);
+            function setQuickList(container, items, onPick) {
+                if (!container) return;
+                container.innerHTML = '';
+                const limited = items.slice(0, 10);
+                limited.forEach((item) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.textContent = item.name;
+                    btn.style.cssText = 'padding:8px 10px;border:1px solid var(--border);background:rgba(201,168,76,0.06);color:rgba(237,232,223,0.88);border-radius:999px;font-size:0.78rem;letter-spacing:0.03em;cursor:none;';
+                    btn.addEventListener('click', () => onPick(item));
+                    container.appendChild(btn);
                 });
             }
 
@@ -220,14 +232,29 @@
 
                 const countryId = countrySelect.value;
                 const cityItems = cities.filter(c => String(c.country_id) === String(countryId)).map(c => ({ id: c.id, name: c.name }));
-                setOptions(citySelect, cityItems, 'Select City');
-                setOptions(locationSelect, [], 'Select Location');
+                setQuickList(cityQuickList, cityItems, (item) => {
+                    cityInput.value = item.name;
+                    cityIdInput.value = String(item.id);
+                    locationInput.value = '';
+                    locationIdInput.value = '';
+                    onCityPick();
+                });
+                if (!cityIdInput.value) {
+                    locationQuickList.innerHTML = '';
+                }
             }
 
-            function onCityChange() {
-                const cityId = citySelect.value;
+            function onCityPick() {
+                const cityId = cityIdInput.value;
+                if (!cityId) {
+                    locationQuickList.innerHTML = '';
+                    return;
+                }
                 const locItems = locations.filter(l => String(l.city_id) === String(cityId)).map(l => ({ id: l.id, name: l.name }));
-                setOptions(locationSelect, locItems, 'Select Location');
+                setQuickList(locationQuickList, locItems, (item) => {
+                    locationInput.value = item.name;
+                    locationIdInput.value = String(item.id);
+                });
             }
 
             async function check(field, value) {
@@ -269,10 +296,11 @@
             }
 
             countrySelect?.addEventListener('change', onCountryChange);
-            citySelect?.addEventListener('change', onCityChange);
             emailInput?.addEventListener('blur', onEmailBlur);
             mobileInput?.addEventListener('blur', onMobileBlur);
             document.querySelectorAll('input[name="business_modes[]"]').forEach(cb => cb.addEventListener('change', toggleStarRating));
+            cityInput?.addEventListener('input', () => { cityIdInput.value = ''; });
+            locationInput?.addEventListener('input', () => { locationIdInput.value = ''; });
 
             const defaultMobileCode = @json($mobileCode);
             if (defaultMobileCode) {
@@ -281,14 +309,29 @@
             }
             onCountryChange();
 
-            const oldCity = '{{ old('city') }}';
-            if (oldCity) {
-                citySelect.value = oldCity;
-                onCityChange();
+            const oldCityId = '{{ old('city') }}';
+            const oldCityName = '{{ old('city_name') }}';
+            if (oldCityId && !oldCityName) {
+                const selectedCity = cities.find(c => String(c.id) === String(oldCityId));
+                if (selectedCity) {
+                    cityInput.value = selectedCity.name;
+                    cityIdInput.value = String(selectedCity.id);
+                    onCityPick();
+                }
+            } else if (oldCityId) {
+                onCityPick();
             }
-            const oldLocation = '{{ old('location') }}';
-            if (oldLocation) {
-                locationSelect.value = oldLocation;
+
+            const oldLocationId = '{{ old('location') }}';
+            const oldLocationName = '{{ old('location_name') }}';
+            if (oldLocationId && !oldLocationName) {
+                const selectedLoc = locations.find(l => String(l.id) === String(oldLocationId));
+                if (selectedLoc) {
+                    locationInput.value = selectedLoc.name;
+                    locationIdInput.value = String(selectedLoc.id);
+                }
+            } else if (oldLocationId) {
+                locationIdInput.value = oldLocationId;
             }
 
             toggleStarRating();

@@ -86,8 +86,10 @@ class OwnerRequestController extends Controller
             'country'      => 'required|in:' . implode(",", $countryIds),       
             'mobile_code'  => 'required|in:' . implode(",", $mobileCodes),      
             'country_code' => 'required|in:' . implode(",", $countryCodes),     
-            'city'         => 'required|in:' . implode(",", $cityIds),
-            'location'     => 'required|in:' . implode(",", $locationIds),      
+            'city'         => 'nullable|in:' . implode(",", $cityIds),
+            'city_name'    => 'required|string|max:255',
+            'location'     => 'nullable|in:' . implode(",", $locationIds),
+            'location_name' => 'required|string|max:255',
             'firstname'    => 'required|string',
             'lastname'     => 'required|string',
             'captcha'      => 'sometimes|required',
@@ -139,8 +141,22 @@ class OwnerRequestController extends Controller
         $hotelSetting->name        = $request->hotel_name;
         $hotelSetting->star_rating = $request->star_rating ?? 0;
         $hotelSetting->country_id  = $request->country;
-        $hotelSetting->city_id     = $request->city;
-        $hotelSetting->location_id = $request->location;
+        $cityId = $request->city ?: null;
+        if (!$cityId && $request->city_name) {
+            $cityId = City::whereRaw('LOWER(name) = ?', [strtolower(trim($request->city_name))])
+                ->where('country_id', $request->country)
+                ->value('id');
+        }
+        $locationId = $request->location ?: null;
+        if (!$locationId && $request->location_name) {
+            $locationId = Location::whereRaw('LOWER(name) = ?', [strtolower(trim($request->location_name))])
+                ->when($cityId, function ($q) use ($cityId) {
+                    return $q->where('city_id', $cityId);
+                })
+                ->value('id');
+        }
+        $hotelSetting->city_id     = $cityId ?: null;
+        $hotelSetting->location_id = $locationId ?: null;
         $hotelSetting->save();
 
         return back();

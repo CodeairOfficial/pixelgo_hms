@@ -1698,7 +1698,7 @@ if (newsletterForm) {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.status === 'success') {
-        if (newsletterStatus) newsletterStatus.textContent = 'Subscribed';
+        if (newsletterStatus) newsletterStatus.textContent = (data && data.message) ? data.message : 'Subscribed';
         if (input) input.value = '';
       } else {
         if (newsletterStatus) newsletterStatus.textContent = (data && data.message) ? data.message : 'Failed';
