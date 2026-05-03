@@ -95,6 +95,44 @@ class GeneralSettingController extends Controller
         return responseSuccess('success', ['General setting updated successfully']);
     }
 
+    public function newsletterSettings()
+    {
+        $general = gs();
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'newsletter' => [
+                'newsletter_enabled' => (int) ($general->newsletter_enabled ?? 1),
+                'newsletter_success_message' => (string) ($general->newsletter_success_message ?? 'Subscribed successfully'),
+                'newsletter_already_message' => (string) ($general->newsletter_already_message ?? 'You are already subscribed'),
+                'newsletter_disabled_message' => (string) ($general->newsletter_disabled_message ?? 'Newsletter is currently disabled'),
+            ],
+        ]);
+    }
+
+    public function newsletterSettingsUpdate(Request $request)
+    {
+        $request->validate([
+            'newsletter_enabled' => 'required|in:0,1',
+            'newsletter_success_message' => 'nullable|string|max:255',
+            'newsletter_already_message' => 'nullable|string|max:255',
+            'newsletter_disabled_message' => 'nullable|string|max:255',
+        ]);
+
+        $general = gs();
+        $general->newsletter_enabled = (int) $request->newsletter_enabled;
+        if ($request->has('newsletter_success_message')) {
+            $general->newsletter_success_message = $request->newsletter_success_message;
+        }
+        if ($request->has('newsletter_already_message')) {
+            $general->newsletter_already_message = $request->newsletter_already_message;
+        }
+        if ($request->has('newsletter_disabled_message')) {
+            $general->newsletter_disabled_message = $request->newsletter_disabled_message;
+        }
+        $general->save();
+
+        return responseSuccess('success', ['Newsletter settings updated successfully']);
+    }
+
     public function systemConfiguration()
     {
         

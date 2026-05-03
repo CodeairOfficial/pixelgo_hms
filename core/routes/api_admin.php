@@ -314,6 +314,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
         // General Setting
         Route::get('general-setting', 'general');
         Route::post('general-setting', 'generalUpdate');
+        Route::get('newsletter/settings', 'newsletterSettings');
+        Route::post('newsletter/settings', 'newsletterSettingsUpdate');
         
         // Printer detection route
         Route::post('printer/detect', 'PrinterController@detectPrinters');

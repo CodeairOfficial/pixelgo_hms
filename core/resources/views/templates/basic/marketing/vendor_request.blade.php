@@ -123,9 +123,9 @@
                             @enderror
                         </div>
                         <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Location <span style="color:#ff6b6b;">*</span></div>
+                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Location</div>
                             <input type="hidden" name="location" id="locationId" value="{{ old('location') }}">
-                            <input name="location_name" id="locationInput" type="text" required value="{{ old('location_name') }}"
+                            <input name="location_name" id="locationInput" type="text" value="{{ old('location_name') }}"
                                    class="location-autocomplete"
                                    placeholder="Type location"
                                    style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">

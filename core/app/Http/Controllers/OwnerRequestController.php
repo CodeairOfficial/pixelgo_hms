@@ -89,7 +89,7 @@ class OwnerRequestController extends Controller
             'city'         => 'nullable|in:' . implode(",", $cityIds),
             'city_name'    => 'required|string|max:255',
             'location'     => 'nullable|in:' . implode(",", $locationIds),
-            'location_name' => 'required|string|max:255',
+            'location_name' => 'nullable|string|max:255',
             'firstname'    => 'required|string',
             'lastname'     => 'required|string',
             'captcha'      => 'sometimes|required',
