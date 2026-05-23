@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\BusinessOutlet;
 use App\Models\Hotel;
 use App\Models\HrmAttendance;
 use Carbon\Carbon;
@@ -102,6 +103,35 @@ class ShiftController extends Controller
         // Set session variables
         session()->put('active_hotel_id', $hotel->id);
         session()->put('active_business_mode', $request->business_mode);
+
+        // Resolve the outlet matching this hotel + business_mode combo. Outlet
+        // scope is the new canonical key (X-Hotel-Id is kept as a compat shim);
+        // without this the trait would fall through to owner-only scope and
+        // leak data across outlets of the same vendor.
+        $outlet = BusinessOutlet::where('owner_id', $owner->parent_id)
+            ->where('hotel_id', $hotel->id)
+            ->where('module', $request->business_mode)
+            ->where('is_active', 1)
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->first();
+
+        // Fallback: any outlet for this hotel (legacy data may not have module
+        // set, or a single outlet may cover multiple modules).
+        if (!$outlet) {
+            $outlet = BusinessOutlet::where('owner_id', $owner->parent_id)
+                ->where('hotel_id', $hotel->id)
+                ->where('is_active', 1)
+                ->orderByDesc('is_default')
+                ->orderBy('id')
+                ->first();
+        }
+
+        if ($outlet) {
+            session()->put('active_outlet_id', $outlet->id);
+        } else {
+            session()->forget('active_outlet_id');
+        }
 
         $notify[] = ['success', 'Shift started at ' . $hotel->name];
         
