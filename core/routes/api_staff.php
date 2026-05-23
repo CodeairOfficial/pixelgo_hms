@@ -4,12 +4,20 @@ use App\Http\Controllers\Api\Staff\Auth\LoginController as StaffLoginController;
 use App\Http\Controllers\Api\Staff\HousekeepingController;
 use App\Http\Controllers\Api\Owner\LaundryController;
 use App\Http\Controllers\Api\Owner\MaintenanceController;
+use App\Http\Controllers\Api\Owner\NotificationController as OwnerNotificationController;
 use App\Http\Controllers\Api\Owner\Restaurant\KitchenController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [StaffLoginController::class, 'login']);
 
 Route::middleware(['auth:sanctum', 'staff', 'outlet.resolve'])->group(function () {
+    Route::prefix('notifications')->controller(OwnerNotificationController::class)->group(function () {
+        Route::get('/', 'index');
+        Route::post('read/{id}', 'read');
+        Route::post('read-all', 'readAll');
+        Route::post('update-fcm-token', 'updateFcmToken');
+    });
+
     Route::prefix('housekeeping')->controller(HousekeepingController::class)->group(function () {
         Route::get('/', 'index');
         Route::get('{id}', 'show');
