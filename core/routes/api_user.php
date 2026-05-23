@@ -33,6 +33,7 @@ Route::name('user.')->group(function () {
             });
 
             Route::post('add-device-token', '\App\Http\Controllers\Api\User\UserController@addDeviceToken');
+            Route::post('notifications/update-fcm-token', '\App\Http\Controllers\Api\User\NotificationController@updateFcmToken');
         });
     });
 });
