@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/active_module_provider.dart';
+import '../../providers/outlet_provider.dart';
+import '../../widgets/outlet_selection_widget.dart';
+import '../../screens/owner_outlets_screen.dart';
 import 'owner_notifications_screen.dart';
 import '../../rooms/screens/owner_rooms_screen.dart';
 import '../../pos/screens/restaurant_pos_screen.dart';
@@ -154,6 +157,9 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
         
         if (mounted) {
           context.read<ActiveModuleProvider>().setModules(modes);
+          // Hydrate outlets list — required for vendor-scoped API headers (X-Outlet-Id).
+          // ignore: discarded_futures
+          context.read<OutletProvider>().loadOutlets();
         }
       }
     } catch (e) {
@@ -181,6 +187,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     switch (_currentRoute) {
       case 'Dashboard': bodyContent = const _DashboardHome(); break;
       case 'How to Use': bodyContent = const HowToUseScreen(); break;
+      case 'Outlets': bodyContent = const OwnerOutletsScreen(); break;
       
       // Website Builder
       case 'Website Builder|Dashboard': bodyContent = const WebsiteDashboardScreen(); break;
@@ -439,6 +446,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             ),
           ),
           _buildNavItem('Dashboard', Icons.dashboard),
+          _buildNavItem('Outlets', Icons.storefront),
           if (activeMode == 'hotel') ...[
             _buildNavItem('How to Use', Icons.book),
             _buildNavGroup('Website Builder', Icons.public, ['Dashboard', 'Settings', 'Pages', 'Features', 'Testimonials', 'Sliders', 'FAQs', 'Brands']),
@@ -640,6 +648,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const OutletSelectionWidget(),
             const Text('Overview', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 24),
             if (_error != null)

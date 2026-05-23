@@ -1009,6 +1009,16 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
             Route::get('print/bot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printBarBill']);
             Route::get('print/kot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printRestaurantBill']);
 
+            // Business Outlets (vendor-scoped CRUD)
+            Route::controller(\App\Http\Controllers\Api\Owner\BusinessOutletController::class)->prefix('business-outlets')->group(function () {
+                Route::get('/', 'index');
+                Route::get('/{id}', 'show');
+                Route::post('/store', 'store');
+                Route::post('/{id}/update', 'update');
+                Route::post('/{id}/delete', 'destroy');
+                Route::post('/{id}/toggle-status', 'toggleStatus');
+            });
+
         });
     });
 });
