@@ -1,8 +1,8 @@
 # PixelGo HMS - Unified Hotel, Restaurant, Bar & Banquet Management SaaS
 
-**Version:** 3.1.0
+**Version:** 3.7.0
 **Status:** Production Ready  
-**Technology Stack:** Laravel 11, PHP 8.2, JavaScript, Bootstrap 5, Flutter (Mobile)
+**Technology Stack:** Laravel 11, PHP 8.3, JavaScript, Bootstrap 5, Flutter (Mobile)
 
 ---
 
@@ -26,7 +26,7 @@
 
 ## 🎯 Overview
 
-**PixelGo HMS** is a comprehensive, multi-vendor SaaS platform that empowers hospitality business owners to manage their properties and operations efficiently. Evolving beyond just hotels, version 3.1.0 provides a complete unified ecosystem for **Hotels, Restaurants, Bars, and Banquet Halls**, complete with Master Folio billing, Point of Sale (POS) systems, thermal printing, and a synchronized Flutter mobile app API.
+**PixelGo HMS** is a comprehensive, multi-vendor SaaS platform that empowers hospitality business owners to manage their properties and operations efficiently. Evolving beyond just hotels, version 3.7.0 provides a complete unified ecosystem for **Hotels, Restaurants, Bars, and Banquet Halls**, complete with Master Folio billing, Point of Sale (POS) systems, thermal printing, multi-outlet scoping, loyalty program, GST reporting (GSTR-1/3B/4/9, CMP-08), demand & seasonal pricing, and a synchronized Flutter mobile app API.
 
 ### Core Capabilities
 
