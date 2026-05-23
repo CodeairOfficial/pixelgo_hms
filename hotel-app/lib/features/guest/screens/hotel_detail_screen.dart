@@ -1,9 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/config/app_config.dart';
 
 class HotelDetailScreen extends StatefulWidget {
   final int hotelId;
-  const HotelDetailScreen({super.key, required this.hotelId});
+  final String? checkIn;
+  final String? checkOut;
+  final int? adults;
+  final int? children;
+  final int? rooms;
+
+  const HotelDetailScreen({
+    super.key,
+    required this.hotelId,
+    this.checkIn,
+    this.checkOut,
+    this.adults,
+    this.children,
+    this.rooms,
+  });
 
   @override
   State<HotelDetailScreen> createState() => _HotelDetailScreenState();
@@ -12,8 +28,14 @@ class HotelDetailScreen extends StatefulWidget {
 class _HotelDetailScreenState extends State<HotelDetailScreen> {
   final ApiClient _api = ApiClient();
   bool _isLoading = true;
+  String? _error;
   Map<String, dynamic> _hotel = {};
-  List<dynamic> _rooms = [];
+  Map<String, dynamic> _setting = {};
+  List<dynamic> _roomTypes = [];
+  List<dynamic> _facilities = [];
+  List<dynamic> _amenities = [];
+  List<dynamic> _coverPhotos = [];
+  String _roomTypeImageUrl = '';
 
   @override
   void initState() {
@@ -22,508 +44,284 @@ class _HotelDetailScreenState extends State<HotelDetailScreen> {
   }
 
   Future<void> _fetchHotelDetails() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
-      final response = await _api.get('/guest/hotels/${widget.hotelId}');
-      if (mounted) {
-        setState(() {
-          _hotel = response['hotel'] ?? {};
-          _rooms = response['rooms'] ?? [];
-          _isLoading = false;
-        });
+      final query = <String, String>{};
+      if (widget.checkIn != null && widget.checkOut != null) {
+        query['check_in'] = widget.checkIn!;
+        query['checkout'] = widget.checkOut!;
+        final roomCount = widget.rooms ?? 1;
+        final adultPerRoom = ((widget.adults ?? 2) / roomCount).ceil();
+        final childPerRoom = roomCount > 0 ? ((widget.children ?? 0) / roomCount).floor() : 0;
+        for (var i = 0; i < roomCount; i++) {
+          query['rooms[$i][total_adult]'] = adultPerRoom.toString();
+          query['rooms[$i][total_child]'] = childPerRoom.toString();
+        }
       }
+
+      final response = await _api.getRaw('/api/hotel/detail/${widget.hotelId}',
+          query: query.isEmpty ? null : query);
+      if (!mounted) return;
+
+      final hotel = response is Map && response['hotel'] is Map
+          ? Map<String, dynamic>.from(response['hotel'])
+          : <String, dynamic>{};
+      setState(() {
+        _hotel = hotel;
+        _setting = hotel['hotel_setting'] is Map ? Map<String, dynamic>.from(hotel['hotel_setting']) : {};
+        _roomTypes = hotel['room_types'] is List ? hotel['room_types'] : [];
+        _coverPhotos = hotel['cover_photos'] is List ? hotel['cover_photos'] : [];
+        _facilities = response['facilities'] is List ? response['facilities'] : [];
+        _amenities = response['amenities'] is List ? response['amenities'] : [];
+        _roomTypeImageUrl = response['room_type_image_url']?.toString() ?? '';
+        _isLoading = false;
+      });
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _error = e.toString().replaceFirst('Exception: ', '');
+        });
       }
     }
   }
 
-  void _showBookingBottomSheet(Map<String, dynamic> room) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => BookingBottomSheet(room: room, hotel: _hotel),
-    );
+  void _bookRoom(Map<String, dynamic> roomType) {
+    final params = <String, String>{
+      'owner_id': widget.hotelId.toString(),
+      'room_type_id': roomType['id'].toString(),
+      'room_type_name': roomType['name']?.toString() ?? 'Room',
+      'fare': (roomType['fare'] ?? roomType['daily_price'] ?? '0').toString(),
+      'max_adult': (roomType['total_adult'] ?? 2).toString(),
+      'max_child': (roomType['total_child'] ?? 0).toString(),
+    };
+    if (widget.checkIn != null) params['check_in'] = widget.checkIn!;
+    if (widget.checkOut != null) params['checkout'] = widget.checkOut!;
+    if (widget.adults != null) params['adults'] = widget.adults.toString();
+    if (widget.children != null) params['children'] = widget.children.toString();
+    if (widget.rooms != null) params['rooms'] = widget.rooms.toString();
+
+    final qs = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+    context.push('/guest/booking-request?$qs');
+  }
+
+  String _hotelImage() {
+    if (_coverPhotos.isNotEmpty) {
+      final p = _coverPhotos.first;
+      final filename = p is Map ? p['image']?.toString() : null;
+      if (filename != null && filename.isNotEmpty) {
+        return '${AppConfig.baseDomain}/assets/images/hotel/cover/${widget.hotelId}/$filename';
+      }
+    }
+    final logo = _setting['logo']?.toString() ?? _setting['hotel_image']?.toString();
+    if (logo != null && logo.isNotEmpty) {
+      return '${AppConfig.baseDomain}/assets/images/hotel/${widget.hotelId}/$logo';
+    }
+    return '';
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_error != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Hotel')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                const SizedBox(height: 12),
+                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                const SizedBox(height: 12),
+                ElevatedButton(onPressed: _fetchHotelDetails, child: const Text('Retry')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final hotelName = _setting['hotel_name']?.toString() ?? _hotel['fullname']?.toString() ?? 'Hotel';
+    final hotelImage = _hotelImage();
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_hotel['name'] ?? 'Hotel Details'),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Hotel image
-                  Container(
-                    height: 200,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      image: DecorationImage(
-                        image: NetworkImage(_hotel['image'] ?? ''),
-                        fit: BoxFit.cover,
-                      ),
+      appBar: AppBar(title: Text(hotelName)),
+      body: RefreshIndicator(
+        onRefresh: _fetchHotelDetails,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  height: 220,
+                  width: double.infinity,
+                  child: hotelImage.isNotEmpty
+                      ? Image.network(hotelImage, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            color: Colors.grey.shade200,
+                            child: const Icon(Icons.hotel, size: 64, color: Colors.grey),
+                          ))
+                      : Container(
+                          color: Colors.grey.shade200,
+                          child: const Icon(Icons.hotel, size: 64, color: Colors.grey),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(hotelName, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              if (_setting['address'] != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(Icons.location_on_outlined, size: 16, color: Colors.grey.shade600),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(_setting['address'].toString(),
+                          style: TextStyle(color: Colors.grey.shade700)),
+                    ),
+                  ],
+                ),
+              ],
+              if (_setting['description'] != null) ...[
+                const SizedBox(height: 16),
+                Text(_setting['description'].toString()),
+              ],
+              if (_amenities.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Text('Amenities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _amenities.map((a) {
+                    final name = a is Map ? a['name']?.toString() ?? '' : a.toString();
+                    return Chip(label: Text(name));
+                  }).toList(),
+                ),
+              ],
+              if (_facilities.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Text('Facilities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _facilities.map((f) {
+                    final name = f is Map ? f['name']?.toString() ?? '' : f.toString();
+                    return Chip(label: Text(name), backgroundColor: Colors.blue.shade50);
+                  }).toList(),
+                ),
+              ],
+              const SizedBox(height: 24),
+              const Text('Available Rooms', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              if (_roomTypes.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Text(
+                      widget.checkIn != null
+                          ? 'No rooms available for the selected dates'
+                          : 'No room types listed',
+                      style: TextStyle(color: Colors.grey.shade600),
                     ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Hotel info
-                  Text(
-                    _hotel['name'] ?? '',
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _hotel['address'] ?? '',
-                    style: TextStyle(color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Amenities
-                  const Text(
-                    'Amenities',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: (_hotel['amenities'] as List? ?? [])
-                        .map((amenity) => Chip(label: Text(amenity.toString())))
-                        .toList(),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Available Rooms
-                  const Text(
-                    'Available Rooms',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  ..._rooms.map((room) => _buildRoomCard(room)).toList(),
-                ],
-              ),
-            ),
+                )
+              else
+                ..._roomTypes.map((rt) => _buildRoomTypeCard(rt as Map<String, dynamic>)),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildRoomCard(Map<String, dynamic> room) {
+  Widget _buildRoomTypeCard(Map<String, dynamic> rt) {
+    final name = rt['name']?.toString() ?? 'Room';
+    final fare = rt['fare'] ?? rt['daily_price'] ?? '0';
+    final adult = rt['total_adult'] ?? 2;
+    final child = rt['total_child'] ?? 0;
+    final imageFile = rt['image']?.toString();
+    final imageUrl = (imageFile != null && imageFile.isNotEmpty && _roomTypeImageUrl.isNotEmpty)
+        ? '${AppConfig.baseDomain}/$_roomTypeImageUrl/$imageFile'
+        : null;
+    final available = rt['available_rooms'];
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    room['type_name'] ?? 'Room',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                Text(
-                  '\$${room['price_per_night'] ?? '0'}/night',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(room['description'] ?? ''),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(Icons.people, size: 16, color: Colors.grey.shade600),
-                const SizedBox(width: 4),
-                Text('${room['capacity'] ?? '2'} guests'),
-                const SizedBox(width: 16),
-                Icon(Icons.bed, size: 16, color: Colors.grey.shade600),
-                const SizedBox(width: 4),
-                Text('${room['bed_count'] ?? '1'} bed(s)'),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => _showBookingBottomSheet(room),
-                child: const Text('Book Now'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// Booking Bottom Sheet
-class BookingBottomSheet extends StatefulWidget {
-  final Map<String, dynamic> room;
-  final Map<String, dynamic> hotel;
-
-  const BookingBottomSheet({super.key, required this.room, required this.hotel});
-
-  @override
-  State<BookingBottomSheet> createState() => _BookingBottomSheetState();
-}
-
-class _BookingBottomSheetState extends State<BookingBottomSheet> {
-  DateTimeRange? _selectedDates;
-  int _roomCount = 1;
-  double _totalPrice = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _calculateTotal();
-  }
-
-  void _calculateTotal() {
-    final basePrice = double.tryParse(widget.room['price_per_night']?.toString() ?? '0') ?? 0;
-    final days = _selectedDates != null ? _selectedDates!.duration.inDays : 1;
-    _totalPrice = basePrice * days * _roomCount;
-  }
-
-  Future<void> _selectDates(BuildContext context) async {
-    final DateTimeRange? picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDateRange: _selectedDates,
-    );
-    if (picked != null) {
-      setState(() {
-        _selectedDates = picked;
-        _calculateTotal();
-      });
-    }
-  }
-
-  void _handleBooking() {
-    if (_selectedDates == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select check-in and check-out dates')),
-      );
-      return;
-    }
-
-    // Close the bottom sheet first
-    Navigator.pop(context);
-    
-    // Simulate launching Razorpay SDK directly
-    _launchRazorpay();
-  }
-
-  void _launchRazorpay() {
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
-    );
-
-    // Simulate Razorpay processing delay
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      // Close loading indicator
-      Navigator.pop(context);
-      
-      // Show Booking Confirmation Full-Screen Card
-      _showBookingConfirmation();
-    });
-  }
-
-  void _showBookingConfirmation() {
-    final bookingId = 'BKG-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
-    
-    showDialog(
-      context: context,
-      useSafeArea: false,
-      builder: (context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Booking Confirmed'),
-          leading: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
-        body: Container(
-          padding: const EdgeInsets.all(24),
-          width: double.infinity,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Icon(Icons.check_circle, color: Colors.green, size: 80),
-              const SizedBox(height: 24),
-              const Text(
-                'Payment Successful!',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Your booking at ${widget.hotel['name']} is confirmed.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, color: Colors.grey.shade700),
-              ),
-              const SizedBox(height: 32),
-              Card(
-                elevation: 4,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildReceiptRow('Booking ID', bookingId),
-                      const Divider(height: 24),
-                      _buildReceiptRow('Room Type', widget.room['type_name']),
-                      const SizedBox(height: 12),
-                      _buildReceiptRow('Check-in', _selectedDates!.start.toLocal().toString().split(' ')[0]),
-                      const SizedBox(height: 12),
-                      _buildReceiptRow('Check-out', _selectedDates!.end.toLocal().toString().split(' ')[0]),
-                      const SizedBox(height: 12),
-                      _buildReceiptRow('Rooms', _roomCount.toString()),
-                      const Divider(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Total Paid', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                          Text('\$$_totalPrice', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.green)),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.share),
-                  label: const Text('Share Receipt'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Sharing receipt...')),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReceiptRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: TextStyle(color: Colors.grey.shade600)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Quick Booking',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Date Range Selector
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Check-in / Check-out',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
+          if (imageUrl != null)
+            SizedBox(
+              height: 140,
+              child: Image.network(imageUrl, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade200, child: const Icon(Icons.bed))),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+                    Text('$fare / night',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.blue)),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.person, size: 16, color: Colors.grey.shade600),
+                    const SizedBox(width: 4),
+                    Text('$adult adult${adult == 1 ? '' : 's'}'),
+                    if (child != 0) ...[
+                      const SizedBox(width: 12),
+                      Icon(Icons.child_care, size: 16, color: Colors.grey.shade600),
+                      const SizedBox(width: 4),
+                      Text('$child child'),
+                    ],
+                    if (available != null) ...[
+                      const Spacer(),
+                      Text('$available available',
+                          style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+                    ],
+                  ],
+                ),
+                if (rt['description'] != null) ...[
                   const SizedBox(height: 8),
-                  InkWell(
-                    onTap: () => _selectDates(context),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.calendar_today, size: 20),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              _selectedDates != null
-                                  ? '${_selectedDates!.start.toLocal().toString().split(' ')[0]} - ${_selectedDates!.end.toLocal().toString().split(' ')[0]}'
-                                  : 'Select dates',
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right),
-                        ],
-                      ),
-                    ),
-                  ),
+                  Text(rt['description'].toString(),
+                      maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
                 ],
-              ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () => _bookRoom(rt),
+                    child: const Text('Book Now'),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-
-          // Room Count Stepper
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Number of Rooms',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove),
-                        onPressed: () {
-                          if (_roomCount > 1) {
-                            setState(() {
-                              _roomCount--;
-                              _calculateTotal();
-                            });
-                          }
-                        },
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.shade300),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '$_roomCount',
-                          style: const TextStyle(fontSize: 18),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.add),
-                        onPressed: () {
-                          setState(() {
-                            _roomCount++;
-                            _calculateTotal();
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Price Summary
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Price Summary',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Room rate'),
-                      Text('\$${widget.room['price_per_night'] ?? '0'} x $_roomCount room(s)'),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Duration'),
-                      Text(_selectedDates != null ? '${_selectedDates!.duration.inDays} nights' : '1 night'),
-                    ],
-                  ),
-                  const Divider(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Total',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        '\$$_totalPrice',
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Book & Pay Button
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: ElevatedButton(
-              onPressed: _selectedDates != null ? _handleBooking : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text(
-                'Book & Pay with Razorpay',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
         ],
       ),
     );
