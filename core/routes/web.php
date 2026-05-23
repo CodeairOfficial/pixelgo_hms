@@ -10,16 +10,25 @@ use App\Http\Controllers\Guest\DashboardController as GuestDashboardController;
 use App\Http\Controllers\Owner\DayShiftController as OwnerDayShiftController;
 
 
-Route::get('/clear', function () {
-    \Illuminate\Support\Facades\Artisan::call('optimize:clear');
-});
+// /clear was previously exposed publicly — anyone could trigger a cache flush
+// (DoS vector). Now gated to local dev. In production, use `php artisan
+// optimize:clear` via SSH or add a signed-URL / token guard if you need
+// remote invocation.
+if (app()->isLocal()) {
+    Route::get('/clear', function () {
+        \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+        return response()->json(['status' => true, 'message' => 'Cache cleared']);
+    });
+}
 
 Route::get('cron', '\App\Http\Controllers\CronController@cron')->name('cron');
 
-// Test route for pricing system (no authentication required)
-Route::get('/test-pricing', function () {
-    return view('owner.pricing.test-pricing');
-})->name('test.pricing');
+// Test route for pricing system (no authentication required) — local only.
+if (app()->isLocal()) {
+    Route::get('/test-pricing', function () {
+        return view('owner.pricing.test-pricing');
+    })->name('test.pricing');
+}
 
 // User Support Ticket
 Route::controller('\App\Http\Controllers\TicketController')->prefix('ticket')->name('ticket.')->group(function () {

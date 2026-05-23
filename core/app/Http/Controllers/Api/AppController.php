@@ -19,11 +19,67 @@ class AppController extends Controller
     {
         $notify[] = 'General setting data';
 
+        $generalSetting = $this->sanitizePublicSettings(gs());
+
         $data = [
-            'general_setting' => gs(),
+            'general_setting' => $generalSetting,
             'social_login_redirect' => route('user.social.login.callback', ''),
         ];
         return responseSuccess('general_setting', $notify, $data);
+    }
+
+    /**
+     * Strip server-only secrets from the public general-setting payload.
+     * Mobile/web clients only need public identifiers (Firebase project config,
+     * OAuth client_id). Anything ending in _secret / _key (server-only) is removed.
+     */
+    private function sanitizePublicSettings($settings)
+    {
+        // gs() returns an Eloquent model — convert to a mutable array.
+        $arr = is_object($settings) ? $settings->toArray() : (array) $settings;
+
+        // 1. Sanitize socialite_credentials: drop client_secret per provider.
+        if (!empty($arr['socialite_credentials'])) {
+            $creds = $arr['socialite_credentials'];
+            if (is_string($creds)) {
+                $decoded = json_decode($creds, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $creds = $decoded;
+                }
+            }
+            if (is_object($creds)) {
+                $creds = json_decode(json_encode($creds), true);
+            }
+            if (is_array($creds)) {
+                foreach ($creds as $provider => $cfg) {
+                    if (is_array($cfg)) {
+                        unset(
+                            $cfg['client_secret'],
+                            $cfg['secret'],
+                            $cfg['secret_key'],
+                            $cfg['api_secret']
+                        );
+                        $creds[$provider] = $cfg;
+                    }
+                }
+                $arr['socialite_credentials'] = $creds;
+            }
+        }
+
+        // 2. Drop any other top-level server-only secret keys.
+        $blockedKeys = [
+            'firebase_server_key',
+            'push_notify_config',
+            'sms_config',
+            'email_config',
+            'mail_config',
+            'gateway_credentials',
+        ];
+        foreach ($blockedKeys as $k) {
+            unset($arr[$k]);
+        }
+
+        return $arr;
     }
 
     public function getCountries()

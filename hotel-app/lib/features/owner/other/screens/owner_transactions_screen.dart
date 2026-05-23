@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
+import '../../../../core/config/app_config.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class OwnerTransactionsScreen extends StatefulWidget {
@@ -70,7 +71,7 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
                               TextButton(
                                 onPressed: () async {
                                   // Open proof image
-                                  final url = Uri.parse('http://localhost:8000/assets/images/payment_proofs/${tx['payment_proof']}');
+                                  final url = Uri.parse('${AppConfig.baseDomain}/assets/images/payment_proofs/${tx['payment_proof']}');
                                   if (await canLaunchUrl(url)) {
                                     await launchUrl(url);
                                   }
