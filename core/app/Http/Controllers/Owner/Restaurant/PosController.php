@@ -30,10 +30,7 @@ class PosController extends Controller
         $pageTitle = 'POS System';
         $categories = RestaurantCategory::currentOwner()->orderBy('name')->get();
         $foodItems = RestaurantItem::currentOwner()->with(['group', 'variants'])->where('is_active', true)->orderBy('name')->get();
-        $tables = RestaurantTable::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $tables = RestaurantTable::forCurrentVendor()
             ->where('is_active', true)
             // Numeric-aware ordering: if the last token is a number, sort by it, otherwise fall back to name
             ->orderByRaw("CASE WHEN name REGEXP '.*[0-9]$' THEN CAST(SUBSTRING_INDEX(name, ' ', -1) AS UNSIGNED) ELSE 999999 END")
@@ -71,6 +68,9 @@ class PosController extends Controller
             $order->vendor_id = getOwnerParentId();
             if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'owner_id')) {
                 $order->owner_id = getOwnerParentId();
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'outlet_id')) {
+                $order->outlet_id = getCurrentOutletId() ?: null;
             }
             if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'hotel_id')) { $order->hotel_id = getCurrentHotelId(); }
             $order->mode = $request->mode;
@@ -165,7 +165,7 @@ class PosController extends Controller
             $order->save();
 
             if ($order->charge_to_room && $order->booking_id && \Illuminate\Support\Facades\Schema::hasTable('booking_restaurant_charges')) {
-                DB::table('booking_restaurant_charges')->insert([
+                $charge = [
                     'vendor_id' => getOwnerParentId(),
                     'booking_id' => $order->booking_id,
                     'room_no_snapshot' => $order->room_no_snapshot,
@@ -175,7 +175,14 @@ class PosController extends Controller
                     'description' => 'Restaurant POS order',
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('booking_restaurant_charges', 'outlet_id')) {
+                    $charge['outlet_id'] = getCurrentOutletId() ?: null;
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('booking_restaurant_charges', 'hotel_id')) {
+                    $charge['hotel_id'] = getCurrentHotelId() ?: null;
+                }
+                DB::table('booking_restaurant_charges')->insert($charge);
             }
 
             if ($order->mode === 'dine_in' && $order->table_id) {
@@ -198,10 +205,7 @@ class PosController extends Controller
     public function print($id)
     {
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table'])
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->findOrFail($id);
         $general = gs();
             $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
@@ -215,10 +219,7 @@ class PosController extends Controller
             'amount' => 'nullable|numeric|min:0.01'
         ]);
 
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($request->order_id);
 
         $due = (float) $order->grand_total - (float) $order->paid_amount;
@@ -288,10 +289,7 @@ class PosController extends Controller
 
     public function confirmOnlinePayment($orderId, $rzp)
     {
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($orderId);
 
         $due = (float) $order->grand_total - (float) $order->paid_amount;
@@ -319,10 +317,7 @@ class PosController extends Controller
             'razorpay_signature' => 'required|string',
         ]);
 
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($request->order_id);
 
         $attributes = [

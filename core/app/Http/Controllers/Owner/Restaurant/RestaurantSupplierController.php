@@ -14,6 +14,7 @@ class RestaurantSupplierController extends Controller
         $emptyMessage = 'No suppliers found.';
         $suppliers = DB::table('restaurant_suppliers')
             ->where('vendor_id', getOwnerParentId())
+            ->when(function_exists('getCurrentOutletId') && getCurrentOutletId() && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'outlet_id'), function($q){ $q->where('outlet_id', getCurrentOutletId()); })
             ->when(\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })
             ->latest()
             ->paginate(getPaginate());
@@ -41,6 +42,10 @@ class RestaurantSupplierController extends Controller
 
         if (\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'owner_id')) {
             $data['owner_id'] = getOwnerParentId();
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'outlet_id')) {
+            $data['outlet_id'] = getCurrentOutletId() ?: null;
         }
 
         if (\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'hotel_id')) {

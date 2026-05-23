@@ -17,10 +17,7 @@ class KitchenController extends Controller
         $categoryId = $request->get('category_id');
         $groupId = $request->get('group_id');
         $orders = RestaurantOrder::with(['items.item', 'table'])
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->where('status', 'in_kitchen')
             ->when($categoryId, function($q) use ($categoryId){
                 $q->whereHas('items.item', function($qq) use ($categoryId){
@@ -42,10 +39,7 @@ class KitchenController extends Controller
 
     public function complete($id)
     {
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($id);
         DB::transaction(function() use ($order){
             $order->status = 'served';
@@ -61,10 +55,7 @@ class KitchenController extends Controller
         $pageTitle = 'Kitchen Order Ticket';
         $groupId = $request->get('group_id');
         $order = RestaurantOrder::with(['items.item.group', 'table'])
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->findOrFail($id);
         $general = gs();
         return view('owner.restaurant.kitchen.kot', compact('pageTitle', 'order', 'general', 'groupId'));

@@ -18,10 +18,7 @@ class ReportController extends Controller
         $from = $request->get('from');
         $to = $request->get('to');
         $allHotels = (bool) $request->get('all_hotels');
-        $query = RestaurantOrder::where(function($q){
-            $q->where('owner_id', getOwnerParentId())
-              ->orWhere('vendor_id', getOwnerParentId());
-        });
+        $query = RestaurantOrder::forCurrentVendor($allHotels);
         if (!$allHotels && function_exists('getCurrentHotelId') && getCurrentHotelId() && Schema::hasColumn('restaurant_orders', 'hotel_id')) {
             $query->where('hotel_id', getCurrentHotelId());
         }
@@ -52,10 +49,7 @@ class ReportController extends Controller
         $from = $request->get('from');
         $to = $request->get('to');
         $allHotels = (bool) $request->get('all_hotels');
-        $query = RestaurantOrder::where(function($q){
-            $q->where('owner_id', getOwnerParentId())
-              ->orWhere('vendor_id', getOwnerParentId());
-        });
+        $query = RestaurantOrder::forCurrentVendor($allHotels);
         if (!$allHotels && function_exists('getCurrentHotelId') && getCurrentHotelId() && Schema::hasColumn('restaurant_orders', 'hotel_id')) {
             $query->where('hotel_id', getCurrentHotelId());
         }
@@ -88,10 +82,7 @@ class ReportController extends Controller
         $allHotels = (bool) $request->get('all_hotels');
         $items = RestaurantOrderItem::select('item_id', DB::raw('SUM(qty) as qty_sum'), DB::raw('SUM(total) as total_sum'))
             ->whereHas('order', function($q) use ($allHotels){
-                $q->where(function($qq){
-                    $qq->where('owner_id', getOwnerParentId())
-                       ->orWhere('vendor_id', getOwnerParentId());
-                });
+                $q->forCurrentVendor($allHotels);
                 if (!$allHotels && function_exists('getCurrentHotelId') && getCurrentHotelId() && Schema::hasColumn('restaurant_orders', 'hotel_id')) {
                     $q->where('hotel_id', getCurrentHotelId());
                 }
@@ -213,6 +204,9 @@ class ReportController extends Controller
         $avgCosts = \DB::table('restaurant_purchase_items')
             ->join('restaurant_purchases', 'restaurant_purchases.id', '=', 'restaurant_purchase_items.purchase_id')
             ->where('restaurant_purchases.vendor_id', getOwnerParentId())
+            ->when(!$allHotels && function_exists('getCurrentOutletId') && getCurrentOutletId() && Schema::hasColumn('restaurant_purchases', 'outlet_id'), function($q){
+                $q->where('restaurant_purchases.outlet_id', getCurrentOutletId());
+            })
             ->when(!$allHotels && function_exists('getCurrentHotelId') && getCurrentHotelId() && Schema::hasColumn('restaurant_purchases', 'hotel_id'), function($q){
                 $q->where('restaurant_purchases.hotel_id', getCurrentHotelId());
             })
@@ -258,6 +252,9 @@ class ReportController extends Controller
         $supplierId = $request->get('supplier_id');
         $allHotels = (bool) $request->get('all_hotels');
         $query = \DB::table('restaurant_purchases')->where('vendor_id', getOwnerParentId());
+        if (!$allHotels && function_exists('getCurrentOutletId') && getCurrentOutletId() && Schema::hasColumn('restaurant_purchases', 'outlet_id')) {
+            $query->where('outlet_id', getCurrentOutletId());
+        }
         if (!$allHotels && function_exists('getCurrentHotelId') && getCurrentHotelId() && Schema::hasColumn('restaurant_purchases', 'hotel_id')) {
             $query->where('hotel_id', getCurrentHotelId());
         }
@@ -269,6 +266,7 @@ class ReportController extends Controller
             ->orderBy('supplier_name')
             ->get();
         $suppliers = \DB::table('restaurant_suppliers')->where('vendor_id', getOwnerParentId())
+            ->when(!$allHotels && function_exists('getCurrentOutletId') && getCurrentOutletId() && Schema::hasColumn('restaurant_suppliers', 'outlet_id'), function($q){ $q->where('outlet_id', getCurrentOutletId()); })
             ->when(!$allHotels && function_exists('getCurrentHotelId') && getCurrentHotelId() && Schema::hasColumn('restaurant_suppliers', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })
             ->orderBy('name')->get(['id','name']);
         if ($request->get('export') === 'csv') {
@@ -294,11 +292,8 @@ class ReportController extends Controller
         $allHotels = (bool) $request->get('all_hotels');
         $query = RestaurantOrderPayment::when($allHotels, fn($q) => $q->ownerOnly(), fn($q) => $q->currentOwner())
             ->where('method', 'room')
-            ->whereHas('order', function($q){
-                $q->where(function($qq){
-                    $qq->where('owner_id', getOwnerParentId())
-                       ->orWhere('vendor_id', getOwnerParentId());
-                })->where('charge_to_room', true);
+            ->whereHas('order', function($q) use ($allHotels){
+                $q->forCurrentVendor($allHotels)->where('charge_to_room', true);
             });
         if ($from) { $query->whereDate('created_at', '>=', $from); }
         if ($to) { $query->whereDate('created_at', '<=', $to); }

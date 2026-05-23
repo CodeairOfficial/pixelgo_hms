@@ -13,10 +13,7 @@ class OrderPaymentController extends Controller
     public function index($id)
     {
         $order = RestaurantOrder::with('items')
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->findOrFail($id);
         $payments = RestaurantOrderPayment::currentOwner()->where('order_id', $order->id)->latest()->get();
         
@@ -32,20 +29,24 @@ class OrderPaymentController extends Controller
             'reference' => 'nullable|string|max:190',
         ]);
 
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($id);
 
         DB::transaction(function() use ($request, $order){
-            RestaurantOrderPayment::create([
+            $payment = [
                 'vendor_id' => getOwnerParentId(),
                 'order_id' => $order->id,
                 'method' => $request->method,
                 'amount' => $request->amount,
                 'reference' => $request->reference,
-            ]);
+            ];
+            if (\Illuminate\Support\Facades\Schema::hasColumn('restaurant_order_payments', 'outlet_id')) {
+                $payment['outlet_id'] = getCurrentOutletId() ?: null;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn('restaurant_order_payments', 'hotel_id')) {
+                $payment['hotel_id'] = getCurrentHotelId() ?: null;
+            }
+            RestaurantOrderPayment::create($payment);
 
             $paid = (float) $order->paid_amount + (float) $request->amount;
             $order->paid_amount = $paid;
@@ -61,7 +62,7 @@ class OrderPaymentController extends Controller
             $order->save();
 
             if ($request->method === 'room' && $order->booking_id && \Illuminate\Support\Facades\Schema::hasTable('booking_restaurant_charges')) {
-                DB::table('booking_restaurant_charges')->insert([
+                $charge = [
                     'vendor_id' => getOwnerParentId(),
                     'booking_id' => $order->booking_id,
                     'room_no_snapshot' => $order->room_no_snapshot,
@@ -71,7 +72,14 @@ class OrderPaymentController extends Controller
                     'description' => 'Restaurant POS order payment (room charge)',
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('booking_restaurant_charges', 'outlet_id')) {
+                    $charge['outlet_id'] = getCurrentOutletId() ?: null;
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('booking_restaurant_charges', 'hotel_id')) {
+                    $charge['hotel_id'] = getCurrentHotelId() ?: null;
+                }
+                DB::table('booking_restaurant_charges')->insert($charge);
             }
         });
 

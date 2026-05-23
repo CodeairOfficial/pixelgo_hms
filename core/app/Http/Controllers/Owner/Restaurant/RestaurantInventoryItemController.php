@@ -34,11 +34,14 @@ class RestaurantInventoryItemController extends Controller
             'min_stock_alert' => 'nullable|numeric|min:0',
         ]);
 
-        $item = $id ? RestaurantInventoryItem::findOrFail($id) : new RestaurantInventoryItem();
+        $item = $id ? RestaurantInventoryItem::currentOwner()->findOrFail($id) : new RestaurantInventoryItem();
         if (!$id) {
             $item->vendor_id = getOwnerParentId();
             if (Schema::hasColumn($item->getTable(), 'owner_id')) {
                 $item->owner_id = getOwnerParentId();
+            }
+            if (Schema::hasColumn($item->getTable(), 'outlet_id')) {
+                $item->outlet_id = getCurrentOutletId() ?: null;
             }
             if (Schema::hasColumn($item->getTable(), 'hotel_id')) { $item->hotel_id = getCurrentHotelId(); }
         }
@@ -115,6 +118,9 @@ class RestaurantInventoryItemController extends Controller
                 $item->vendor_id = getOwnerParentId();
                 if (Schema::hasColumn($item->getTable(), 'owner_id')) {
                     $item->owner_id = getOwnerParentId();
+                }
+                if (Schema::hasColumn($item->getTable(), 'outlet_id')) {
+                    $item->outlet_id = getCurrentOutletId() ?: null;
                 }
                 if (Schema::hasColumn($item->getTable(), 'hotel_id')) { $item->hotel_id = getCurrentHotelId(); }
                 $item->name = $mi->name;

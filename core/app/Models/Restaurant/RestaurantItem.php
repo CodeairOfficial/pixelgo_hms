@@ -27,4 +27,24 @@ class RestaurantItem extends Model
     {
         return $this->hasMany(RestaurantItemVariant::class, 'item_id');
     }
+
+    /**
+     * Scope to the current vendor's items with outlet awareness.
+     * Same shape as RestaurantOrder::forCurrentVendor — restaurant_items
+     * also has both owner_id and vendor_id columns.
+     */
+    public function scopeForCurrentVendor($query, bool $acrossOutlets = false)
+    {
+        $vendorId = getOwnerParentId();
+        $outletId = !$acrossOutlets && function_exists('getCurrentOutletId')
+            ? getCurrentOutletId()
+            : 0;
+
+        return $query
+            ->where(function ($q) use ($vendorId) {
+                $q->where('owner_id', $vendorId)
+                  ->orWhere('vendor_id', $vendorId);
+            })
+            ->when($outletId, fn($q, $oid) => $q->where('outlet_id', $oid));
+    }
 }

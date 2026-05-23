@@ -19,13 +19,19 @@ class RestaurantPurchaseController extends Controller
         $from = $request->get('from');
         $to = $request->get('to');
         $query = DB::table('restaurant_purchases')->where('vendor_id', getOwnerParentId());
+        if (function_exists('getCurrentOutletId') && getCurrentOutletId() && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'outlet_id')) {
+            $query->where('outlet_id', getCurrentOutletId());
+        }
         if (\Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'hotel_id')) { $query->where('hotel_id', getCurrentHotelId()); }
         if ($supplierId) { $query->where('supplier_id', $supplierId); }
         if ($from) { $query->whereDate('created_at', '>=', $from); }
         if ($to) { $query->whereDate('created_at', '<=', $to); }
         $receipts = $query->latest()->paginate(getPaginate());
         $items = RestaurantInventoryItem::currentOwner()->orderBy('name')->get(['id','name','unit']);
-        $suppliers = DB::table('restaurant_suppliers')->where('vendor_id', getOwnerParentId())->when(\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })->where('is_active', 1)->orderBy('name')->get(['id','name']);
+        $suppliers = DB::table('restaurant_suppliers')->where('vendor_id', getOwnerParentId())
+            ->when(function_exists('getCurrentOutletId') && getCurrentOutletId() && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'outlet_id'), function($q){ $q->where('outlet_id', getCurrentOutletId()); })
+            ->when(\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })
+            ->where('is_active', 1)->orderBy('name')->get(['id','name']);
         $general = gs();
         return view('owner.restaurant.purchase.index', compact('pageTitle', 'emptyMessage', 'receipts', 'items', 'suppliers', 'general', 'supplierId', 'from', 'to'));
     }
@@ -56,6 +62,7 @@ class RestaurantPurchaseController extends Controller
             }
             $purchaseId = DB::table('restaurant_purchases')->insertGetId([
                 'vendor_id' => getOwnerParentId(),
+                'outlet_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'outlet_id') ? (getCurrentOutletId() ?: null) : null,
                 'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'hotel_id') ? getCurrentHotelId() : null,
                 'supplier_id' => $supplierId,
                 'supplier_name' => $supplierName,
@@ -79,6 +86,7 @@ class RestaurantPurchaseController extends Controller
                 ]);
                 RestaurantInventoryMovement::create([
                     'vendor_id' => getOwnerParentId(),
+                    'outlet_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'outlet_id') ? (getCurrentOutletId() ?: null) : null,
                     'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
                     'inventory_item_id' => (int) $row['inventory_item_id'],
                     'type' => 'purchase',
@@ -101,6 +109,7 @@ class RestaurantPurchaseController extends Controller
     {
             $receipt = DB::table('restaurant_purchases')
             ->where('vendor_id', getOwnerParentId())
+            ->when(function_exists('getCurrentOutletId') && getCurrentOutletId() && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'outlet_id'), function($q){ $q->where('outlet_id', getCurrentOutletId()); })
             ->when(\Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })
             ->where('id', $id)
             ->first();
@@ -109,7 +118,10 @@ class RestaurantPurchaseController extends Controller
             ->where('purchase_id', $id)->get();
         $invNames = RestaurantInventoryItem::currentOwner()->pluck('name', 'id');
         $invList = RestaurantInventoryItem::currentOwner()->orderBy('name')->get(['id','name','unit']);
-            $suppliers = DB::table('restaurant_suppliers')->where('vendor_id', getOwnerParentId())->when(\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })->orderBy('name')->get(['id','name']);
+            $suppliers = DB::table('restaurant_suppliers')->where('vendor_id', getOwnerParentId())
+                ->when(function_exists('getCurrentOutletId') && getCurrentOutletId() && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'outlet_id'), function($q){ $q->where('outlet_id', getCurrentOutletId()); })
+                ->when(\Illuminate\Support\Facades\Schema::hasColumn('restaurant_suppliers', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })
+                ->orderBy('name')->get(['id','name']);
         $general = gs();
         $pageTitle = 'Receipt Details';
         return view('owner.restaurant.purchase.details', compact('pageTitle', 'receipt', 'items', 'invNames', 'invList', 'suppliers', 'general'));
@@ -143,6 +155,7 @@ class RestaurantPurchaseController extends Controller
                 if ($delta > 0) {
                 RestaurantInventoryMovement::create([
                     'vendor_id' => getOwnerParentId(),
+                    'outlet_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'outlet_id') ? (getCurrentOutletId() ?: null) : null,
                     'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
                     'inventory_item_id' => (int)$itemId,
                     'type' => 'purchase',
@@ -155,6 +168,7 @@ class RestaurantPurchaseController extends Controller
                     $d = abs($delta);
                     RestaurantInventoryMovement::create([
                         'vendor_id' => getOwnerParentId(),
+                        'outlet_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'outlet_id') ? (getCurrentOutletId() ?: null) : null,
                         'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
                         'inventory_item_id' => (int)$itemId,
                         'type' => 'return_out',
@@ -199,6 +213,8 @@ class RestaurantPurchaseController extends Controller
     {
         $purchase = \DB::table('restaurant_purchases')
             ->where('vendor_id', getOwnerParentId())
+            ->when(function_exists('getCurrentOutletId') && getCurrentOutletId() && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'outlet_id'), function($q){ $q->where('outlet_id', getCurrentOutletId()); })
+            ->when(\Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchases', 'hotel_id'), function($q){ $q->where('hotel_id', getCurrentHotelId()); })
             ->where('id', $id)
             ->first();
         abort_unless($purchase, 404);
@@ -208,6 +224,8 @@ class RestaurantPurchaseController extends Controller
             foreach ($items as $item) {
                 RestaurantInventoryMovement::create([
                     'vendor_id' => getOwnerParentId(),
+                    'outlet_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'outlet_id') ? (getCurrentOutletId() ?: null) : null,
+                    'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
                     'inventory_item_id' => (int) $item->inventory_item_id,
                     'type' => 'return_out',
                     'qty' => (float) $item->qty,
@@ -222,14 +240,18 @@ class RestaurantPurchaseController extends Controller
             }
 
             if (Schema::hasTable('restaurant_purchase_audits')) {
-                \DB::table('restaurant_purchase_audits')->insert([
+                $audit = [
                     'purchase_id' => $id,
                     'vendor_id' => getOwnerParentId(),
                     'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchase_audits', 'hotel_id') ? getCurrentHotelId() : null,
                     'deleted_by' => authOwner()->id,
                     'deleted_at' => now(),
                     'notes' => 'Purchase receipt deleted',
-                ]);
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('restaurant_purchase_audits', 'outlet_id')) {
+                    $audit['outlet_id'] = getCurrentOutletId() ?: null;
+                }
+                \DB::table('restaurant_purchase_audits')->insert($audit);
             }
 
             \DB::table('restaurant_purchase_items')->where('purchase_id', $id)->delete();

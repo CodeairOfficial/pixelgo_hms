@@ -19,10 +19,7 @@ class RestaurantOrderController extends Controller
         
         
         $orders = RestaurantOrder::with('table')
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->latest()
             ->paginate(getPaginate());
         $general = gs();
@@ -50,10 +47,7 @@ class RestaurantOrderController extends Controller
             'status' => 'required|in:open,in_kitchen,served,billed,paid,hold,void',
             'reason' => 'nullable|string',
         ]);
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })->findOrFail($id);
+        $order = RestaurantOrder::forCurrentVendor()->findOrFail($id);
         DB::transaction(function() use ($order, $request){
             $status = $request->status;
             $order->status = $status;
@@ -69,6 +63,7 @@ class RestaurantOrderController extends Controller
                         $consumeQty = (float) $item->consumption_qty_per_unit * (int) $line->qty;
                         RestaurantInventoryMovement::create([
                             'vendor_id' => getOwnerParentId(),
+                            'outlet_id' => getCurrentOutletId() ?: null,
                             'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
                             'inventory_item_id' => $item->primary_inventory_item_id,
                             'type' => 'sale',
@@ -109,12 +104,14 @@ class RestaurantOrderController extends Controller
                 $order->void_at = now();
                 $order->void_reason = $request->reason;
                 $sales = RestaurantInventoryMovement::where('vendor_id', getOwnerParentId())
+                    ->when(getCurrentOutletId(), fn($q, $oid) => $q->where('outlet_id', $oid))
                     ->where('reference_order_id', $order->id)
                     ->where('type', 'sale')
                     ->get();
                 foreach ($sales as $mv) {
                     RestaurantInventoryMovement::create([
                         'vendor_id' => getOwnerParentId(),
+                        'outlet_id' => getCurrentOutletId() ?: null,
                         'hotel_id' => \Illuminate\Support\Facades\Schema::hasColumn('restaurant_inventory_movements', 'hotel_id') ? getCurrentHotelId() : null,
                         'inventory_item_id' => $mv->inventory_item_id,
                         'type' => 'return_in',
@@ -148,10 +145,7 @@ class RestaurantOrderController extends Controller
             'tip_amount' => 'nullable|numeric|min:0',
             'service_charge_amount' => 'nullable|numeric|min:0',
         ]);
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })->findOrFail($id);
+        $order = RestaurantOrder::forCurrentVendor()->findOrFail($id);
         $order->tip_amount = $request->tip_amount ?? null;
         $order->service_charge_amount = $request->service_charge_amount ?? null;
         $subtotal = (float) $order->subtotal;
@@ -167,10 +161,7 @@ class RestaurantOrderController extends Controller
     public function details($id)
     {
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table'])
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->findOrFail($id);
 
         return response()->json([
@@ -199,10 +190,7 @@ class RestaurantOrderController extends Controller
     public function bill($id)
     {
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->findOrFail($id);
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
@@ -213,10 +201,7 @@ class RestaurantOrderController extends Controller
     {
         $pageTitle = 'Order Bill';
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->findOrFail($id);
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
@@ -232,10 +217,7 @@ class RestaurantOrderController extends Controller
 
     public function convertToBill(Request $request, $id)
     {
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($id);
         if ($order->status !== 'paid') {
             $order->status = 'billed';
@@ -259,10 +241,7 @@ class RestaurantOrderController extends Controller
     public function liveData()
     {
         $orders = RestaurantOrder::with('table')
-            ->where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+            ->forCurrentVendor()
             ->whereIn('status', ['open','in_kitchen','served','billed'])
             ->latest()
             ->take(100)
@@ -294,10 +273,7 @@ class RestaurantOrderController extends Controller
             'item_id' => 'required|exists:restaurant_items,id',
             'qty' => 'required|integer|min:1',
         ]);
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($id);
         if (in_array($order->status, ['paid'])) {
             return responseSuccess('success', ['Action completed']);
@@ -321,10 +297,7 @@ class RestaurantOrderController extends Controller
 
     public function removeItem($id, $lineId)
     {
-        $order = RestaurantOrder::where(function($q){
-                $q->where('owner_id', getOwnerParentId())
-                  ->orWhere('vendor_id', getOwnerParentId());
-            })
+        $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($id);
         $line = RestaurantOrderItem::where('order_id', $order->id)->findOrFail($lineId);
         if (in_array($order->status, ['paid'])) {

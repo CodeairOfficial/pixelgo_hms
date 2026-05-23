@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner\Restaurant;
 use App\Http\Controllers\Controller;
 use App\Models\Restaurant\RestaurantInventoryMovement;
 use App\Models\Restaurant\RestaurantInventoryItem;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Http\Request;
 
 class RestaurantInventoryMovementController extends Controller
@@ -26,9 +27,15 @@ class RestaurantInventoryMovementController extends Controller
             'quantity' => 'required|numeric|min:0',
         ]);
 
-        $movement = $id ? RestaurantInventoryMovement::findOrFail($id) : new RestaurantInventoryMovement();
+        $movement = $id ? RestaurantInventoryMovement::currentOwner()->findOrFail($id) : new RestaurantInventoryMovement();
         if (!$id) {
             $movement->vendor_id = getOwnerParentId();
+            if (Schema::hasColumn($movement->getTable(), 'outlet_id')) {
+                $movement->outlet_id = getCurrentOutletId() ?: null;
+            }
+            if (Schema::hasColumn($movement->getTable(), 'hotel_id')) {
+                $movement->hotel_id = getCurrentHotelId();
+            }
         }
         $movement->type = $request->type;
         $movement->inventory_item_id = $request->item_id;
@@ -41,7 +48,7 @@ class RestaurantInventoryMovementController extends Controller
 
     public function status($id)
     {
-        $movement = RestaurantInventoryMovement::findOrFail($id);
+        $movement = RestaurantInventoryMovement::currentOwner()->findOrFail($id);
         $movement->is_active = !$movement->is_active;
         $movement->save();
 
