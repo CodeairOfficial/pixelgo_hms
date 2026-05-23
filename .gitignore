@@ -19,3 +19,8 @@ core\temp
 core\docs
 core\docker
 plans/
+
+# Runtime uploads (PII / customer data — must not be committed)
+core/public/assets/images/guest_identity/
+core/public/assets/images/*/guest_identity/
+core/public/assets_bak/
