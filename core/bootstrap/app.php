@@ -50,25 +50,25 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->namespace('Api\User')
                     ->group(base_path('routes/api_user_v1.php'));
 
-                // Legacy API routes (backward compatibility)
+                // Legacy API routes (backward compatibility — DEPRECATED, sunset 2027-06-30)
                 Route::prefix('api')
                     ->namespace('Api')
-                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':legacy'])
                     ->group(base_path('routes/api.php'));
 
                 Route::prefix('api/owner')
                     ->namespace('Api\Owner')
-                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':legacy'])
                     ->group(base_path('routes/api_owner.php'));
 
                 Route::prefix('api/admin')
                     ->namespace('Api\Admin')
-                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':legacy'])
                     ->group(base_path('routes/api_admin.php'));
 
                 Route::prefix('api/user')
                     ->namespace('Api\User')
-                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
+                    ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class, \App\Http\Middleware\ApiVersioning::class . ':legacy'])
                     ->group(base_path('routes/api_user.php'));
 
                 Route::middleware(['web'])
@@ -165,6 +165,32 @@ return Application::configure(basePath: dirname(__DIR__))
                 return true;
             }
         });
+
+        // Log every uncaught 5xx / non-HTTP exception on API routes with full context
+        // so prod debugging doesn't require flipping APP_DEBUG=true.
+        $exceptions->report(function (\Throwable $e) {
+            if (!request()->is('api/*')) {
+                return;
+            }
+
+            $status = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
+            // Skip well-known client errors (401/403/404/422) — they're not bugs.
+            if (in_array($status, [401, 403, 404, 422], true)) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\Log::error('API exception: ' . $e->getMessage(), [
+                'exception' => get_class($e),
+                'file'      => $e->getFile(),
+                'line'      => $e->getLine(),
+                'url'       => request()->fullUrl(),
+                'method'    => request()->method(),
+                'ip'        => request()->ip(),
+                'user_id'   => optional(request()->user())->id,
+                'trace'     => collect(explode("\n", $e->getTraceAsString()))->take(8)->implode("\n"),
+            ]);
+        });
+
         $exceptions->respond(function (Response $response) {
             if ($response->getStatusCode() === 401) {
                 if (request()->is('api/*')) {
