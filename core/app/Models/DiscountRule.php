@@ -13,6 +13,7 @@ class DiscountRule extends Model
 
     protected $fillable = [
         'owner_id',
+        'outlet_id',
         'room_type_id',
         'name',
         'description',
@@ -59,6 +60,11 @@ class DiscountRule extends Model
         return $this->belongsTo(Owner::class);
     }
 
+    public function outlet(): BelongsTo
+    {
+        return $this->belongsTo(BusinessOutlet::class);
+    }
+
     /**
      * Get the room type that this rule applies to.
      */
@@ -81,6 +87,11 @@ class DiscountRule extends Model
     public function scopeForOwner($query, $ownerId)
     {
         return $query->where('owner_id', $ownerId);
+    }
+
+    public function scopeForOutlet($query, $outletId)
+    {
+        return $query->where('outlet_id', $outletId);
     }
 
     /**

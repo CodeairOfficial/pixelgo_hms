@@ -12,6 +12,7 @@ class SeasonalPricingRule extends Model
 
     protected $fillable = [
         'owner_id',
+        'outlet_id',
         'room_type_id',
         'name',
         'description',
@@ -43,6 +44,14 @@ class SeasonalPricingRule extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(Owner::class);
+    }
+
+    /**
+     * Get the outlet this rule applies to. Pricing is per-outlet within a vendor.
+     */
+    public function outlet(): BelongsTo
+    {
+        return $this->belongsTo(BusinessOutlet::class);
     }
 
     /**
@@ -78,6 +87,14 @@ class SeasonalPricingRule extends Model
     public function scopeForOwner($query, $ownerId)
     {
         return $query->where('owner_id', $ownerId);
+    }
+
+    /**
+     * Scope to get rules for a specific outlet (preferred over owner-only scope).
+     */
+    public function scopeForOutlet($query, $outletId)
+    {
+        return $query->where('outlet_id', $outletId);
     }
 
     /**

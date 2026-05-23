@@ -13,6 +13,7 @@ class CorporateRate extends Model
 
     protected $fillable = [
         'owner_id',
+        'outlet_id',
         'room_type_id',
         'company_name',
         'company_email',
@@ -60,6 +61,11 @@ class CorporateRate extends Model
         return $this->belongsTo(Owner::class);
     }
 
+    public function outlet(): BelongsTo
+    {
+        return $this->belongsTo(BusinessOutlet::class);
+    }
+
     /**
      * Get the room type that this rate applies to.
      */
@@ -82,6 +88,11 @@ class CorporateRate extends Model
     public function scopeForOwner($query, $ownerId)
     {
         return $query->where('owner_id', $ownerId);
+    }
+
+    public function scopeForOutlet($query, $outletId)
+    {
+        return $query->where('outlet_id', $outletId);
     }
 
     /**
