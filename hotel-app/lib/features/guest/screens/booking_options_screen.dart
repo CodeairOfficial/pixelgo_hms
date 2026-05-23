@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'hotel_detail_screen.dart'; // Or hotel search
+import 'package:go_router/go_router.dart';
 import 'banquet_booking_screen.dart';
-import 'resort_booking_screen.dart';
 
 class BookingOptionsScreen extends StatelessWidget {
   const BookingOptionsScreen({super.key});
@@ -70,28 +69,28 @@ class BookingOptionsScreen extends StatelessWidget {
             child: Text('What would you like to book today?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.black87)),
           ),
           _buildOptionCard(
-            context, 
-            'Hotel', 
-            'Book luxury rooms and suites', 
-            Icons.hotel, 
+            context,
+            'Hotel',
+            'Book luxury rooms and suites',
+            Icons.hotel,
             Colors.blue.shade600,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HotelDetailScreen(hotelId: 1))) // Adjust route as per actual hotel search
+            () => context.push('/guest/search'),
           ),
           _buildOptionCard(
-            context, 
-            'Resort', 
-            'Day outings & overnight stay packages', 
-            Icons.pool, 
+            context,
+            'Resort',
+            'Day outings & overnight stay packages',
+            Icons.pool,
             Colors.teal.shade500,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ResortBookingScreen()))
+            () => context.push('/guest/resorts'),
           ),
           _buildOptionCard(
-            context, 
-            'Banquet Hall & Lawns', 
-            'Perfect for events & weddings', 
-            Icons.celebration, 
+            context,
+            'Banquet Hall & Lawns',
+            'Perfect for events & weddings',
+            Icons.celebration,
             Colors.purple.shade500,
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BanquetBookingScreen(venue: {})))
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BanquetBookingScreen(venue: {}))),
           ),
         ],
       ),
