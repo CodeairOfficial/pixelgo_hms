@@ -1009,6 +1009,19 @@ Route::middleware('owner')->group(function () {
             Route::get('/switch/{id}', 'switchOutlet')->name('switch');
         });
 
+        // Loyalty Program (Phase B2 — rewards CRUD + redemption inbox)
+        Route::controller(\App\Http\Controllers\Owner\LoyaltyController::class)->prefix('loyalty')->name('loyalty.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/rewards/store', 'store')->name('store');
+            Route::post('/rewards/{id}/update', 'update')->name('update');
+            Route::post('/rewards/{id}/delete', 'delete')->name('delete');
+            Route::post('/rewards/{id}/toggle', 'toggle')->name('toggle');
+
+            Route::get('/redemptions', 'redemptions')->name('redemptions');
+            Route::post('/redemptions/{id}/fulfill', 'fulfillRedemption')->name('redemptions.fulfill');
+            Route::post('/redemptions/{id}/cancel', 'cancelRedemption')->name('redemptions.cancel');
+        });
+
         // Webhooks
         Route::controller(WebhookController::class)->prefix('webhooks')->name('webhooks.')->group(function () {
             Route::get('/', 'index')->name('index');

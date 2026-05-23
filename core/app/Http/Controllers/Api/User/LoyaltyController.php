@@ -72,22 +72,51 @@ class LoyaltyController extends Controller
 
             $user = auth('sanctum')->user();
             $reward = \App\Models\LoyaltyReward::find($request->reward_id);
-            
+
             // Check if user has enough points
             $pointsNeeded = $reward->points_required * ($request->quantity ?? 1);
             if (($user->available_loyalty_points ?? 0) < $pointsNeeded) {
                 return responseError('insufficient_points', 'Insufficient loyalty points');
             }
 
-            // Create redemption record
-            $redemption = \App\Models\LoyaltyRedemption::create([
-                'user_id' => $user->id,
-                'reward_id' => $reward->id,
+            // Derive scope: prefer reward's own scope, fall back to user's latest booking,
+            // null when neither is available (e.g. a global/legacy reward).
+            $ownerId  = $reward->owner_id ?? null;
+            $hotelId  = $reward->hotel_id ?? null;
+            $outletId = $reward->outlet_id ?? null;
+
+            if (!$ownerId || !$outletId) {
+                $latestBooking = \App\Models\Booking::where('user_id', $user->id)
+                    ->latest('id')
+                    ->first();
+                if ($latestBooking) {
+                    $ownerId  = $ownerId  ?: ($latestBooking->owner_id  ?? null);
+                    $hotelId  = $hotelId  ?: ($latestBooking->hotel_id  ?? null);
+                    $outletId = $outletId ?: ($latestBooking->outlet_id ?? null);
+                }
+            }
+
+            // Build payload conditionally so writes only target columns that exist.
+            $payload = [
+                'user_id'     => $user->id,
+                'reward_id'   => $reward->id,
                 'points_used' => $pointsNeeded,
-                'quantity' => $request->quantity ?? 1,
-                'status' => 'pending',
-                'redeemed_at' => now()
-            ]);
+                'quantity'    => $request->quantity ?? 1,
+                'status'      => 'pending',
+                'redeemed_at' => now(),
+            ];
+            if ($ownerId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'owner_id')) {
+                $payload['owner_id'] = $ownerId;
+            }
+            if ($hotelId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'hotel_id')) {
+                $payload['hotel_id'] = $hotelId;
+            }
+            if ($outletId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'outlet_id')) {
+                $payload['outlet_id'] = $outletId;
+            }
+
+            // Create redemption record
+            $redemption = \App\Models\LoyaltyRedemption::create($payload);
 
             // Deduct points
             $user->available_loyalty_points = ($user->available_loyalty_points ?? 0) - $pointsNeeded;

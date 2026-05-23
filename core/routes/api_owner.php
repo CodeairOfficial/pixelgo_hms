@@ -1019,6 +1019,20 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                 Route::post('/{id}/toggle-status', 'toggleStatus');
             });
 
+            // Loyalty (Phase B2 — vendor manages rewards + fulfils redemptions)
+            Route::controller(\App\Http\Controllers\Api\Owner\LoyaltyController::class)->prefix('loyalty')->group(function () {
+                Route::get('rewards', 'rewards');
+                Route::get('rewards/{id}', 'rewardShow');
+                Route::post('rewards/store', 'rewardStore');
+                Route::post('rewards/{id}/update', 'rewardUpdate');
+                Route::post('rewards/{id}/delete', 'rewardDestroy');
+                Route::post('rewards/{id}/toggle-status', 'rewardToggle');
+
+                Route::get('redemptions', 'redemptions');
+                Route::post('redemptions/{id}/fulfill', 'redemptionFulfill');
+                Route::post('redemptions/{id}/cancel', 'redemptionCancel');
+            });
+
         });
     });
 });

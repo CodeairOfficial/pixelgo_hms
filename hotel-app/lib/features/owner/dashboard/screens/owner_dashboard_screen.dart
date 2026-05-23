@@ -6,6 +6,7 @@ import '../../providers/active_module_provider.dart';
 import '../../providers/outlet_provider.dart';
 import '../../widgets/outlet_selection_widget.dart';
 import '../../screens/owner_outlets_screen.dart';
+import '../../loyalty/screens/owner_loyalty_screen.dart';
 import 'owner_notifications_screen.dart';
 import '../../rooms/screens/owner_rooms_screen.dart';
 import '../../pos/screens/restaurant_pos_screen.dart';
@@ -188,6 +189,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Dashboard': bodyContent = const _DashboardHome(); break;
       case 'How to Use': bodyContent = const HowToUseScreen(); break;
       case 'Outlets': bodyContent = const OwnerOutletsScreen(); break;
+      case 'Loyalty Program': bodyContent = const OwnerLoyaltyHubScreen(); break;
       
       // Website Builder
       case 'Website Builder|Dashboard': bodyContent = const WebsiteDashboardScreen(); break;
@@ -447,6 +449,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           ),
           _buildNavItem('Dashboard', Icons.dashboard),
           _buildNavItem('Outlets', Icons.storefront),
+          _buildNavItem('Loyalty Program', Icons.card_giftcard),
           if (activeMode == 'hotel') ...[
             _buildNavItem('How to Use', Icons.book),
             _buildNavGroup('Website Builder', Icons.public, ['Dashboard', 'Settings', 'Pages', 'Features', 'Testimonials', 'Sliders', 'FAQs', 'Brands']),
