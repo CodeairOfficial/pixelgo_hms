@@ -13,8 +13,10 @@ use App\Models\Transaction;
 use Illuminate\Http\Request;
 use App\Models\Hotel;
 use App\Models\BookedRoom;
+use App\Models\BusinessOutlet;
 use App\Models\Restaurant\RestaurantOrderPayment;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Carbon\Carbon;
 
 class ReportController extends Controller
@@ -351,5 +353,130 @@ class ReportController extends Controller
         }
 
         return responseSuccess('success', ['Data fetched successfully'], ['rows' => $rows, 'from' => $from, 'to' => $to]);
+    }
+
+    /**
+     * Phase B3 — cross-outlet vendor analytics rollup.
+     *
+     * Returns combined KPIs for the entire vendor (all outlets, no outlet
+     * filter), plus a per-outlet breakdown so the UI can highlight which
+     * outlet is driving the numbers.
+     */
+    public function vendorSummary(Request $request)
+    {
+        $ownerId = getOwnerParentId();
+        $from = $request->get('from');
+        $to = $request->get('to');
+
+        $bookingQuery = Booking::ownerOnly()
+            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
+            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
+
+        $bookings = (clone $bookingQuery)->count();
+        $bookingRevenue = (float) ((clone $bookingQuery)
+            ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as revenue')
+            ->value('revenue') ?? 0);
+        $bookingPaid = (float) (clone $bookingQuery)->sum('paid_amount');
+        $bookingDue = max(0, $bookingRevenue - $bookingPaid);
+
+        $restPayments = RestaurantOrderPayment::ownerOnly()
+            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
+            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
+        $restaurantRevenue = (float) $restPayments->sum('amount');
+
+        // Loyalty rollup (vendor-wide)
+        $loyaltyEarned = 0;
+        $loyaltyRedeemed = 0;
+        if (Schema::hasTable('loyalty_point_histories')) {
+            $lph = DB::table('loyalty_point_histories')
+                ->when(Schema::hasColumn('loyalty_point_histories', 'owner_id'), fn($q) => $q->where('owner_id', $ownerId))
+                ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
+                ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
+            $loyaltyEarned = (int) (clone $lph)->where('type', 'earned')->sum('points');
+            $loyaltyRedeemed = (int) abs((clone $lph)->where('type', 'redeemed')->sum('points'));
+        }
+        $pendingRedemptions = 0;
+        if (Schema::hasTable('loyalty_redemptions') && Schema::hasColumn('loyalty_redemptions', 'owner_id')) {
+            $pendingRedemptions = (int) DB::table('loyalty_redemptions')
+                ->where('owner_id', $ownerId)
+                ->where('status', 'pending')
+                ->count();
+        }
+
+        $kpis = [
+            'bookings'            => $bookings,
+            'booking_revenue'     => $bookingRevenue,
+            'booking_paid'        => $bookingPaid,
+            'booking_due'         => $bookingDue,
+            'restaurant_revenue'  => $restaurantRevenue,
+            'combined_revenue'    => $bookingPaid + $restaurantRevenue,
+            'loyalty_earned'      => $loyaltyEarned,
+            'loyalty_redeemed'    => $loyaltyRedeemed,
+            'pending_redemptions' => $pendingRedemptions,
+        ];
+
+        // Per-outlet breakdown (booking + restaurant grouped by outlet_id)
+        $outlets = BusinessOutlet::ownerOnly()->orderBy('name')->get(['id', 'name', 'module', 'is_default']);
+
+        $outletMetrics = [];
+        $bookingHasOutlet = Schema::hasColumn('bookings', 'outlet_id');
+        $bookingByOutlet = collect();
+        if ($bookingHasOutlet) {
+            $bookingByOutlet = Booking::ownerOnly()
+                ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
+                ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to))
+                ->select('outlet_id',
+                    DB::raw('COUNT(*) as bookings'),
+                    DB::raw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as booking_revenue'),
+                    DB::raw('SUM(paid_amount) as booking_paid'))
+                ->groupBy('outlet_id')
+                ->get();
+        }
+
+        $restByOutlet = collect();
+        if (Schema::hasTable('restaurant_order_payments') && Schema::hasTable('restaurant_orders') && Schema::hasColumn('restaurant_orders', 'outlet_id')) {
+            $restByOutlet = DB::table('restaurant_order_payments as p')
+                ->join('restaurant_orders as o', 'o.id', '=', 'p.order_id')
+                ->where(function ($q) use ($ownerId) {
+                    $q->where('o.owner_id', $ownerId)->orWhere('o.vendor_id', $ownerId);
+                })
+                ->when($from, fn($q) => $q->whereDate('p.created_at', '>=', $from))
+                ->when($to, fn($q) => $q->whereDate('p.created_at', '<=', $to))
+                ->select('o.outlet_id', DB::raw('SUM(p.amount) as restaurant_revenue'))
+                ->groupBy('o.outlet_id')
+                ->get();
+        }
+
+        foreach ($outlets as $o) {
+            $b = $bookingByOutlet->firstWhere('outlet_id', $o->id);
+            $r = $restByOutlet->firstWhere('outlet_id', $o->id);
+            $outletMetrics[] = [
+                'outlet'             => $o,
+                'bookings'           => $b ? (int) $b->bookings : 0,
+                'booking_revenue'    => $b ? (float) $b->booking_revenue : 0,
+                'booking_paid'       => $b ? (float) $b->booking_paid : 0,
+                'restaurant_revenue' => $r ? (float) $r->restaurant_revenue : 0,
+                'combined_revenue'   => ($b ? (float) $b->booking_paid : 0) + ($r ? (float) $r->restaurant_revenue : 0),
+            ];
+        }
+
+        // Rows lacking an outlet_id (legacy data) — surface so the vendor
+        // can see the magnitude of unscoped activity.
+        $unscoped = [
+            'bookings'        => $bookingHasOutlet ? (int) ((clone $bookingQuery)->whereNull('outlet_id')->count()) : 0,
+            'booking_revenue' => $bookingHasOutlet
+                ? (float) ((clone $bookingQuery)->whereNull('outlet_id')
+                    ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as r')
+                    ->value('r') ?? 0)
+                : 0,
+        ];
+
+        return responseSuccess('success', ['Vendor summary fetched'], [
+            'kpis'           => $kpis,
+            'outlet_metrics' => $outletMetrics,
+            'unscoped'       => $unscoped,
+            'from'           => $from,
+            'to'             => $to,
+        ]);
     }
 }

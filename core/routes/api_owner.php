@@ -855,6 +855,7 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                 Route::get('loyalty-tracking', 'loyaltyTracking');
                 Route::get('aggregated/overview', 'aggregatedOverview');
                 Route::get('aggregated/hotel-comparison', 'hotelComparison');
+                Route::get('aggregated/vendor-summary', 'vendorSummary');
             });
 
             Route::controller(\App\Http\Controllers\Api\Owner\PermissionController::class)->prefix('permissions')->group(function () {

@@ -900,6 +900,7 @@ Route::middleware('owner')->group(function () {
                 Route::get('loyalty-tracking', 'loyaltyTracking')->name('loyalty.tracking');
                 Route::get('aggregated/overview', 'aggregatedOverview')->name('aggregated.overview');
                 Route::get('aggregated/hotel-comparison', 'hotelComparison')->name('aggregated.hotels');
+                Route::get('aggregated/vendor-summary', 'vendorSummary')->name('aggregated.vendor');
             });
 
             // Custom Report Builder

@@ -7,6 +7,7 @@ import '../../providers/outlet_provider.dart';
 import '../../widgets/outlet_selection_widget.dart';
 import '../../screens/owner_outlets_screen.dart';
 import '../../loyalty/screens/owner_loyalty_screen.dart';
+import '../widgets/vendor_kpi_summary_widget.dart';
 import 'owner_notifications_screen.dart';
 import '../../rooms/screens/owner_rooms_screen.dart';
 import '../../pos/screens/restaurant_pos_screen.dart';
@@ -652,6 +653,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const OutletSelectionWidget(),
+            const VendorKpiSummaryWidget(),
             const Text('Overview', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 24),
             if (_error != null)
