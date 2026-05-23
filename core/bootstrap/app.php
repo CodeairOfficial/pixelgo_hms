@@ -160,6 +160,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'registration.complete' => RegistrationStep::class,
             'maintenance'           => MaintenanceMode::class,
             'custom.domain'         => TenantCustomDomainMiddleware::class,
+            'outlet.resolve'        => \App\Http\Middleware\ResolveOutletContext::class,
         ]);
 
         $middleware->validateCsrfTokens(

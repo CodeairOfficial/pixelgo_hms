@@ -18,7 +18,7 @@ Route::post('login', [\App\Http\Controllers\Api\Owner\Auth\LoginController::clas
 Route::post('password/email', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'sendResetCodeEmail']);
 
 // Protected routes
-Route::middleware(['auth:sanctum', 'owner'])->group(function () {
+Route::middleware(['auth:sanctum', 'owner', 'outlet.resolve'])->group(function () {
     
     // Dashboard & Analytics
     Route::controller(\App\Http\Controllers\Api\Owner\DashboardController::class)->group(function () {

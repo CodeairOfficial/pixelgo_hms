@@ -56,7 +56,7 @@ use App\Http\Controllers\Api\Owner\Restaurant\ReportController as RestoReportCon
 
 
 
-Route::middleware(['auth:sanctum'])->group(function () {
+Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
 
     Route::controller(App\Http\Controllers\Api\Owner\NotificationController::class)->prefix('notifications')->group(function () {
         Route::get('', 'index');

@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('login', [\App\Http\Controllers\Api\Staff\Auth\LoginController::class, 'login']);
 
-Route::middleware(['auth:sanctum', 'staff'])->group(function () {
+Route::middleware(['auth:sanctum', 'staff', 'outlet.resolve'])->group(function () {
     Route::prefix('housekeeping')->controller(\App\Http\Controllers\Api\Staff\HousekeepingController::class)->group(function () {
         Route::get('/', 'index');
         Route::get('{id}', 'show');
