@@ -18,8 +18,8 @@ class CorporateRate extends Model
         'company_email',
         'company_phone',
         'contact_person',
-        'contact_email',
-        'contact_phone',
+        'company_address',
+        'contract_number',
         'rate_type',
         'daily_rate',
         'hourly_rate',
@@ -29,11 +29,11 @@ class CorporateRate extends Model
         'minimum_rooms',
         'contract_start_date',
         'contract_end_date',
-        'contract_number',
-        'contract_terms',
         'applicable_booking_types',
         'applicable_days',
         'requires_approval',
+        'terms_and_conditions',
+        'notes',
         'is_active'
     ];
 

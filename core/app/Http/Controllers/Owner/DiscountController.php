@@ -420,6 +420,26 @@ class DiscountController extends Controller
     }
 
     /**
+     * Get discount rules filtered by discount type.
+     */
+    public function getByType($type)
+    {
+        $rules = DiscountRule::forOwner(auth()->guard('owner')->id())
+            ->where('discount_type', $type)
+            ->with(['roomType'])
+            ->orderBy('priority', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $rules,
+            'type' => $type,
+            'count' => $rules->count(),
+        ]);
+    }
+
+    /**
      * Calculate discount for a booking.
      */
     public function calculateDiscount(Request $request)

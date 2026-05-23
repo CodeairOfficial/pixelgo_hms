@@ -12,35 +12,40 @@
                 <div class="card-body">
                     <form action="{{ route('owner.pricing.corporate.store') }}" method="POST" id="corporateRateForm">
                         @csrf
-                        
+
+                        <h6 class="text-muted mb-3"><i class="las la-building"></i> Company Information</h6>
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="company_name" class="form-label">Company Name <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" id="company_name" name="company_name" value="{{ old('company_name') }}" required>
-                                    <small class="form-text text-muted">Name of the corporate client</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="contract_number" class="form-label">Contract Number</label>
                                     <input type="text" class="form-control" id="contract_number" name="contract_number" value="{{ old('contract_number') }}">
-                                    <small class="form-text text-muted">Internal contract reference number</small>
                                 </div>
                             </div>
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <div class="form-group">
                                     <label for="contact_person" class="form-label">Contact Person</label>
                                     <input type="text" class="form-control" id="contact_person" name="contact_person" value="{{ old('contact_person') }}">
                                 </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <div class="form-group">
-                                    <label for="contact_email" class="form-label">Contact Email</label>
-                                    <input type="email" class="form-control" id="contact_email" name="contact_email" value="{{ old('contact_email') }}">
+                                    <label for="company_email" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="company_email" name="company_email" value="{{ old('company_email') }}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="company_phone" class="form-label">Phone</label>
+                                    <input type="text" class="form-control" id="company_phone" name="company_phone" value="{{ old('company_phone') }}">
                                 </div>
                             </div>
                         </div>
@@ -48,13 +53,14 @@
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="form-group">
-                                    <label for="description" class="form-label">Description</label>
-                                    <textarea class="form-control" id="description" name="description" rows="3">{{ old('description') }}</textarea>
-                                    <small class="form-text text-muted">Optional description for this corporate rate</small>
+                                    <label for="company_address" class="form-label">Company Address</label>
+                                    <textarea class="form-control" id="company_address" name="company_address" rows="2">{{ old('company_address') }}</textarea>
                                 </div>
                             </div>
                         </div>
 
+                        <hr>
+                        <h6 class="text-muted mb-3"><i class="las la-dollar-sign"></i> Rate Configuration</h6>
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
@@ -76,69 +82,83 @@
                                     <label for="rate_type" class="form-label">Rate Type <span class="text-danger">*</span></label>
                                     <select class="form-control" id="rate_type" name="rate_type" required>
                                         <option value="">Select Rate Type</option>
-                                        <option value="negotiated" {{ old('rate_type') == 'negotiated' ? 'selected' : '' }}>Negotiated Rate</option>
-                                        <option value="volume_discount" {{ old('rate_type') == 'volume_discount' ? 'selected' : '' }}>Volume Discount</option>
-                                        <option value="fixed_rate" {{ old('rate_type') == 'fixed_rate' ? 'selected' : '' }}>Fixed Rate</option>
                                         <option value="percentage_discount" {{ old('rate_type') == 'percentage_discount' ? 'selected' : '' }}>Percentage Discount</option>
+                                        <option value="fixed_discount" {{ old('rate_type') == 'fixed_discount' ? 'selected' : '' }}>Fixed Amount Discount</option>
+                                        <option value="fixed_rate" {{ old('rate_type') == 'fixed_rate' ? 'selected' : '' }}>Fixed Negotiated Rate</option>
                                     </select>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="row">
+                        <div class="row rate-input rate-percentage_discount" style="display:none;">
                             <div class="col-md-4">
                                 <div class="form-group">
-                                    <label for="adjustment_type" class="form-label">Adjustment Type <span class="text-danger">*</span></label>
-                                    <select class="form-control" id="adjustment_type" name="adjustment_type" required>
-                                        <option value="">Select Type</option>
-                                        <option value="percentage" {{ old('adjustment_type') == 'percentage' ? 'selected' : '' }}>Percentage (%)</option>
-                                        <option value="fixed" {{ old('adjustment_type') == 'fixed' ? 'selected' : '' }}>Fixed Amount</option>
-                                        <option value="override" {{ old('adjustment_type') == 'override' ? 'selected' : '' }}>Override Price</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label for="adjustment_value" class="form-label">Rate Value <span class="text-danger">*</span></label>
-                                    <input type="number" class="form-control" id="adjustment_value" name="adjustment_value" value="{{ old('adjustment_value') }}" step="0.01" min="0" required>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label for="priority" class="form-label">Priority <span class="text-danger">*</span></label>
-                                    <select class="form-control" id="priority" name="priority" required>
-                                        @for($i = 1; $i <= 10; $i++)
-                                            <option value="{{ $i }}" {{ old('priority', 5) == $i ? 'selected' : '' }}>{{ $i }}</option>
-                                        @endfor
-                                    </select>
-                                    <small class="form-text text-muted">1 = Lowest, 10 = Highest</small>
+                                    <label for="discount_percentage" class="form-label">Discount Percentage (%) <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="discount_percentage" name="discount_percentage" value="{{ old('discount_percentage') }}" step="0.01" min="0" max="100">
+                                    <small class="form-text text-muted">e.g. 15 = 15% off base price</small>
                                 </div>
                             </div>
                         </div>
 
+                        <div class="row rate-input rate-fixed_discount" style="display:none;">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="fixed_discount_amount" class="form-label">Fixed Discount Amount <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="fixed_discount_amount" value="{{ old('daily_rate') }}" step="0.01" min="0">
+                                    <small class="form-text text-muted">Flat amount to subtract from base price (stored in daily_rate)</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row rate-input rate-fixed_rate" style="display:none;">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="daily_rate" class="form-label">Daily Rate</label>
+                                    <input type="number" class="form-control" id="daily_rate" value="{{ old('daily_rate') }}" step="0.01" min="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="hourly_rate" class="form-label">Hourly Rate</label>
+                                    <input type="number" class="form-control" id="hourly_rate" name="hourly_rate" value="{{ old('hourly_rate') }}" step="0.01" min="0">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label for="monthly_rate" class="form-label">Monthly Rate</label>
+                                    <input type="number" class="form-control" id="monthly_rate" name="monthly_rate" value="{{ old('monthly_rate') }}" step="0.01" min="0">
+                                </div>
+                            </div>
+                            <small class="form-text text-muted col-12 mb-2">Provide at least one negotiated rate. Use whichever booking types this contract supports.</small>
+                        </div>
+
+                        <input type="hidden" id="daily_rate_submit" name="daily_rate" value="{{ old('daily_rate') }}">
+
+                        <hr>
+                        <h6 class="text-muted mb-3"><i class="las la-calendar-check"></i> Contract Period & Constraints</h6>
                         <div class="row">
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="start_date" class="form-label">Valid From <span class="text-danger">*</span></label>
-                                    <input type="date" class="form-control" id="start_date" name="start_date" value="{{ old('start_date') }}" required>
+                                    <label for="contract_start_date" class="form-label">Contract Start</label>
+                                    <input type="date" class="form-control" id="contract_start_date" name="contract_start_date" value="{{ old('contract_start_date') }}">
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="end_date" class="form-label">Valid Until <span class="text-danger">*</span></label>
-                                    <input type="date" class="form-control" id="end_date" name="end_date" value="{{ old('end_date') }}" required>
+                                    <label for="contract_end_date" class="form-label">Contract End</label>
+                                    <input type="date" class="form-control" id="contract_end_date" name="contract_end_date" value="{{ old('contract_end_date') }}">
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="min_rooms" class="form-label">Minimum Rooms</label>
-                                    <input type="number" class="form-control" id="min_rooms" name="min_rooms" value="{{ old('min_rooms') }}" min="1">
+                                    <label for="minimum_nights" class="form-label">Minimum Nights</label>
+                                    <input type="number" class="form-control" id="minimum_nights" name="minimum_nights" value="{{ old('minimum_nights') }}" min="0">
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="max_rooms" class="form-label">Maximum Rooms</label>
-                                    <input type="number" class="form-control" id="max_rooms" name="max_rooms" value="{{ old('max_rooms') }}" min="1">
+                                    <label for="minimum_rooms" class="form-label">Minimum Rooms</label>
+                                    <input type="number" class="form-control" id="minimum_rooms" name="minimum_rooms" value="{{ old('minimum_rooms') }}" min="0">
                                 </div>
                             </div>
                         </div>
@@ -146,20 +166,43 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="booking_window" class="form-label">Booking Window (days)</label>
-                                    <input type="number" class="form-control" id="booking_window" name="booking_window" value="{{ old('booking_window') }}" min="0">
-                                    <small class="form-text text-muted">How many days in advance booking is required</small>
+                                    <label class="form-label">Applicable Booking Types</label>
+                                    <div>
+                                        @php $oldTypes = old('applicable_booking_types', []); @endphp
+                                        @foreach(['daily' => 'Daily', 'hourly' => 'Hourly', 'monthly' => 'Monthly'] as $val => $label)
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="bt_{{ $val }}" name="applicable_booking_types[]" value="{{ $val }}" {{ in_array($val, $oldTypes) ? 'checked' : '' }}>
+                                                <label class="form-check-label" for="bt_{{ $val }}">{{ $label }}</label>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                    <small class="form-text text-muted">Leave empty to apply to all types</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="cancellation_policy" class="form-label">Cancellation Policy</label>
-                                    <select class="form-control" id="cancellation_policy" name="cancellation_policy">
-                                        <option value="standard" {{ old('cancellation_policy') == 'standard' ? 'selected' : '' }}>Standard</option>
-                                        <option value="flexible" {{ old('cancellation_policy') == 'flexible' ? 'selected' : '' }}>Flexible</option>
-                                        <option value="strict" {{ old('cancellation_policy') == 'strict' ? 'selected' : '' }}>Strict</option>
-                                        <option value="non_refundable" {{ old('cancellation_policy') == 'non_refundable' ? 'selected' : '' }}>Non-Refundable</option>
-                                    </select>
+                                    <label class="form-label">Applicable Days</label>
+                                    <div>
+                                        @php $oldDays = old('applicable_days', []); @endphp
+                                        @foreach(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as $day)
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="checkbox" id="day_{{ $day }}" name="applicable_days[]" value="{{ $day }}" {{ in_array($day, $oldDays) ? 'checked' : '' }}>
+                                                <label class="form-check-label" for="day_{{ $day }}">{{ ucfirst(substr($day, 0, 3)) }}</label>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                    <small class="form-text text-muted">Leave empty to apply to all days</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h6 class="text-muted mb-3"><i class="las la-cog"></i> Settings & Notes</h6>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="terms_and_conditions" class="form-label">Terms &amp; Conditions</label>
+                                    <textarea class="form-control" id="terms_and_conditions" name="terms_and_conditions" rows="3">{{ old('terms_and_conditions') }}</textarea>
                                 </div>
                             </div>
                         </div>
@@ -167,50 +210,24 @@
                         <div class="row">
                             <div class="col-md-12">
                                 <div class="form-group">
-                                    <div class="form-check">
-                                        <input type="checkbox" class="form-check-input" id="is_active" name="is_active" value="1" {{ old('is_active', 1) ? 'checked' : '' }}>
-                                        <label class="form-check-label" for="is_active">
-                                            Active Rate
-                                        </label>
-                                    </div>
+                                    <label for="notes" class="form-label">Internal Notes</label>
+                                    <textarea class="form-control" id="notes" name="notes" rows="2">{{ old('notes') }}</textarea>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Pricing Preview Section -->
-                        <div class="card mt-4">
-                            <div class="card-header">
-                                <h6 class="card-title mb-0">
-                                    <i class="las la-eye"></i> Pricing Preview
-                                </h6>
-                            </div>
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label class="form-label">Base Price ($)</label>
-                                            <input type="number" class="form-control" id="basePrice" value="100" step="0.01">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label class="form-label">Preview Date</label>
-                                            <input type="date" class="form-control" id="previewDate" value="{{ date('Y-m-d') }}">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <div class="mb-3">
-                                            <label class="form-label">Corporate Rate</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">$</span>
-                                                <input type="text" class="form-control" id="corporateRate" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="requires_approval" name="requires_approval" value="1" {{ old('requires_approval') ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="requires_approval">Requires Approval for Bookings</label>
                                 </div>
-                                <button type="button" class="btn btn-dark btn-sm" onclick="calculatePreview()">
-                                    <i class="las la-calculator"></i> Generate Preview
-                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="is_active" name="is_active" value="1" {{ old('is_active', 1) ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="is_active">Active Rate</label>
+                                </div>
                             </div>
                         </div>
 
@@ -232,99 +249,81 @@
 @push('script')
 <script>
     $(document).ready(function() {
-        // Form validation
+        function toggleRateInputs() {
+            const rateType = $('#rate_type').val();
+            $('.rate-input').hide();
+            if (rateType) {
+                $('.rate-' + rateType).show();
+            }
+        }
+
+        function syncDailyRate() {
+            const rateType = $('#rate_type').val();
+            let val = '';
+            if (rateType === 'fixed_discount') {
+                val = $('#fixed_discount_amount').val() || '';
+            } else if (rateType === 'fixed_rate') {
+                val = $('#daily_rate').val() || '';
+            }
+            $('#daily_rate_submit').val(val);
+        }
+
+        $('#rate_type').on('change', function() {
+            toggleRateInputs();
+            syncDailyRate();
+        });
+        $('#daily_rate, #fixed_discount_amount').on('input change', syncDailyRate);
+
+        toggleRateInputs();
+        syncDailyRate();
+
         $('#corporateRateForm').on('submit', function(e) {
+            syncDailyRate();
+            const rateType = $('#rate_type').val();
             let isValid = true;
             let errorMessage = '';
 
-            // Validate required fields
             if (!$('#company_name').val().trim()) {
                 isValid = false;
                 errorMessage = 'Company name is required';
-            }
-
-            if (!$('#rate_type').val()) {
+            } else if (!rateType) {
                 isValid = false;
                 errorMessage = 'Rate type is required';
-            }
-
-            if (!$('#adjustment_type').val()) {
-                isValid = false;
-                errorMessage = 'Adjustment type is required';
-            }
-
-            if (!$('#adjustment_value').val() || parseFloat($('#adjustment_value').val()) <= 0) {
-                isValid = false;
-                errorMessage = 'Valid rate value is required';
-            }
-
-            // Validate date range
-            if ($('#start_date').val() && $('#end_date').val()) {
-                if (new Date($('#start_date').val()) >= new Date($('#end_date').val())) {
+            } else if (rateType === 'percentage_discount') {
+                const v = parseFloat($('#discount_percentage').val());
+                if (!v || v <= 0 || v > 100) {
                     isValid = false;
-                    errorMessage = 'End date must be after start date';
+                    errorMessage = 'Discount percentage must be between 0 and 100';
+                }
+            } else if (rateType === 'fixed_discount') {
+                const v = parseFloat($('#fixed_discount_amount').val());
+                if (!v || v <= 0) {
+                    isValid = false;
+                    errorMessage = 'Fixed discount amount must be greater than 0';
+                }
+            } else if (rateType === 'fixed_rate') {
+                const d = parseFloat($('#daily_rate').val()) || 0;
+                const h = parseFloat($('#hourly_rate').val()) || 0;
+                const m = parseFloat($('#monthly_rate').val()) || 0;
+                if (d + h + m <= 0) {
+                    isValid = false;
+                    errorMessage = 'Provide at least one negotiated rate (daily/hourly/monthly)';
                 }
             }
 
-            // Validate room limits
-            if ($('#min_rooms').val() && $('#max_rooms').val()) {
-                if (parseInt($('#min_rooms').val()) > parseInt($('#max_rooms').val())) {
-                    isValid = false;
-                    errorMessage = 'Maximum rooms must be greater than minimum';
-                }
+            const start = $('#contract_start_date').val();
+            const end = $('#contract_end_date').val();
+            if (start && end && new Date(start) > new Date(end)) {
+                isValid = false;
+                errorMessage = 'Contract end date must be on or after the start date';
             }
 
             if (!isValid) {
                 e.preventDefault();
-                iziToast.error({
-                    message: errorMessage,
-                    position: "topRight"
-                });
+                iziToast.error({ message: errorMessage, position: 'topRight' });
                 return false;
             }
         });
-
-        // Auto-calculate preview when values change
-        $('input[name="adjustment_value"], #basePrice, #previewDate').on('input change', function() {
-            calculatePreview();
-        });
-
-        $('#adjustment_type').on('change', function() {
-            calculatePreview();
-        });
-
-        // Initialize preview calculation
-        calculatePreview();
     });
-
-    function calculatePreview() {
-        const basePrice = parseFloat($('#basePrice').val()) || 0;
-        const adjustmentValue = parseFloat($('input[name="adjustment_value"]').val()) || 0;
-        const adjustmentType = $('#adjustment_type').val();
-        
-        let corporateRate = basePrice;
-        
-        if (adjustmentType === 'percentage') {
-            corporateRate = basePrice - (basePrice * adjustmentValue / 100);
-        } else if (adjustmentType === 'fixed') {
-            corporateRate = basePrice - adjustmentValue;
-        } else if (adjustmentType === 'override') {
-            corporateRate = adjustmentValue;
-        }
-        
-        // Ensure price doesn't go below 0
-        corporateRate = Math.max(0, corporateRate);
-        
-        $('#corporateRate').val(corporateRate.toFixed(2));
-        
-        // Update color based on savings
-        if (corporateRate < basePrice) {
-            $('#corporateRate').removeClass('text-danger').addClass('text-success');
-        } else if (corporateRate > basePrice) {
-            $('#corporateRate').removeClass('text-success').addClass('text-danger');
-        } else {
-            $('#corporateRate').removeClass('text-success text-danger');
-        }
-    }
 </script>
 @endpush

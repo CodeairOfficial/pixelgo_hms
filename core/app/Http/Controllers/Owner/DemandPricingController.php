@@ -585,4 +585,229 @@ class DemandPricingController extends Controller
             ]
         ]);
     }
+
+    /**
+     * Get occupancy trends over a date range, optionally filtered by room type.
+     */
+    public function getOccupancyTrends(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date|after_or_equal:date_from',
+            'room_type_id' => 'nullable|exists:room_types,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $dateFrom = $request->date_from ? now()->parse($request->date_from) : now()->subDays(30);
+        $dateTo = $request->date_to ? now()->parse($request->date_to) : now();
+
+        $roomTypes = RoomType::currentOwner()->active()
+            ->when($request->room_type_id, fn($q) => $q->where('id', $request->room_type_id))
+            ->get();
+
+        if ($roomTypes->isEmpty()) {
+            return response()->json(['success' => true, 'data' => ['trends' => [], 'summary' => null]]);
+        }
+
+        $totalRoomsByType = [];
+        foreach ($roomTypes as $rt) {
+            $count = $rt->rooms()->active()->count();
+            $totalRoomsByType[$rt->id] = $count > 0 ? $count : ($rt->total_room ?? 0);
+        }
+
+        $trends = [];
+        $cursor = $dateFrom->copy()->startOfDay();
+        $end = $dateTo->copy()->startOfDay();
+        $totalAvail = 0;
+        $totalBooked = 0;
+
+        while ($cursor->lte($end)) {
+            $dayBooked = 0;
+            $dayAvail = 0;
+            foreach ($roomTypes as $rt) {
+                $rooms = $totalRoomsByType[$rt->id] ?? 0;
+                if ($rooms <= 0) continue;
+                $booked = \App\Models\BookedRoom::active()
+                    ->whereHas('room', fn($q) => $q->where('room_type_id', $rt->id))
+                    ->whereDate('booked_for', $cursor->format('Y-m-d'))
+                    ->count();
+                $dayAvail += $rooms;
+                $dayBooked += $booked;
+            }
+            $rate = $dayAvail > 0 ? round(($dayBooked / $dayAvail) * 100, 2) : 0;
+            $trends[] = [
+                'date' => $cursor->format('Y-m-d'),
+                'total_rooms' => $dayAvail,
+                'booked_rooms' => $dayBooked,
+                'available_rooms' => max(0, $dayAvail - $dayBooked),
+                'occupancy_rate' => $rate,
+            ];
+            $totalAvail += $dayAvail;
+            $totalBooked += $dayBooked;
+            $cursor->addDay();
+        }
+
+        $summary = [
+            'date_from' => $dateFrom->format('Y-m-d'),
+            'date_to' => $dateTo->format('Y-m-d'),
+            'days' => count($trends),
+            'average_occupancy_rate' => $totalAvail > 0 ? round(($totalBooked / $totalAvail) * 100, 2) : 0,
+            'peak_occupancy_rate' => count($trends) ? max(array_column($trends, 'occupancy_rate')) : 0,
+            'lowest_occupancy_rate' => count($trends) ? min(array_column($trends, 'occupancy_rate')) : 0,
+        ];
+
+        return response()->json(['success' => true, 'data' => ['trends' => $trends, 'summary' => $summary]]);
+    }
+
+    /**
+     * Simulate end-to-end pricing for a room type / date — combines demand, seasonal, and discount rules.
+     */
+    public function simulatePricing(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'room_type_id' => 'required|exists:room_types,id',
+            'base_price' => 'nullable|numeric|min:0',
+            'date' => 'required|date',
+            'booking_type' => 'nullable|in:daily,hourly,monthly',
+            'number_of_nights' => 'nullable|integer|min:1',
+            'number_of_rooms' => 'nullable|integer|min:1',
+            'occupancy_rate' => 'nullable|numeric|min:0|max:100',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $ownerId = auth()->guard('owner')->id();
+        $roomType = RoomType::currentOwner()->findOrFail($request->room_type_id);
+        $basePrice = $request->base_price !== null ? (float) $request->base_price : (float) $roomType->daily_fare;
+        $date = now()->parse($request->date);
+        $dayOfWeek = strtolower($date->format('l'));
+        $bookingType = $request->booking_type ?: 'daily';
+        $nights = (int) ($request->number_of_nights ?? 1);
+        $rooms = (int) ($request->number_of_rooms ?? 1);
+
+        $appliedRules = [];
+        $price = $basePrice;
+
+        // 1. Seasonal pricing
+        if (class_exists(\App\Models\SeasonalPricingRule::class)) {
+            $seasonal = \App\Models\SeasonalPricingRule::query()
+                ->where('owner_id', $ownerId)
+                ->where('is_active', true)
+                ->where(function ($q) use ($request) {
+                    $q->where('room_type_id', $request->room_type_id)->orWhereNull('room_type_id');
+                })
+                ->where('start_date', '<=', $date)
+                ->where('end_date', '>=', $date)
+                ->orderByDesc('priority')
+                ->get();
+
+            foreach ($seasonal as $rule) {
+                $amount = $rule->adjustment_type === 'percentage'
+                    ? $price * ((float) $rule->adjustment_value / 100)
+                    : (float) $rule->adjustment_value;
+                $price += $amount;
+                $appliedRules[] = [
+                    'source' => 'seasonal',
+                    'id' => $rule->id,
+                    'name' => $rule->name,
+                    'adjustment_type' => $rule->adjustment_type,
+                    'adjustment_value' => $rule->adjustment_value,
+                    'adjustment_amount' => round($amount, 2),
+                ];
+            }
+        }
+
+        // 2. Demand pricing
+        $demand = DemandPricingRule::forOwner($ownerId)
+            ->active()
+            ->forRoomType($request->room_type_id)
+            ->where(function ($q) use ($date, $dayOfWeek) {
+                $q->where(function ($sub) use ($date) {
+                    $sub->whereNull('start_date')->orWhere('start_date', '<=', $date);
+                })->where(function ($sub) use ($date) {
+                    $sub->whereNull('end_date')->orWhere('end_date', '>=', $date);
+                })->where(function ($sub) use ($dayOfWeek) {
+                    $sub->whereNull('days_of_week')->orWhereJsonContains('days_of_week', $dayOfWeek);
+                });
+            })
+            ->orderByDesc('priority')
+            ->get();
+
+        foreach ($demand as $rule) {
+            if ($rule->demand_type === 'occupancy_based' && $request->occupancy_rate === null) {
+                continue;
+            }
+            $amount = $rule->adjustment_type === 'percentage'
+                ? $price * ((float) $rule->adjustment_value / 100)
+                : (float) $rule->adjustment_value;
+            $price += $amount;
+            $appliedRules[] = [
+                'source' => 'demand',
+                'id' => $rule->id,
+                'name' => $rule->name,
+                'adjustment_type' => $rule->adjustment_type,
+                'adjustment_value' => $rule->adjustment_value,
+                'adjustment_amount' => round($amount, 2),
+            ];
+        }
+
+        // 3. Discounts
+        if (class_exists(\App\Models\DiscountRule::class)) {
+            $discounts = \App\Models\DiscountRule::query()
+                ->where('owner_id', $ownerId)
+                ->where('is_active', true)
+                ->where(function ($q) use ($request) {
+                    $q->where('room_type_id', $request->room_type_id)->orWhereNull('room_type_id');
+                })
+                ->where(function ($q) use ($date) {
+                    $q->whereNull('valid_from')->orWhere('valid_from', '<=', $date);
+                })
+                ->where(function ($q) use ($date) {
+                    $q->whereNull('valid_to')->orWhere('valid_to', '>=', $date);
+                })
+                ->orderByDesc('priority')
+                ->get();
+
+            foreach ($discounts as $d) {
+                $applies = true;
+                if (!empty($d->minimum_nights) && $nights < $d->minimum_nights) $applies = false;
+                if (!empty($d->minimum_rooms) && $rooms < $d->minimum_rooms) $applies = false;
+                if (!$applies) continue;
+
+                $amount = $d->discount_type === 'percentage'
+                    ? $price * ((float) $d->discount_value / 100)
+                    : (float) $d->discount_value;
+                $price = max(0, $price - $amount);
+                $appliedRules[] = [
+                    'source' => 'discount',
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'discount_type' => $d->discount_type,
+                    'discount_value' => $d->discount_value,
+                    'discount_amount' => round($amount, 2),
+                ];
+            }
+        }
+
+        $finalPrice = max(0, round($price, 2));
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'room_type' => $roomType->name,
+                'date' => $date->format('Y-m-d'),
+                'booking_type' => $bookingType,
+                'base_price' => round($basePrice, 2),
+                'final_price' => $finalPrice,
+                'total_adjustment' => round($finalPrice - $basePrice, 2),
+                'price_change_percentage' => $basePrice > 0 ? round((($finalPrice - $basePrice) / $basePrice) * 100, 2) : 0,
+                'applied_rules' => $appliedRules,
+            ],
+        ]);
+    }
 }

@@ -1,871 +1,271 @@
 @extends('owner.layouts.app')
 
 @section('panel')
-    <div class="row">
-        <div class="col-lg-12">
-            <div class="card b-radius--10">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0">
-                        <i class="las la-building"></i> Corporate Rates
-                    </h5>
-                    <div class="d-flex gap-2">
-                        <div class="dropdown">
-                            <button class="btn btn-dark btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                            <i class="las la-filter"></i> Filter Rates
-                        </button>
-                            <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" href="{{ route('owner.pricing.corporate.index') }}">All Rates</a></li>
-                                <li><a class="dropdown-item" href="{{ route('owner.pricing.corporate.index', ['status' => 'active']) }}">Active</a></li>
-                                <li><a class="dropdown-item" href="{{ route('owner.pricing.corporate.index', ['status' => 'inactive']) }}">Inactive</a></li>
-                                <li><a class="dropdown-item" href="{{ route('owner.pricing.corporate.index', ['status' => 'expiring']) }}">Expiring Soon</a></li>
-                                <li><a class="dropdown-item" href="{{ route('owner.pricing.corporate.index', ['status' => 'expired']) }}">Expired</a></li>
-                            </ul>
-                        </div>
-                        <button type="button" class="btn btn-dark btn-sm" onclick="showExpiringRates()">
-                            <i class="las la-exclamation-triangle"></i> Expiring Soon
-                        </button>
-                        <a href="{{ route('owner.pricing.corporate.create') }}" class="btn btn-primary btn-sm">
-                            <i class="las la-plus"></i> Add Corporate Rate
-                        </a>
-                    </div>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive--md table-responsive">
-                        <table class="table table--light style--two">
-                            <thead>
-                                <tr>
-                                    <th>Company</th>
-                                    <th>Rate Type</th>
-                                    <th>Room Types</th>
-                                    <th>Rate Value</th>
-                                    <th>Contract Period</th>
-                                    <th>Usage</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($corporateRates as $rate)
-                                    <tr>
-                                        <td>
-                                            <div>
-                                                <strong>{{ $rate->company_name }}</strong>
-                                                @if($rate->contact_person)
-                                                    <br><small class="text-muted">{{ $rate->contact_person }}</small>
-                                                @endif
-                                                @if($rate->contact_email)
-                                                    <br><small class="text-muted">{{ $rate->contact_email }}</small>
-                                                @endif
-                                            </div>
-                                        </td>
-                                        <td>
-                                            @php
-                                                $typeColors = [
-                                                    'percentage_discount' => 'success',
-                                                    'fixed_discount' => 'info',
-                                                    'fixed_rate' => 'primary',
-                                                    'negotiated_rate' => 'warning'
-                                                ];
-                                                $color = $typeColors[$rate->rate_type] ?? 'secondary';
-                                            @endphp
-                                            <span class="badge badge--{{ $color }}">
-                                                {{ ucfirst(str_replace('_', ' ', $rate->rate_type)) }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            @if($rate->room_type_id)
-                                                <span class="badge badge--primary">{{ $rate->roomType->name }}</span>
-                                            @else
-                                                <span class="badge badge--info">All Room Types</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <div>
-                                                @if($rate->rate_type === 'percentage_discount')
-                                                    <span class="badge badge--success">{{ $rate->rate_value }}% OFF</span>
-                                                @elseif($rate->rate_type === 'fixed_discount')
-                                                    <span class="badge badge--info">${{ number_format($rate->rate_value, 2) }} OFF</span>
-                                                @else
-                                                    <span class="badge badge--primary">${{ number_format($rate->rate_value, 2) }}</span>
-                                                @endif
-                                                
-                                                @if($rate->minimum_stay)
-                                                    <br><small class="text-muted">Min {{ $rate->minimum_stay }} nights</small>
-                                                @endif
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div>
-                                                <strong>{{ $rate->contract_start_date ? $rate->contract_start_date->format('M d, Y') : 'N/A' }}</strong>
-                                                <br>
-                                                <small class="text-muted">to</small>
-                                                <br>
-                                                <strong>{{ $rate->contract_end_date ? $rate->contract_end_date->format('M d, Y') : 'N/A' }}</strong>
-                                                
-                                                @if($rate->contract_end_date)
-                                                    @php
-                                                        $daysUntilExpiry = now()->diffInDays($rate->contract_end_date, false);
-                                                    @endphp
-                                                    @if($daysUntilExpiry < 0)
-                                                        <br><span class="badge badge--danger">Expired</span>
-                                                    @elseif($daysUntilExpiry <= 30)
-                                                        <br><span class="badge badge--warning">{{ $daysUntilExpiry }} days left</span>
-                                                    @endif
-                                                @endif
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div>
-                                                @if($rate->usage_limit)
-                                                    <strong>{{ $rate->usage_count ?? 0 }}/{{ $rate->usage_limit }}</strong>
-                                                    <br>
-                                                    @php
-                                                        $usagePercent = $rate->usage_limit > 0 ? (($rate->usage_count ?? 0) / $rate->usage_limit) * 100 : 0;
-                                                    @endphp
-                                                    <div class="progress" style="height: 4px;">
-                                                        <div class="progress-bar bg-{{ $usagePercent >= 90 ? 'danger' : ($usagePercent >= 70 ? 'warning' : 'success') }}" 
-                                                             style="width: {{ $usagePercent }}%"></div>
-                                                    </div>
-                                                @else
-                                                    <span class="text-muted">Unlimited</span>
-                                                    @if($rate->usage_count)
-                                                        <br><small>Used: {{ $rate->usage_count }}</small>
-                                                    @endif
-                                                @endif
-                                                
-                                                @if($rate->last_used_at)
-                                                    <br><small class="text-muted">Last used: {{ $rate->last_used_at->diffForHumans() }}</small>
-                                                @endif
-                                            </div>
-                                        </td>
-                                        <td>
-                                            @if($rate->is_active)
-                                                @if($rate->contract_end_date && $rate->contract_end_date < now())
-                                                    <span class="badge badge--danger">Expired</span>
-                                                @elseif($rate->contract_start_date && $rate->contract_start_date > now())
-                                                    <span class="badge badge--warning">Scheduled</span>
-                                                @else
-                                                    <span class="badge badge--success">Active</span>
-                                                @endif
-                                            @else
-                                                <span class="badge badge--secondary">Inactive</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <div class="button-group">
-                                                <a href="{{ route('owner.pricing.corporate.show', $rate->id) }}" class="btn btn-sm btn-dark" data-bs-toggle="tooltip" title="View Details">
-                                            <i class="las la-eye"></i>
-                                        </a>
-                                        <a href="{{ route('owner.pricing.corporate.edit', $rate->id) }}" class="btn btn-sm btn-dark" data-bs-toggle="tooltip" title="Edit">
-                                            <i class="las la-edit"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-sm btn-dark" onclick="previewRate({{ $rate->id }})" data-bs-toggle="tooltip" title="Preview Rate">
-                                            <i class="las la-calculator"></i>
-                                        </button>
-                                                @if($rate->contract_end_date && $rate->contract_end_date->diffInDays(now()) <= 30)
-                                                    <button type="button" class="btn btn-sm btn-success" onclick="renewContract({{ $rate->id }})" data-bs-toggle="tooltip" title="Renew Contract">
-                                                        <i class="las la-redo"></i>
-                                                    </button>
-                                                @endif
-                                                <button type="button" class="btn btn-sm btn-{{ $rate->is_active ? 'warning' : 'success' }}" onclick="toggleStatus({{ $rate->id }})" data-bs-toggle="tooltip" title="{{ $rate->is_active ? 'Deactivate' : 'Activate' }}">
-                                                    <i class="las la-{{ $rate->is_active ? 'pause' : 'play' }}"></i>
-                                                </button>
-                                                <button type="button" class="btn btn-sm btn-danger" onclick="deleteRate({{ $rate->id }})" data-bs-toggle="tooltip" title="Delete">
-                                                    <i class="las la-trash"></i>
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="8" class="text-center">
-                                            <div class="py-4">
-                                                <i class="las la-building text-muted" style="font-size: 3rem;"></i>
-                                                <p class="text-muted mt-2">No corporate rates found</p>
-                                                <a href="{{ route('owner.pricing.corporate.create') }}" class="btn btn-primary btn-sm">
-                                                    <i class="las la-plus"></i> Create Your First Corporate Rate
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                @if($corporateRates->hasPages())
-                    <div class="card-footer">
-                        {{ paginateLinks($corporateRates) }}
-                    </div>
+    <div class="row mb-3">
+        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h4 class="page-title mb-0">
+                <i class="las la-handshake"></i> {{ $corporateRate->company_name }}
+                @if(!$corporateRate->is_active)
+                    <span class="badge bg-secondary">Inactive</span>
+                @else
+                    @php $status = $corporateRate->getContractStatus(); @endphp
+                    @if($status === 'expired')
+                        <span class="badge bg-danger">Expired</span>
+                    @elseif($status === 'not_started')
+                        <span class="badge bg-info">Upcoming</span>
+                    @else
+                        <span class="badge bg-success">Active</span>
+                    @endif
                 @endif
+            </h4>
+            <div>
+                <a href="{{ route('owner.pricing.corporate.edit', $corporateRate->id) }}" class="btn btn-primary btn-sm">
+                    <i class="las la-edit"></i> Edit
+                </a>
+                <form action="{{ route('owner.pricing.corporate.duplicate', $corporateRate->id) }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                        <i class="las la-copy"></i> Duplicate
+                    </button>
+                </form>
+                <form action="{{ route('owner.pricing.corporate.toggle.active', $corporateRate->id) }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-warning btn-sm">
+                        <i class="las la-power-off"></i> {{ $corporateRate->is_active ? 'Deactivate' : 'Activate' }}
+                    </button>
+                </form>
+                <a href="{{ route('owner.pricing.corporate.index') }}" class="btn btn-secondary btn-sm">
+                    <i class="las la-arrow-left"></i> Back
+                </a>
             </div>
         </div>
     </div>
 
-    <!-- Corporate Rate Statistics -->
-    <div class="row mt-4">
-        <div class="col-lg-12">
-            <div class="card">
-                <div class="card-header">
-                    <h6 class="card-title mb-0">
-                        <i class="las la-chart-bar"></i> Corporate Rate Statistics
-                    </h6>
-                </div>
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card b-radius--10 mb-3">
+                <div class="card-header"><h6 class="mb-0"><i class="las la-building"></i> Company Information</h6></div>
                 <div class="card-body">
-                    <div class="row">
-                        @php
-                            $stats = [
-                                'total_rates' => $corporateRates->total(),
-                                'active_rates' => $corporateRates->where('is_active', true)->count(),
-                                'total_companies' => $corporateRates->unique('company_name')->count(),
-                                'expiring_soon' => $corporateRates->filter(function($rate) {
-                                    return $rate->contract_end_date && $rate->contract_end_date->diffInDays(now()) <= 30;
-                                })->count()
-                            ];
-                        @endphp
-                        
-                        <div class="col-md-3">
-                            <div class="card border-left-primary">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <h6 class="card-title">Total Rates</h6>
-                                            <h4 class="text-primary">{{ $stats['total_rates'] }}</h4>
-                                        </div>
-                                        <div class="align-self-center">
-                                            <i class="las la-list text-primary" style="font-size: 2rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="col-md-3">
-                            <div class="card border-left-success">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <h6 class="card-title">Active Rates</h6>
-                                            <h4 class="text-success">{{ $stats['active_rates'] }}</h4>
-                                        </div>
-                                        <div class="align-self-center">
-                                            <i class="las la-check-circle text-success" style="font-size: 2rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="col-md-3">
-                            <div class="card border-left-info">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <h6 class="card-title">Companies</h6>
-                                            <h4 class="text-info">{{ $stats['total_companies'] }}</h4>
-                                        </div>
-                                        <div class="align-self-center">
-                                            <i class="las la-building text-info" style="font-size: 2rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="col-md-3">
-                            <div class="card border-left-warning">
-                                <div class="card-body">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <h6 class="card-title">Expiring Soon</h6>
-                                            <h4 class="text-warning">{{ $stats['expiring_soon'] }}</h4>
-                                        </div>
-                                        <div class="align-self-center">
-                                            <i class="las la-exclamation-triangle text-warning" style="font-size: 2rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Company Name</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->company_name }}</dd>
+
+                        <dt class="col-sm-4">Contract Number</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->contract_number ?: '—' }}</dd>
+
+                        <dt class="col-sm-4">Contact Person</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->contact_person ?: '—' }}</dd>
+
+                        <dt class="col-sm-4">Email</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->company_email ?: '—' }}</dd>
+
+                        <dt class="col-sm-4">Phone</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->company_phone ?: '—' }}</dd>
+
+                        <dt class="col-sm-4">Address</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->company_address ?: '—' }}</dd>
+                    </dl>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Company Search & Management -->
-    <div class="row mt-4">
-        <div class="col-lg-12">
-            <div class="card">
-                <div class="card-header">
-                    <h6 class="card-title mb-0">
-                        <i class="las la-search"></i> Company Management
-                    </h6>
-                </div>
+            <div class="card b-radius--10 mb-3">
+                <div class="card-header"><h6 class="mb-0"><i class="las la-dollar-sign"></i> Rate Configuration</h6></div>
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="form-label">Search Companies</label>
-                                <div class="input-group">
-                                    <input type="text" class="form-control" id="companySearch" placeholder="Enter company name...">
-                                    <button class="btn btn-dark" type="button" onclick="searchCompanies()">
-                            <i class="las la-search"></i>
-                        </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="form-label">Quick Actions</label>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-dark btn-sm" onclick="showCompanyList()">
-                                        <i class="las la-list"></i> All Companies
-                                    </button>
-                                    <button type="button" class="btn btn-dark btn-sm" onclick="showExpiringRates()">
-                                        <i class="las la-clock"></i> Expiring Contracts
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Room Type</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->roomType->name ?? 'All Room Types' }}</dd>
+
+                        <dt class="col-sm-4">Rate Type</dt>
+                        <dd class="col-sm-8">
+                            @if($corporateRate->rate_type === 'percentage_discount')
+                                <span class="badge bg-info">Percentage Discount</span>
+                            @elseif($corporateRate->rate_type === 'fixed_discount')
+                                <span class="badge bg-warning text-dark">Fixed Amount Discount</span>
+                            @else
+                                <span class="badge bg-success">Fixed Negotiated Rate</span>
+                            @endif
+                        </dd>
+
+                        @if($corporateRate->rate_type === 'percentage_discount')
+                            <dt class="col-sm-4">Discount</dt>
+                            <dd class="col-sm-8"><strong>{{ rtrim(rtrim((string)$corporateRate->discount_percentage, '0'), '.') }}%</strong> off base price</dd>
+                        @elseif($corporateRate->rate_type === 'fixed_discount')
+                            <dt class="col-sm-4">Discount Amount</dt>
+                            <dd class="col-sm-8"><strong>-{{ showAmount($corporateRate->daily_rate) }}</strong> from base price</dd>
+                        @else
+                            @if($corporateRate->daily_rate)
+                                <dt class="col-sm-4">Daily Rate</dt>
+                                <dd class="col-sm-8"><strong>{{ showAmount($corporateRate->daily_rate) }}</strong></dd>
+                            @endif
+                            @if($corporateRate->hourly_rate)
+                                <dt class="col-sm-4">Hourly Rate</dt>
+                                <dd class="col-sm-8"><strong>{{ showAmount($corporateRate->hourly_rate) }}</strong></dd>
+                            @endif
+                            @if($corporateRate->monthly_rate)
+                                <dt class="col-sm-4">Monthly Rate</dt>
+                                <dd class="col-sm-8"><strong>{{ showAmount($corporateRate->monthly_rate) }}</strong></dd>
+                            @endif
+                        @endif
+
+                        <dt class="col-sm-4">Applicable Booking Types</dt>
+                        <dd class="col-sm-8">
+                            @if(!empty($corporateRate->applicable_booking_types))
+                                @foreach($corporateRate->applicable_booking_types as $t)
+                                    <span class="badge bg-light text-dark border">{{ ucfirst($t) }}</span>
+                                @endforeach
+                            @else
+                                <span class="text-muted">All booking types</span>
+                            @endif
+                        </dd>
+
+                        <dt class="col-sm-4">Applicable Days</dt>
+                        <dd class="col-sm-8">
+                            @if(!empty($corporateRate->applicable_days))
+                                @foreach($corporateRate->applicable_days as $d)
+                                    <span class="badge bg-light text-dark border">{{ ucfirst(substr($d, 0, 3)) }}</span>
+                                @endforeach
+                            @else
+                                <span class="text-muted">All days</span>
+                            @endif
+                        </dd>
+
+                        <dt class="col-sm-4">Minimum Nights</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->minimum_nights ?: 'No minimum' }}</dd>
+
+                        <dt class="col-sm-4">Minimum Rooms</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->minimum_rooms ?: 'No minimum' }}</dd>
+
+                        <dt class="col-sm-4">Requires Approval</dt>
+                        <dd class="col-sm-8">{{ $corporateRate->requires_approval ? 'Yes' : 'No' }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            @if($corporateRate->terms_and_conditions)
+                <div class="card b-radius--10 mb-3">
+                    <div class="card-header"><h6 class="mb-0"><i class="las la-file-contract"></i> Terms &amp; Conditions</h6></div>
+                    <div class="card-body"><p class="mb-0 small">{!! nl2br(e($corporateRate->terms_and_conditions)) !!}</p></div>
+                </div>
+            @endif
+
+            @if($corporateRate->notes)
+                <div class="card b-radius--10 mb-3">
+                    <div class="card-header"><h6 class="mb-0"><i class="las la-sticky-note"></i> Internal Notes</h6></div>
+                    <div class="card-body"><p class="mb-0 small">{!! nl2br(e($corporateRate->notes)) !!}</p></div>
+                </div>
+            @endif
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card b-radius--10 mb-3">
+                <div class="card-header"><h6 class="mb-0"><i class="las la-calendar-check"></i> Contract Period</h6></div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>Start:</strong> {{ optional($corporateRate->contract_start_date)->format('M d, Y') ?? 'Open' }}</p>
+                    <p class="mb-1"><strong>End:</strong> {{ optional($corporateRate->contract_end_date)->format('M d, Y') ?? 'Open' }}</p>
+                    @if($corporateRate->contract_end_date)
+                        @php $daysLeft = now()->diffInDays($corporateRate->contract_end_date, false); @endphp
+                        @if($daysLeft < 0)
+                            <p class="text-danger small mb-0"><i class="las la-exclamation-circle"></i> Expired {{ abs((int)$daysLeft) }} days ago</p>
+                        @elseif($daysLeft <= 30)
+                            <p class="text-warning small mb-0"><i class="las la-bell"></i> Expiring in {{ (int)$daysLeft }} days</p>
+                        @else
+                            <p class="text-success small mb-0"><i class="las la-check-circle"></i> {{ (int)$daysLeft }} days remaining</p>
+                        @endif
+                    @endif
+                    <hr>
+                    <button type="button" class="btn btn-outline-warning btn-sm w-100" data-bs-toggle="modal" data-bs-target="#renewModal">
+                        <i class="las la-redo"></i> Renew Contract
+                    </button>
+                </div>
+            </div>
+
+            <div class="card b-radius--10 mb-3">
+                <div class="card-header"><h6 class="mb-0"><i class="las la-calculator"></i> Rate Preview</h6></div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Base Price</label>
+                        <input type="number" id="previewBase" class="form-control form-control-sm" value="100" step="0.01">
                     </div>
-                    
-                    <div id="searchResults" style="display: none;">
-                        <h6>Search Results</h6>
-                        <div id="searchContent"></div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Booking Type</label>
+                        <select id="previewBookingType" class="form-control form-control-sm">
+                            <option value="daily">Daily</option>
+                            <option value="hourly">Hourly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
                     </div>
+                    <button type="button" class="btn btn-dark btn-sm w-100" onclick="loadPreview()">Calculate</button>
+                    <div id="previewResult" class="mt-3"></div>
+                </div>
+            </div>
+
+            <div class="card b-radius--10 mb-3 text-muted small">
+                <div class="card-body">
+                    Created: {{ $corporateRate->created_at->format('M d, Y H:i') }}<br>
+                    Updated: {{ $corporateRate->updated_at->format('M d, Y H:i') }}
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Bulk Actions -->
-    @if($corporateRates->count() > 0)
-        <div class="row mt-4">
-            <div class="col-lg-12">
-                <div class="card">
-                    <div class="card-header">
-                        <h6 class="card-title mb-0">
-                            <i class="las la-tasks"></i> Bulk Actions
-                        </h6>
-                    </div>
-                    <div class="card-body">
-                        <form id="bulkActionForm">
-                            <div class="row align-items-end">
-                                <div class="col-md-3">
-                                    <label class="form-label">Select Rates</label>
-                                    <select class="form-select" name="rate_ids[]" multiple required>
-                                        @foreach($corporateRates as $rate)
-                                            <option value="{{ $rate->id }}">{{ $rate->company_name }} - {{ $rate->rate_type }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-2">
-                                    <label class="form-label">Action</label>
-                                    <select class="form-select" name="action" required>
-                                        <option value="">Select Action</option>
-                                        <option value="activate">Activate</option>
-                                        <option value="deactivate">Deactivate</option>
-                                        <option value="extend_contract">Extend Contract</option>
-                                        <option value="reset_usage">Reset Usage</option>
-                                        <option value="delete">Delete</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-2" id="extendDaysField" style="display: none;">
-                                    <label class="form-label">Extend by (days)</label>
-                                    <input type="number" class="form-control" name="extend_days" min="1" value="365">
-                                </div>
-                                <div class="col-md-2">
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="las la-check"></i> Apply
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    <!-- Rate Preview Modal -->
-    <div class="modal fade" id="previewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="previewModalLabel">
-                        <i class="las la-calculator"></i> Corporate Rate Preview
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="previewForm">
-                        <input type="hidden" name="rate_id" id="previewRateId">
-                        
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Room Type</label>
-                                    <select class="form-select" name="room_type_id" required>
-                                        <option value="">Select Room Type</option>
-                                        @foreach($roomTypes as $roomType)
-                                            <option value="{{ $roomType->id }}">{{ $roomType->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Base Price ($)</label>
-                                    <input type="number" class="form-control" name="base_price" step="0.01" required>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="mb-3">
-                                    <label class="form-label">Check-in Date</label>
-                                    <input type="date" class="form-control" name="checkin_date" required>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="mb-3">
-                                    <label class="form-label">Check-out Date</label>
-                                    <input type="date" class="form-control" name="checkout_date" required>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="mb-3">
-                                    <label class="form-label">Number of Rooms</label>
-                                    <input type="number" class="form-control" name="rooms" min="1" value="1" required>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <button type="submit" class="btn btn-primary">
-                            <i class="las la-calculator"></i> Calculate Corporate Rate
-                        </button>
-                    </form>
-                    
-                    <div id="previewResults" class="mt-4" style="display: none;">
-                        <h6>Rate Calculation Results</h6>
-                        <div id="previewContent"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Expiring Rates Modal -->
-    <div class="modal fade" id="expiringModal" tabindex="-1" aria-labelledby="expiringModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="expiringModalLabel">
-                        <i class="las la-exclamation-triangle"></i> Expiring Corporate Rates
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="expiringContent">
-                        <div class="text-center">
-                            <i class="las la-spinner la-spin" style="font-size: 2rem;"></i>
-                            <p>Loading expiring rates...</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Confirmation Modal -->
-    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+    {{-- Renew Modal --}}
+    <div class="modal fade" id="renewModal" tabindex="-1">
         <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="confirmModalLabel">Confirm Action</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <form action="{{ route('owner.pricing.corporate.renew', $corporateRate->id) }}" method="POST">
+                @csrf
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Renew Contract — {{ $corporateRate->company_name }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Extend by (months) <span class="text-danger">*</span></label>
+                            <input type="number" name="extend_months" class="form-control" min="1" max="120" value="12" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">New Discount % (optional)</label>
+                            <input type="number" name="new_discount_percentage" class="form-control" min="0" max="100" step="0.01" value="{{ $corporateRate->discount_percentage }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">New Daily Rate (optional)</label>
+                            <input type="number" name="new_daily_rate" class="form-control" min="0" step="0.01" value="{{ $corporateRate->daily_rate }}">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-dark">Renew</button>
+                    </div>
                 </div>
-                <div class="modal-body">
-                    <p id="confirmMessage"></p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" id="confirmAction">Confirm</button>
-                </div>
-            </div>
+            </form>
         </div>
     </div>
 @endsection
 
-@push('style')
-<style>
-    .button-group {
-        display: flex;
-        gap: 0.25rem;
-        flex-wrap: wrap;
-    }
-    
-    .button-group .btn {
-        padding: 0.25rem 0.5rem;
-    }
-    
-    .table td {
-        vertical-align: middle;
-    }
-    
-    .badge {
-        font-size: 0.75rem;
-    }
-    
-    .border-left-primary { border-left: 4px solid #007bff !important; }
-    .border-left-success { border-left: 4px solid #28a745 !important; }
-    .border-left-warning { border-left: 4px solid #ffc107 !important; }
-    .border-left-danger { border-left: 4px solid #dc3545 !important; }
-    .border-left-info { border-left: 4px solid #17a2b8 !important; }
-    .border-left-secondary { border-left: 4px solid #6c757d !important; }
-    
-    .progress {
-        height: 4px;
-        border-radius: 2px;
-    }
-</style>
-@endpush
-
 @push('script')
 <script>
-    $(document).ready(function() {
-        // Initialize tooltips
-        $('[data-bs-toggle="tooltip"]').tooltip();
-        
-        // Show/hide extend days field based on action selection
-        $('select[name="action"]').on('change', function() {
-            if ($(this).val() === 'extend_contract') {
-                $('#extendDaysField').show();
-            } else {
-                $('#extendDaysField').hide();
+    function loadPreview() {
+        const basePrice = parseFloat($('#previewBase').val()) || 0;
+        const bookingType = $('#previewBookingType').val();
+        const url = "{{ route('owner.pricing.corporate.preview', $corporateRate->id) }}";
+        $.get(url, { base_price: basePrice, booking_type: bookingType }, function(res) {
+            if (!res || !res.success || !res.data) {
+                $('#previewResult').html('<div class="alert alert-danger small mb-0">Failed to load preview.</div>');
+                return;
             }
-        });
-        
-        // Preview form submission
-        $('#previewForm').on('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = $(this).serialize();
-            
-            $.ajax({
-                url: '{{ route("owner.pricing.preview") }}',
-                method: 'POST',
-                data: formData,
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                beforeSend: function() {
-                    $('#previewResults').hide();
-                    $('button[type="submit"]').prop('disabled', true).html('<i class="las la-spinner la-spin"></i> Calculating...');
-                },
-                success: function(response) {
-                    if (response.success) {
-                        let html = '<div class="alert alert-info">';
-                        html += '<h6>Rate Details:</h6>';
-                        html += `<p><strong>Company:</strong> ${response.data.company_name}<br>`;
-                        html += `<strong>Rate Type:</strong> ${response.data.rate_type}<br>`;
-                        html += `<strong>Base Price:</strong> $${response.data.base_price}<br>`;
-                        html += `<strong>Nights:</strong> ${response.data.nights}<br>`;
-                        html += `<strong>Rooms:</strong> ${response.data.rooms}</p>`;
-                        html += '</div>';
-                        
-                        html += `<div class="alert alert-success">
-                            <h6>Corporate Rate Calculation:</h6>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Original Total:</strong> $${response.data.original_total}</p>
-                                    <p class="mb-1"><strong>Corporate Discount:</strong> <span class="text-success">-$${response.data.discount_amount}</span></p>
-                                    <p class="mb-0"><strong>Final Price:</strong> <span class="text-primary h5">$${response.data.final_price}</span></p>
-                                </div>
-                                <div class="col-md-6">
-                                    <p class="mb-1"><strong>Savings:</strong> <span class="text-success">${response.data.savings_percentage}%</span></p>
-                                    <p class="mb-1"><strong>Rate Applied:</strong> ${response.data.rate_description}</p>
-                                    ${response.data.minimum_stay ? `<p class="mb-0"><strong>Min Stay:</strong> ${response.data.minimum_stay} nights</p>` : ''}
-                                </div>
-                            </div>
-                        </div>`;
-                        
-                        if (response.data.notes) {
-                            html += `<div class="alert alert-warning">
-                                <h6>Notes:</h6>
-                                <p class="mb-0">${response.data.notes}</p>
-                            </div>`;
-                        }
-                        
-                        $('#previewContent').html(html);
-                        $('#previewResults').show();
-                    } else {
-                        alert('Error calculating corporate rate: ' + response.message);
-                    }
-                },
-                error: function() {
-                    alert('Error calculating corporate rate. Please try again.');
-                },
-                complete: function() {
-                    $('button[type="submit"]').prop('disabled', false).html('<i class="las la-calculator"></i> Calculate Corporate Rate');
-                }
-            });
-        });
-        
-        // Bulk actions form
-        $('#bulkActionForm').on('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = $(this).serialize();
-            const action = $('select[name="action"]').val();
-            
-            let message = '';
-            switch(action) {
-                case 'activate':
-                    message = 'Are you sure you want to activate the selected corporate rates?';
-                    break;
-                case 'deactivate':
-                    message = 'Are you sure you want to deactivate the selected corporate rates?';
-                    break;
-                case 'extend_contract':
-                    message = 'Are you sure you want to extend the contracts for the selected rates?';
-                    break;
-                case 'reset_usage':
-                    message = 'Are you sure you want to reset the usage count for the selected rates?';
-                    break;
-                case 'delete':
-                    message = 'Are you sure you want to delete the selected corporate rates? This action cannot be undone.';
-                    break;
-            }
-            
-            $('#confirmMessage').text(message);
-            $('#confirmModal').modal('show');
-            
-            $('#confirmAction').off('click').on('click', function() {
-                $.ajax({
-                    url: '{{ route("owner.pricing.corporate.bulk.update") }}',
-                    method: 'POST',
-                    data: formData,
-                    headers: {
-                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                    },
-                    success: function(response) {
-                        if (response.success) {
-                            location.reload();
-                        } else {
-                            alert('Error: ' + response.message);
-                        }
-                    },
-                    error: function() {
-                        alert('Error performing bulk action. Please try again.');
-                    }
-                });
-                
-                $('#confirmModal').modal('hide');
-            });
-        });
-    });
-    
-    function toggleStatus(rateId) {
-        $.ajax({
-            url: `{{ route("owner.pricing.corporate.toggle.active", ":id") }}`.replace(':id', rateId),
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            },
-            success: function(response) {
-                if (response.success) {
-                    location.reload();
-                } else {
-                    alert('Error: ' + response.message);
-                }
-            },
-            error: function() {
-                alert('Error toggling rate status. Please try again.');
-            }
-        });
-    }
-    
-    function previewRate(rateId) {
-        $('#previewRateId').val(rateId);
-        $('#previewModal').modal('show');
-    }
-    
-    function renewContract(rateId) {
-        $('#confirmMessage').text('Are you sure you want to renew this corporate contract? This will extend the contract by 1 year from the current end date.');
-        $('#confirmModal').modal('show');
-        
-        $('#confirmAction').off('click').on('click', function() {
-            $.ajax({
-                url: `{{ route("owner.pricing.corporate.renew", ":id") }}`.replace(':id', rateId),
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                success: function(response) {
-                    if (response.success) {
-                        location.reload();
-                    } else {
-                        alert('Error: ' + response.message);
-                    }
-                },
-                error: function() {
-                    alert('Error renewing contract. Please try again.');
-                }
-            });
-            
-            $('#confirmModal').modal('hide');
-        });
-    }
-    
-    function deleteRate(rateId) {
-        $('#confirmMessage').text('Are you sure you want to delete this corporate rate? This action cannot be undone.');
-        $('#confirmModal').modal('show');
-        
-        $('#confirmAction').off('click').on('click', function() {
-            $.ajax({
-                url: `{{ route("owner.pricing.corporate.destroy", ":id") }}`.replace(':id', rateId),
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                success: function(response) {
-                    if (response.success) {
-                        location.reload();
-                    } else {
-                        alert('Error: ' + response.message);
-                    }
-                },
-                error: function() {
-                    alert('Error deleting rate. Please try again.');
-                }
-            });
-            
-            $('#confirmModal').modal('hide');
-        });
-    }
-    
-    function searchCompanies() {
-        const query = $('#companySearch').val();
-        
-        if (!query.trim()) {
-            alert('Please enter a company name to search.');
-            return;
-        }
-        
-        $.ajax({
-            url: '{{ route("owner.pricing.corporate.search") }}',
-            method: 'GET',
-            data: { query: query },
-            success: function(response) {
-                if (response.success) {
-                    let html = '<div class="table-responsive"><table class="table table-sm">';
-                    html += '<thead><tr><th>Company</th><th>Active Rates</th><th>Total Usage</th><th>Actions</th></tr></thead><tbody>';
-                    
-                    response.data.forEach(function(company) {
-                        html += `<tr>
-                            <td><strong>${company.company_name}</strong></td>
-                            <td><span class="badge bg-success">${company.active_rates_count}</span></td>
-                            <td>${company.total_usage}</td>
-                            <td>
-                                <a href="{{ route('owner.pricing.corporate.index') }}?company=${encodeURIComponent(company.company_name)}" class="btn btn-sm btn-dark">View Rates</a>
-                            </td>
-                        </tr>`;
-                    });
-                    
-                    html += '</tbody></table></div>';
-                    
-                    $('#searchContent').html(html);
-                    $('#searchResults').show();
-                } else {
-                    $('#searchContent').html('<div class="alert alert-warning">No companies found matching your search.</div>');
-                    $('#searchResults').show();
-                }
-            },
-            error: function() {
-                alert('Error searching companies. Please try again.');
-            }
-        });
-    }
-    
-    function showExpiringRates() {
-        $('#expiringModal').modal('show');
-        
-        $.ajax({
-            url: '{{ route("owner.pricing.corporate.expiring") }}',
-            method: 'GET',
-            success: function(response) {
-                if (response.success && response.data.length > 0) {
-                    let html = '<div class="table-responsive"><table class="table">';
-                    html += '<thead><tr><th>Company</th><th>Rate Type</th><th>Expires</th><th>Days Left</th><th>Actions</th></tr></thead><tbody>';
-                    
-                    response.data.forEach(function(rate) {
-                        const daysLeft = Math.max(0, rate.days_until_expiry);
-                        const badgeClass = daysLeft <= 7 ? 'danger' : (daysLeft <= 30 ? 'warning' : 'info');
-                        
-                        html += `<tr>
-                            <td><strong>${rate.company_name}</strong></td>
-                            <td><span class="badge bg-primary">${rate.rate_type}</span></td>
-                            <td>${rate.contract_end_date}</td>
-                            <td><span class="badge bg-${badgeClass}">${daysLeft} days</span></td>
-                            <td>
-                                <button class="btn btn-sm btn-success" onclick="renewContract(${rate.id})">
-                                    <i class="las la-redo"></i> Renew
-                                </button>
-                                <a href="{{ route('owner.pricing.corporate.edit', ':id') }}".replace(':id', ${rate.id}) class="btn btn-sm btn-dark">
-                                    <i class="las la-edit"></i> Edit
-                                </a>
-                            </td>
-                        </tr>`;
-                    });
-                    
-                    html += '</tbody></table></div>';
-                    $('#expiringContent').html(html);
-                } else {
-                    $('#expiringContent').html('<div class="alert alert-success text-center"><i class="las la-check-circle" style="font-size: 3rem;"></i><p class="mt-2">No corporate rates expiring soon!</p></div>');
-                }
-            },
-            error: function() {
-                $('#expiringContent').html('<div class="alert alert-danger">Error loading expiring rates. Please try again.</div>');
-            }
-        });
-    }
-    
-    function showCompanyList() {
-        $.ajax({
-            url: '{{ route("owner.pricing.corporate.companies") }}',
-            method: 'GET',
-            success: function(response) {
-                if (response.success) {
-                    let html = '<div class="table-responsive"><table class="table table-sm">';
-                    html += '<thead><tr><th>Company</th><th>Contact</th><th>Active Rates</th><th>Total Usage</th><th>Actions</th></tr></thead><tbody>';
-                    
-                    response.data.forEach(function(company) {
-                        html += `<tr>
-                            <td><strong>${company.company_name}</strong></td>
-                            <td>${company.contact_person || 'N/A'}<br><small class="text-muted">${company.contact_email || ''}</small></td>
-                            <td><span class="badge bg-success">${company.active_rates_count}</span></td>
-                            <td>${company.total_usage}</td>
-                            <td>
-                                <a href="{{ route('owner.pricing.corporate.index') }}?company=${encodeURIComponent(company.company_name)}" class="btn btn-sm btn-dark">View Rates</a>
-                            </td>
-                        </tr>`;
-                    });
-                    
-                    html += '</tbody></table></div>';
-                    
-                    $('#searchContent').html(html);
-                    $('#searchResults').show();
-                } else {
-                    $('#searchContent').html('<div class="alert alert-warning">No companies found.</div>');
-                    $('#searchResults').show();
-                }
-            },
-            error: function() {
-                alert('Error loading company list. Please try again.');
-            }
+            const d = res.data;
+            const corp = parseFloat(d.corporate_price) || 0;
+            const base = parseFloat(d.base_price) || basePrice;
+            const savings = base - corp;
+            $('#previewResult').html(
+                '<div class="alert alert-info small mb-0">' +
+                '<div>Base: <strong>' + base.toFixed(2) + '</strong></div>' +
+                '<div>Corporate: <strong>' + corp.toFixed(2) + '</strong></div>' +
+                '<div class="text-' + (savings >= 0 ? 'success' : 'danger') + '">Savings: <strong>' + savings.toFixed(2) + '</strong></div>' +
+                '</div>'
+            );
+        }).fail(function() {
+            $('#previewResult').html('<div class="alert alert-danger small mb-0">Failed to load preview.</div>');
         });
     }
 </script>

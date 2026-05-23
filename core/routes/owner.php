@@ -420,8 +420,8 @@ Route::middleware('owner')->group(function () {
                     Route::get('{id}/preview', 'getPreview')->name('preview');
                     Route::get('stats/overview', 'getStats')->name('stats');
                     Route::get('rules/applicable', 'getApplicableRules')->name('applicable');
-                    // Route::get('occupancy/trends', 'getOccupancyTrends')->name('occupancy.trends');
-                    // Route::post('simulate', 'simulatePricing')->name('simulate');
+                    Route::get('occupancy/trends', 'getOccupancyTrends')->name('occupancy.trends');
+                    Route::post('simulate', 'simulatePricing')->name('simulate');
                     Route::post('{id}/toggle-active', 'toggleActive')->name('toggle.active');
                     Route::post('bulk-update', 'bulkUpdate')->name('bulk.update');
                 });
@@ -438,7 +438,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('{id}/preview', 'getPreview')->name('preview');
                     Route::get('stats/overview', 'getStats')->name('stats');
                     Route::get('rules/applicable', 'getApplicableRules')->name('applicable');
-                    // Route::get('type/{type}', 'getByType')->name('by.type');
+                    Route::get('type/{type}', 'getByType')->name('by.type');
                     Route::post('test-calculation', 'testDiscountCalculation')->name('test.calculation');
                     Route::post('{id}/toggle-active', 'toggleActive')->name('toggle.active');
                     Route::post('bulk-update', 'bulkUpdate')->name('bulk.update');
@@ -450,19 +450,21 @@ Route::middleware('owner')->group(function () {
                     Route::get('/', 'index')->name('index');
                     Route::get('create', 'create')->name('create');
                     Route::post('store', 'store')->name('store');
+                    Route::get('search', 'search')->name('search');
+                    Route::get('companies', 'getCompanies')->name('companies');
+                    Route::get('expiring', 'getExpiringRates')->name('expiring');
+                    Route::get('stats/overview', 'getStats')->name('stats');
+                    Route::get('company/{company}', 'getByCompany')->name('by.company');
                     Route::get('{id}', 'show')->name('show');
                     Route::get('{id}/edit', 'edit')->name('edit');
                     Route::put('{id}', 'update')->name('update');
                     Route::delete('{id}', 'destroy')->name('destroy');
                     Route::get('{id}/preview', 'getPreview')->name('preview');
-                    Route::get('stats/overview', 'getStats')->name('stats');
-                    // Route::get('company/{company}', 'getByCompany')->name('by.company');
-                    // Route::get('search', 'search')->name('search');
-                    Route::get('expiring', 'getExpiringRates')->name('expiring');
-                    // Route::post('{id}/renew', 'renewContract')->name('renew');
+                    Route::post('{id}/renew', 'renewContract')->name('renew');
+                    Route::post('{id}/extend', 'extendContract')->name('extend');
+                    Route::post('{id}/duplicate', 'duplicate')->name('duplicate');
                     Route::post('{id}/toggle-active', 'toggleActive')->name('toggle.active');
                     Route::post('bulk-update', 'bulkUpdate')->name('bulk.update');
-                    // Route::get('companies', 'getCompanies')->name('companies');
                 });
 
                 // Pricing Logs Route

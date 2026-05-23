@@ -5,237 +5,199 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\CorporateRate;
 use App\Models\RoomType;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class CorporateRateController extends Controller
 {
-    /**
-     * Display a listing of corporate rates.
-     */
-    public function index()
+    private function rules(bool $isUpdate = false): array
+    {
+        return [
+            'company_name' => 'required|string|max:255',
+            'company_email' => 'nullable|email|max:255',
+            'company_phone' => 'nullable|string|max:30',
+            'contact_person' => 'nullable|string|max:255',
+            'company_address' => 'nullable|string|max:1000',
+            'contract_number' => 'nullable|string|max:100',
+            'room_type_id' => 'nullable|exists:room_types,id',
+            'rate_type' => 'required|in:percentage_discount,fixed_discount,fixed_rate',
+            'daily_rate' => 'nullable|numeric|min:0',
+            'hourly_rate' => 'nullable|numeric|min:0',
+            'monthly_rate' => 'nullable|numeric|min:0',
+            'discount_percentage' => 'nullable|numeric|min:0|max:100',
+            'minimum_nights' => 'nullable|integer|min:1',
+            'minimum_rooms' => 'nullable|integer|min:1',
+            'contract_start_date' => 'nullable|date',
+            'contract_end_date' => 'nullable|date|after_or_equal:contract_start_date',
+            'applicable_booking_types' => 'nullable|array',
+            'applicable_booking_types.*' => 'in:daily,hourly,monthly',
+            'applicable_days' => 'nullable|array',
+            'applicable_days.*' => 'in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
+            'requires_approval' => 'nullable|boolean',
+            'terms_and_conditions' => 'nullable|string|max:5000',
+            'notes' => 'nullable|string|max:2000',
+            'is_active' => 'nullable|boolean',
+        ];
+    }
+
+    private function payload(Request $request): array
+    {
+        return [
+            'room_type_id' => $request->room_type_id,
+            'company_name' => $request->company_name,
+            'company_email' => $request->company_email,
+            'company_phone' => $request->company_phone,
+            'contact_person' => $request->contact_person,
+            'company_address' => $request->company_address,
+            'contract_number' => $request->contract_number,
+            'rate_type' => $request->rate_type,
+            'daily_rate' => $request->daily_rate,
+            'hourly_rate' => $request->hourly_rate,
+            'monthly_rate' => $request->monthly_rate,
+            'discount_percentage' => $request->discount_percentage,
+            'minimum_nights' => $request->minimum_nights,
+            'minimum_rooms' => $request->minimum_rooms,
+            'contract_start_date' => $request->contract_start_date,
+            'contract_end_date' => $request->contract_end_date,
+            'applicable_booking_types' => $request->applicable_booking_types ?: null,
+            'applicable_days' => $request->applicable_days ?: null,
+            'requires_approval' => $request->boolean('requires_approval'),
+            'terms_and_conditions' => $request->terms_and_conditions,
+            'notes' => $request->notes,
+            'is_active' => $request->boolean('is_active'),
+        ];
+    }
+
+    public function index(Request $request)
     {
         $pageTitle = 'Corporate Rates';
-        
-        $corporateRates = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->with(['roomType'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
-        
+        $ownerId = auth()->guard('owner')->id();
+
+        $query = CorporateRate::forOwner($ownerId)->with(['roomType']);
+
+        if ($request->status === 'active') {
+            $query->active();
+        } elseif ($request->status === 'inactive') {
+            $query->where('is_active', false);
+        } elseif ($request->status === 'expired') {
+            $query->where('contract_end_date', '<', now());
+        } elseif ($request->status === 'expiring') {
+            $query->active()
+                  ->where('contract_end_date', '>', now())
+                  ->where('contract_end_date', '<=', now()->addDays(30));
+        }
+
+        if ($request->filled('company')) {
+            $query->forCompany($request->company);
+        }
+
+        $corporateRates = $query->orderBy('created_at', 'desc')->paginate(15);
         $roomTypes = RoomType::currentOwner()->active()->get();
-        
+
         return view('owner.pricing.corporate.index', compact('pageTitle', 'corporateRates', 'roomTypes'));
     }
 
-    /**
-     * Show the form for creating a new corporate rate.
-     */
     public function create()
     {
         $pageTitle = 'Create Corporate Rate';
         $roomTypes = RoomType::currentOwner()->active()->get();
-        
         return view('owner.pricing.corporate.create', compact('pageTitle', 'roomTypes'));
     }
 
-    /**
-     * Store a newly created corporate rate.
-     */
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'company_name' => 'required|string|max:255',
-            'contact_person' => 'nullable|string|max:255',
-            'contact_email' => 'nullable|email|max:255',
-            'contact_phone' => 'nullable|string|max:20',
-            'room_type_id' => 'nullable|exists:room_types,id',
-            'rate_type' => 'required|in:fixed,percentage_discount,tiered',
-            'rate_value' => 'required|numeric|min:0',
-            'min_rooms' => 'nullable|integer|min:1',
-            'max_rooms' => 'nullable|integer',
-            'min_nights' => 'nullable|integer|min:1',
-            'contract_start_date' => 'required|date',
-            'contract_end_date' => 'required|date|after:contract_start_date',
-            'payment_terms' => 'nullable|in:immediate,net_15,net_30,net_45,net_60',
-            'credit_limit' => 'nullable|numeric|min:0',
-            'requires_approval' => 'boolean',
-            'blackout_dates' => 'nullable|array',
-            'blackout_dates.*' => 'date',
-            'special_conditions' => 'nullable|string|max:1000',
-            'priority' => 'required|integer|min:1|max:10',
-            'is_active' => 'boolean'
-        ]);
+        $validator = Validator::make($request->all(), $this->rules());
 
         if ($validator->fails()) {
             $notify[] = ['error', $validator->errors()->first()];
             return back()->withNotify($notify)->withInput();
         }
 
-        CorporateRate::create([
-            'owner_id' => auth()->guard('owner')->id(),
-            'room_type_id' => $request->room_type_id,
-            'company_name' => $request->company_name,
-            'contact_person' => $request->contact_person,
-            'contact_email' => $request->contact_email,
-            'contact_phone' => $request->contact_phone,
-            'rate_type' => $request->rate_type,
-            'rate_value' => $request->rate_value,
-            'min_rooms' => $request->min_rooms,
-            'max_rooms' => $request->max_rooms,
-            'min_nights' => $request->min_nights,
-            'contract_start_date' => $request->contract_start_date,
-            'contract_end_date' => $request->contract_end_date,
-            'payment_terms' => $request->payment_terms,
-            'credit_limit' => $request->credit_limit,
-            'requires_approval' => $request->has('requires_approval') ? 1 : 0,
-            'blackout_dates' => $request->blackout_dates ? json_encode($request->blackout_dates) : null,
-            'special_conditions' => $request->special_conditions,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        $data = $this->payload($request);
+        $data['owner_id'] = auth()->guard('owner')->id();
+
+        CorporateRate::create($data);
 
         $notify[] = ['success', 'Corporate rate created successfully'];
         return redirect()->route('owner.pricing.corporate.index')->withNotify($notify);
     }
 
-    /**
-     * Display the specified corporate rate.
-     */
     public function show($id)
     {
         $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
             ->with(['roomType'])
             ->findOrFail($id);
-        
+
         $pageTitle = 'Corporate Rate Details';
-        
         return view('owner.pricing.corporate.show', compact('pageTitle', 'rate'));
     }
 
-    /**
-     * Show the form for editing the specified corporate rate.
-     */
     public function edit($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->findOrFail($id);
-        
+        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())->findOrFail($id);
         $pageTitle = 'Edit Corporate Rate';
         $roomTypes = RoomType::currentOwner()->active()->get();
-        
         return view('owner.pricing.corporate.edit', compact('pageTitle', 'rate', 'roomTypes'));
     }
 
-    /**
-     * Update the specified corporate rate.
-     */
     public function update(Request $request, $id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->findOrFail($id);
+        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())->findOrFail($id);
 
-        $validator = Validator::make($request->all(), [
-            'company_name' => 'required|string|max:255',
-            'contact_person' => 'nullable|string|max:255',
-            'contact_email' => 'nullable|email|max:255',
-            'contact_phone' => 'nullable|string|max:20',
-            'room_type_id' => 'nullable|exists:room_types,id',
-            'rate_type' => 'required|in:fixed,percentage_discount,tiered',
-            'rate_value' => 'required|numeric|min:0',
-            'min_rooms' => 'nullable|integer|min:1',
-            'max_rooms' => 'nullable|integer',
-            'min_nights' => 'nullable|integer|min:1',
-            'contract_start_date' => 'required|date',
-            'contract_end_date' => 'required|date|after:contract_start_date',
-            'payment_terms' => 'nullable|in:immediate,net_15,net_30,net_45,net_60',
-            'credit_limit' => 'nullable|numeric|min:0',
-            'requires_approval' => 'boolean',
-            'blackout_dates' => 'nullable|array',
-            'blackout_dates.*' => 'date',
-            'special_conditions' => 'nullable|string|max:1000',
-            'priority' => 'required|integer|min:1|max:10',
-            'is_active' => 'boolean'
-        ]);
+        $validator = Validator::make($request->all(), $this->rules(true));
 
         if ($validator->fails()) {
             $notify[] = ['error', $validator->errors()->first()];
             return back()->withNotify($notify)->withInput();
         }
 
-        $rate->update([
-            'room_type_id' => $request->room_type_id,
-            'company_name' => $request->company_name,
-            'contact_person' => $request->contact_person,
-            'contact_email' => $request->contact_email,
-            'contact_phone' => $request->contact_phone,
-            'rate_type' => $request->rate_type,
-            'rate_value' => $request->rate_value,
-            'min_rooms' => $request->min_rooms,
-            'max_rooms' => $request->max_rooms,
-            'min_nights' => $request->min_nights,
-            'contract_start_date' => $request->contract_start_date,
-            'contract_end_date' => $request->contract_end_date,
-            'payment_terms' => $request->payment_terms,
-            'credit_limit' => $request->credit_limit,
-            'requires_approval' => $request->has('requires_approval') ? 1 : 0,
-            'blackout_dates' => $request->blackout_dates ? json_encode($request->blackout_dates) : null,
-            'special_conditions' => $request->special_conditions,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        $rate->update($this->payload($request));
 
         $notify[] = ['success', 'Corporate rate updated successfully'];
         return redirect()->route('owner.pricing.corporate.index')->withNotify($notify);
     }
 
-    /**
-     * Remove the specified corporate rate.
-     */
     public function destroy($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->findOrFail($id);
-        
+        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())->findOrFail($id);
         $rate->delete();
 
         $notify[] = ['success', 'Corporate rate deleted successfully'];
         return back()->withNotify($notify);
     }
 
-    /**
-     * Get preview of corporate rate.
-     */
     public function getPreview($id)
     {
         $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
             ->with(['roomType'])
             ->findOrFail($id);
 
-        $basePrice = $rate->roomType ? $rate->roomType->daily_fare : 100; // Default base price
+        $basePrice = $rate->roomType
+            ? ($rate->roomType->daily_fare ?? $rate->roomType->fare ?? 100)
+            : 100;
 
-        $corporatePrice = $this->calculateCorporatePrice($rate, $basePrice);
+        $corporatePrice = $rate->calculateCorporatePrice($basePrice, 'daily');
+        $discountAmount = $basePrice - $corporatePrice;
 
         return response()->json([
             'success' => true,
             'data' => [
                 'rate' => $rate,
                 'preview' => [
-                    'base_price' => $basePrice,
-                    'corporate_price' => $corporatePrice,
-                    'discount_amount' => $basePrice - $corporatePrice,
-                    'discount_percentage' => $basePrice > 0 ? (($basePrice - $corporatePrice) / $basePrice) * 100 : 0
-                ]
-            ]
+                    'base_price' => round($basePrice, 2),
+                    'corporate_price' => round($corporatePrice, 2),
+                    'discount_amount' => round($discountAmount, 2),
+                    'discount_percentage' => $basePrice > 0 ? round(($discountAmount / $basePrice) * 100, 2) : 0,
+                ],
+            ],
         ]);
     }
 
-    /**
-     * Get statistics for corporate rates.
-     */
     public function getStats()
     {
         $ownerId = auth()->guard('owner')->id();
-        
+
         $stats = [
             'total_rates' => CorporateRate::forOwner($ownerId)->count(),
             'active_rates' => CorporateRate::forOwner($ownerId)->active()->count(),
@@ -244,100 +206,56 @@ class CorporateRateController extends Controller
                 ->where('contract_end_date', '>', now())
                 ->where('contract_end_date', '<=', now()->addDays(30))
                 ->count(),
-            'fixed_rates' => CorporateRate::forOwner($ownerId)->where('rate_type', 'fixed')->count(),
+            'fixed_rates' => CorporateRate::forOwner($ownerId)->where('rate_type', 'fixed_rate')->count(),
             'percentage_discount_rates' => CorporateRate::forOwner($ownerId)->where('rate_type', 'percentage_discount')->count(),
-            'tiered_rates' => CorporateRate::forOwner($ownerId)->where('rate_type', 'tiered')->count()
+            'fixed_discount_rates' => CorporateRate::forOwner($ownerId)->where('rate_type', 'fixed_discount')->count(),
         ];
 
-        return response()->json([
-            'success' => true,
-            'data' => $stats
-        ]);
+        return response()->json(['success' => true, 'data' => $stats]);
     }
 
-    /**
-     * Get applicable corporate rates.
-     */
-    public function getApplicableRates(Request $request)
+    public function getExpiringRates(Request $request)
     {
-        $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $days = (int) ($request->days ?? 30);
+
+        $expiringRates = CorporateRate::forOwner(auth()->guard('owner')->id())
             ->active()
-            ->when($request->company_name, function ($query) use ($request) {
-                $query->where('company_name', 'like', '%' . $request->company_name . '%');
-            })
-            ->when($request->room_type_id, function ($query) use ($request) {
-                $query->where(function ($q) use ($request) {
-                    $q->where('room_type_id', $request->room_type_id)
-                      ->orWhereNull('room_type_id');
-                });
-            })
-            ->when($request->checkin_date, function ($query) use ($request) {
-                $query->where('contract_start_date', '<=', $request->checkin_date)
-                      ->where('contract_end_date', '>=', $request->checkin_date);
-            })
-            ->when($request->rooms_count, function ($query) use ($request) {
-                $query->where(function ($q) use ($request) {
-                    $q->whereNull('min_rooms')
-                      ->orWhere('min_rooms', '<=', $request->rooms_count);
-                })->where(function ($q) use ($request) {
-                    $q->whereNull('max_rooms')
-                      ->orWhere('max_rooms', '>=', $request->rooms_count);
-                });
-            })
-            ->when($request->nights_count, function ($query) use ($request) {
-                $query->where(function ($q) use ($request) {
-                    $q->whereNull('min_nights')
-                      ->orWhere('min_nights', '<=', $request->nights_count);
-                });
-            })
+            ->where('contract_end_date', '>', now())
+            ->where('contract_end_date', '<=', now()->addDays($days))
             ->with(['roomType'])
-            ->orderBy('priority', 'desc')
+            ->orderBy('contract_end_date', 'asc')
             ->get();
 
-        // Filter out rates with blackout dates
-        if ($request->checkin_date && $request->checkout_date) {
-            $rates = $rates->filter(function ($rate) use ($request) {
-                if (!$rate->blackout_dates) {
-                    return true;
-                }
+        $expiringRates->each(function ($rate) {
+            $rate->days_until_expiry = (int) round(now()->diffInDays(Carbon::parse($rate->contract_end_date), false));
+        });
 
-                $blackoutDates = json_decode($rate->blackout_dates, true);
-                $checkinDate = now()->parse($request->checkin_date);
-                $checkoutDate = now()->parse($request->checkout_date);
+        return response()->json(['success' => true, 'data' => $expiringRates]);
+    }
 
-                foreach ($blackoutDates as $blackoutDate) {
-                    $blackout = now()->parse($blackoutDate);
-                    if ($blackout->between($checkinDate, $checkoutDate)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            });
-        }
+    public function toggleActive($id)
+    {
+        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())->findOrFail($id);
+        $rate->update(['is_active' => !$rate->is_active]);
 
         return response()->json([
             'success' => true,
-            'data' => $rates->values()
+            'message' => 'Rate status updated successfully',
+            'is_active' => $rate->is_active,
         ]);
     }
 
-    /**
-     * Bulk update corporate rates.
-     */
     public function bulkUpdate(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'rate_ids' => 'required|array',
             'rate_ids.*' => 'exists:corporate_rates,id',
-            'action' => 'required|in:activate,deactivate,delete,extend_contract'
+            'action' => 'required|in:activate,deactivate,delete,extend_contract',
+            'extend_months' => 'required_if:action,extend_contract|nullable|integer|min:1|max:60',
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => $validator->errors()->first()
-            ], 422);
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
         }
 
         $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
@@ -345,11 +263,11 @@ class CorporateRateController extends Controller
 
         switch ($request->action) {
             case 'activate':
-                $rates->update(['is_active' => 1]);
+                $rates->update(['is_active' => true]);
                 $message = 'Rates activated successfully';
                 break;
             case 'deactivate':
-                $rates->update(['is_active' => 0]);
+                $rates->update(['is_active' => false]);
                 $message = 'Rates deactivated successfully';
                 break;
             case 'delete':
@@ -357,123 +275,59 @@ class CorporateRateController extends Controller
                 $message = 'Rates deleted successfully';
                 break;
             case 'extend_contract':
-                if ($request->extend_months) {
-                    $rates->get()->each(function ($rate) use ($request) {
-                        $rate->update([
-                            'contract_end_date' => now()->parse($rate->contract_end_date)->addMonths($request->extend_months)
-                        ]);
-                    });
-                    $message = 'Contracts extended successfully';
-                } else {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Extension period is required'
-                    ], 422);
-                }
+                $months = (int) $request->extend_months;
+                $rates->get()->each(function ($rate) use ($months) {
+                    $rate->update([
+                        'contract_end_date' => Carbon::parse($rate->contract_end_date)->addMonths($months),
+                    ]);
+                });
+                $message = 'Contracts extended successfully';
                 break;
+            default:
+                $message = 'No action taken';
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => $message
-        ]);
+        return response()->json(['success' => true, 'message' => $message]);
     }
 
-    /**
-     * Duplicate a corporate rate.
-     */
     public function duplicate($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->findOrFail($id);
+        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())->findOrFail($id);
 
         $newRate = $rate->replicate();
         $newRate->company_name = $rate->company_name . ' (Copy)';
-        $newRate->is_active = 0;
+        $newRate->contract_number = null;
+        $newRate->is_active = false;
         $newRate->save();
 
         $notify[] = ['success', 'Corporate rate duplicated successfully'];
         return back()->withNotify($notify);
     }
 
-    /**
-     * Toggle active status of a corporate rate.
-     */
-    public function toggleActive($id)
+    public function getApplicableRates(Request $request)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->findOrFail($id);
-
-        $rate->update(['is_active' => !$rate->is_active]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Rate status updated successfully',
-            'is_active' => $rate->is_active
-        ]);
-    }
-
-    /**
-     * Get corporate rates by company.
-     */
-    public function getRatesByCompany(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'company_name' => 'required|string'
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => $validator->errors()->first()
-            ], 422);
-        }
-
         $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->where('company_name', 'like', '%' . $request->company_name . '%')
             ->active()
+            ->when($request->company_name, fn ($q) => $q->forCompany($request->company_name))
+            ->when($request->room_type_id, fn ($q) => $q->forRoomType($request->room_type_id))
+            ->when($request->checkin_date, fn ($q) => $q->validForDate($request->checkin_date))
+            ->when($request->rooms_count, function ($q) use ($request) {
+                $q->where(function ($sub) use ($request) {
+                    $sub->whereNull('minimum_rooms')->orWhere('minimum_rooms', '<=', $request->rooms_count);
+                });
+            })
+            ->when($request->nights_count, function ($q) use ($request) {
+                $q->where(function ($sub) use ($request) {
+                    $sub->whereNull('minimum_nights')->orWhere('minimum_nights', '<=', $request->nights_count);
+                });
+            })
             ->with(['roomType'])
-            ->orderBy('priority', 'desc')
+            ->orderBy('discount_percentage', 'desc')
             ->get();
 
-        return response()->json([
-            'success' => true,
-            'data' => $rates
-        ]);
+        return response()->json(['success' => true, 'data' => $rates->values()]);
     }
 
-    /**
-     * Calculate corporate price based on rate configuration.
-     */
-    private function calculateCorporatePrice($rate, $basePrice, $roomsCount = 1)
-    {
-        switch ($rate->rate_type) {
-            case 'fixed':
-                return $rate->rate_value;
-            
-            case 'percentage_discount':
-                return $basePrice * (1 - $rate->rate_value / 100);
-            
-            case 'tiered':
-                // For tiered pricing, you might have different rates based on volume
-                // This is a simplified implementation
-                if ($roomsCount >= 10) {
-                    $discountPercentage = min($rate->rate_value + 5, 50); // Max 50% discount
-                } elseif ($roomsCount >= 5) {
-                    $discountPercentage = $rate->rate_value;
-                } else {
-                    $discountPercentage = max($rate->rate_value - 5, 0); // Min 0% discount
-                }
-                return $basePrice * (1 - $discountPercentage / 100);
-            
-            default:
-                return $basePrice;
-        }
-    }
-
-    /**
-     * Calculate corporate rate for booking.
-     */
     public function calculateCorporateRate(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -482,168 +336,174 @@ class CorporateRateController extends Controller
             'base_price' => 'required|numeric|min:0',
             'checkin_date' => 'required|date',
             'checkout_date' => 'required|date|after:checkin_date',
-            'rooms_count' => 'nullable|integer|min:1'
+            'rooms_count' => 'nullable|integer|min:1',
+            'booking_type' => 'nullable|in:daily,hourly,monthly',
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => $validator->errors()->first()
-            ], 422);
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
         }
 
-        $roomsCount = $request->rooms_count ?? 1;
-        $checkinDate = now()->parse($request->checkin_date);
-        $checkoutDate = now()->parse($request->checkout_date);
-        $nightsCount = $checkinDate->diffInDays($checkoutDate);
+        $roomsCount = (int) ($request->rooms_count ?? 1);
+        $checkin = Carbon::parse($request->checkin_date);
+        $checkout = Carbon::parse($request->checkout_date);
+        $nights = max(1, (int) $checkin->diffInDays($checkout));
+        $bookingType = $request->booking_type ?? 'daily';
 
         $applicableRate = CorporateRate::forOwner(auth()->guard('owner')->id())
             ->active()
-            ->where('company_name', $request->company_name)
-            ->where(function ($query) use ($request) {
-                $query->where('room_type_id', $request->room_type_id)
-                      ->orWhereNull('room_type_id');
+            ->forCompany($request->company_name)
+            ->forRoomType($request->room_type_id)
+            ->validForDate($request->checkin_date)
+            ->where(function ($q) use ($roomsCount) {
+                $q->whereNull('minimum_rooms')->orWhere('minimum_rooms', '<=', $roomsCount);
             })
-            ->where('contract_start_date', '<=', $request->checkin_date)
-            ->where('contract_end_date', '>=', $request->checkin_date)
-            ->where(function ($query) use ($roomsCount) {
-                $query->whereNull('min_rooms')
-                      ->orWhere('min_rooms', '<=', $roomsCount);
+            ->where(function ($q) use ($nights) {
+                $q->whereNull('minimum_nights')->orWhere('minimum_nights', '<=', $nights);
             })
-            ->where(function ($query) use ($roomsCount) {
-                $query->whereNull('max_rooms')
-                      ->orWhere('max_rooms', '>=', $roomsCount);
-            })
-            ->where(function ($query) use ($nightsCount) {
-                $query->whereNull('min_nights')
-                      ->orWhere('min_nights', '<=', $nightsCount);
-            })
-            ->orderBy('priority', 'desc')
+            ->orderBy('discount_percentage', 'desc')
             ->first();
 
         if (!$applicableRate) {
             return response()->json([
                 'success' => false,
-                'message' => 'No applicable corporate rate found for this company'
+                'message' => 'No applicable corporate rate found for this company',
             ], 404);
         }
 
-        // Check blackout dates
-        if ($applicableRate->blackout_dates) {
-            $blackoutDates = json_decode($applicableRate->blackout_dates, true);
-            foreach ($blackoutDates as $blackoutDate) {
-                $blackout = now()->parse($blackoutDate);
-                if ($blackout->between($checkinDate, $checkoutDate)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Corporate rate not available due to blackout dates'
-                    ], 422);
-                }
-            }
+        if (!$applicableRate->appliesToBookingType($bookingType)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Corporate rate does not apply to ' . $bookingType . ' bookings',
+            ], 422);
         }
 
-        $corporatePrice = $this->calculateCorporatePrice($applicableRate, $request->base_price, $roomsCount);
-        $totalSavings = ($request->base_price - $corporatePrice) * $roomsCount * $nightsCount;
+        $corporatePrice = $applicableRate->calculateCorporatePrice($request->base_price, $bookingType);
+        $totalBase = $request->base_price * $roomsCount * $nights;
+        $totalCorporate = $corporatePrice * $roomsCount * $nights;
 
         return response()->json([
             'success' => true,
             'data' => [
                 'rate' => $applicableRate,
                 'base_price' => $request->base_price,
-                'corporate_price' => $corporatePrice,
-                'price_per_room_per_night' => $corporatePrice,
-                'total_base_cost' => $request->base_price * $roomsCount * $nightsCount,
-                'total_corporate_cost' => $corporatePrice * $roomsCount * $nightsCount,
-                'total_savings' => $totalSavings,
-                'savings_percentage' => $request->base_price > 0 ? (($request->base_price - $corporatePrice) / $request->base_price) * 100 : 0,
+                'corporate_price' => round($corporatePrice, 2),
+                'total_base_cost' => round($totalBase, 2),
+                'total_corporate_cost' => round($totalCorporate, 2),
+                'total_savings' => round($totalBase - $totalCorporate, 2),
+                'savings_percentage' => $request->base_price > 0
+                    ? round((($request->base_price - $corporatePrice) / $request->base_price) * 100, 2)
+                    : 0,
                 'requires_approval' => $applicableRate->requires_approval,
-                'payment_terms' => $applicableRate->payment_terms,
-                'credit_limit' => $applicableRate->credit_limit
-            ]
+            ],
         ]);
     }
 
-    /**
-     * Get expiring contracts.
-     */
-    public function getExpiringContracts(Request $request)
-    {
-        $days = $request->days ?? 30;
-        
-        $expiringRates = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->active()
-            ->where('contract_end_date', '>', now())
-            ->where('contract_end_date', '<=', now()->addDays($days))
-            ->with(['roomType'])
-            ->orderBy('contract_end_date', 'asc')
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $expiringRates
-        ]);
-    }
-
-    /**
-     * Get expiring rates (alias for getExpiringContracts for route compatibility).
-     */
-    public function getExpiringRates(Request $request)
-    {
-        $days = $request->days ?? 30;
-        
-        $expiringRates = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->active()
-            ->where('contract_end_date', '>', now())
-            ->where('contract_end_date', '<=', now()->addDays($days))
-            ->with(['roomType'])
-            ->orderBy('contract_end_date', 'asc')
-            ->get();
-
-        // Add days_until_expiry for frontend compatibility
-        $expiringRates->each(function ($rate) {
-            $rate->days_until_expiry = now()->diffInDays($rate->contract_end_date, false);
-        });
-
-        return response()->json([
-            'success' => true,
-            'data' => $expiringRates
-        ]);
-    }
-
-    /**
-     * Extend contract for a corporate rate.
-     */
     public function extendContract(Request $request, $id)
     {
         $validator = Validator::make($request->all(), [
             'extend_months' => 'required|integer|min:1|max:60',
-            'new_rate_value' => 'nullable|numeric|min:0'
+            'new_discount_percentage' => 'nullable|numeric|min:0|max:100',
+            'new_daily_rate' => 'nullable|numeric|min:0',
         ]);
 
         if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => $validator->errors()->first()
-            ], 422);
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
         }
 
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->findOrFail($id);
+        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())->findOrFail($id);
 
-        $updateData = [
-            'contract_end_date' => now()->parse($rate->contract_end_date)->addMonths($request->extend_months)
+        $update = [
+            'contract_end_date' => Carbon::parse($rate->contract_end_date)->addMonths((int) $request->extend_months),
         ];
 
-        if ($request->new_rate_value !== null) {
-            $updateData['rate_value'] = $request->new_rate_value;
+        if ($request->filled('new_discount_percentage')) {
+            $update['discount_percentage'] = $request->new_discount_percentage;
+        }
+        if ($request->filled('new_daily_rate')) {
+            $update['daily_rate'] = $request->new_daily_rate;
         }
 
-        $rate->update($updateData);
+        $rate->update($update);
 
         return response()->json([
             'success' => true,
             'message' => 'Contract extended successfully',
-            'data' => $rate->fresh()
+            'data' => $rate->fresh(),
         ]);
+    }
+
+    public function renewContract(Request $request, $id)
+    {
+        return $this->extendContract($request, $id);
+    }
+
+    public function getByCompany(Request $request, $company)
+    {
+        $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
+            ->forCompany($company)
+            ->with(['roomType'])
+            ->orderBy('contract_end_date', 'desc')
+            ->get();
+
+        return response()->json(['success' => true, 'data' => $rates]);
+    }
+
+    public function search(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'q' => 'nullable|string|max:255',
+            'rate_type' => 'nullable|in:percentage_discount,fixed_discount,fixed_rate',
+            'status' => 'nullable|in:active,inactive,expired,expiring',
+            'room_type_id' => 'nullable|exists:room_types,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $query = CorporateRate::forOwner(auth()->guard('owner')->id())->with(['roomType']);
+
+        if ($request->filled('q')) {
+            $needle = '%' . $request->q . '%';
+            $query->where(function ($sub) use ($needle) {
+                $sub->where('company_name', 'like', $needle)
+                    ->orWhere('contract_number', 'like', $needle)
+                    ->orWhere('contact_person', 'like', $needle)
+                    ->orWhere('company_email', 'like', $needle);
+            });
+        }
+        if ($request->filled('rate_type')) {
+            $query->where('rate_type', $request->rate_type);
+        }
+        if ($request->filled('room_type_id')) {
+            $query->where('room_type_id', $request->room_type_id);
+        }
+        if ($request->status === 'active') {
+            $query->active();
+        } elseif ($request->status === 'inactive') {
+            $query->where('is_active', false);
+        } elseif ($request->status === 'expired') {
+            $query->where('contract_end_date', '<', now());
+        } elseif ($request->status === 'expiring') {
+            $query->active()
+                  ->where('contract_end_date', '>', now())
+                  ->where('contract_end_date', '<=', now()->addDays(30));
+        }
+
+        $results = $query->orderBy('company_name')->limit(100)->get();
+
+        return response()->json(['success' => true, 'data' => $results]);
+    }
+
+    public function getCompanies()
+    {
+        $companies = CorporateRate::forOwner(auth()->guard('owner')->id())
+            ->selectRaw('company_name, company_email, company_phone, COUNT(*) as rate_count, MAX(contract_end_date) as latest_contract_end, SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_count')
+            ->groupBy('company_name', 'company_email', 'company_phone')
+            ->orderBy('company_name')
+            ->get();
+
+        return response()->json(['success' => true, 'data' => $companies]);
     }
 }
