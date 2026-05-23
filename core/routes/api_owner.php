@@ -406,8 +406,8 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                     Route::get('{id}/preview', 'getPreview');
                     Route::get('stats/overview', 'getStats');
                     Route::get('rules/applicable', 'getApplicableRules');
-                    // Route::get('occupancy/trends', 'getOccupancyTrends');
-                    // Route::post('simulate', 'simulatePricing');
+                    Route::get('occupancy/trends', 'getOccupancyTrends');
+                    Route::post('simulate', 'simulatePricing');
                     Route::post('{id}/toggle-active', 'toggleActive');
                     Route::post('bulk-update', 'bulkUpdate');
                 });
@@ -424,7 +424,7 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                     Route::get('{id}/preview', 'getPreview');
                     Route::get('stats/overview', 'getStats');
                     Route::get('rules/applicable', 'getApplicableRules');
-                    // Route::get('type/{type}', 'getByType');
+                    Route::get('type/{type}', 'getByType');
                     Route::post('test-calculation', 'testDiscountCalculation');
                     Route::post('{id}/toggle-active', 'toggleActive');
                     Route::post('bulk-update', 'bulkUpdate');
@@ -436,19 +436,19 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                     Route::get('/', 'index');
                     Route::get('create', 'create');
                     Route::post('store', 'store');
+                    Route::get('search', 'search');
+                    Route::get('companies', 'getCompanies');
+                    Route::get('expiring', 'getExpiringRates');
+                    Route::get('stats/overview', 'getStats');
+                    Route::get('company/{company}', 'getByCompany');
                     Route::get('{id}', 'show');
                     Route::get('{id}/edit', 'edit');
                     Route::put('{id}', 'update');
                     Route::delete('{id}', 'destroy');
                     Route::get('{id}/preview', 'getPreview');
-                    Route::get('stats/overview', 'getStats');
-                    // Route::get('company/{company}', 'getByCompany');
-                    // Route::get('search', 'search');
-                    Route::get('expiring', 'getExpiringRates');
-                    // Route::post('{id}/renew', 'renewContract');
+                    Route::post('{id}/renew', 'renewContract');
                     Route::post('{id}/toggle-active', 'toggleActive');
                     Route::post('bulk-update', 'bulkUpdate');
-                    // Route::get('companies', 'getCompanies');
                 });
 
                 // Pricing Logs Route

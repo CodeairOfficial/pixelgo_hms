@@ -4,31 +4,30 @@ namespace App\Http\Controllers\Api\Staff\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Owner;
-use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
-    use AuthenticatesUsers;
-
-    protected $username;
-
-    public function __construct()
-    {
-        parent::__construct();
-        $this->username = $this->findUsername();
-    }
-
     public function login(Request $request)
     {
-        $validator = $this->validateLogin($request);
+        $validator = Validator::make($request->all(), [
+            'username' => 'nullable|string',
+            'email' => 'nullable|string',
+            'password' => 'required|string',
+        ]);
 
         if ($validator->fails()) {
             return responseError('validation_error', $validator->errors());
         }
 
-        $staff = Owner::where($this->username, $request->{$this->username})->first();
+        $loginInput = $request->input('email') ?? $request->input('username');
+        if (!$loginInput) {
+            return responseError('validation_error', ['Email or username required']);
+        }
+
+        $staff = Owner::where('email', $loginInput)->first();
 
         if (!$staff || !Hash::check($request->password, $staff->password)) {
             return responseError('unauthorized_user', ['Unauthorized staff']);

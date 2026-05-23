@@ -368,17 +368,7 @@ class DiscountController extends Controller
      */
     public function getEarlyBirdRules()
     {
-        $rules = DiscountRule::forOwner(auth()->guard('owner')->id())
-            ->where('discount_type', 'early_bird')
-            ->active()
-            ->with(['roomType'])
-            ->orderBy('priority', 'desc')
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $rules
-        ]);
+        return $this->getByType('early_bird');
     }
 
     /**
@@ -386,17 +376,7 @@ class DiscountController extends Controller
      */
     public function getLastMinuteRules()
     {
-        $rules = DiscountRule::forOwner(auth()->guard('owner')->id())
-            ->where('discount_type', 'last_minute')
-            ->active()
-            ->with(['roomType'])
-            ->orderBy('priority', 'desc')
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $rules
-        ]);
+        return $this->getByType('last_minute');
     }
 
     /**
@@ -404,17 +384,27 @@ class DiscountController extends Controller
      */
     public function getGroupBookingRules()
     {
+        return $this->getByType('group_booking');
+    }
+
+    /**
+     * Get discount rules filtered by discount_type.
+     */
+    public function getByType($type)
+    {
+        $allowed = ['early_bird', 'last_minute', 'group_booking', 'extended_stay', 'promotional', 'loyalty'];
+        if (!in_array($type, $allowed, true)) {
+            return response()->json(['success' => false, 'message' => 'Invalid discount type'], 422);
+        }
+
         $rules = DiscountRule::forOwner(auth()->guard('owner')->id())
-            ->where('discount_type', 'group_booking')
+            ->where('discount_type', $type)
             ->active()
             ->with(['roomType'])
             ->orderBy('priority', 'desc')
             ->get();
 
-        return response()->json([
-            'success' => true,
-            'data' => $rules
-        ]);
+        return response()->json(['success' => true, 'data' => $rules]);
     }
 
     /**

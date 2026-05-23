@@ -644,4 +644,90 @@ class CorporateRateController extends Controller
             'data' => $rate->fresh()
         ]);
     }
+
+    /**
+     * Renew a contract — alias for extendContract.
+     */
+    public function renewContract(Request $request, $id)
+    {
+        return $this->extendContract($request, $id);
+    }
+
+    /**
+     * Get corporate rates for a specific company.
+     */
+    public function getByCompany(Request $request, $company)
+    {
+        $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
+            ->forCompany($company)
+            ->with(['roomType'])
+            ->orderBy('contract_end_date', 'desc')
+            ->get();
+
+        return response()->json(['success' => true, 'data' => $rates]);
+    }
+
+    /**
+     * Search corporate rates by company name, contract number, contact person, or email.
+     */
+    public function search(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'q' => 'nullable|string|max:255',
+            'rate_type' => 'nullable|in:percentage_discount,fixed_discount,fixed_rate',
+            'status' => 'nullable|in:active,inactive,expired,expiring',
+            'room_type_id' => 'nullable|exists:room_types,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $query = CorporateRate::forOwner(auth()->guard('owner')->id())->with(['roomType']);
+
+        if ($request->filled('q')) {
+            $needle = '%' . $request->q . '%';
+            $query->where(function ($sub) use ($needle) {
+                $sub->where('company_name', 'like', $needle)
+                    ->orWhere('contract_number', 'like', $needle)
+                    ->orWhere('contact_person', 'like', $needle)
+                    ->orWhere('company_email', 'like', $needle);
+            });
+        }
+        if ($request->filled('rate_type')) {
+            $query->where('rate_type', $request->rate_type);
+        }
+        if ($request->filled('room_type_id')) {
+            $query->where('room_type_id', $request->room_type_id);
+        }
+        if ($request->status === 'active') {
+            $query->active();
+        } elseif ($request->status === 'inactive') {
+            $query->where('is_active', false);
+        } elseif ($request->status === 'expired') {
+            $query->where('contract_end_date', '<', now());
+        } elseif ($request->status === 'expiring') {
+            $query->active()
+                  ->where('contract_end_date', '>', now())
+                  ->where('contract_end_date', '<=', now()->addDays(30));
+        }
+
+        $results = $query->orderBy('company_name')->limit(100)->get();
+
+        return response()->json(['success' => true, 'data' => $results]);
+    }
+
+    /**
+     * List distinct companies with aggregated contract metadata.
+     */
+    public function getCompanies()
+    {
+        $companies = CorporateRate::forOwner(auth()->guard('owner')->id())
+            ->selectRaw('company_name, company_email, company_phone, COUNT(*) as rate_count, MAX(contract_end_date) as latest_contract_end, SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_count')
+            ->groupBy('company_name', 'company_email', 'company_phone')
+            ->orderBy('company_name')
+            ->get();
+
+        return response()->json(['success' => true, 'data' => $companies]);
+    }
 }

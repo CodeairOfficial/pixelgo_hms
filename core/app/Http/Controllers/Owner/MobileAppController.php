@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Services\DigitalKeyService;
 use App\Services\ChatService;
-use App\Services\VoiceCommandService;
 use App\Models\Booking;
 use App\Models\Guest;
 use App\Models\Room;
@@ -17,16 +16,13 @@ class MobileAppController extends Controller
 {
     protected $digitalKeyService;
     protected $chatService;
-    protected $voiceCommandService;
 
     public function __construct(
         DigitalKeyService $digitalKeyService,
-        ChatService $chatService,
-        VoiceCommandService $voiceCommandService
+        ChatService $chatService
     ) {
         $this->digitalKeyService = $digitalKeyService;
         $this->chatService = $chatService;
-        $this->voiceCommandService = $voiceCommandService;
     }
 
     /**
@@ -330,82 +326,6 @@ class MobileAppController extends Controller
     }
 
     /**
-     * Process voice command.
-     */
-    public function processVoiceCommand(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'command_text' => 'nullable|string|max:500',
-            'recognized_text' => 'required|string|max:500',
-            'user_id' => 'nullable',
-            'user_type' => 'nullable|in:guest,staff,admin',
-            'device_info' => 'nullable|array',
-            'language' => 'nullable|string|size:2',
-            'confidence_score' => 'nullable|numeric|min:0|max:1',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $commandData = [
-            'command_text' => $request->command_text,
-            'recognized_text' => $request->recognized_text,
-            'user_id' => $request->user_id,
-            'user_type' => $request->user_type,
-            'metadata' => array_merge($request->metadata ?? [], [
-                'device_info' => $request->device_info,
-                'language' => $request->language ?? 'en',
-                'confidence_score' => $request->confidence_score,
-                'processing_time_ms' => null, // Will be calculated by service
-            ]),
-        ];
-
-        $result = $this->voiceCommandService->processCommand($commandData);
-
-        return response()->json([
-            'success' => $result['success'],
-            'message' => $result['message'],
-            'data' => $result,
-        ], $result['success'] ? 200 : 400);
-    }
-
-    /**
-     * Get voice command suggestions.
-     */
-    public function getVoiceCommandSuggestions(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'user_type' => 'nullable|in:guest,staff,admin',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation failed',
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $suggestions = $this->voiceCommandService->getCommandSuggestions(
-            $request->user_type ?? 'guest'
-        );
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Command suggestions retrieved successfully',
-            'data' => [
-                'user_type' => $request->user_type ?? 'guest',
-                'suggestions' => $suggestions,
-            ],
-        ]);
-    }
-
-    /**
      * Record mobile check-in.
      */
     public function recordMobileCheckin(Request $request)
@@ -551,7 +471,6 @@ class MobileAppController extends Controller
 
         $digitalKeyStats = $this->digitalKeyService->getStatistics($hotelId);
         $chatStats = $this->chatService->getStatistics($hotelId);
-        $voiceCommandStats = $this->voiceCommandService->getStatistics($hotelId);
 
         return response()->json([
             'success' => true,
@@ -559,15 +478,12 @@ class MobileAppController extends Controller
             'data' => [
                 'digital_keys' => $digitalKeyStats,
                 'chat' => $chatStats,
-                'voice_commands' => $voiceCommandStats,
                 'summary' => [
                     'total_digital_keys' => $digitalKeyStats['keys']['total'] ?? 0,
                     'total_chat_messages' => $chatStats['total_messages'] ?? 0,
-                    'total_voice_commands' => $voiceCommandStats['total_commands'] ?? 0,
                     'active_features' => [
                         'digital_keys' => $digitalKeyStats['keys']['active'] ?? 0 > 0,
                         'chat' => $chatStats['total_messages'] ?? 0 > 0,
-                        'voice_commands' => $voiceCommandStats['total_commands'] ?? 0 > 0,
                         'mobile_checkin' => true, // Assuming enabled
                         'mobile_checkout' => true, // Assuming enabled
                     ],

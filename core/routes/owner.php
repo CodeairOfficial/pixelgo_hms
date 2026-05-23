@@ -1063,12 +1063,6 @@ Route::middleware('owner')->group(function () {
             Route::get('/chat/unread-count', 'getUnreadMessageCount')->name('chat.unread-count');
             Route::get('/chat/statistics', 'getChatStatistics')->name('chat.statistics');
 
-            // Voice Commands
-            Route::post('/voice-commands/process', 'processVoiceCommand')->name('voice-commands.process');
-            Route::get('/voice-commands/history', 'getVoiceCommandHistory')->name('voice-commands.history');
-            Route::get('/voice-commands/statistics', 'getVoiceCommandStatistics')->name('voice-commands.statistics');
-            Route::get('/voice-commands/common-commands', 'getCommonVoiceCommands')->name('voice-commands.common');
-
             // Mobile Check-in/Check-out
             Route::post('/mobile-checkin', 'recordMobileCheckin')->name('mobile-checkin.record');
             Route::post('/mobile-checkout', 'recordMobileCheckout')->name('mobile-checkout.record');

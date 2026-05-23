@@ -73,7 +73,6 @@ return Application::configure(basePath: dirname(__DIR__))
                     ->group(base_path('routes/api_user.php'));
 
                 Route::prefix('api/staff')
-                    ->namespace('Api\Staff')
                     ->middleware(['api', 'maintenance', \App\Http\Middleware\SecurityHeadersMiddleware::class])
                     ->group(base_path('routes/api_staff.php'));
 
