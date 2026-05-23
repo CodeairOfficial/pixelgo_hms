@@ -7,20 +7,17 @@ use App\Models\Owner;
 use App\Models\OwnerLogin;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
     use AuthenticatesUsers;
 
-    protected $username;
-
     public function __construct()
     {
         parent::__construct();
-        $this->username = $this->findUsername();
     }
 
     public function login(Request $request)
@@ -28,39 +25,37 @@ class LoginController extends Controller
         $validator = $this->validateLogin($request);
 
         if ($validator->fails()) {
-            return responseError('validation_error', $validator->errors());  
+            return responseError('validation_error', $validator->errors());
         }
 
-        $credentials = [
-            $this->username => $request->{$this->username},
-            'password' => $request->password,
-        ];
+        $loginInput = $request->input('email') ?? $request->input('username');
 
-        $owner = Owner::where($this->username, $request->{$this->username})->first();
+        $owner = Owner::where('email', $loginInput)->first();
 
-        if (!$owner || !Hash::check($request->password, $owner->password)) { 
+        if (!$owner || !Hash::check($request->password, $owner->password)) {
             $notify[] = 'Unauthorized owner';
             return responseError('unauthorized_user', $notify);
         }
 
-        // Auth::guard('owner')->attempt() uses sessions which might fail in stateless API contexts 
-        // without proper guard configuration, so we manually check and log them in via Sanctum.
-        
-        // Check if owner is active
-        if ($owner->status != 1) { // Assuming 1 is active, check constants later
-             $notify[] = 'Account is not active';
-             return responseError('account_inactive', $notify);
+        if ($owner->status != 1) {
+            $notify[] = 'Account is not active';
+            return responseError('account_inactive', $notify);
         }
 
         $tokenResult = $owner->createToken('owner_token', ['owner'])->plainTextToken;
-        $this->saveLoginLog($request, $owner);
-        
+
+        try {
+            $this->saveLoginLog($request, $owner);
+        } catch (\Throwable $e) {
+            Log::warning('Owner login log failed: ' . $e->getMessage(), ['owner_id' => $owner->id]);
+        }
+
         $notify[] = 'Login Successful';
 
         return responseSuccess('login_success', $notify, [
             'user' => $owner,
             'access_token' => $tokenResult,
-            'token_type' => 'Bearer'
+            'token_type' => 'Bearer',
         ]);
     }
 
@@ -68,14 +63,14 @@ class LoginController extends Controller
     {
         $notify[] = 'User Information';
         return responseSuccess('user_info', $notify, [
-            'user' => auth()->user()
+            'user' => auth()->user(),
         ]);
     }
 
     public function updateProfile(Request $request)
     {
         $owner = auth()->user();
-        
+
         $validator = Validator::make($request->all(), [
             'firstname' => 'required|string|max:50',
             'lastname' => 'required|string|max:50',
@@ -89,15 +84,11 @@ class LoginController extends Controller
         $owner->firstname = $request->firstname;
         $owner->lastname = $request->lastname;
         $owner->mobile = $request->mobile;
-        
-        // Handle Image Upload if needed later
-        // if ($request->hasFile('image')) { ... }
-
         $owner->save();
 
         $notify[] = 'Profile updated successfully';
         return responseSuccess('profile_updated', $notify, [
-            'user' => $owner
+            'user' => $owner,
         ]);
     }
 
@@ -132,32 +123,18 @@ class LoginController extends Controller
         return responseSuccess('logout_success', $notify);
     }
 
-    public function findUsername()
-    {
-        $login = request()->input('username');
-
-        // Check if input is email or username
-        $fieldType = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
-        
-        // Merge the correct field into request so Auth::attempt can use it
-        request()->merge([$fieldType => $login]);
-        
-        return $fieldType;
-    }
-
     public function username()
     {
-        return $this->username;
+        return 'email';
     }
 
     protected function validateLogin(Request $request)
     {
-        $validation_rule = [
-            $this->username() => 'required|string',
+        return Validator::make($request->all(), [
+            'username' => 'required_without:email|string',
+            'email' => 'required_without:username|string',
             'password' => 'required|string',
-        ];
-
-        return Validator::make($request->all(), $validation_rule);
+        ]);
     }
 
     protected function saveLoginLog($request, $owner)
@@ -173,16 +150,16 @@ class LoginController extends Controller
             $ownerLogin->country = $exist->country;
         } else {
             $info = json_decode(json_encode(getIpInfo()), true);
-            $ownerLogin->longitude = @implode(',', $info['long']);
-            $ownerLogin->latitude = @implode(',', $info['lat']);
-            $ownerLogin->city = @implode(',', $info['city']);
-            $ownerLogin->country_code = @implode(',', $info['code']);
-            $ownerLogin->country = @implode(',', $info['country']);
+            $ownerLogin->longitude = @implode(',', $info['long'] ?? []);
+            $ownerLogin->latitude = @implode(',', $info['lat'] ?? []);
+            $ownerLogin->city = @implode(',', $info['city'] ?? []);
+            $ownerLogin->country_code = @implode(',', $info['code'] ?? []);
+            $ownerLogin->country = @implode(',', $info['country'] ?? []);
         }
 
         $userAgent = osBrowser();
         $ownerLogin->owner_id = $owner->id;
-        $ownerLogin->owner_ip =  $ip;
+        $ownerLogin->owner_ip = $ip;
 
         $ownerLogin->browser = @$userAgent['browser'];
         $ownerLogin->os = @$userAgent['os_platform'];

@@ -65,10 +65,18 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 16),
               TextField(
                 controller: _usernameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Username / Email',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.person),
+                keyboardType: _selectedRole == UserRole.owner
+                    ? TextInputType.emailAddress
+                    : TextInputType.text,
+                decoration: InputDecoration(
+                  labelText: _selectedRole == UserRole.owner
+                      ? 'Email'
+                      : 'Username / Email',
+                  helperText: _selectedRole == UserRole.owner
+                      ? 'Vendors log in with their registered email'
+                      : null,
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.person),
                 ),
               ),
               const SizedBox(height: 16),

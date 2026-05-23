@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Lib\SocialLogin;
+use App\Models\Owner;
 use App\Models\UserLogin;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -57,11 +60,15 @@ class LoginController extends Controller
 
         $credentials = request([$this->username, 'password']);
 
-        // Try User Login
+        // Try User Login (users table has both username & email columns, so attempt() is safe here)
         if (Auth::attempt($credentials)) {
             $user = $request->user();
             $tokenResult = $user->createToken('auth_token', ['user'])->plainTextToken;
-            $this->authenticated($request, $user);
+            try {
+                $this->authenticated($request, $user);
+            } catch (\Throwable $e) {
+                Log::warning('User login log failed: ' . $e->getMessage(), ['user_id' => $user->id]);
+            }
             $notify[] = 'Login Successful';
 
             return responseSuccess('login_success', $notify, [
@@ -72,9 +79,11 @@ class LoginController extends Controller
             ]);
         }
 
-        // Try Owner Login
-        if (Auth::guard('owner')->attempt($credentials)) {
-            $owner = Auth::guard('owner')->user();
+        // Try Owner Login — email only (owners table has no username column on prod schema).
+        // Bypass Auth::guard('owner')->attempt() because it would query owners.username and 500.
+        $loginInput = $request->input('username') ?? $request->input('email');
+        $owner = Owner::where('email', $loginInput)->first();
+        if ($owner && Hash::check($request->password, $owner->password)) {
             if ($owner->status != 1) {
                 $notify[] = 'Account is not active';
                 return responseError('account_inactive', $notify);
@@ -140,11 +149,11 @@ class LoginController extends Controller
             $userLogin->country =  $exist->country;
         } else {
             $info = json_decode(json_encode(getIpInfo()), true);
-            $userLogin->longitude =  @implode(',', $info['long']);
-            $userLogin->latitude =  @implode(',', $info['lat']);
-            $userLogin->city =  @implode(',', $info['city']);
-            $userLogin->country_code = @implode(',', $info['code']);
-            $userLogin->country =  @implode(',', $info['country']);
+            $userLogin->longitude =  @implode(',', $info['long'] ?? []);
+            $userLogin->latitude =  @implode(',', $info['lat'] ?? []);
+            $userLogin->city =  @implode(',', $info['city'] ?? []);
+            $userLogin->country_code = @implode(',', $info['code'] ?? []);
+            $userLogin->country =  @implode(',', $info['country'] ?? []);
         }
 
         $userAgent = osBrowser();
