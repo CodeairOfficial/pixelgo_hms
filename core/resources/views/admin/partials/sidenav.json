@@ -657,6 +657,13 @@
             }
         ]
     },
+    "newsletter_subscribers": {
+        "title": "Newsletter",
+        "header":"Support & Report",
+        "icon": "las la-envelope-open-text",
+        "route_name": "admin.newsletter.subscribers.index",
+        "menu_active": "admin.newsletter.subscribers*"
+    },
     "reports": {
         "title": "Report",
         "icon": "la la-list",

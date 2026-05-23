@@ -233,7 +233,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
@@ -241,7 +241,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
@@ -262,7 +262,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
@@ -329,7 +329,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                     Route::get('bill/{id}', 'bill');
                     Route::get('print/{id}', 'printBill');
                     Route::post('convert/{id}', 'convertToBill');
-                    // Route::post('status/{id}', 'status');
+                    Route::post('status/{id}', 'status');
                     Route::post('extras/{id}', 'extras');
                     Route::get('live', 'live');
                     Route::get('live/data', 'liveData');
@@ -465,6 +465,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::get('room/search', 'searchRoom');
                 Route::post('room/session-data/update', 'updateRoomSessionData');
                 Route::get('available_room', 'getRooms');
+                Route::post('available-rooms', 'availableRooms');
             });
 
             Route::name('booking.')->prefix('booking')->group(function () {
@@ -707,6 +708,11 @@ Route::middleware(['auth:sanctum'])->group(function () {
                 Route::get('/', 'index');
                 Route::get('create', 'create');
                 Route::post('store', 'store');
+                Route::get('{id}', 'show');
+                Route::post('{id}/update', 'update');
+                Route::post('{id}/delete', 'delete');
+                Route::post('{id}/checklist/{checklistId}', 'toggleChecklistItem');
+                Route::post('{id}/consumables', 'updateConsumables');
                 // Route::post('status/{id}', 'status');
 
                 // Products

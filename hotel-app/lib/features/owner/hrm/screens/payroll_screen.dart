@@ -40,12 +40,13 @@ class _PayrollScreenState extends State<PayrollScreen> {
 
   void _showPayrollForm({dynamic payroll}) {
     String? staffId = payroll?['staff_id']?.toString();
-    final monthController = TextEditingController(text: payroll?['month']?.toString() ?? '');
-    final yearController = TextEditingController(text: payroll?['year']?.toString() ?? '');
+    final monthController = TextEditingController(text: payroll?['month']?.toString().split('-').last ?? '');
+    final yearController = TextEditingController(text: payroll?['month']?.toString().split('-').first ?? payroll?['year']?.toString() ?? '');
     final basicController = TextEditingController(text: payroll?['basic_salary']?.toString() ?? '');
-    final bonusController = TextEditingController(text: payroll?['bonus']?.toString() ?? '0');
+    final allowanceController = TextEditingController(text: payroll?['allowances']?.toString() ?? '0');
     final deductionController = TextEditingController(text: payroll?['deductions']?.toString() ?? '0');
-    String status = (payroll?['status']?.toString() ?? 'pending');
+    int status = int.tryParse(payroll?['status']?.toString() ?? '0') ?? 0;
+    final noteController = TextEditingController(text: payroll?['note']?.toString() ?? '');
 
     showDialog(
       context: context,
@@ -102,9 +103,9 @@ class _PayrollScreenState extends State<PayrollScreen> {
                       children: [
                         Expanded(
                           child: TextField(
-                            controller: bonusController,
+                            controller: allowanceController,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Bonus', border: OutlineInputBorder()),
+                            decoration: const InputDecoration(labelText: 'Allowances', border: OutlineInputBorder()),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -118,16 +119,21 @@ class _PayrollScreenState extends State<PayrollScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
+                    DropdownButtonFormField<int>(
                       value: status,
                       isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder()),
                       items: const [
-                        DropdownMenuItem(value: 'pending', child: Text('Pending')),
-                        DropdownMenuItem(value: 'processed', child: Text('Processed')),
-                        DropdownMenuItem(value: 'paid', child: Text('Paid')),
+                        DropdownMenuItem(value: 0, child: Text('Unpaid')),
+                        DropdownMenuItem(value: 1, child: Text('Paid')),
                       ],
-                      onChanged: (v) => setDialogState(() => status = v ?? 'pending'),
+                      onChanged: (v) => setDialogState(() => status = v ?? 0),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: noteController,
+                      decoration: const InputDecoration(labelText: 'Note (optional)', border: OutlineInputBorder()),
+                      maxLines: 2,
                     ),
                   ],
                 ),
@@ -141,15 +147,18 @@ class _PayrollScreenState extends State<PayrollScreen> {
                       return;
                     }
                     try {
+                      final monthVal = int.tryParse(monthController.text.trim()) ?? 1;
+                      final yearVal = yearController.text.trim();
+                      final monthStr = '$yearVal-${monthVal.toString().padLeft(2, '0')}';
                       final endpoint = payroll == null ? '/hrm/payroll/store' : '/hrm/payroll/update/${payroll['id']}';
                       await _api.post(endpoint, {
                         'staff_id': staffId,
-                        'month': monthController.text,
-                        'year': yearController.text,
-                        'basic_salary': basicController.text,
-                        'bonus': bonusController.text,
-                        'deductions': deductionController.text,
+                        'month': monthStr,
+                        'basic_salary': double.tryParse(basicController.text.trim()) ?? 0,
+                        'allowances': double.tryParse(allowanceController.text.trim()) ?? 0,
+                        'deductions': double.tryParse(deductionController.text.trim()) ?? 0,
                         'status': status,
+                        'note': noteController.text.trim().isEmpty ? null : noteController.text.trim(),
                       });
                       if (context.mounted) {
                         Navigator.pop(context);
@@ -181,14 +190,9 @@ class _PayrollScreenState extends State<PayrollScreen> {
   }
 
   Color _statusColor(String? s) {
-    switch ((s ?? '').toLowerCase()) {
-      case 'paid':
-        return Colors.green;
-      case 'processed':
-        return Colors.blue;
-      default:
-        return Colors.orange;
-    }
+    final v = int.tryParse((s ?? '0').toString()) ?? 0;
+    if (v == 1) return Colors.green;
+    return Colors.orange;
   }
 
   @override
@@ -216,15 +220,15 @@ class _PayrollScreenState extends State<PayrollScreen> {
                     final p = _payrolls[index];
                     final staff = p['staff'];
                     final name = staff != null ? '${staff['firstname'] ?? ''} ${staff['lastname'] ?? ''}'.trim() : 'Staff #${p['staff_id']}';
-                    final status = p['status']?.toString() ?? 'pending';
-                    final total = (p['basic_salary'] ?? 0) + (p['bonus'] ?? 0) - (p['deductions'] ?? 0);
+                    final status = p['status']?.toString() ?? '0';
+                    final total = p['net_salary'] ?? ((p['basic_salary'] ?? 0) + (p['allowances'] ?? 0) - (p['deductions'] ?? 0));
                     return ListTile(
                       leading: CircleAvatar(
                         backgroundColor: _statusColor(status).withAlpha(30),
                         child: Icon(Icons.payments, color: _statusColor(status)),
                       ),
-                      title: Text('$name • $status'.toUpperCase()),
-                      subtitle: Text('Month: ${p['month']}/${p['year']} • Basic: ${p['basic_salary']} • Net: $total'),
+                      title: Text('$name • ${status == '1' ? 'PAID' : 'UNPAID'}'),
+                      subtitle: Text('Month: ${p['month']} • Basic: ${p['basic_salary']} • Net: $total'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -267,4 +271,3 @@ class _PayrollScreenState extends State<PayrollScreen> {
     );
   }
 }
-

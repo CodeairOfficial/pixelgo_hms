@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../core/api/api_client.dart';
 
-enum UserRole { admin, owner, guest, none }
+enum UserRole { admin, owner, staff, guest, none }
 
 class AuthProvider with ChangeNotifier {
   final ApiClient _api = ApiClient();
@@ -25,6 +25,7 @@ class AuthProvider with ChangeNotifier {
     _isAuthenticated = token != null;
     if (roleStr == 'admin') _role = UserRole.admin;
     else if (roleStr == 'owner') _role = UserRole.owner;
+    else if (roleStr == 'staff') _role = UserRole.staff;
     else if (roleStr == 'guest') _role = UserRole.guest;
     
     notifyListeners();
@@ -38,6 +39,7 @@ class AuthProvider with ChangeNotifier {
     String endpoint = '';
     if (loginRole == UserRole.admin) endpoint = '/api/admin/login';
     if (loginRole == UserRole.owner) endpoint = '/api/owner/login';
+    if (loginRole == UserRole.staff) endpoint = '/api/staff/login';
     if (loginRole == UserRole.guest) endpoint = '/api/user/login';
 
     try {

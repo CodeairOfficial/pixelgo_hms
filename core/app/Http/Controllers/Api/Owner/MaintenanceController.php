@@ -15,10 +15,14 @@ class MaintenanceController extends Controller
         return responseSuccess('success', ['Data fetched successfully'], []);
     }
 
-    public function index()
+    public function index(Request $request)
     {
         
-        $tickets = MaintenanceTicket::currentOwner()->when(session()->get('active_hotel_id'), function($q){ $q->where('hotel_id', session()->get('active_hotel_id')); })->orderByDesc('id')->paginate(20);
+        $hotelId = (int) ($request->header('X-Hotel-Id') ?: 0);
+        $tickets = MaintenanceTicket::currentOwner()
+            ->when($hotelId, function ($q) use ($hotelId) { $q->where('hotel_id', $hotelId); })
+            ->orderByDesc('id')
+            ->paginate(20);
         return responseSuccess('success', ['Data fetched successfully'], ['tickets' => $tickets]);
     }
 
@@ -29,7 +33,7 @@ class MaintenanceController extends Controller
             'issue' => 'required|string',
             'severity' => 'required|in:low,medium,high,critical'
         ]);
-        $hotelId = session()->get('active_hotel_id');
+        $hotelId = (int) ($request->header('X-Hotel-Id') ?: 0);
         $t = new MaintenanceTicket();
         $t->owner_id = getOwnerParentId();
         $t->hotel_id = $hotelId ?: Hotel::currentOwner()->value('id');
@@ -39,7 +43,7 @@ class MaintenanceController extends Controller
         $t->status = 'open';
         $t->opened_at = now();
         $t->save();
-        return back();
+        return responseSuccess('success', ['Ticket created successfully'], ['ticket' => $t]);
     }
 
     public function updateStatus(Request $request, $id)
@@ -49,7 +53,6 @@ class MaintenanceController extends Controller
         $t->status = $request->status;
         if ($request->status === 'closed') { $t->closed_at = now(); }
         $t->save();
-        return back();
+        return responseSuccess('success', ['Status updated successfully'], ['ticket' => $t]);
     }
 }
-

@@ -71,11 +71,13 @@ class NotificationService {
   }
 
   Future<void> _syncToken(String token) async {
+    final roleStr = await _storage.read(key: 'user_role');
+    if (roleStr == null) return;
     try {
-      final role = await _storage.read(key: 'user_role');
-      final endpoint = switch (role) {
+      final endpoint = switch (roleStr) {
         'admin' => '/api/admin/notification/update-fcm-token',
         'guest' => '/api/user/notifications/update-fcm-token',
+        'staff' => '/api/staff/notifications/update-fcm-token',
         _       => '/api/owner/notifications/update-fcm-token',
       };
       await _api.postRaw(endpoint, {'token': token});
@@ -87,9 +89,11 @@ class NotificationService {
   }
 
   Future<List<dynamic>> fetchNotifications() async {
+    final roleStr = await _storage.read(key: 'user_role');
+    if (roleStr != 'owner') return [];
     try {
-      final response = await _api.get('/api/owner/notifications');
-      return response['notifications']['data'] ?? [];
+      final response = await _api.get('/notifications');
+      return response['notifications']?['data'] ?? [];
     } catch (e) {
       return [];
     }

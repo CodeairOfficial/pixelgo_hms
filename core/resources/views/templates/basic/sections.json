@@ -196,5 +196,64 @@
             "button_name_2": "text",
             "button_url_2": "text"
         }
+    },
+    "premium_header": {
+        "builder": true,
+        "no_selection": true,
+        "name": "Premium Header",
+        "content": {
+            "images": {
+                "logo": {
+                    "size": "180x50"
+                }
+            },
+            "logo_alt": "text",
+            "login_text": "text",
+            "register_text": "text",
+            "modal_title_login": "text",
+            "modal_sub_login": "textarea",
+            "modal_title_register": "text",
+            "modal_sub_register": "textarea",
+            "business_label": "text",
+            "business_desc": "textarea",
+            "reseller_label": "text",
+            "reseller_desc": "textarea"
+        },
+        "element": {
+            "label": "text",
+            "url": "text",
+            "modal": true
+        }
+    },
+    "premium_footer": {
+        "builder": true,
+        "no_selection": true,
+        "name": "Premium Footer",
+        "content": {
+            "images": {
+                "logo": {
+                    "size": "180x50"
+                }
+            },
+            "brand_desc": "textarea",
+            "product_title": "text",
+            "company_title": "text",
+            "get_started_title": "text",
+            "bottom_copy": "text",
+            "made_text": "text"
+        },
+        "element": {
+            "select": {
+                "name": "group",
+                "options": {
+                    "product": "Product",
+                    "company": "Company",
+                    "get_started": "Get Started"
+                }
+            },
+            "label": "text",
+            "url": "text",
+            "modal": true
+        }
     }
 }

@@ -37,8 +37,8 @@ class _PositionsScreenState extends State<PositionsScreen> {
   }
 
   void _showForm({dynamic item}) {
-    final nameController = TextEditingController(text: item?['position_name']);
-    bool isActive = item?['status'] == 1 || item == null;
+    final titleController = TextEditingController(text: item?['position_name']);
+    final descController = TextEditingController(text: item?['position_details']);
     showDialog(
       context: context,
       builder: (context) {
@@ -50,15 +50,15 @@ class _PositionsScreenState extends State<PositionsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
-                    controller: nameController,
-                    decoration: const InputDecoration(labelText: 'Position Name', border: OutlineInputBorder()),
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'Title', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 16),
-                  SwitchListTile(
-                    title: const Text('Active Status'),
-                    value: isActive,
-                    onChanged: (v) => setDialogState(() => isActive = v),
-                  )
+                  TextField(
+                    controller: descController,
+                    decoration: const InputDecoration(labelText: 'Description (optional)', border: OutlineInputBorder()),
+                    maxLines: 3,
+                  ),
                 ],
               ),
             ),
@@ -69,8 +69,8 @@ class _PositionsScreenState extends State<PositionsScreen> {
                   try {
                     final endpoint = item == null ? '/hrm/positions/store' : '/hrm/positions/update/${item['id']}';
                     await _api.post(endpoint, {
-                      'position_name': nameController.text,
-                      'status': isActive ? 1 : 0,
+                      'title': titleController.text.trim(),
+                      'description': descController.text.trim().isEmpty ? null : descController.text.trim(),
                     });
                     if (context.mounted) {
                       Navigator.pop(context);

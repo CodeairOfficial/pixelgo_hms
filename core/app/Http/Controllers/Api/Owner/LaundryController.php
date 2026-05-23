@@ -10,7 +10,7 @@ class LaundryController extends Controller
 {
     public function index()
     {
-        $orders = LaundryOrder::where('owner_id', auth()->id())->latest()->get();
+        $orders = LaundryOrder::where('owner_id', getOwnerParentId())->latest()->get();
         return responseSuccess('laundry_orders', null, [
             'orders' => $orders
         ]);
@@ -22,7 +22,7 @@ class LaundryController extends Controller
             'status' => 'required|in:Pending,Processing,Ready,Delivered'
         ]);
 
-        $order = LaundryOrder::where('owner_id', auth()->id())->findOrFail($id);
+        $order = LaundryOrder::where('owner_id', getOwnerParentId())->findOrFail($id);
         $order->status = $request->status;
         $order->save();
 

@@ -21,7 +21,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
 
   Future<void> _fetch() async {
     try {
-      final res = await _api.get('/hrm-holiday');
+      final res = await _api.get('/hrm/holiday/');
       if (mounted) {
         setState(() {
           _items = res['holidays']['data'] ?? res['holidays'] ?? [];
@@ -37,9 +37,8 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
   }
 
   void _showForm({dynamic item}) {
-    final titleController = TextEditingController(text: item?['title']);
+    final descController = TextEditingController(text: item?['description']);
     final dateController = TextEditingController(text: item?['date'] ?? '');
-    bool isActive = item?['status'] == 1 || item == null;
     showDialog(
       context: context,
       builder: (context) {
@@ -51,19 +50,13 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
-                    controller: titleController,
-                    decoration: const InputDecoration(labelText: 'Title', border: OutlineInputBorder()),
+                    controller: descController,
+                    decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: dateController,
                     decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)', border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 16),
-                  SwitchListTile(
-                    title: const Text('Active Status'),
-                    value: isActive,
-                    onChanged: (v) => setDialogState(() => isActive = v),
                   ),
                 ],
               ),
@@ -73,11 +66,10 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
               ElevatedButton(
                 onPressed: () async {
                   try {
-                    final endpoint = item == null ? '/hrm-holiday/store' : '/hrm-holiday/update/${item['id']}';
+                    final endpoint = item == null ? '/hrm/holiday/store' : '/hrm/holiday/update/${item['id']}';
                     await _api.post(endpoint, {
-                      'title': titleController.text,
+                      'description': descController.text,
                       'date': dateController.text,
-                      'status': isActive ? 1 : 0,
                     });
                     if (context.mounted) {
                       Navigator.pop(context);
@@ -100,7 +92,7 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
 
   void _delete(int id) async {
     try {
-      await _api.post('/hrm-holiday/delete/$id', {});
+      await _api.post('/hrm/holiday/delete/$id', {});
       _fetch();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
@@ -131,10 +123,10 @@ class _HolidaysScreenState extends State<HolidaysScreen> {
                     final h = _items[index];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: (h['status'] == 1 ? Colors.green : Colors.red).withAlpha(30),
-                        child: Icon(Icons.holiday_village, color: h['status'] == 1 ? Colors.green : Colors.red),
+                        backgroundColor: Colors.blue.withAlpha(30),
+                        child: const Icon(Icons.holiday_village, color: Colors.blue),
                       ),
-                      title: Text(h['title'] ?? 'Holiday'),
+                      title: Text(h['description'] ?? 'Holiday'),
                       subtitle: Text(h['date'] ?? ''),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

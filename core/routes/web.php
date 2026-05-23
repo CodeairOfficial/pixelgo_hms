@@ -8,6 +8,7 @@ use App\Http\Controllers\Guest\RestaurantController as GuestRestaurantController
 use App\Http\Controllers\Guest\AuthController as GuestAuthController;
 use App\Http\Controllers\Guest\DashboardController as GuestDashboardController;
 use App\Http\Controllers\Owner\DayShiftController as OwnerDayShiftController;
+use App\Http\Controllers\OwnerRequestController;
 
 
 // /clear was previously exposed publicly — anyone could trigger a cache flush
@@ -43,8 +44,10 @@ Route::controller('\App\Http\Controllers\TicketController')->prefix('ticket')->n
 
 Route::get('app/deposit/confirm/{hash}', '\\App\\Http\\Controllers\\Gateway\\PaymentController@appDepositConfirm')->name('deposit.app.confirm');
 
-Route::controller('\App\Http\Controllers\OwnerRequestController')->name('vendor.')->group(function () {
-    Route::get('register-your-hotel', 'ownerRequest')->name('request');
+Route::redirect('register-your-hotel', 'register-your-business', 301);
+
+Route::controller(OwnerRequestController::class)->name('vendor.')->group(function () {
+    Route::get('register-your-business', 'ownerRequest')->name('request');
     Route::post('check', 'checkOwner')->name('check.user');
     Route::post('send-request', 'sendRequest')->name('request.send');
     Route::post('send-form-data/{id}', 'storeFormData')->name('send.form.data');
@@ -601,6 +604,23 @@ Route::get('debug/fix-booking-action-histories', function () {
 
 // Vendor Payment Webhooks
 Route::post('webhook/payment/{gateway}/{owner_id}', [\App\Http\Controllers\Gateway\PaymentController::class, 'vendorWebhook'])->name('webhook.payment');
+
+Route::get('/{key}', [\App\Http\Controllers\MarketingController::class, 'show'])
+    ->whereIn('key', [
+        'hotel-management',
+        'restaurant-pos',
+        'bar-system',
+        'banquet-events',
+        'resort-management',
+        'mobile-app',
+        'analytics-dashboard',
+        'about',
+        'mission',
+        'careers',
+        'partner-program',
+        'support-center',
+    ])
+    ->name('marketing.show');
 
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');

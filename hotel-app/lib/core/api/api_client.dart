@@ -25,17 +25,30 @@ class ApiClient {
   Future<String> _getBaseUrl() async {
     final roleStr = await _storage.read(key: 'user_role');
     if (roleStr == 'admin') return '$baseDomain/api/admin';
-    if (roleStr == 'guest') return '$baseDomain/api/user';
+    if (roleStr == 'guest') return '$baseDomain/api';
+    if (roleStr == 'staff') return '$baseDomain/api/staff';
     return '$baseDomain/api/owner'; // default
   }
 
   Future<Map<String, String>> _getHeaders() async {
     final token = await _storage.read(key: 'auth_token');
+    final activeHotelId = await _storage.read(key: 'active_hotel_id');
+    final activeOutletId = await _storage.read(key: 'active_outlet_id');
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (token != null) 'Authorization': 'Bearer $token',
+      // X-Outlet-Id is the canonical scope key going forward; X-Hotel-Id is kept
+      // as a compat shim for routes that haven't migrated to outlet scoping yet.
+      if (activeOutletId != null && activeOutletId.isNotEmpty) 'X-Outlet-Id': activeOutletId,
+      if (activeHotelId != null && activeHotelId.isNotEmpty) 'X-Hotel-Id': activeHotelId,
     };
+  }
+
+  Future<Map<String, String>> _getMultipartHeaders() async {
+    final headers = await _getHeaders();
+    headers.remove('Content-Type');
+    return headers;
   }
 
   Future<dynamic> get(String endpoint) async {
@@ -47,7 +60,7 @@ class ApiClient {
     return _processResponse(response);
   }
 
-  Future<dynamic> post(String endpoint, Map<String, dynamic> data) async {   
+  Future<dynamic> post(String endpoint, Map<String, dynamic> data) async {
     final baseUrl = await _getBaseUrl();
     final response = await http.post(
       Uri.parse('$baseUrl$endpoint'),
@@ -75,13 +88,21 @@ class ApiClient {
     return _processResponse(response);
   }
 
+  Future<dynamic> delete(String endpoint) async {
+    final baseUrl = await _getBaseUrl();
+    final response = await http.delete(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: await _getHeaders(),
+    );
+    return _processResponse(response);
+  }
+
   Future<dynamic> multipartPost(String path, String fileField, File file, {Map<String, String>? additionalFields}) async {
     final baseUrl = await _getBaseUrl();
     final url = Uri.parse('$baseUrl$path');
 
     final request = http.MultipartRequest('POST', url);
-    final headers = await _getHeaders();
-    request.headers.addAll(headers);
+    request.headers.addAll(await _getMultipartHeaders());
 
     if (additionalFields != null) {
       request.fields.addAll(additionalFields);
@@ -97,12 +118,53 @@ class ApiClient {
   Future<dynamic> multipartPostRaw(String path, String fileField, File file, {Map<String, String>? additionalFields}) async {
     final url = Uri.parse('$baseDomain$path');
     final request = http.MultipartRequest('POST', url);
-    final headers = await _getHeaders();
-    request.headers.addAll(headers);
+    request.headers.addAll(await _getMultipartHeaders());
+
     if (additionalFields != null) {
       request.fields.addAll(additionalFields);
     }
     request.files.add(await http.MultipartFile.fromPath(fileField, file.path));
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    return _processResponse(response);
+  }
+
+  Future<dynamic> multipartPostMany(
+    String path, {
+    Map<String, String>? fields,
+    Map<String, List<String>>? arrayFields,
+    Map<String, List<File>>? fileFields,
+  }) async {
+    final baseUrl = await _getBaseUrl();
+    final url = Uri.parse('$baseUrl$path');
+
+    final request = http.MultipartRequest('POST', url);
+    request.headers.addAll(await _getMultipartHeaders());
+
+    if (fields != null) {
+      request.fields.addAll(fields);
+    }
+
+    if (arrayFields != null) {
+      for (final entry in arrayFields.entries) {
+        final rawKey = entry.key;
+        final baseKey = rawKey.endsWith('[]') ? rawKey.substring(0, rawKey.length - 2) : rawKey;
+        for (var i = 0; i < entry.value.length; i++) {
+          request.fields['$baseKey[$i]'] = entry.value[i];
+        }
+      }
+    }
+
+    if (fileFields != null) {
+      for (final entry in fileFields.entries) {
+        final isArray = entry.key.endsWith('[]') || entry.value.length > 1;
+        final fieldName = isArray ? (entry.key.endsWith('[]') ? entry.key : '${entry.key}[]') : entry.key;
+        for (final file in entry.value) {
+          request.files.add(await http.MultipartFile.fromPath(fieldName, file.path));
+        }
+      }
+    }
+
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
     return _processResponse(response);

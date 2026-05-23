@@ -335,11 +335,19 @@ Route::middleware('admin')->group(function () {
         Route::get('pending', 'pendingTicket')->name('pending');
         Route::get('closed', 'closedTicket')->name('closed');
         Route::get('answered', 'answeredTicket')->name('answered');
+        Route::get('export', 'export')->name('export');
         Route::get('view/{id}', 'ticketReply')->name('view');
         Route::post('reply/{id}', 'replyTicket')->name('reply');
         Route::post('close/{id}', 'closeTicket')->name('close');
         Route::get('download/{attachment_id}', 'ticketDownload')->name('download');
         Route::post('delete/{id}', 'ticketDelete')->name('delete');
+    });
+
+    Route::controller('SiteNewsletterSubscriberController')->prefix('newsletter-subscribers')->name('newsletter.subscribers.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('export', 'export')->name('export');
+        Route::post('toggle/{id}', 'toggle')->name('toggle');
+        Route::post('delete/{id}', 'delete')->name('delete');
     });
 
 

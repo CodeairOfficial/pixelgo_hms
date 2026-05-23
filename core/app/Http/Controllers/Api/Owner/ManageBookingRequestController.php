@@ -55,8 +55,38 @@ class ManageBookingRequestController extends Controller
         $paymentSystems = PaymentSystem::currentOwner()->active()->orderBy('name')->get();
         
 
+        $checkIn = Carbon::parse($bookingRequest->check_in);
+        $checkOut = Carbon::parse($bookingRequest->check_out)->subDay();
+        $roomAvailability = [];
+
+        foreach ($bookingRequest->bookingRequestDetails as $item) {
+            $rooms = Room::currentOwner()
+                ->active()
+                ->where('room_type_id', $item->room_type_id)
+                ->with([
+                    'booked' => function ($q) use ($checkIn, $checkOut) {
+                        $q->active()->whereBetween('booked_for', [$checkIn->format('Y-m-d'), $checkOut->format('Y-m-d')]);
+                    },
+                    'roomType:id,name',
+                ])
+                ->orderBy('room_number')
+                ->get();
+
+            $roomAvailability[$item->room_type_id] = [
+                'room_type_id' => $item->room_type_id,
+                'required_rooms' => $item->number_of_rooms,
+                'rooms' => $rooms->map(function ($room) {
+                    return [
+                        'id' => $room->id,
+                        'room_number' => $room->room_number,
+                        'booked_dates' => $room->booked->pluck('booked_for')->values(),
+                    ];
+                })->values(),
+            ];
+        }
+
         $view =  view('owner.partials.assign_requested_room', compact('bookingRequest'))->render();
-        return responseSuccess('success', ['Data fetched successfully'], ['view' => $view, 'bookingRequest' => $bookingRequest, 'paymentSystems' => $paymentSystems]);
+        return responseSuccess('success', ['Data fetched successfully'], ['view' => $view, 'bookingRequest' => $bookingRequest, 'paymentSystems' => $paymentSystems, 'roomAvailability' => $roomAvailability]);
     }
 
     public function assignRoom(Request $request)

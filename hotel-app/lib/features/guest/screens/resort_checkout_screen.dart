@@ -1,19 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import '../../../core/api/api_client.dart';
+import '../../../../core/api/api_client.dart';
 
 class ResortCheckoutScreen extends StatefulWidget {
   final int ownerId;
   final Map<String, dynamic> package;
   final List<dynamic> activities;
 
-  const ResortCheckoutScreen({
-    super.key,
-    required this.ownerId,
-    required this.package,
-    required this.activities,
-  });
+  const ResortCheckoutScreen({super.key, required this.ownerId, required this.package, required this.activities});
 
   @override
   State<ResortCheckoutScreen> createState() => _ResortCheckoutScreenState();
@@ -21,80 +14,63 @@ class ResortCheckoutScreen extends StatefulWidget {
 
 class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
   final ApiClient _api = ApiClient();
-  final _dateFmt = DateFormat('yyyy-MM-dd');
   DateTime? _selectedDate;
   int _adults = 1;
   int _kids = 0;
-  final Map<int, int> _selectedActivities = {};
+  final Map<int, int> _selectedActivities = {}; // activity_id -> qty
   bool _isSubmitting = false;
 
-  Future<void> _selectDate() async {
+  void _selectDate(BuildContext context) async {
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now().add(const Duration(days: 1)),
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(primary: Colors.teal),
+          ),
+          child: child!,
+        );
+      },
     );
-    if (picked != null) setState(() => _selectedDate = picked);
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+    }
   }
 
-  Future<void> _submitBooking() async {
+  void _submitBooking() async {
     if (_selectedDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a date')),
-      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a date')));
       return;
     }
 
     setState(() => _isSubmitting = true);
 
-    final activitiesList = <Map<String, dynamic>>[];
+    List<Map<String, dynamic>> activitiesList = [];
     _selectedActivities.forEach((id, qty) {
       if (qty > 0) activitiesList.add({'id': id, 'qty': qty});
     });
 
     try {
-      final response = await _api.postRaw('/api/resorts/book', {
+      await _api.post('/resorts/book', {
         'owner_id': widget.ownerId,
         'resort_package_id': widget.package['id'],
-        'date': _dateFmt.format(_selectedDate!),
+        'date': _selectedDate!.toIso8601String().split('T')[0],
         'total_adults': _adults,
         'total_kids': _kids,
-        if (activitiesList.isNotEmpty) 'activities': activitiesList,
+        'activities': activitiesList,
       });
 
       if (!mounted) return;
-      setState(() => _isSubmitting = false);
 
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
-          title: const Text('Booking Initiated'),
-          content: Text(
-            response is Map && response['message'] != null
-                ? response['message'].toString()
-                : 'Resort package booking initiated. Complete payment to confirm.',
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.go('/guest/dashboard');
-              },
-              child: const Text('Done'),
-            ),
-          ],
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Booking initiated. Complete payment to confirm.')));
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (e) {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-        );
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('An error occurred during booking.')));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -102,35 +78,22 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
     double total = (double.tryParse(widget.package['price'].toString()) ?? 0) * _adults;
     _selectedActivities.forEach((id, qty) {
       if (qty > 0) {
-        final act = widget.activities.firstWhere((a) => (a as Map)['id'] == id, orElse: () => null);
-        if (act != null) {
-          total += (double.tryParse((act as Map)['price'].toString()) ?? 0) * qty;
-        }
+        final act = widget.activities.firstWhere((a) => a['id'] == id);
+        total += (double.tryParse(act['price'].toString()) ?? 0) * qty;
       }
     });
     return total;
   }
 
-  Widget _counter(String label, int value, VoidCallback onMinus, VoidCallback onPlus) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 16)),
-        Row(
-          children: [
-            IconButton(onPressed: onMinus, icon: const Icon(Icons.remove_circle_outline)),
-            Text('$value', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            IconButton(onPressed: onPlus, icon: const Icon(Icons.add_circle_outline)),
-          ],
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
+      appBar: AppBar(
+        title: const Text('Checkout', style: TextStyle(color: Colors.black87)),
+        backgroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.black87),
+        elevation: 0,
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -138,18 +101,18 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
-                  Text(widget.package['name']?.toString() ?? 'Package',
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Text('${widget.package['price']} per adult',
-                      style: const TextStyle(fontSize: 16, color: Colors.teal)),
-                  const Divider(height: 32),
-                  const Text('Date', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
+                  Text(widget.package['name'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text('Price: \$${widget.package['price']} per adult', style: const TextStyle(fontSize: 16, color: Colors.teal)),
+                  const Divider(height: 40),
+
+                  // Date Selection
+                  const Text('Select Date', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
                   InkWell(
-                    onTap: _selectDate,
+                    onTap: () => _selectDate(context),
                     child: Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(10),
@@ -157,60 +120,87 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(_selectedDate == null
-                              ? 'Choose a date'
-                              : DateFormat('EEE, d MMM y').format(_selectedDate!)),
+                          Text(_selectedDate == null ? 'Choose a Date' : _selectedDate!.toIso8601String().split('T')[0], style: const TextStyle(fontSize: 16)),
                           const Icon(Icons.calendar_today, color: Colors.teal),
                         ],
                       ),
                     ),
                   ),
-                  const Divider(height: 32),
+                  const SizedBox(height: 20),
+
+                  // Guests Selection
                   const Text('Guests', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  _counter('Adults', _adults,
-                      () => setState(() => _adults = (_adults - 1).clamp(1, 20)),
-                      () => setState(() => _adults = (_adults + 1).clamp(1, 20))),
-                  _counter('Kids', _kids,
-                      () => setState(() => _kids = (_kids - 1).clamp(0, 10)),
-                      () => setState(() => _kids = (_kids + 1).clamp(0, 10))),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Adults', style: TextStyle(fontSize: 16)),
+                      Row(
+                        children: [
+                          IconButton(onPressed: () => setState(() => _adults = _adults > 1 ? _adults - 1 : 1), icon: const Icon(Icons.remove_circle_outline)),
+                          Text('$_adults', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                          IconButton(onPressed: () => setState(() => _adults++), icon: const Icon(Icons.add_circle_outline)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Kids', style: TextStyle(fontSize: 16)),
+                      Row(
+                        children: [
+                          IconButton(onPressed: () => setState(() => _kids = _kids > 0 ? _kids - 1 : 0), icon: const Icon(Icons.remove_circle_outline)),
+                          Text('$_kids', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                          IconButton(onPressed: () => setState(() => _kids++), icon: const Icon(Icons.add_circle_outline)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 40),
+
+                  // Activities Add-ons
                   if (widget.activities.isNotEmpty) ...[
-                    const Divider(height: 32),
-                    const Text('Add-on Activities',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    ...widget.activities.map((a) {
-                      final act = a as Map;
-                      final id = act['id'] as int;
+                    const Text('Add-on Activities', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    ...widget.activities.map((act) {
+                      final id = act['id'];
                       final qty = _selectedActivities[id] ?? 0;
                       final isPaid = act['type'] == 'paid';
-                      final priceLabel = isPaid ? '${act['price']}' : 'Free';
+                      final priceStr = isPaid ? '\$${act['price']}' : 'Free';
+
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        padding: const EdgeInsets.symmetric(vertical: 8.0),
                         child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(act['name']?.toString() ?? '',
-                                      style: const TextStyle(fontSize: 15)),
-                                  Text(priceLabel,
-                                      style: TextStyle(
-                                          fontSize: 13,
-                                          color: isPaid ? Colors.teal : Colors.green)),
+                                  Text(act['name'], style: const TextStyle(fontSize: 16)),
+                                  Text(priceStr, style: TextStyle(fontSize: 14, color: isPaid ? Colors.teal : Colors.green)),
                                 ],
                               ),
                             ),
-                            IconButton(
-                              icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: qty > 0
-                                  ? () => setState(() => _selectedActivities[id] = qty - 1)
-                                  : null,
-                            ),
-                            Text('$qty', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                            IconButton(
-                              icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () => setState(() => _selectedActivities[id] = qty + 1),
+                            Row(
+                              children: [
+                                IconButton(
+                                  onPressed: () {
+                                    if (qty > 0) {
+                                      setState(() => _selectedActivities[id] = qty - 1);
+                                    }
+                                  },
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                ),
+                                Text('$qty', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                IconButton(
+                                  onPressed: () {
+                                    setState(() => _selectedActivities[id] = qty + 1);
+                                  },
+                                  icon: const Icon(Icons.add_circle_outline),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -220,16 +210,13 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                 ],
               ),
             ),
+            
+            // Bottom Bar
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, -2)),
-                ],
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -237,22 +224,20 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Total', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                      Text(_calculateTotal().toStringAsFixed(2),
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      const Text('Total', style: TextStyle(color: Colors.grey, fontSize: 14)),
+                      Text('\$${_calculateTotal().toStringAsFixed(2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                     ],
                   ),
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : _submitBooking,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.teal,
-                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     child: _isSubmitting
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                        : const Text('Confirm Booking',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Text('Confirm Booking', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),

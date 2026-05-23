@@ -12,10 +12,16 @@ use Carbon\Carbon;
 class CarParkingController extends Controller
 {
     // Zones
-    public function zoneIndex()
+    public function zoneIndex(Request $request)
     {
-        
-        $zones = ParkingZone::currentOwner()->paginate(getPaginate());
+        $q = ParkingZone::currentOwner()->orderByDesc('id');
+        if ($request->filled('status')) {
+            $q->where('status', $request->status);
+        }
+        if ($request->filled('q')) {
+            $q->where('name', 'like', '%' . $request->q . '%');
+        }
+        $zones = $q->paginate(getPaginate());
         return responseSuccess('success', ['Data fetched successfully'], ['zones' => $zones]);
     }
 
@@ -66,10 +72,25 @@ class CarParkingController extends Controller
     }
 
     // Slots
-    public function slotIndex()
+    public function slotIndex(Request $request)
     {
-        
-        $slots = ParkingSlot::currentOwner()->with('zone')->paginate(getPaginate());
+        $q = ParkingSlot::currentOwner()->with('zone')->orderByDesc('id');
+        if ($request->filled('status')) {
+            $q->where('status', $request->status);
+        }
+        if ($request->filled('parking_zone_id')) {
+            $q->where('parking_zone_id', $request->parking_zone_id);
+        }
+        if ($request->filled('is_occupied')) {
+            $q->where('is_occupied', $request->is_occupied);
+        }
+        if ($request->filled('vehicle_type')) {
+            $q->where('vehicle_type', 'like', '%' . $request->vehicle_type . '%');
+        }
+        if ($request->filled('q')) {
+            $q->where('slot_number', 'like', '%' . $request->q . '%');
+        }
+        $slots = $q->paginate(getPaginate());
         $zones = ParkingZone::currentOwner()->where('status', 1)->get();
         return responseSuccess('success', ['Data fetched successfully'], ['slots' => $slots, 'zones' => $zones]);
     }
@@ -125,10 +146,18 @@ class CarParkingController extends Controller
     }
 
     // Parked Vehicles
-    public function vehicleIndex()
+    public function vehicleIndex(Request $request)
     {
-        
-        $vehicles = ParkingVehicle::currentOwner()->with('slot.zone')->where('status', 1)->paginate(getPaginate());
+        $q = ParkingVehicle::currentOwner()->with('slot.zone')->where('status', 1)->orderByDesc('entry_time');
+        if ($request->filled('vehicle_number')) {
+            $q->where('vehicle_number', 'like', '%' . $request->vehicle_number . '%');
+        }
+        if ($request->filled('parking_zone_id')) {
+            $q->whereHas('slot', function ($slotQ) use ($request) {
+                $slotQ->where('parking_zone_id', $request->parking_zone_id);
+            });
+        }
+        $vehicles = $q->paginate(getPaginate());
         $slots = ParkingSlot::currentOwner()->where('status', 1)->where('is_occupied', 0)->get();
         $general = gs();
         return responseSuccess('success', ['Data fetched successfully'], ['vehicles' => $vehicles, 'slots' => $slots, 'general' => $general]);
@@ -144,8 +173,19 @@ class CarParkingController extends Controller
         ]);
 
         $slot = ParkingSlot::currentOwner()->find($request->parking_slot_id);
+        if (!$slot || $slot->status != 1) {
+            return responseError('validation_error', ['Selected slot is inactive']);
+        }
         if ($slot->is_occupied) {
             return responseError('validation_error', ['Selected slot is already occupied']);
+        }
+
+        $duplicate = ParkingVehicle::currentOwner()
+            ->where('status', 1)
+            ->where('vehicle_number', $request->vehicle_number)
+            ->exists();
+        if ($duplicate) {
+            return responseError('validation_error', ['Vehicle number already parked']);
         }
 
         $vehicle = new ParkingVehicle();
@@ -184,10 +224,24 @@ class CarParkingController extends Controller
         return responseSuccess('success', ['Vehicle exit recorded successfully']);
     }
     
-    public function history()
+    public function history(Request $request)
     {
-        
-        $vehicles = ParkingVehicle::currentOwner()->with('slot.zone')->where('status', 0)->orderByDesc('exit_time')->paginate(getPaginate());
+        $q = ParkingVehicle::currentOwner()->with('slot.zone')->where('status', 0)->orderByDesc('exit_time');
+        if ($request->filled('vehicle_number')) {
+            $q->where('vehicle_number', 'like', '%' . $request->vehicle_number . '%');
+        }
+        if ($request->filled('parking_zone_id')) {
+            $q->whereHas('slot', function ($slotQ) use ($request) {
+                $slotQ->where('parking_zone_id', $request->parking_zone_id);
+            });
+        }
+        if ($request->filled('from')) {
+            $q->whereDate('exit_time', '>=', $request->from);
+        }
+        if ($request->filled('to')) {
+            $q->whereDate('exit_time', '<=', $request->to);
+        }
+        $vehicles = $q->paginate(getPaginate());
         return responseSuccess('success', ['Data fetched successfully'], ['vehicles' => $vehicles]);
     }
 }

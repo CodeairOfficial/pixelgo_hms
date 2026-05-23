@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/api/api_client.dart';
 
 class HousekeepingTasksScreen extends StatefulWidget {
@@ -10,20 +11,33 @@ class HousekeepingTasksScreen extends StatefulWidget {
 
 class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
   final ApiClient _api = ApiClient();
+  final _storage = const FlutterSecureStorage();
   bool _loading = true;
+  bool _canCreate = true;
   List<dynamic> _tasks = [];
+  List<dynamic> _rooms = [];
+  List<dynamic> _staff = [];
+  List<dynamic> _products = [];
+  List<dynamic> _checklistItems = [];
 
   @override
   void initState() {
     super.initState();
-    _fetch();
+    _init();
+  }
+
+  Future<void> _init() async {
+    final roleStr = await _storage.read(key: 'user_role');
+    if (!mounted) return;
+    setState(() => _canCreate = roleStr != 'staff');
+    await _fetch();
   }
 
   Future<void> _fetch() async {
     try {
       final res = await _api.get('/housekeeping/');
       setState(() {
-        _tasks = res['tasks']?['data'] ?? res['tasks'] ?? res['items'] ?? [];
+        _tasks = res['tasks']?['data'] ?? res['tasks'] ?? [];
         _loading = false;
       });
     } catch (e) {
@@ -32,42 +46,205 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
     }
   }
 
-  Future<void> _openForm({Map<String, dynamic>? task}) async {
-    final roomCtrl = TextEditingController(text: task?['room']?.toString() ?? '');
-    final noteCtrl = TextEditingController(text: task?['note']?.toString() ?? '');
-    bool done = (task?['status'] ?? '') == 'done' || (task?['is_done'] == 1);
+  Future<void> _fetchCreateMeta() async {
+    final res = await _api.get('/housekeeping/create');
+    _rooms = res['rooms'] ?? [];
+    _staff = res['staff'] ?? [];
+    _products = res['products'] ?? [];
+    _checklistItems = res['checklistItems'] ?? [];
+  }
+
+  Future<void> _openForm() async {
+    if (!_canCreate) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Not allowed')));
+      return;
+    }
+    try {
+      await _fetchCreateMeta();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
+
+    String type = 'room_cleaning';
+    String priority = 'medium';
+    int? roomId = _rooms.isNotEmpty ? _rooms.first['id'] : null;
+    int? staffId = _staff.isNotEmpty ? _staff.first['id'] : null;
+    final titleCtrl = TextEditingController(text: 'Cleaning Task');
+    final instructionsCtrl = TextEditingController();
+    final floorCtrl = TextEditingController();
+    DateTime? scheduledFor;
+    final selectedChecklist = <int>{};
+    final selectedProducts = <int, int>{};
+
     await showDialog(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setModal) => AlertDialog(
-          title: Text(task == null ? 'Add Task' : 'Edit Task'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: roomCtrl, decoration: const InputDecoration(labelText: 'Room / Area')),
-              const SizedBox(height: 8),
-              TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Note')),
-              SwitchListTile(value: done, onChanged: (v)=> setModal(()=> done=v), title: const Text('Completed')),
-            ],
+          title: const Text('Create Task'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: type,
+                  decoration: const InputDecoration(labelText: 'Type'),
+                  items: const [
+                    DropdownMenuItem(value: 'room_cleaning', child: Text('Room Cleaning')),
+                    DropdownMenuItem(value: 'floor_cleaning', child: Text('Floor Cleaning')),
+                    DropdownMenuItem(value: 'floor_all_rooms', child: Text('All Rooms on Floor')),
+                  ],
+                  onChanged: (v) => setModal(() => type = v ?? type),
+                ),
+                const SizedBox(height: 8),
+                TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Title')),
+                const SizedBox(height: 8),
+                TextField(controller: instructionsCtrl, decoration: const InputDecoration(labelText: 'Instructions')),
+                const SizedBox(height: 8),
+                if (type == 'room_cleaning')
+                  DropdownButtonFormField<int>(
+                    value: roomId,
+                    decoration: const InputDecoration(labelText: 'Room'),
+                    items: _rooms
+                        .map<DropdownMenuItem<int>>((r) => DropdownMenuItem<int>(
+                              value: r['id'],
+                              child: Text(r['room_number']?.toString() ?? ''),
+                            ))
+                        .toList(),
+                    onChanged: (v) => setModal(() => roomId = v),
+                  ),
+                if (type != 'room_cleaning')
+                  TextField(controller: floorCtrl, decoration: const InputDecoration(labelText: 'Floor (optional)')),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: priority,
+                  decoration: const InputDecoration(labelText: 'Priority'),
+                  items: const [
+                    DropdownMenuItem(value: 'low', child: Text('Low')),
+                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
+                    DropdownMenuItem(value: 'high', child: Text('High')),
+                  ],
+                  onChanged: (v) => setModal(() => priority = v ?? priority),
+                ),
+                if (_staff.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<int>(
+                    value: staffId,
+                    decoration: const InputDecoration(labelText: 'Assign Staff (optional)'),
+                    items: [
+                      const DropdownMenuItem<int>(value: null, child: Text('Unassigned')),
+                      ..._staff.map<DropdownMenuItem<int>>(
+                        (s) => DropdownMenuItem<int>(
+                          value: s['id'],
+                          child: Text('${s['firstname'] ?? ''} ${s['lastname'] ?? ''}'.trim()),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setModal(() => staffId = v),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.schedule),
+                  label: Text(scheduledFor == null ? 'Schedule (optional)' : scheduledFor.toString().split('.').first),
+                  onPressed: () async {
+                    final d = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                      initialDate: scheduledFor ?? DateTime.now(),
+                    );
+                    if (d == null) return;
+                    if (!mounted) return;
+                    final t = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 10, minute: 0));
+                    if (t == null) return;
+                    setModal(() => scheduledFor = DateTime(d.year, d.month, d.day, t.hour, t.minute));
+                  },
+                ),
+                const SizedBox(height: 12),
+                if (_checklistItems.isNotEmpty) ...[
+                  const Align(alignment: Alignment.centerLeft, child: Text('Checklist', style: TextStyle(fontWeight: FontWeight.bold))),
+                  const SizedBox(height: 6),
+                  ..._checklistItems.take(6).map((it) {
+                    final id = it['id'];
+                    final name = it['task_name']?.toString() ?? '';
+                    final selected = selectedChecklist.contains(id);
+                    return CheckboxListTile(
+                      value: selected,
+                      onChanged: (v) => setModal(() {
+                        if (v == true) {
+                          selectedChecklist.add(id);
+                        } else {
+                          selectedChecklist.remove(id);
+                        }
+                      }),
+                      title: Text(name),
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                    );
+                  }),
+                ],
+                if (_products.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  const Align(alignment: Alignment.centerLeft, child: Text('Consumables', style: TextStyle(fontWeight: FontWeight.bold))),
+                  const SizedBox(height: 6),
+                  ..._products.take(6).map((p) {
+                    final id = p['id'];
+                    final name = p['product_name']?.toString() ?? '';
+                    final qty = selectedProducts[id] ?? 0;
+                    return Row(
+                      children: [
+                        Expanded(child: Text(name)),
+                        IconButton(
+                          onPressed: () => setModal(() {
+                            final next = (selectedProducts[id] ?? 0) - 1;
+                            if (next <= 0) {
+                              selectedProducts.remove(id);
+                            } else {
+                              selectedProducts[id] = next;
+                            }
+                          }),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        Text(qty.toString()),
+                        IconButton(
+                          onPressed: () => setModal(() => selectedProducts[id] = (selectedProducts[id] ?? 0) + 1),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
+                    );
+                  }),
+                ],
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
             ElevatedButton(
               onPressed: () async {
                 try {
-                  final payload = {'room': roomCtrl.text.trim(), 'note': noteCtrl.text.trim(), 'is_done': done ? 1 : 0};
-                  if (task == null) {
-                    await _api.post('/housekeeping/store', payload);
-                  } else {
-                    await _api.post('/housekeeping/update/${task['id']}', payload);
-                  }
+                  final payload = <String, dynamic>{
+                    'type': type,
+                    'title': titleCtrl.text.trim(),
+                    'instructions': instructionsCtrl.text.trim().isEmpty ? null : instructionsCtrl.text.trim(),
+                    'priority': priority,
+                    'assigned_staff_id': staffId,
+                    'scheduled_for': scheduledFor?.toIso8601String(),
+                    'room_id': type == 'room_cleaning' ? roomId : null,
+                    'floor': type == 'room_cleaning' ? null : floorCtrl.text.trim().isEmpty ? null : floorCtrl.text.trim(),
+                    'checklist_items': selectedChecklist.toList(),
+                    'products': selectedProducts.keys.toList(),
+                    'product_quantities': selectedProducts.values.toList(),
+                  };
+                  await _api.post('/housekeeping/store', payload);
                   if (mounted) Navigator.pop(c);
                   await _fetch();
                 } catch (e) {
                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
                 }
               },
-              child: const Text('Save'),
+              child: const Text('Create'),
             ),
           ],
         ),
@@ -75,19 +252,13 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
     );
   }
 
-  Future<void> _delete(int id) async {
-    try {
-      await _api.post('/housekeeping/delete/$id', {});
-      await _fetch();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Housekeeping Tasks'), actions: [IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add))]),
+      appBar: AppBar(
+        title: const Text('Housekeeping Tasks'),
+        actions: _canCreate ? [IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add))] : null,
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -97,32 +268,40 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
                   final t = _tasks[i];
-                  final status = (t['is_done'] == 1 || t['status'] == 'done') ? 'Done' : 'Pending';
+                  final status = t['status']?.toString() ?? 'pending';
+                  final roomNo = t['room']?['room_number']?.toString();
                   return ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.room_service)),
-                    title: Text(t['room']?.toString() ?? t['title']?.toString() ?? 'Task'),
-                    subtitle: Text('${t['note'] ?? ''} • $status'),
+                    title: Text(t['title']?.toString() ?? 'Task'),
+                    subtitle: Text('${roomNo != null ? "Room $roomNo" : ""}${roomNo != null ? " • " : ""}${status.toUpperCase()}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(icon: const Icon(Icons.edit), onPressed: () => _openForm(task: t)),
+                        if (status != 'completed')
+                          IconButton(
+                            icon: const Icon(Icons.play_arrow),
+                            onPressed: () async {
+                              try {
+                                await _api.post('/housekeeping/requests/${t['id']}/status', {'status': 'in_progress'});
+                                await _fetch();
+                              } catch (e) {
+                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                              }
+                            },
+                          ),
                         IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.redAccent),
-                          onPressed: () async {
-                            final ok = await showDialog<bool>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: const Text('Delete Task'),
-                                content: const Text('Are you sure?'),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                                  ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
-                                ],
-                              ),
-                            );
-                            if (ok == true) _delete(t['id']);
-                          },
-                        ),
+                          icon: const Icon(Icons.check_circle, color: Colors.green),
+                          onPressed: status == 'completed'
+                              ? null
+                              : () async {
+                                  try {
+                                    await _api.post('/housekeeping/requests/${t['id']}/status', {'status': 'completed'});
+                                    await _fetch();
+                                  } catch (e) {
+                                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                                  }
+                                },
+                        )
                       ],
                     ),
                   );

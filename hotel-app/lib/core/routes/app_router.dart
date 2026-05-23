@@ -16,6 +16,7 @@ import '../../features/guest/screens/payment_screen.dart';
 import '../../features/guest/screens/resort_packages_screen.dart';
 import '../../features/guest/screens/resort_checkout_screen.dart';
 import '../../features/guest/screens/guest_loyalty_screen.dart';
+import '../../features/staff/dashboard/screens/staff_dashboard_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/login',
@@ -28,6 +29,7 @@ final router = GoRouter(
     if (!isAuth && !isLoggingIn && !isRegistering) return '/login';
     if (isAuth && (isLoggingIn || isRegistering)) {
       if (auth.role == UserRole.admin) return '/admin/dashboard';
+      if (auth.role == UserRole.staff) return '/staff/dashboard';
       if (auth.role == UserRole.guest) return '/guest/dashboard';
       return '/shift-selection'; // owner default
     }
@@ -143,6 +145,11 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/loyalty',
       builder: (context, state) => const GuestLoyaltyScreen(),
+    ),
+    // Staff Routes
+    GoRoute(
+      path: '/staff/dashboard',
+      builder: (context, state) => const StaffDashboardScreen(),
     ),
   ],
 );

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/api/api_client.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ShiftSelectionScreen extends StatefulWidget {
   const ShiftSelectionScreen({super.key});
@@ -13,6 +14,7 @@ class ShiftSelectionScreen extends StatefulWidget {
 
 class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
   final ApiClient _api = ApiClient();
+  final _storage = const FlutterSecureStorage();
   bool _isLoading = true;
   String? _error;
 
@@ -31,7 +33,7 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
 
   Future<void> _fetchOptions() async {
     try {
-      final res = await _api.get('/api/owner/shift/options');
+      final res = await _api.get('/shift/options');
       if (res['remark'] == 'shift_bypass') {
         if (mounted) context.go('/dashboard');
         return;
@@ -65,10 +67,15 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
     
     setState(() => _isLoading = true);
     try {
-      await _api.postRaw('/api/owner/shift/start', {
+      final res = await _api.post('/shift/start', {
         'business_mode': _selectedMode,
         'hotel_id': _selectedHotel['id'],
       });
+      final data = res['data'] ?? res;
+      final activeHotelId = data['active_hotel_id']?.toString() ?? _selectedHotel['id']?.toString();
+      if (activeHotelId != null && activeHotelId.isNotEmpty) {
+        await _storage.write(key: 'active_hotel_id', value: activeHotelId);
+      }
       // If postRaw doesn't throw, the request was successful
       if (mounted) context.go('/dashboard');
     } catch (e) {

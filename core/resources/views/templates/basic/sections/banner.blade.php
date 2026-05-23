@@ -1,5 +1,9 @@
 @php
     $bannerContent = getContent('banner.content', true);
+    $bannerHeading = __(@$bannerContent->data_values->heading);
+    if (trim(\Illuminate\Support\Str::lower($bannerHeading)) === 'run every outlet, one system.' || trim(\Illuminate\Support\Str::lower($bannerHeading)) === 'runs every outlet, one system') {
+        $bannerHeading = 'Boost bookings. Cut chaos. One platform for your whole hospitality business.';
+    }
 @endphp
 
 <section class="hero-premium" id="hero">
@@ -21,7 +25,7 @@
                     </div>
 
                     <h1 class="hero-title" s-break="-2" s-class="gradient-text">
-                        {{ __(@$bannerContent->data_values->heading) }}
+                        {{ $bannerHeading }}
                     </h1>
 
                     <p class="hero-subtitle">

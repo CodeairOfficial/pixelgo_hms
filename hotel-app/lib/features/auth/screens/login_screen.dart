@@ -46,6 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 segments: const [
                   ButtonSegment(value: UserRole.admin, label: Text('Admin')),
                   ButtonSegment(value: UserRole.owner, label: Text('Vendor')),
+                  ButtonSegment(value: UserRole.staff, label: Text('Staff')),
                   ButtonSegment(value: UserRole.guest, label: Text('Guest')),
                 ],
                 selected: {_selectedRole},
@@ -105,6 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (success && mounted) {
                           if (_selectedRole == UserRole.admin) context.go('/admin/dashboard');
                           else if (_selectedRole == UserRole.owner) context.go('/shift-selection');
+                          else if (_selectedRole == UserRole.staff) context.go('/staff/dashboard');
                           else if (_selectedRole == UserRole.guest) context.go('/guest/dashboard');
                         }
                       },

@@ -24,10 +24,10 @@ class _GuestHomeScreenState extends State<GuestHomeScreen> {
 
   Future<void> _fetchProfile() async {
     try {
-      final response = await _api.get('/user/profile');
+      final response = await _api.get('/user-info');
       if (mounted) {
         setState(() {
-          _user = response['data']['user'];
+          _user = response['user'];
           _isLoading = false;
         });
       }

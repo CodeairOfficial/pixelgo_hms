@@ -51,6 +51,37 @@ class BookRoomController extends Controller
             return responseSuccess('success', ['Data fetched successfully'], ['roomTypes' => $roomTypes, 'paymentSystems' => $paymentSystems, 'guests' => $guests, 'taxCharge' => $taxCharge, 'general' => $general]);
         }
 
+    public function availableRooms(Request $request)
+        {
+            $validator = Validator::make($request->all(), [
+                'room_type' => 'required|exists:room_types,id',
+                'checkin_date' => 'required|date_format:m/d/Y|after_or_equal:today',
+                'checkout_date' => 'required|date_format:m/d/Y|after_or_equal:checkin_date',
+            ]);
+
+            if ($validator->fails()) {
+                return responseError('validation_error', $validator->errors()->all());
+            }
+
+            $checkIn = Carbon::createFromFormat('m/d/Y', $request->checkin_date)->startOfDay();
+            $checkOut = Carbon::createFromFormat('m/d/Y', $request->checkout_date)->subDay()->endOfDay();
+
+            $bookedRoomIds = BookedRoom::where('room_type_id', $request->room_type)
+                ->whereBetween('booked_for', [$checkIn->toDateString(), $checkOut->toDateString()])
+                ->where('status', Status::ROOM_ACTIVE)
+                ->pluck('room_id')
+                ->toArray();
+
+            $rooms = Room::currentOwner()
+                ->active()
+                ->where('room_type_id', $request->room_type)
+                ->whereNotIn('id', $bookedRoomIds)
+                ->orderBy('room_number')
+                ->get(['id', 'room_number']);
+
+            return responseSuccess('success', ['Data fetched successfully'], ['rooms' => $rooms]);
+        }
+
     function searchRoom(Request $request)
         {
             // 1️⃣ Log incoming request

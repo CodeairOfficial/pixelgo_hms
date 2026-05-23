@@ -16,6 +16,7 @@ import '../../settings/screens/admin_robots_screen.dart';
 import '../../settings/screens/admin_sitemap_screen.dart';
 import '../../settings/screens/admin_seo_screen.dart';
 import '../../settings/screens/admin_cloudflare_screen.dart';
+import '../../settings/screens/admin_newsletter_settings_screen.dart';
 import '../../themes/screens/admin_themes_screen.dart';
 import '../../plans/screens/admin_plans_screen.dart';
 import '../../language/screens/admin_language_screen.dart';
@@ -186,6 +187,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       bodyContent = const AdminDomainsScreen();
     } else if (_currentRoute == 'System Settings|Cloudflare') {
       bodyContent = const AdminCloudflareScreen();
+    } else if (_currentRoute == 'System Settings|Newsletter Settings') {
+      bodyContent = const AdminNewsletterSettingsScreen();
     } else if (_currentRoute == 'Manage Locations|Countries') {
       bodyContent = const AdminCountriesScreen();
     } else if (_currentRoute == 'Manage Locations|Cities') {
@@ -325,6 +328,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ]),
           _buildGroup('System Settings', Icons.settings, [
             'General Settings',
+            'Newsletter Settings',
             'System Configuration',
             'Logo & Icon',
             'Social Credentials',

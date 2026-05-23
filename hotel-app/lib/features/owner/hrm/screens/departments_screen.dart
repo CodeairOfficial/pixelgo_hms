@@ -38,7 +38,6 @@ class _DepartmentsScreenState extends State<DepartmentsScreen> {
 
   void _showForm({dynamic item}) {
     final nameController = TextEditingController(text: item?['department_name']);
-    bool isActive = item?['status'] == 1 || item == null;
     showDialog(
       context: context,
       builder: (context) {
@@ -53,12 +52,6 @@ class _DepartmentsScreenState extends State<DepartmentsScreen> {
                     controller: nameController,
                     decoration: const InputDecoration(labelText: 'Department Name', border: OutlineInputBorder()),
                   ),
-                  const SizedBox(height: 16),
-                  SwitchListTile(
-                    title: const Text('Active Status'),
-                    value: isActive,
-                    onChanged: (v) => setDialogState(() => isActive = v),
-                  )
                 ],
               ),
             ),
@@ -69,8 +62,7 @@ class _DepartmentsScreenState extends State<DepartmentsScreen> {
                   try {
                     final endpoint = item == null ? '/hrm/departments/store' : '/hrm/departments/update/${item['id']}';
                     await _api.post(endpoint, {
-                      'department_name': nameController.text,
-                      'status': isActive ? 1 : 0,
+                      'name': nameController.text.trim(),
                     });
                     if (context.mounted) {
                       Navigator.pop(context);

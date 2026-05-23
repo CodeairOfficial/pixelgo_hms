@@ -13,6 +13,9 @@ class _CustomDomainsScreenState extends State<CustomDomainsScreen> {
   bool _loading = true;
   List<dynamic> _domains = [];
   List<dynamic> _hotels = [];
+  int _page = 1;
+  bool _hasMore = true;
+  bool _paging = false;
 
   @override
   void initState() {
@@ -22,16 +25,35 @@ class _CustomDomainsScreenState extends State<CustomDomainsScreen> {
 
   Future<void> _fetch() async {
     try {
-      final data = await _api.get('/hotel/custom-domain/');
+      final data = await _api.get('/hotel/custom-domain/?page=$_page');
+      final list = data['domains'];
+      final rows = list?['data'] ?? list ?? [];
+      final currentPage = int.tryParse(list?['current_page']?.toString() ?? '') ?? _page;
+      final lastPage = int.tryParse(list?['last_page']?.toString() ?? '') ?? currentPage;
       setState(() {
-        _domains = (data['domains']?['data']) ?? data['domains'] ?? [];
-        _hotels = data['hotels'] ?? [];
+        if (_page == 1) {
+          _domains = rows;
+        } else {
+          _domains = [..._domains, ...rows];
+        }
+        _hotels = data['hotels'] ?? _hotels;
+        _hasMore = currentPage < lastPage;
         _loading = false;
+        _paging = false;
       });
     } catch (e) {
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
+  }
+
+  Future<void> _loadMore() async {
+    if (_paging || !_hasMore) return;
+    setState(() {
+      _paging = true;
+      _page += 1;
+    });
+    await _fetch();
   }
 
   Future<void> _verify(int id) async {
@@ -46,7 +68,7 @@ class _CustomDomainsScreenState extends State<CustomDomainsScreen> {
 
   Future<void> _delete(int id) async {
     try {
-      final res = await _api.postRaw('/api/owner/hotel/custom-domain/delete/$id', {'_method': 'DELETE'});
+      await _api.delete('/hotel/custom-domain/delete/$id');
       await _fetch();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Domain removed')));
     } catch (e) {
@@ -87,6 +109,11 @@ class _CustomDomainsScreenState extends State<CustomDomainsScreen> {
                   'domain': domainCtrl.text.trim(),
                 });
                 if (mounted) Navigator.pop(c);
+                setState(() {
+                  _page = 1;
+                  _hasMore = true;
+                  _loading = true;
+                });
                 await _fetch();
               } catch (e) {
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -111,11 +138,28 @@ class _CustomDomainsScreenState extends State<CustomDomainsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _fetch,
+              onRefresh: () async {
+                setState(() {
+                  _page = 1;
+                  _hasMore = true;
+                  _loading = true;
+                });
+                await _fetch();
+              },
               child: ListView.separated(
-                itemCount: _domains.length,
+                itemCount: _domains.length + (_hasMore ? 1 : 0),
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (ctx, i) {
+                  if (i >= _domains.length) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: _paging
+                            ? const CircularProgressIndicator()
+                            : OutlinedButton(onPressed: _loadMore, child: const Text('Load more')),
+                      ),
+                    );
+                  }
                   final d = _domains[i];
                   final hotelName = d['hotel']?['name'] ?? '';
                   final status = d['verification_status']?.toString() ?? 'pending';

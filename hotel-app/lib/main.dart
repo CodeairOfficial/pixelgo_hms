@@ -101,6 +101,7 @@ void main() async {
     runApp(
       MultiProvider(
         providers: [
+          Provider(create: (_) => ApiClient()),
           ChangeNotifierProvider.value(value: authProvider),
           ChangeNotifierProvider(create: (_) => CartProvider()),
           ChangeNotifierProvider(create: (_) => ActiveModuleProvider()),

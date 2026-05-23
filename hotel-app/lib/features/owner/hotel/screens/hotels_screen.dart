@@ -56,7 +56,7 @@ class _HotelsScreenState extends State<HotelsScreen> {
 
   Future<void> _deleteHotel(int id) async {
     try {
-      final res = await _api.postRaw('/api/owner/hotels/$id', {'_method': 'DELETE'});
+      await _api.delete('/hotels/$id');
       await _fetch();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Hotel deleted')));
     } catch (e) {
@@ -101,68 +101,78 @@ class _HotelsScreenState extends State<HotelsScreen> {
 
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isEdit ? 'Edit Hotel' : 'Add Hotel'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(decoration: const InputDecoration(labelText: 'Name'), controller: nameCtrl),
-              TextField(decoration: const InputDecoration(labelText: 'Subdomain'), controller: subdomainCtrl),
-              TextField(decoration: const InputDecoration(labelText: 'Custom Domain'), controller: customDomainCtrl),
-              TextField(decoration: const InputDecoration(labelText: 'City Name'), controller: cityNameCtrl),
-              TextField(decoration: const InputDecoration(labelText: 'Location Name'), controller: locationNameCtrl),
-              TextField(decoration: const InputDecoration(labelText: 'Address'), controller: addressCtrl),
-              TextField(decoration: const InputDecoration(labelText: 'Star Rating'), keyboardType: TextInputType.number, controller: ratingCtrl),
-              SwitchListTile(value: isDefault, onChanged: (v){ isDefault = v; setState((){}); }, title: const Text('Set as Default')),
-              SwitchListTile(value: isActive, onChanged: (v){ isActive = v; setState((){}); }, title: const Text('Active')),
-            ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: Text(isEdit ? 'Edit Hotel' : 'Add Hotel'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(decoration: const InputDecoration(labelText: 'Name'), controller: nameCtrl),
+                TextField(decoration: const InputDecoration(labelText: 'Subdomain'), controller: subdomainCtrl),
+                TextField(decoration: const InputDecoration(labelText: 'Custom Domain'), controller: customDomainCtrl),
+                TextField(decoration: const InputDecoration(labelText: 'City Name'), controller: cityNameCtrl),
+                TextField(decoration: const InputDecoration(labelText: 'Location Name'), controller: locationNameCtrl),
+                TextField(decoration: const InputDecoration(labelText: 'Address'), controller: addressCtrl),
+                TextField(decoration: const InputDecoration(labelText: 'Star Rating'), keyboardType: TextInputType.number, controller: ratingCtrl),
+                SwitchListTile(
+                  value: isDefault,
+                  onChanged: (v) => setModalState(() => isDefault = v),
+                  title: const Text('Set as Default'),
+                ),
+                SwitchListTile(
+                  value: isActive,
+                  onChanged: (v) => setModalState(() => isActive = v),
+                  title: const Text('Active'),
+                ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              if (nameCtrl.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Name is required')));
-                return;
-              }
-              try {
-                if (isEdit) {
-                  await _api.post('/hotels/${hotel!['id']}/update', {
-                    'name': nameCtrl.text.trim(),
-                    'city_name': cityNameCtrl.text.trim().isEmpty ? null : cityNameCtrl.text.trim(),
-                    'location_name': locationNameCtrl.text.trim().isEmpty ? null : locationNameCtrl.text.trim(),
-                    'hotel_address': addressCtrl.text.trim().isEmpty ? null : addressCtrl.text.trim(),
-                    'star_rating': ratingCtrl.text.trim().isEmpty ? null : int.tryParse(ratingCtrl.text.trim()),
-                    'status': isActive ? 1 : 0,
-                    'is_default': isDefault ? 1 : 0,
-                    'subdomain': subdomainCtrl.text.trim(),
-                    'custom_domain': customDomainCtrl.text.trim().isEmpty ? null : customDomainCtrl.text.trim(),
-                  });
-                } else {
-                  await _api.post('/hotels/store', {
-                    'name': nameCtrl.text.trim(),
-                    'city_name': cityNameCtrl.text.trim().isEmpty ? null : cityNameCtrl.text.trim(),
-                    'location_name': locationNameCtrl.text.trim().isEmpty ? null : locationNameCtrl.text.trim(),
-                    'hotel_address': addressCtrl.text.trim().isEmpty ? null : addressCtrl.text.trim(),
-                    'star_rating': ratingCtrl.text.trim().isEmpty ? null : int.tryParse(ratingCtrl.text.trim()),
-                    'status': isActive ? 1 : 0,
-                    'is_default': isDefault ? 1 : 0,
-                    'subdomain': subdomainCtrl.text.trim(),
-                    'custom_domain': customDomainCtrl.text.trim().isEmpty ? null : customDomainCtrl.text.trim(),
-                  });
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Name is required')));
+                  return;
                 }
-                if (mounted) Navigator.pop(ctx);
-                await _fetch();
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEdit ? 'Hotel updated' : 'Hotel created')));
-              } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-              }
-            },
-            child: Text(isEdit ? 'Save' : 'Create'),
-          ),
-        ],
+                try {
+                  if (isEdit) {
+                    await _api.post('/hotels/${hotel!['id']}/update', {
+                      'name': nameCtrl.text.trim(),
+                      'city_name': cityNameCtrl.text.trim().isEmpty ? null : cityNameCtrl.text.trim(),
+                      'location_name': locationNameCtrl.text.trim().isEmpty ? null : locationNameCtrl.text.trim(),
+                      'hotel_address': addressCtrl.text.trim().isEmpty ? null : addressCtrl.text.trim(),
+                      'star_rating': ratingCtrl.text.trim().isEmpty ? null : int.tryParse(ratingCtrl.text.trim()),
+                      'status': isActive ? 1 : 0,
+                      'is_default': isDefault ? 1 : 0,
+                      'subdomain': subdomainCtrl.text.trim(),
+                      'custom_domain': customDomainCtrl.text.trim().isEmpty ? null : customDomainCtrl.text.trim(),
+                    });
+                  } else {
+                    await _api.post('/hotels/store', {
+                      'name': nameCtrl.text.trim(),
+                      'city_name': cityNameCtrl.text.trim().isEmpty ? null : cityNameCtrl.text.trim(),
+                      'location_name': locationNameCtrl.text.trim().isEmpty ? null : locationNameCtrl.text.trim(),
+                      'hotel_address': addressCtrl.text.trim().isEmpty ? null : addressCtrl.text.trim(),
+                      'star_rating': ratingCtrl.text.trim().isEmpty ? null : int.tryParse(ratingCtrl.text.trim()),
+                      'status': isActive ? 1 : 0,
+                      'is_default': isDefault ? 1 : 0,
+                      'subdomain': subdomainCtrl.text.trim(),
+                      'custom_domain': customDomainCtrl.text.trim().isEmpty ? null : customDomainCtrl.text.trim(),
+                    });
+                  }
+                  if (mounted) Navigator.pop(ctx);
+                  await _fetch();
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEdit ? 'Hotel updated' : 'Hotel created')));
+                } catch (e) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                }
+              },
+              child: Text(isEdit ? 'Save' : 'Create'),
+            ),
+          ],
+        ),
       ),
     );
   }

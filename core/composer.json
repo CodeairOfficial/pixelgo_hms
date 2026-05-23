@@ -93,7 +93,8 @@
         },
         "laravel": {
             "dont-discover": [
-                "laramin/utility"
+                "laramin/utility",
+                "knuckleswtf/scribe"
             ]
         }
     },

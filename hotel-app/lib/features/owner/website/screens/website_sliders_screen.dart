@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 
@@ -140,6 +142,156 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
     }
   }
 
+  Future<void> _manageImages(dynamic slider) async {
+    final sliderId = slider['id'];
+    if (sliderId == null) return;
+    dynamic currentSlider = slider;
+
+    await showDialog(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setModal) {
+          final images = (currentSlider['images'] is List) ? (currentSlider['images'] as List) : <dynamic>[];
+
+          Future<void> refresh() async {
+            await _fetchSliders();
+            final updated = _sliders.firstWhere((s) => s['id'] == sliderId, orElse: () => currentSlider);
+            setModal(() => currentSlider = updated);
+          }
+
+          Future<void> addImage() async {
+            final positionCtrl = TextEditingController(text: '0');
+            final pos = await showDialog<String?>(
+              context: context,
+              builder: (d) => AlertDialog(
+                title: const Text('Image Position'),
+                content: TextField(
+                  controller: positionCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Position'),
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+                  ElevatedButton(onPressed: () => Navigator.pop(d, positionCtrl.text.trim()), child: const Text('Continue')),
+                ],
+              ),
+            );
+            if (pos == null) return;
+
+            final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+            if (picked == null || picked.files.isEmpty) return;
+            final path = picked.files.single.path;
+            if (path == null) return;
+            final file = File(path);
+            try {
+              await _api.multipartPost(
+                '/website/sliders/$sliderId/image',
+                'image',
+                file,
+                additionalFields: {'position': pos.isEmpty ? '0' : pos},
+              );
+              await refresh();
+            } catch (e) {
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+            }
+          }
+
+          Future<void> deleteImage(int imageId) async {
+            try {
+              await _api.post('/website/sliders/image/delete/$imageId', {});
+              await refresh();
+            } catch (e) {
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+            }
+          }
+
+          Future<void> updateImagePosition(int imageId, dynamic currentPos) async {
+            final ctrl = TextEditingController(text: currentPos?.toString() ?? '0');
+            final nextPos = await showDialog<String?>(
+              context: context,
+              builder: (d) => AlertDialog(
+                title: const Text('Update Position'),
+                content: TextField(
+                  controller: ctrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Position'),
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
+                  ElevatedButton(onPressed: () => Navigator.pop(d, ctrl.text.trim()), child: const Text('Save')),
+                ],
+              ),
+            );
+            if (nextPos == null) return;
+            try {
+              await _api.post('/website/sliders/image/$imageId/update', {'position': nextPos});
+              await refresh();
+            } catch (e) {
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+            }
+          }
+
+          return AlertDialog(
+            title: Text('Slider #$sliderId Images'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.add_photo_alternate),
+                      label: const Text('Add Image'),
+                      onPressed: addImage,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (images.isEmpty)
+                    const Text('No images found.')
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: images.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final img = images[index];
+                          final id = img['id'];
+                          final pos = img['position'] ?? 0;
+                          return ListTile(
+                            leading: const Icon(Icons.image),
+                            title: Text('Image #${id ?? ''}'),
+                            subtitle: Text('Position: $pos'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.swap_vert),
+                                  onPressed: id == null ? null : () => updateImagePosition(id, pos),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                  onPressed: id == null ? null : () => deleteImage(id),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close')),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
@@ -177,7 +329,7 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
                             icon: const Icon(Icons.image, color: Colors.purple),
                             tooltip: 'Manage Images',
                             onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Image management opening...')));
+                              _manageImages(slider);
                             },
                           ),
                           IconButton(

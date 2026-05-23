@@ -56,7 +56,11 @@ class GeneralSettingController extends Controller
             'default_printer'       => 'nullable|string|max:255',
             'auto_scan_printers'    => 'nullable|in:0,1',
             'platform_commission_type'  => 'required|in:fixed,percentage',
-            'platform_commission_value' => 'required|numeric|gte:0'
+            'platform_commission_value' => 'required|numeric|gte:0',
+            'newsletter_enabled' => 'nullable|in:0,1',
+            'newsletter_success_message' => 'nullable|string|max:255',
+            'newsletter_already_message' => 'nullable|string|max:255',
+            'newsletter_disabled_message' => 'nullable|string|max:255',
         ]);
 
         $timezones = timezone_identifiers_list();
@@ -81,6 +85,10 @@ class GeneralSettingController extends Controller
         $general->auto_scan_printers            = $request->auto_scan_printers ?? 0;
         $general->platform_commission_type      = $request->platform_commission_type;
         $general->platform_commission_value     = $request->platform_commission_value;
+        $general->newsletter_enabled            = $request->newsletter_enabled ?? 0;
+        $general->newsletter_success_message    = $request->newsletter_success_message ?? $general->newsletter_success_message;
+        $general->newsletter_already_message    = $request->newsletter_already_message ?? $general->newsletter_already_message;
+        $general->newsletter_disabled_message   = $request->newsletter_disabled_message ?? $general->newsletter_disabled_message;
 
         if ($request->hasFile('app_video')) {
             try {

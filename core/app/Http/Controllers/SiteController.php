@@ -26,7 +26,7 @@ class SiteController extends Controller
 
         $pageTitle = 'Home';
         $sections = Page::where('tempname', activeTemplate())->where('slug', '/')->first();
-        $seoContents = $sections->seo_content;
+        $seoContents = $sections?->seo_content;
         $seoImage = @$seoContents->image ? getImage(getFilePath('seo') . '/' . @$seoContents->image, getFileSize('seo')) : null;
         return view('Template::home', compact('pageTitle', 'sections', 'seoContents', 'seoImage'));
     }
@@ -49,7 +49,7 @@ class SiteController extends Controller
         $sections = Page::where('tempname', activeTemplate())->where('slug', 'contact')->first();
         $seoContents = @$sections->seo_content;
         $seoImage = @$seoContents->image ? getImage(getFilePath('seo') . '/' . @$seoContents->image, getFileSize('seo')) : null;
-        return view('Template::contact', compact('pageTitle', 'user', 'sections', 'seoContents', 'seoImage'));
+        return view('Template::marketing.contact', compact('pageTitle', 'user', 'sections', 'seoContents', 'seoImage'));
     }
 
 

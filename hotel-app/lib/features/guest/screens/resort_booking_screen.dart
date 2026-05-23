@@ -26,7 +26,7 @@ class _ResortBookingScreenState extends State<ResortBookingScreen> {
       final response = await _api.get('/resorts');
       if (mounted) {
         setState(() {
-          _resorts = response['data']['resorts'] ?? [];
+          _resorts = response['resorts'] ?? [];
           _isLoading = false;
         });
       }
