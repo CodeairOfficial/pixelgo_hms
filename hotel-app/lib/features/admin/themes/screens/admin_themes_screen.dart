@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_client.dart';
 
@@ -49,14 +51,126 @@ class _AdminThemesScreenState extends State<AdminThemesScreen> {
     }
   }
 
+  Future<void> _showUploadDialog() async {
+    final nameCtrl = TextEditingController();
+    final slugCtrl = TextEditingController();
+    File? selectedFile;
+    String? selectedFileName;
+    bool uploading = false;
+    String? localError;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return AlertDialog(
+              title: const Text('Upload Theme'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Display Name',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: slugCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Slug (folder name, unique)',
+                        helperText: 'lowercase, no spaces, e.g. ocean-breeze',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: uploading
+                          ? null
+                          : () async {
+                              final result = await FilePicker.platform.pickFiles(
+                                type: FileType.custom,
+                                allowedExtensions: ['zip'],
+                              );
+                              if (result != null && result.files.single.path != null) {
+                                setLocal(() {
+                                  selectedFile = File(result.files.single.path!);
+                                  selectedFileName = result.files.single.name;
+                                });
+                              }
+                            },
+                      icon: const Icon(Icons.attach_file),
+                      label: Text(selectedFileName ?? 'Pick theme zip'),
+                    ),
+                    if (localError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(localError!, style: const TextStyle(color: Colors.red)),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: uploading ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: uploading
+                      ? null
+                      : () async {
+                          if (nameCtrl.text.trim().isEmpty || slugCtrl.text.trim().isEmpty || selectedFile == null) {
+                            setLocal(() => localError = 'Name, slug and zip file are all required');
+                            return;
+                          }
+                          setLocal(() {
+                            uploading = true;
+                            localError = null;
+                          });
+                          try {
+                            await _api.multipartPost(
+                              '/themes/store',
+                              'theme_file',
+                              selectedFile!,
+                              additionalFields: {
+                                'name': nameCtrl.text.trim(),
+                                'slug': slugCtrl.text.trim(),
+                              },
+                            );
+                            if (!mounted) return;
+                            Navigator.pop(dialogContext);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Theme uploaded')),
+                            );
+                            _fetchThemes();
+                          } catch (e) {
+                            setLocal(() {
+                              uploading = false;
+                              localError = e.toString().replaceFirst('Exception: ', '');
+                            });
+                          }
+                        },
+                  child: uploading
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Upload'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // TODO: Implement upload theme form if needed
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Upload feature pending')));
-        },
+        onPressed: _showUploadDialog,
         icon: const Icon(Icons.upload),
         label: const Text('Upload Theme'),
       ),

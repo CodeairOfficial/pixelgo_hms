@@ -573,55 +573,149 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   }
 }
 
-class _DashboardHome extends StatelessWidget {
+class _DashboardHome extends StatefulWidget {
   const _DashboardHome();
 
   @override
+  State<_DashboardHome> createState() => _DashboardHomeState();
+}
+
+class _DashboardHomeState extends State<_DashboardHome> {
+  final ApiClient _api = ApiClient();
+  bool _loading = true;
+  String? _error;
+  Map<String, dynamic> _widget = {};
+  List<dynamic> _recentRoomPayments = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final resp = await _api.get('/dashboard');
+      final widget = (resp is Map && resp['widget'] is Map)
+          ? Map<String, dynamic>.from(resp['widget'])
+          : <String, dynamic>{};
+      final recent = (resp is Map && resp['recentRoomPayments'] is List)
+          ? List<dynamic>.from(resp['recentRoomPayments'])
+          : <dynamic>[];
+      if (!mounted) return;
+      setState(() {
+        _widget = widget;
+        _recentRoomPayments = recent;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _loading = false;
+      });
+    }
+  }
+
+  String _v(dynamic v) {
+    if (v == null) return '0';
+    return v.toString();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Overview', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 24),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: MediaQuery.of(context).size.width > 800 ? 4 : (MediaQuery.of(context).size.width > 500 ? 2 : 1),
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            childAspectRatio: 2,
-            children: const [
-              _StatCard(title: 'Active Bookings', value: '45', icon: Icons.book_online, color: Colors.blue),
-              _StatCard(title: 'Available Rooms', value: '12', icon: Icons.hotel, color: Colors.green),
-              _StatCard(title: 'POS Revenue', value: '\$1,240', icon: Icons.attach_money, color: Colors.orange),
-              _StatCard(title: 'Pending Requests', value: '8', icon: Icons.pending_actions, color: Colors.purple),
-            ],
-          ),
-          const SizedBox(height: 32),
-          const Text('Recent POS Orders', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 16),
-          Card(
-            child: ListView.separated(
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Overview', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 24),
+            if (_error != null)
+              Card(
+                color: Colors.red.shade50,
+                child: Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline, color: Colors.red),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(_error!, style: const TextStyle(color: Colors.red))),
+                      TextButton(onPressed: _load, child: const Text('Retry')),
+                    ],
+                  ),
+                ),
+              ),
+            if (_error != null) const SizedBox(height: 16),
+            GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: 5,
-              separatorBuilder: (context, index) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: index % 2 == 0 ? Colors.orange.shade100 : Colors.purple.shade100,
-                    child: Icon(index % 2 == 0 ? Icons.restaurant : Icons.local_bar, color: index % 2 == 0 ? Colors.orange : Colors.purple),
-                  ),
-                  title: Text('Order #${1000 + index}'),
-                  subtitle: Text(index % 2 == 0 ? 'Table 4 • 3 Items' : 'Walk-in • 2 Drinks'),
-                  trailing: const Text('\$45.00', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                );
-              },
+              crossAxisCount: MediaQuery.of(context).size.width > 800 ? 4 : (MediaQuery.of(context).size.width > 500 ? 2 : 1),
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: 2,
+              children: [
+                _StatCard(title: 'Active Bookings', value: _v(_widget['active']), icon: Icons.book_online, color: Colors.blue),
+                _StatCard(title: 'Available Today', value: _v(_widget['today_available']), icon: Icons.hotel, color: Colors.green),
+                _StatCard(title: 'Booked Today', value: _v(_widget['today_booked']), icon: Icons.event_available, color: Colors.teal),
+                _StatCard(title: 'Pending Check-ins', value: _v(_widget['pending_checkin']), icon: Icons.pending_actions, color: Colors.orange),
+                _StatCard(title: 'Delayed Checkouts', value: _v(_widget['delayed_checkout']), icon: Icons.warning_amber, color: Colors.deepOrange),
+                _StatCard(title: 'Upcoming Check-ins', value: _v(_widget['upcoming_checkin']), icon: Icons.login, color: Colors.indigo),
+                _StatCard(title: 'Upcoming Checkouts', value: _v(_widget['upcoming_checkout']), icon: Icons.logout, color: Colors.purple),
+                _StatCard(title: 'Total Bookings', value: _v(_widget['total']), icon: Icons.list_alt, color: Colors.blueGrey),
+                _StatCard(title: 'Today Restaurant Orders', value: _v(_widget['today_restaurant_orders']), icon: Icons.restaurant, color: Colors.amber),
+                _StatCard(title: 'Today Bar Orders', value: _v(_widget['today_bar_orders']), icon: Icons.local_bar, color: Colors.brown),
+                _StatCard(title: 'Upcoming Events', value: _v(_widget['upcoming_events']), icon: Icons.event, color: Colors.pink),
+                _StatCard(title: 'Low Stock Items', value: _v(_widget['low_stock']), icon: Icons.inventory_2, color: Colors.red),
+              ],
             ),
-          )
-        ],
+            const SizedBox(height: 32),
+            const Text('Recent Room-Charge Payments', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            if (_recentRoomPayments.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: Text('No recent room-charge payments', style: TextStyle(color: Colors.grey))),
+                ),
+              )
+            else
+              Card(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _recentRoomPayments.length,
+                  separatorBuilder: (context, index) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final pay = _recentRoomPayments[index] as Map<String, dynamic>;
+                    final amount = pay['amount']?.toString() ?? '0';
+                    final orderId = pay['restaurant_order_id'] ?? pay['order_id'] ?? pay['id'];
+                    final createdAt = pay['created_at']?.toString() ?? '';
+                    return ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFFFE0B2),
+                        child: Icon(Icons.restaurant, color: Colors.orange),
+                      ),
+                      title: Text('Order #$orderId'),
+                      subtitle: Text(createdAt),
+                      trailing: Text(amount, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
