@@ -11,6 +11,7 @@ import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/guest/providers/cart_provider.dart';
 import 'features/owner/providers/active_module_provider.dart';
+import 'features/owner/providers/outlet_provider.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/theme/app_themes.dart';
@@ -105,6 +106,7 @@ void main() async {
           ChangeNotifierProvider.value(value: authProvider),
           ChangeNotifierProvider(create: (_) => CartProvider()),
           ChangeNotifierProvider(create: (_) => ActiveModuleProvider()),
+          ChangeNotifierProvider(create: (_) => OutletProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ],
         child: const PixelGoApp(),

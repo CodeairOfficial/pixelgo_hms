@@ -10,11 +10,21 @@ class OutletProvider with ChangeNotifier {
   List<Map<String, dynamic>> _outlets = [];
   bool _loading = false;
   String? _error;
+  int _outletVersion = 0;
 
   Map<String, dynamic>? get currentOutlet => _currentOutlet;
   List<Map<String, dynamic>> get outlets => _outlets;
   bool get loading => _loading;
   String? get error => _error;
+
+  /// Increments on every successful outlet switch (including the initial
+  /// hydrate in [loadOutlets]). Screens that hold outlet-scoped data should
+  /// watch this — e.g. `context.select<OutletProvider, int>((p) => p.outletVersion)`
+  /// inside build, or `outletProvider.addListener(refetch)` in initState — and
+  /// refetch when it changes. The X-Outlet-Id request header is updated
+  /// before the counter advances, so any fetch triggered by the change will
+  /// already be scoped to the new outlet.
+  int get outletVersion => _outletVersion;
 
   Future<void> loadOutlets() async {
     _loading = true;
@@ -33,10 +43,14 @@ class OutletProvider with ChangeNotifier {
           (outlet) => outlet['id'].toString() == outletId,
           orElse: () => _outlets.first,
         );
+        if (_currentOutlet!['id'].toString() != outletId) {
+          await _api.setCurrentOutletId(_currentOutlet!['id'].toString());
+        }
       } else if (_outlets.isNotEmpty) {
         _currentOutlet = _outlets.first;
         await _api.setCurrentOutletId(_currentOutlet!['id'].toString());
       }
+      _outletVersion++;
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -46,14 +60,23 @@ class OutletProvider with ChangeNotifier {
   }
 
   Future<void> setCurrentOutlet(Map<String, dynamic> outlet) async {
+    final newId = outlet['id']?.toString();
+    final currentId = _currentOutlet?['id']?.toString();
+    if (newId == null) return;
+
     _currentOutlet = outlet;
-    await _api.setCurrentOutletId(outlet['id'].toString());
+    await _api.setCurrentOutletId(newId);
+    if (newId != currentId) {
+      _outletVersion++;
+    }
     notifyListeners();
   }
 
   Future<void> clearCurrentOutlet() async {
+    if (_currentOutlet == null) return;
     _currentOutlet = null;
     await _api.setCurrentOutletId(null);
+    _outletVersion++;
     notifyListeners();
   }
 

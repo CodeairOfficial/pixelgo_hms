@@ -51,6 +51,18 @@ class ApiClient {
     return headers;
   }
 
+  Future<String?> getCurrentOutletId() async {
+    return _storage.read(key: 'active_outlet_id');
+  }
+
+  Future<void> setCurrentOutletId(String? outletId) async {
+    if (outletId == null || outletId.isEmpty) {
+      await _storage.delete(key: 'active_outlet_id');
+    } else {
+      await _storage.write(key: 'active_outlet_id', value: outletId);
+    }
+  }
+
   Future<dynamic> get(String endpoint) async {
     final baseUrl = await _getBaseUrl();
     final response = await http.get(
