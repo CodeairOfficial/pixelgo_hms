@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class GuestProfileScreen extends StatelessWidget {
   const GuestProfileScreen({super.key});
@@ -21,28 +24,52 @@ class GuestProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             const Text(
-              'John Doe',
+              'Guest',
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
-            const Text(
-              'john.doe@example.com',
-              style: TextStyle(color: Colors.grey),
-            ),
             const SizedBox(height: 32),
-            _buildProfileMenuItem(Icons.person_outline, 'Edit Profile'),
-            _buildProfileMenuItem(Icons.favorite_outline, 'Favorites'),
-            _buildProfileMenuItem(Icons.payment, 'Payment Methods'),
-            _buildProfileMenuItem(Icons.settings_outlined, 'Settings'),
-            _buildProfileMenuItem(Icons.help_outline, 'Help & Support'),
+            _menuItem(
+              context,
+              Icons.workspace_premium_outlined,
+              'Loyalty & Rewards',
+              onTap: () => context.push('/guest/loyalty'),
+            ),
+            _menuItem(
+              context,
+              Icons.book_outlined,
+              'My Bookings',
+              onTap: () => context.push('/guest/bookings'),
+            ),
+            _menuItem(
+              context,
+              Icons.beach_access_outlined,
+              'Resort Packages',
+              onTap: () => context.push('/guest/resorts'),
+            ),
             const Divider(height: 32),
-            _buildProfileMenuItem(Icons.logout, 'Log Out', isDestructive: true),
+            _menuItem(
+              context,
+              Icons.logout,
+              'Log Out',
+              isDestructive: true,
+              onTap: () async {
+                await context.read<AuthProvider>().logout();
+                if (context.mounted) context.go('/login');
+              },
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildProfileMenuItem(IconData icon, String title, {bool isDestructive = false}) {
+  Widget _menuItem(
+    BuildContext context,
+    IconData icon,
+    String title, {
+    bool isDestructive = false,
+    VoidCallback? onTap,
+  }) {
     return ListTile(
       leading: Icon(icon, color: isDestructive ? Colors.red : Colors.grey.shade700),
       title: Text(
@@ -53,7 +80,7 @@ class GuestProfileScreen extends StatelessWidget {
         ),
       ),
       trailing: isDestructive ? null : const Icon(Icons.chevron_right),
-      onTap: () {},
+      onTap: onTap,
     );
   }
 }

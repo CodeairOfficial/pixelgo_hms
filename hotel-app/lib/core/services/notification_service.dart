@@ -1,6 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api/api_client.dart';
 
 class NotificationService {
@@ -11,6 +12,7 @@ class NotificationService {
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   final ApiClient _api = ApiClient();
+  final _storage = const FlutterSecureStorage();
 
   Future<void> initialize() async {
     // 1. Request permissions
@@ -70,9 +72,13 @@ class NotificationService {
 
   Future<void> _syncToken(String token) async {
     try {
-      await _api.postRaw('/api/owner/notifications/update-fcm-token', {
-        'token': token
-      });
+      final role = await _storage.read(key: 'user_role');
+      final endpoint = switch (role) {
+        'admin' => '/api/admin/notification/update-fcm-token',
+        'guest' => '/api/user/notifications/update-fcm-token',
+        _       => '/api/owner/notifications/update-fcm-token',
+      };
+      await _api.postRaw(endpoint, {'token': token});
     } catch (e) {
       if (kDebugMode) {
         print('Failed to sync FCM token: $e');

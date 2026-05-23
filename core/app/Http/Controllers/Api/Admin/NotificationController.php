@@ -363,4 +363,23 @@ class NotificationController extends Controller
         return response()->download($filePath);
     }
 
+    /**
+     * Update FCM token for the authenticated admin. Matches the owner endpoint shape.
+     */
+    public function updateFcmToken(Request $request)
+    {
+        $request->validate(['token' => 'required|string']);
+        $admin = auth('admin')->user() ?? auth()->user();
+        if (!$admin) {
+            return responseError('unauthorized', ['Unauthorized']);
+        }
+
+        \App\Models\DeviceToken::updateOrCreate(
+            ['admin_id' => $admin->id, 'token' => $request->token],
+            ['is_app' => 1]
+        );
+
+        return responseSuccess('fcm_token_updated', ['FCM token updated successfully']);
+    }
+
 }

@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Booking;
 use App\Models\GatewayCurrency;
 use App\Models\Deposit;
+use App\Services\LoyaltyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
@@ -306,10 +307,19 @@ class PaymentController extends Controller
             if ($booking->paid_amount >= $booking->total_amount) {
                 $booking->status = 'confirmed';
             }
-            
+
             $booking->save();
-            
+
             DB::commit();
+
+            if ($payment->status === 'completed' && $booking->user_id) {
+                $user = $booking->user ?? \App\Models\User::find($booking->user_id);
+                app(LoyaltyService::class)->awardSafely(
+                    $user,
+                    (float) $payment->amount,
+                    'Booking #' . $booking->id . ' payment'
+                );
+            }
             
             return response()->json([
                 'success' => true,

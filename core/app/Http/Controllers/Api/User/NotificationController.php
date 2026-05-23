@@ -158,4 +158,26 @@ class NotificationController extends Controller
             ]
         ]);
     }
+
+    /**
+     * Update FCM token (owner-style: single token column keyed on user_id).
+     * Use this from the Flutter app's NotificationService — matches the
+     * owner endpoint's wire format.
+     */
+    public function updateFcmToken(Request $request)
+    {
+        $request->validate(['token' => 'required|string']);
+        $user = $request->user();
+
+        DeviceToken::updateOrCreate(
+            ['user_id' => $user->id, 'token' => $request->token],
+            ['is_app' => 1]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'FCM token updated successfully',
+            'data'    => ['user_id' => $user->id],
+        ]);
+    }
 }

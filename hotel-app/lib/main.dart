@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'core/api/api_client.dart';
 import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/guest/providers/cart_provider.dart';
@@ -84,6 +85,18 @@ void main() async {
     } catch (e, stack) {
       _writeLog('AuthCheckError: $e\nStack: $stack');
     }
+
+    // Wire the 401 hook so the API layer can force a logout + redirect
+    // without depending on Flutter widgets directly.
+    ApiClient.onUnauthorized = () async {
+      try {
+        await authProvider.logout();
+      } catch (e, stack) {
+        _writeLog('UnauthorizedLogoutError: $e\nStack: $stack');
+      }
+      // GoRouter's redirect rule sends unauthenticated users to /login
+      // automatically once authProvider notifies listeners.
+    };
 
     runApp(
       MultiProvider(

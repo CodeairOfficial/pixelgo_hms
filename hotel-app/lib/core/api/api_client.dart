@@ -2,10 +2,25 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../config/app_config.dart';
+
+/// Raised when a 401 is returned. Callers may catch this to suppress
+/// duplicate snackbars while the global router redirects to /login.
+class UnauthorizedException implements Exception {
+  final String message;
+  UnauthorizedException([this.message = 'Session expired']);
+  @override
+  String toString() => message;
+}
 
 class ApiClient {
-  static const String baseDomain = 'https://pixelgo.live';
+  static String get baseDomain => AppConfig.baseDomain;
   final _storage = const FlutterSecureStorage();
+
+  /// Called when the API returns 401. The app shell wires this to clear
+  /// auth state + redirect to /login. Kept as a static hook so the
+  /// ApiClient itself stays free of Flutter/Provider imports.
+  static Future<void> Function()? onUnauthorized;
 
   Future<String> _getBaseUrl() async {
     final roleStr = await _storage.read(key: 'user_role');
@@ -42,7 +57,7 @@ class ApiClient {
     return _processResponse(response);
   }
 
-  Future<dynamic> postRaw(String path, Map<String, dynamic> data) async {    
+  Future<dynamic> postRaw(String path, Map<String, dynamic> data) async {
     final response = await http.post(
       Uri.parse('$baseDomain$path'),
       headers: await _getHeaders(),
@@ -51,32 +66,64 @@ class ApiClient {
     return _processResponse(response);
   }
 
+  Future<dynamic> getRaw(String path, {Map<String, String>? query}) async {
+    final base = '$baseDomain$path';
+    final uri = (query != null && query.isNotEmpty)
+        ? Uri.parse(base).replace(queryParameters: query)
+        : Uri.parse(base);
+    final response = await http.get(uri, headers: await _getHeaders());
+    return _processResponse(response);
+  }
+
   Future<dynamic> multipartPost(String path, String fileField, File file, {Map<String, String>? additionalFields}) async {
     final baseUrl = await _getBaseUrl();
     final url = Uri.parse('$baseUrl$path');
-    
+
     final request = http.MultipartRequest('POST', url);
     final headers = await _getHeaders();
     request.headers.addAll(headers);
-    
+
     if (additionalFields != null) {
       request.fields.addAll(additionalFields);
     }
-    
+
     request.files.add(await http.MultipartFile.fromPath(fileField, file.path));
-    
+
+    final streamedResponse = await request.send();
+    final response = await http.Response.fromStream(streamedResponse);
+    return _processResponse(response);
+  }
+
+  Future<dynamic> multipartPostRaw(String path, String fileField, File file, {Map<String, String>? additionalFields}) async {
+    final url = Uri.parse('$baseDomain$path');
+    final request = http.MultipartRequest('POST', url);
+    final headers = await _getHeaders();
+    request.headers.addAll(headers);
+    if (additionalFields != null) {
+      request.fields.addAll(additionalFields);
+    }
+    request.files.add(await http.MultipartFile.fromPath(fileField, file.path));
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
     return _processResponse(response);
   }
 
   dynamic _processResponse(http.Response response) {
+    if (response.statusCode == 401) {
+      // Fire-and-forget the global handler (clear storage + redirect to /login).
+      final hook = onUnauthorized;
+      if (hook != null) {
+        // ignore: discarded_futures
+        hook();
+      }
+      throw UnauthorizedException();
+    }
     try {
       final decoded = jsonDecode(response.body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (decoded['status'] == 'error' || decoded['remark'] == 'validation_error') {
           final errorMsg = _extractErrorMessage(decoded['message']);
-          throw Exception(errorMsg);      
+          throw Exception(errorMsg);
         }
         return decoded['data'] ?? decoded;
       } else {

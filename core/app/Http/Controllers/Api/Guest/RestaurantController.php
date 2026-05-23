@@ -328,6 +328,16 @@ class RestaurantController extends Controller
             }
         });
         $this->sendReceiptEmailIfAvailable($order);
+
+        if ($order->status === 'paid' && $booking->user_id) {
+            $user = \App\Models\User::find($booking->user_id);
+            app(\App\Services\LoyaltyService::class)->awardSafely(
+                $user,
+                (float) $due,
+                'Restaurant charge to room — Order #' . $order->id
+            );
+        }
+
         return response()->json(['success' => true]);
     }
 

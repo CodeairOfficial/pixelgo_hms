@@ -396,6 +396,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('notification/push/setting', 'pushSettingUpdate');
         Route::post('notification/push/setting/upload', 'pushSettingUpload');
         Route::get('notification/push/setting/download', 'pushSettingDownload');
+        Route::post('update-fcm-token', 'updateFcmToken');
     });
 
     // Plugin

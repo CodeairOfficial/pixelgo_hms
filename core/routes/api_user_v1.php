@@ -119,6 +119,13 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::post('/redeem', 'redeem');
         Route::get('/history', 'history');
     });
+
+    // In-stay ordering (ADR-007) — Sanctum-auth user, scoped to active booking's hotel
+    Route::controller(\App\Http\Controllers\Api\User\InStayController::class)->prefix('in-stay')->group(function () {
+        Route::get('/menu', 'menu');
+        Route::post('/orders', 'placeOrder');
+        Route::get('/orders', 'orders');
+    });
     
     // Digital Keys
     Route::controller(\App\Http\Controllers\Api\User\DigitalKeyController::class)->prefix('digital-keys')->group(function () {
@@ -136,14 +143,7 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::post('/{userId}', 'send');
         Route::post('/{userId}/read', 'markAsRead');
     });
-    
-    // Voice Commands
-    Route::controller(\App\Http\Controllers\Api\User\VoiceCommandController::class)->prefix('voice')->group(function () {
-        Route::post('/command', 'process');
-        Route::get('/history', 'history');
-        Route::delete('/history/{id}', 'delete');
-    });
-    
+
     // Logout
     Route::post('logout', [\App\Http\Controllers\Api\User\Auth\LoginController::class, 'logout']);
 });
