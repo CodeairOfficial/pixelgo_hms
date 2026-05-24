@@ -19,7 +19,8 @@ core\temp
 core\docs
 core\docker
 plans/
-
+.claude/
+*.sql
 # Runtime uploads (PII / customer data — must not be committed)
 core/public/assets/images/guest_identity/
 core/public/assets/images/*/guest_identity/
