@@ -43,7 +43,8 @@ class ManageUsersController extends Controller
 
         Auth::guard('guest')->login($guestAccount);
 
-        return redirect()->to(url('/guest/dashboard'));
+        $notify[] = ['success', 'Logged in as guest: ' . $guestAccount->full_name . '. You can now test guest features using this account.'];
+        return back()->withNotify($notify);
     }
 
     public function allUsers()
