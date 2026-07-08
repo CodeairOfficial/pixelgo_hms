@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Models\BusinessOutlet;
 use App\Models\OwnerBusinessSetting;
 use Illuminate\Http\Request;
 
