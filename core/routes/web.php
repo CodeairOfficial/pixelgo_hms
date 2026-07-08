@@ -86,7 +86,7 @@ Route::group([
     Route::get('/guest/login', [GuestAuthController::class, 'showLogin'])->name('guest.login');
     Route::post('/guest/login', [GuestAuthController::class, 'login'])->name('guest.login');
     Route::post('/guest/logout', [GuestAuthController::class, 'logout'])->name('guest.logout');
-    Route::get('/guest/dashboard', [GuestDashboardController::class, 'index'])->middleware('auth:guest')->name('guest.dashboard');
+    Route::get('/guest/dashboard', [GuestDashboardController::class, 'index'])->middleware('auth:guest');
 
     Route::get('/guest/kyc', function () {
         return view('Template::guest.kyc', ['pageTitle' => 'KYC']);
@@ -301,3 +301,6 @@ Route::group([
     Route::post('/payment/initiate', [\App\Http\Controllers\EventPaymentController::class, 'initiatePayment'])->name('payment.initiate');
     Route::post('/payment/verify', [\App\Http\Controllers\EventPaymentController::class, 'verifyPayment'])->name('payment.verify');
 });
+
+// Guest dashboard - accessible from any domain
+Route::get('/guest-preview', [GuestDashboardController::class, 'index'])->middleware('auth:guest')->name('guest.preview');

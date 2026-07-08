@@ -2,13 +2,13 @@
     <button class="res-sidebar-close-btn"><i class="las la-times"></i></button>
     <div class="sidebar__inner">
         <div class="sidebar__logo">
-            <a class="sidebar__main-logo" href="{{ route('guest.dashboard') }}"><img alt="@lang('image')" src="{{ siteLogo() }}"></a>
+            <a class="sidebar__main-logo" href="{{ route('guest.preview') }}"><img alt="@lang('image')" src="{{ siteLogo() }}"></a>
         </div>
 
         <div class="sidebar__menu-wrapper" id="sidebar__menuWrapper">
             <ul class="sidebar__menu">
-                <li class="sidebar-menu-item {{ menuActive('guest.dashboard') }}">
-                    <a class="nav-link" href="{{ route('guest.dashboard') }}">
+                <li class="sidebar-menu-item {{ menuActive('guest.preview') }}">
+                    <a class="nav-link" href="{{ route('guest.preview') }}">
                         <i class="menu-icon las la-home"></i>
                         <span class="menu-title">@lang('Dashboard')</span>
                     </a>

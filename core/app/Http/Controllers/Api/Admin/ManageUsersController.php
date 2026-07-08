@@ -33,7 +33,7 @@ class ManageUsersController extends Controller
             $guest->save();
         }
         Auth::guard('guest')->login($guest);
-        return redirect()->route('guest.dashboard');
+        return redirect()->route('guest.preview');
     }
 
     public function allUsers()

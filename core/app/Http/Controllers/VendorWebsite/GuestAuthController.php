@@ -18,7 +18,7 @@ class GuestAuthController extends Controller
     public function showLogin()
     {
         if (Auth::guard('guest')->check()) {
-            return redirect()->route('guest.dashboard');
+            return redirect()->route('guest.preview');
         }
 
         return view('vendor-sites.guest.login');
@@ -45,13 +45,13 @@ class GuestAuthController extends Controller
         Auth::guard('guest')->login($guest);
         $guest->markAsOnline();
 
-        return redirect()->intended(route('guest.dashboard'));
+        return redirect()->intended(route('guest.preview'));
     }
 
     public function showRegister()
     {
         if (Auth::guard('guest')->check()) {
-            return redirect()->route('guest.dashboard');
+            return redirect()->route('guest.preview');
         }
 
         return view('vendor-sites.guest.register');
@@ -85,7 +85,7 @@ class GuestAuthController extends Controller
 
         Auth::guard('guest')->login($guest);
 
-        return redirect()->route('guest.dashboard')->with('success', 'Registration successful! Welcome!');
+        return redirect()->route('guest.preview')->with('success', 'Registration successful! Welcome!');
     }
 
     public function logout(Request $request)

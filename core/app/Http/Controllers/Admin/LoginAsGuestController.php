@@ -18,7 +18,7 @@ class LoginAsGuestController extends Controller
         Auth::guard('guest')->login($guest);
 
         $notify[] = ['success', "Logged in as guest: {$guest->full_name}"];
-        return redirect()->route('guest.dashboard')->withNotify($notify);
+        return redirect()->route('guest.preview')->withNotify($notify);
     }
 
     /**

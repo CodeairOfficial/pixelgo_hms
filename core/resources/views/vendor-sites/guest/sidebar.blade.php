@@ -1,5 +1,5 @@
 <div class="list-group shadow-sm">
-    <a href="{{ route('guest.dashboard') }}" class="list-group-item list-group-item-action {{ Route::is('guest.dashboard') ? 'active' : '' }}">
+    <a href="{{ route('guest.preview') }}" class="list-group-item list-group-item-action {{ Route::is('guest.dashboard') ? 'active' : '' }}">
         <i class="fas fa-tachometer-alt me-2"></i> Dashboard
     </a>
     <a href="{{ route('guest.bookings') }}" class="list-group-item list-group-item-action {{ Route::is('guest.bookings*') ? 'active' : '' }}">

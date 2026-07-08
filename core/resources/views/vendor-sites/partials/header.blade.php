@@ -29,7 +29,7 @@
                             {{ Auth::guard('guest')->user()->firstname }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="{{ route('guest.dashboard') }}">Dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ route('guest.preview') }}">Dashboard</a></li>
                             <li><a class="dropdown-item" href="{{ route('guest.bookings') }}">My Bookings</a></li>
                             <li><a class="dropdown-item" href="{{ route('guest.profile') }}">Profile</a></li>
                             <li><a class="dropdown-item" href="{{ route('guest.wishlist') }}">Wishlist</a></li>

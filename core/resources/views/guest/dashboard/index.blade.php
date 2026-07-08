@@ -13,7 +13,7 @@
         <div>
             <div class="nav-section-title" style="font-size:.78rem;color:#9ca3af;margin-bottom:.4rem">Overview</div>
             <ul class="nav-list" style="list-style:none;padding:0;margin:0;display:grid;gap:.25rem">
-                <li><a class="nav-link" href="{{ route('guest.dashboard') }}" style="display:flex;gap:.5rem;align-items:center;padding:.4rem .6rem;border-radius:.6rem;border:1px solid rgba(148,163,184,.35);color:#e5e7eb">🏠 Dashboard</a></li>
+                <li><a class="nav-link" href="{{ route('guest.preview') }}" style="display:flex;gap:.5rem;align-items:center;padding:.4rem .6rem;border-radius:.6rem;border:1px solid rgba(148,163,184,.35);color:#e5e7eb">🏠 Dashboard</a></li>
                 <li><a class="nav-link" href="{{ route('guest.restaurant.orders') }}" style="display:flex;gap:.5rem;align-items:center;padding:.4rem .6rem;border-radius:.6rem;border:1px solid rgba(148,163,184,.35);color:#e5e7eb">🍽 My Orders</a></li>
                 <li><a class="nav-link" href="{{ route('guest.booking') }}" style="display:flex;gap:.5rem;align-items:center;padding:.4rem .6rem;border-radius:.6rem;border:1px solid rgba(148,163,184,.35);color:#e5e7eb">🛏 New Booking</a></li>
             </ul>
