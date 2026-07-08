@@ -173,7 +173,7 @@ class ManageOwnersController extends Controller
 
         $hotelSetting->name                             = $request->name;
         $hotelSetting->star_rating                      = $request->star_rating;
-        $hotelSetting->hotel_address                    = $request->hotel_address;
+        $hotelSetting->hotel_address                    = $request->hotel_address_autocomplete ?? $request->hotel_address;
         $hotelSetting->latitude                         = $request->latitude;
         $hotelSetting->longitude                        = $request->longitude;
         $hotelSetting->country_id                       = $request->country_id;
@@ -244,18 +244,18 @@ class ManageOwnersController extends Controller
     private function hotelSettingValidation($request, $id)
     {
         $countryIds  = Country::active()->pluck('id')->toArray();
-        $cityIds     = City::where('country_id', $request->country_id)->pluck('id')->toArray();
-        $locationIds = Location::where('city_id', $request->city_id)->pluck('id')->toArray();
+        $cityIds     = City::where('country_id', $request->country_id)->pluck('id')->toArray() ?: [0];
+        $locationIds = Location::where('city_id', $request->city_id)->pluck('id')->toArray() ?: [0];
 
         $request->validate([
             'name'                      => 'required|max:255|unique:hotel_settings,name,' . $id,
             'star_rating'               => 'required|integer|min:1|max:' . gs('max_star_rating'),
-            'hotel_address'             => 'required|string',
-            'latitude'                  => 'required|numeric|between:-90,90',
-            'longitude'                 => 'required|numeric|between:-180,180',
-            'country_id'                => 'required|integer|in:' . implode(',', $countryIds),
-            'city_id'                   => 'required|in:' . implode(',', $cityIds),
-            'location_id'               => 'required|in:' . implode(',', $locationIds),
+            'hotel_address_autocomplete' => 'required|string',
+            'latitude'                  => 'nullable|numeric|between:-90,90',
+            'longitude'                 => 'nullable|numeric|between:-180,180',
+            'country_id'                => 'nullable|integer',
+            'city_id'                   => 'nullable|integer',
+            'location_id'               => 'nullable|integer',
             'tax_name'                  => 'required',
             'gstin'                     => 'nullable|string|max:15',
             'tax_percentage'            => 'required|numeric|gte:0',

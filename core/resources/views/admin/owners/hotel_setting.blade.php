@@ -34,13 +34,6 @@
                                     </div>
                                     <div class="col-md-6 col-xl-4 col-xxl-4">
                                         <div class="form-group">
-                                            <label> @lang('Address')</label>
-                                            <input class="form-control" name="hotel_address" required type="text" value="{{ old('hotel_address', @$setting->hotel_address) }}">
-                                        </div>
-                                    </div>
-
-                                    <div class="col-md-6 col-xl-4 col-xxl-4">
-                                        <div class="form-group">
                                             <label> @lang('Latitude')</label>
                                             <input class="form-control" name="latitude" required step="any" type="number" value="{{ old('latitude', @$setting->latitude ?? '') }}">
                                         </div>
