@@ -11,6 +11,8 @@ use App\Models\NotificationTemplate;
 use App\Models\PaymentLog;
 use App\Models\User;
 use App\Models\Guest;
+use App\Models\GuestAccount;
+use App\Models\Owner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Rules\FileTypeValidate;
@@ -21,19 +23,27 @@ class ManageUsersController extends Controller
     public function loginAsGuest($id)
     {
         $user = User::findOrFail($id);
-        $guest = Guest::where('email', $user->email)->first();
-        if (!$guest) {
-            $guest = new Guest();
-            $guest->name = $user->fullname;
-            $guest->username = $user->username;
-            $guest->email = $user->email;
-            $guest->mobile = $user->dial_code . $user->mobile;
-            $guest->address = $user->address?->address ?? '';
-            $guest->status = 1;
-            $guest->save();
+
+        $guestAccount = GuestAccount::where('email', $user->email)->first();
+        if (!$guestAccount) {
+            $nameParts = explode(' ', trim($user->fullname ?? 'Guest'));
+            $firstOwner = Owner::first();
+
+            $guestAccount = new GuestAccount();
+            $guestAccount->owner_id = $firstOwner?->id ?? 1;
+            $guestAccount->hotel_id = $firstOwner?->hotels()->first()?->id ?? 1;
+            $guestAccount->firstname = $nameParts[0] ?? 'Guest';
+            $guestAccount->lastname = $nameParts[1] ?? '';
+            $guestAccount->email = $user->email;
+            $guestAccount->phone = $user->dial_code . $user->mobile;
+            $guestAccount->password = $user->password;
+            $guestAccount->is_active = true;
+            $guestAccount->save();
         }
-        Auth::guard('guest')->login($guest);
-        return redirect()->route('guest.dashboard');
+
+        Auth::guard('guest')->login($guestAccount);
+
+        return redirect()->to(url('/guest/dashboard'));
     }
 
     public function allUsers()
