@@ -5,7 +5,7 @@
         <div class="col-lg-12">
             <div class="card b-radius--10">
                 <div class="card-body p-0">
-                    <div class="table-responsive--md table-responsive">
+                    
                         <div class="card-header">
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                                 <h5 class="card-title mb-0">@lang('KYC Management')</h5>
@@ -99,7 +99,6 @@
                                 @include('owner.kyc.partials.list_view')
                             @endif
                         </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -113,7 +112,7 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2 justify-content-md-end w-100 w-md-auto">
         <span class="badge badge--primary kyc-stat-badge">@lang('Total Records'): {{ $guests->total() }}</span>
         <span class="badge badge--success kyc-stat-badge">@lang('Complete KYC'): {{ $guests->where('kyc_status', 'Complete')->count() }}</span>
         <span class="badge badge--warning kyc-stat-badge">@lang('Incomplete KYC'): {{ $guests->where('kyc_status', 'Incomplete')->count() }}</span>

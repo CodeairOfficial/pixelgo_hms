@@ -19,24 +19,16 @@ class TenantCustomDomainMiddleware
         $this->vendorContext = $vendorContext;
     }
 
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
-     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
-     */
     public function handle(Request $request, Closure $next)
     {
         $host = $request->getHost();
         $mainDomain = parse_url(config('app.url'), PHP_URL_HOST);
 
-        // Skip if it's the main domain
         if ($host === $mainDomain) {
             return $next($request);
         }
 
-        $hotelId = null;
+        $vendorWebsite = null;
 
         // 1. Check Custom Domain (Cloudflare)
         $customDomain = TenantCustomDomain::where('custom_domain', $host)
@@ -44,22 +36,24 @@ class TenantCustomDomainMiddleware
             ->first();
 
         if ($customDomain) {
-            $hotelId = $customDomain->hotel_id;
+            $vendorWebsite = VendorWebsite::where('owner_id', $customDomain->vendor_id)
+                ->with(['template', 'owner.plan', 'activeModules'])
+                ->active()
+                ->first();
         } else {
             // 2. Check Subdomain
             if (str_ends_with($host, '.' . $mainDomain)) {
                 $subdomain = substr($host, 0, -strlen('.' . $mainDomain));
-                
-                $vendorWebsite = VendorWebsite::where('subdomain', $subdomain)->first();
-                
-                if ($vendorWebsite) {
-                    $hotelId = $vendorWebsite->hotel_id;
-                }
+
+                $vendorWebsite = VendorWebsite::where('subdomain', $subdomain)
+                    ->with(['template', 'owner.plan', 'activeModules'])
+                    ->active()
+                    ->first();
             }
         }
 
-        if ($hotelId) {
-            $response = $this->setTenantContext($request, $hotelId);
+        if ($vendorWebsite) {
+            $response = $this->setTenantContext($request, $vendorWebsite);
             if ($response) {
                 return $response;
             }
@@ -68,56 +62,73 @@ class TenantCustomDomainMiddleware
         return $next($request);
     }
 
-    protected function setTenantContext(Request $request, $hotelId)
+    protected function setTenantContext(Request $request, VendorWebsite $vendorWebsite)
     {
-        // Fetch Hotel with VendorWebsite and other relations
-        $hotel = \App\Models\Hotel::with(['vendorWebsite.template', 'owner.plan', 'setting'])->find($hotelId);
+        $plan = $vendorWebsite->owner->plan;
+        $allowGuestSite = ($plan && $plan->allow_guest_site);
 
-        if ($hotel && $hotel->vendorWebsite) {
-            
-            // Check Guest Site Logic
-            $plan = $hotel->owner->plan;
-            $setting = $hotel->setting;
-            
-            $allowGuestSite = ($plan && $plan->allow_guest_site) && ($setting && $setting->guest_site_enabled);
-            
-            if (!$allowGuestSite) {
-                // If guest site is disabled, we allow owner routes (login, dashboard, etc.) to proceed
-                // but block frontend/guest routes and show login page instead.
-                if (!$request->is('owner*') && !$request->is('admin*') && !$request->is('reseller*')) {
-                    // Return Login View
-                    $pageTitle = 'Vendor Login';
-                    return response()->view('owner.auth.login', compact('pageTitle'));
-                }
+        if (!$allowGuestSite) {
+            if (!$request->is('owner*') && !$request->is('admin*') && !$request->is('reseller*')) {
+                $pageTitle = 'Vendor Login';
+                return response()->view('owner.auth.login', compact('pageTitle'));
             }
-
-            // Set Vendor Context
-            $this->vendorContext->setContext($hotel->vendorWebsite);
-
-            // Share with all views
-            View::share('currentHotel', $hotel);
-            View::share('vendorWebsite', $hotel->vendorWebsite);
-            
-            // Put in request for Controllers
-            $request->merge([
-                'current_hotel' => $hotel,
-                'vendor_website' => $hotel->vendorWebsite
-            ]);
-
-            // Set Theme View Path
-            $theme = $hotel->vendorWebsite->template ? $hotel->vendorWebsite->template->slug : 'basic';
-            
-            // Register theme view namespace
-            // usage: view('theme::home')
-            View::addNamespace('theme', resource_path("views/templates/{$theme}"));
-            
-            // Also share theme data
-            View::share('currentTheme', $theme);
-            
-            // Set session for ActiveTemplate helper fallback
-            session()->put('template', $theme);
         }
-        
+
+        // Determine active module from URL segment
+        $activeModule = $this->resolveActiveModule($request, $vendorWebsite);
+
+        // Set Vendor Context
+        $this->vendorContext->setContext($vendorWebsite);
+
+        // Share core data with all views
+        View::share('currentWebsite', $vendorWebsite);
+        View::share('vendorWebsite', $vendorWebsite);
+        View::share('websiteModules', $vendorWebsite->activeModules);
+        View::share('activeModule', $activeModule);
+
+        if ($activeModule && $activeModule->hotel) {
+            View::share('currentHotel', $activeModule->hotel);
+        }
+
+        $request->merge([
+            'vendor_website' => $vendorWebsite,
+            'active_module' => $activeModule?->module,
+            'active_hotel' => $activeModule?->hotel,
+        ]);
+
+        // Set Theme View Path
+        $theme = $vendorWebsite->template ? $vendorWebsite->template->slug : 'basic';
+
+        if (is_dir(resource_path("views/templates/{$theme}"))) {
+            View::addNamespace('theme', resource_path("views/templates/{$theme}"));
+        } else {
+            View::addNamespace('theme', resource_path("views/templates/basic"));
+        }
+
+        View::share('currentTheme', $theme);
+        session()->put('template', $theme);
+        session()->put('vendor_website_id', $vendorWebsite->id);
+
         return null;
+    }
+
+    protected function resolveActiveModule(Request $request, VendorWebsite $vendorWebsite)
+    {
+        $segments = $request->segments();
+
+        if (empty($segments)) {
+            return $vendorWebsite->activeModules()->first();
+        }
+
+        $firstSegment = strtolower($segments[0]);
+
+        $module = $vendorWebsite->activeModules()
+            ->where(function ($q) use ($firstSegment) {
+                $q->where('module', $firstSegment)
+                    ->orWhere('section_slug', $firstSegment);
+            })
+            ->first();
+
+        return $module ?: $vendorWebsite->activeModules()->first();
     }
 }

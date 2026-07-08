@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../features/auth/providers/auth_provider.dart';
+import '../../features/auth/screens/login_screen.dart';
+import '../../features/auth/screens/shift_selection_screen.dart';
+import '../../features/auth/screens/splash_screen.dart';
+import '../../features/auth/screens/onboarding_screen.dart';
+import '../../features/owner/dashboard/screens/owner_dashboard_screen.dart';
+import '../../features/staff/dashboard/screens/staff_dashboard_screen.dart';
+import '../../features/owner/dashboard/screens/owner_notifications_screen.dart';
+import '../../features/owner/guests/screens/guest_list_screen.dart';
+import '../../features/owner/guests/screens/guest_detail_screen.dart';
+import '../../features/owner/guests/screens/in_house_guests_screen.dart';
+import 'package:shared_core/core/services/log_service.dart';
+
+final router = GoRouter(
+  initialLocation: '/splash',
+  observers: [LoggingNavigatorObserver()],
+  redirect: (context, state) {
+    final auth = context.read<AuthProvider>();
+    final isAuth = auth.isAuthenticated;
+
+    final isSplash = state.matchedLocation == '/splash';
+    final isOnboarding = state.matchedLocation == '/onboarding';
+    final isLoggingIn = state.matchedLocation == '/login';
+    final isRoot = state.matchedLocation == '/';
+
+    if (isSplash || isOnboarding) return null;
+
+    if (!isAuth && !isLoggingIn) return '/login';
+    if (isAuth && (isLoggingIn || isRoot)) {
+      if (auth.role == UserRole.staff) return '/staff/dashboard';
+      if (auth.role == UserRole.owner) return '/shift-selection';
+      return '/dashboard';
+    }
+    return null;
+  },
+  routes: [
+    GoRoute(
+      path: '/splash',
+      builder: (context, state) => const SplashScreen(),
+    ),
+    GoRoute(
+      path: '/onboarding',
+      builder: (context, state) => const OnboardingScreen(),
+    ),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => const LoginScreen(),
+    ),
+    GoRoute(
+      path: '/shift-selection',
+      builder: (context, state) => const ShiftSelectionScreen(),
+    ),
+    GoRoute(
+      path: '/dashboard',
+      builder: (context, state) => const OwnerDashboardScreen(),
+    ),
+    GoRoute(
+      path: '/pos',
+      redirect: (context, state) => '/dashboard',
+    ),
+    GoRoute(
+      path: '/staff/dashboard',
+      builder: (context, state) => const StaffDashboardScreen(),
+    ),
+    GoRoute(
+      path: '/owner/notifications',
+      builder: (context, state) => const OwnerNotificationsScreen(),
+    ),
+
+    // ── Guest Management ────────────────────────────────────
+    GoRoute(
+      path: '/owner/guests',
+      builder: (context, state) => const GuestListScreen(),
+    ),
+    GoRoute(
+      path: '/owner/guests/:id',
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
+        return GuestDetailScreen(guestId: id);
+      },
+    ),
+    GoRoute(
+      path: '/owner/guests/in-house',
+      builder: (context, state) => const InHouseGuestsScreen(),
+    ),
+  ],
+);

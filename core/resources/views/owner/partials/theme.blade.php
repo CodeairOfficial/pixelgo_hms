@@ -2,10 +2,10 @@
     $activeMode = activeBusinessMode();
     $themes = [
         'hotel' => [
-            'primary' => '#3498db',
-            'primary_hover' => '#2980b9',
-            'primary_rgba' => 'rgba(52, 152, 219, 0.1)',
-            'gradient' => 'linear-gradient(135deg, #3498db, #2980b9)',
+            'primary' => '#4634ff',
+            'primary_hover' => '#301fe6',
+            'primary_rgba' => 'rgba(70, 52, 255, 0.1)',
+            'gradient' => 'linear-gradient(135deg, #4634ff, #301fe6)',
             'font' => "'Poppins', sans-serif",
             'bg_color' => '#f4f7f6',
             'card_bg' => '#ffffff',
@@ -19,10 +19,10 @@
             'modal_radius' => '10px'
         ],
         'restaurant' => [
-            'primary' => '#e67e22',
-            'primary_hover' => '#d35400',
-            'primary_rgba' => 'rgba(230, 126, 34, 0.1)',
-            'gradient' => 'linear-gradient(135deg, #e67e22, #d35400)',
+            'primary' => '#ea580c',
+            'primary_hover' => '#c2410c',
+            'primary_rgba' => 'rgba(234, 88, 12, 0.1)',
+            'gradient' => 'linear-gradient(135deg, #ea580c, #c2410c)',
             'font' => "'Nunito', sans-serif",
             'bg_color' => '#fff8f2',
             'card_bg' => '#ffffff',
@@ -36,10 +36,10 @@
             'modal_radius' => '16px'
         ],
         'bar' => [
-            'primary' => '#9b59b6',
-            'primary_hover' => '#8e44ad',
-            'primary_rgba' => 'rgba(155, 89, 182, 0.1)',
-            'gradient' => 'linear-gradient(135deg, #9b59b6, #8e44ad)',
+            'primary' => '#8b5cf6',
+            'primary_hover' => '#7c3aed',
+            'primary_rgba' => 'rgba(139, 92, 246, 0.1)',
+            'gradient' => 'linear-gradient(135deg, #8b5cf6, #7c3aed)',
             'font' => "'Montserrat', sans-serif",
             'bg_color' => '#f9f6fa',
             'card_bg' => '#ffffff',
@@ -53,10 +53,10 @@
             'modal_radius' => '8px'
         ],
         'banquet' => [
-            'primary' => '#1abc9c',
-            'primary_hover' => '#16a085',
-            'primary_rgba' => 'rgba(26, 188, 156, 0.1)',
-            'gradient' => 'linear-gradient(135deg, #1abc9c, #16a085)',
+            'primary' => '#db2777',
+            'primary_hover' => '#be185d',
+            'primary_rgba' => 'rgba(219, 39, 119, 0.1)',
+            'gradient' => 'linear-gradient(135deg, #db2777, #be185d)',
             'font' => "'Playfair Display', serif",
             'bg_color' => '#f2fbf9',
             'card_bg' => '#ffffff',
@@ -70,10 +70,10 @@
             'modal_radius' => '0px'
         ],
         'resort' => [
-            'primary' => '#27ae60',
-            'primary_hover' => '#2ecc71',
-            'primary_rgba' => 'rgba(39, 174, 96, 0.1)',
-            'gradient' => 'linear-gradient(135deg, #27ae60, #2ecc71)',
+            'primary' => '#0d9488',
+            'primary_hover' => '#0f766e',
+            'primary_rgba' => 'rgba(13, 148, 136, 0.1)',
+            'gradient' => 'linear-gradient(135deg, #0d9488, #0f766e)',
             'font' => "'Lato', sans-serif",
             'bg_color' => '#f0fdf4',
             'card_bg' => '#ffffff',
@@ -155,6 +155,10 @@
         border-color: var(--base-color) !important;
         color: #fff !important;
         transition: all 0.3s ease;
+    }
+    
+    .btn--primary i, .btn-primary i, .btn--dark i, .btn-dark i, .btn--success i, .btn-success i, .btn--info i, .btn-info i, .btn--warning i, .btn-warning i, .btn--danger i, .btn-danger i {
+        color: #ffffff !important;
     }
     
     .btn--primary:hover, .btn-primary:hover {
@@ -278,40 +282,72 @@
         vertical-align: middle;
     }
 
-    /* Sidebar Overrides */
+    /* Sidebar Overrides - Completely Responsive & Flawless Spacing */
     .sidebar {
         background-color: var(--sidebar-bg) !important;
+        box-shadow: 2px 0 15px rgba(0,0,0,0.05);
     }
     
+    .sidebar__menu {
+        padding: 0 14px !important;
+    }
+
+    .sidebar__menu .sidebar-menu-item {
+        margin-bottom: 6px !important;
+    }
+
     .sidebar__menu .sidebar-menu-item > a {
         color: var(--sidebar-color) !important;
-        border-radius: calc(var(--card-radius) / 2);
-        margin: 0 10px;
-        opacity: 0.8;
+        border-radius: 10px !important;
+        padding: 12px 16px !important;
+        margin: 0 !important;
+        opacity: 0.85;
+        display: flex !important;
+        align-items: center !important;
+        border-left: none !important;
+        transition: all 0.25s ease !important;
     }
     
+    .sidebar__menu .sidebar-menu-item > a .menu-icon {
+        margin-right: 12px !important;
+        font-size: 1.3rem !important;
+        flex-shrink: 0;
+    }
+
     .sidebar__menu .sidebar-menu-item > a:hover {
-        background-color: rgba(255,255,255,0.05) !important;
+        background-color: rgba(255,255,255,0.08) !important;
+        padding-left: 20px !important;
         opacity: 1;
     }
 
     .sidebar__menu .sidebar-menu-item.active > a {
-        background-color: var(--base-color-rgba) !important;
-        color: var(--base-color) !important;
-        border-right: 3px solid var(--base-color) !important;
-        background: var(--card-bg) !important; /* Stand out more */
+        background-color: var(--base-color) !important;
+        color: #ffffff !important;
+        border: none !important;
         opacity: 1;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        box-shadow: 0 4px 12px var(--base-color-rgba) !important;
     }
     
-    .sidebar__menu .sidebar-menu-item.active > a i {
-        color: var(--base-color) !important;
+    .sidebar__menu .sidebar-menu-item.active > a i,
+    .sidebar__menu .sidebar-menu-item.active > a .menu-icon {
+        color: #ffffff !important;
     }
 
     .sidebar__menu .sidebar-submenu {
-        background-color: rgba(0,0,0,0.1) !important;
-        margin: 0 10px;
-        border-radius: calc(var(--card-radius) / 2);
+        background-color: rgba(0,0,0,0.15) !important;
+        margin: 4px 0 8px 0 !important;
+        padding: 6px 0 !important;
+        border-radius: 10px !important;
+        border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .sidebar__menu .sidebar-submenu .sidebar-menu-item > a {
+        padding: 10px 16px 10px 42px !important;
+        font-size: 0.9rem !important;
+    }
+
+    .sidebar__menu .sidebar-submenu .sidebar-menu-item > a:hover {
+        padding-left: 46px !important;
     }
 
     .sidebar__menu-header {
@@ -399,5 +435,42 @@
     ::selection {
         background: var(--base-color-rgba);
         color: var(--base-color);
+    }
+
+    /* Premium overrides for parent menu and floating elements */
+    .sidebar__menu .sidebar-menu-item .side-menu--open,
+    .sidebar__menu .sidebar-menu-item.active > a {
+        background-color: var(--base-color) !important;
+        color: #ffffff !important;
+        border: none !important;
+        opacity: 1;
+        box-shadow: 0 4px 12px var(--base-color-rgba) !important;
+    }
+    
+    .sidebar__menu .sidebar-menu-item .side-menu--open i,
+    .sidebar__menu .sidebar-menu-item.active > a i,
+    .sidebar__menu .sidebar-menu-item .side-menu--open .menu-icon,
+    .sidebar__menu .sidebar-menu-item.active > a .menu-icon {
+        color: #ffffff !important;
+    }
+    
+    .custom-floating-nav-orb {
+        background: var(--base-color) !important;
+    }
+    
+    .custom-floating-nav-orb:hover {
+        background: var(--base-color-hover) !important;
+        box-shadow: 0 8px 25px var(--base-color-rgba) !important;
+    }
+    
+    .flyout-card .icon-wrapper {
+        background: var(--base-color-rgba) !important;
+        color: var(--base-color) !important;
+    }
+
+    /* Modal border focus */
+    .flyout-card:hover {
+        border-color: var(--base-color) !important;
+        box-shadow: 0 10px 25px var(--base-color-rgba) !important;
     }
 </style>

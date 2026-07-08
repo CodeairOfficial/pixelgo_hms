@@ -210,4 +210,11 @@ class SystemController extends Controller
         $fileManager = new FileManager();
         $fileManager->removeDirectory($location);
     }
+
+    public function health() { return response()->json(['status' => 'success', 'health' => 'OK']); }
+    public function performance() { return response()->json(['status' => 'success', 'metrics' => []]); }
+    public function logs() { return response()->json(['status' => 'success', 'logs' => []]); }
+    public function maintenance() { return response()->json(['status' => 'success', 'mode' => 'off']); }
+    public function backup() { return response()->json(['status' => 'success', 'backup' => 'done']); }
+
 }

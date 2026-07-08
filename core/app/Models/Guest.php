@@ -12,6 +12,9 @@ class Guest extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
+        'outlet_id',
+        'module_type',
+        'hotel_id',
         'name',
         'username',
         'email',
@@ -23,6 +26,12 @@ class Guest extends Authenticatable
         'id_proof_front_image',
         'id_proof_back_image',
         'id_proof_scanned_at',
+        'nationality',
+        'visa_number',
+        'visa_type',
+        'arrival_at',
+        'departure_at',
+        'form_c_submitted_at',
         'status',
         'ver_code',
         'ver_code_send_at',
@@ -41,9 +50,25 @@ class Guest extends Authenticatable
         'id_proof_scanned_at' => 'datetime',
         'email_verified_at' => 'datetime',
         'ver_code_send_at' => 'datetime',
+        'arrival_at' => 'date',
+        'departure_at' => 'date',
+        'form_c_submitted_at' => 'datetime',
         'kyc_data' => 'object',
         'status' => 'boolean'
     ];
+
+    /**
+     * Sprint 4 — mask Aadhaar at write time so the raw 12 digits never
+     * sit at rest. Other ID types (passport, DL, Voter ID, PAN) are stored
+     * unchanged. See [[App\Lib\TaxHelper::maskAadhaar]].
+     */
+    public function setIdProofNumberAttribute($value): void
+    {
+        $this->attributes['id_proof_number'] = \App\Lib\TaxHelper::maskAadhaar(
+            $this->attributes['id_proof_type'] ?? $this->id_proof_type,
+            $value
+        );
+    }
 
     public function getIdProofFrontImageUrlAttribute()
     {
@@ -70,6 +95,16 @@ class Guest extends Authenticatable
         return !empty($this->id_proof_front_image) || !empty($this->id_proof_back_image);
     }
 
+    public function outlet()
+    {
+        return $this->belongsTo(BusinessOutlet::class, 'outlet_id');
+    }
+
+    public function hotel()
+    {
+        return $this->belongsTo(Hotel::class, 'hotel_id');
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);
@@ -78,6 +113,33 @@ class Guest extends Authenticatable
     public function companions()
     {
         return $this->hasMany(GuestCompanion::class);
+    }
+
+    /**
+     * Get the business context string: vendor > business_model > outlet
+     */
+    public function getBusinessContextAttribute(): string
+    {
+        $parts = [];
+        if ($this->hotel && $this->hotel->owner) $parts[] = $this->hotel->owner->fullname;
+        if ($this->module_type) $parts[] = ucfirst($this->module_type);
+        if ($this->outlet) $parts[] = $this->outlet->display_name;
+        return implode(' > ', $parts) ?: 'N/A';
+    }
+
+    public function scopeByOutlet($query, $outletId)
+    {
+        return $query->where('outlet_id', $outletId);
+    }
+
+    public function scopeByHotel($query, $hotelId)
+    {
+        return $query->where('hotel_id', $hotelId);
+    }
+
+    public function scopeByModule($query, $module)
+    {
+        return $query->where('module_type', $module);
     }
 
     public function getKycStatusAttribute()

@@ -7,7 +7,10 @@ use Illuminate\Http\Request;
 use App\Models\EventBooking;
 use App\Models\EventVenue;
 use App\Models\EventPackage;
+use App\Models\Owner;
+use App\Models\RazorpayTransfer;
 use Carbon\Carbon;
+use Razorpay\Api\Api as RazorpayApi;
 
 class EventBookingController extends Controller
 {
@@ -99,9 +102,154 @@ class EventBookingController extends Controller
 
     public function beo($id)
     {
-        
+
         $owner_id = getOwnerParentId();
         $booking = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->findOrFail($id);
         return responseSuccess('success', ['Data fetched successfully'], ['booking' => $booking]);
+    }
+
+    /**
+     * Create a Razorpay order against the outstanding due on this booking.
+     * Uses the platform admin's Razorpay keys exclusively; vendor's
+     * razorpay_account_id is attached as a Route transfer destination.
+     */
+    public function initiateRazorpay($id)
+    {
+        $owner_id = getOwnerParentId() ?? auth()->user()->id;
+        $booking = EventBooking::where('owner_id', $owner_id)->findOrFail($id);
+
+        $due = max(0, (float) $booking->total_amount - (float) $booking->paid_amount);
+        if ($due <= 0) {
+            return responseError('validation_error', ['No amount due for this booking.']);
+        }
+
+        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+
+        if (!$key || !$secret) {
+            return responseError('validation_error', ['Razorpay is not configured by the platform admin.']);
+        }
+
+        try {
+            $api = new RazorpayApi($key, $secret);
+
+            $orderData = [
+                'receipt'  => 'eb_' . $booking->id . '_' . substr((string) now()->timestamp, -8),
+                'amount'   => (int) round($due * 100),
+                'currency' => 'INR',
+                'notes'    => [
+                    'event_booking_id' => $booking->id,
+                    'booking_number'   => $booking->booking_number,
+                ],
+            ];
+
+            $vendor        = Owner::find($booking->owner_id);
+            $platformFee   = 0.0;
+            $vendorAmount  = 0.0;
+            $splitAttached = false;
+
+            if ($vendor && $vendor->razorpay_account_id) {
+                $commissionType  = gs('platform_commission_type');
+                $commissionValue = (float) gs('platform_commission_value');
+
+                $platformFee  = $commissionType === 'percentage'
+                    ? ($due * $commissionValue) / 100
+                    : $commissionValue;
+                $vendorAmount = $due - $platformFee;
+
+                if ($vendorAmount > 0) {
+                    $orderData['transfers'] = [[
+                        'account'  => $vendor->razorpay_account_id,
+                        'amount'   => (int) round($vendorAmount * 100),
+                        'currency' => 'INR',
+                        'notes'    => [
+                            'event_booking_id' => $booking->id,
+                        ],
+                        'on_hold'  => 0,
+                    ]];
+                    $splitAttached = true;
+                }
+            }
+
+            $order = $api->order->create($orderData);
+
+            if ($splitAttached) {
+                RazorpayTransfer::create([
+                    'payment_log_id'        => 0,
+                    'booking_id'            => $booking->id,
+                    'owner_id'              => $vendor->id,
+                    'amount'                => $vendorAmount,
+                    'platform_fee_retained' => $platformFee,
+                    'status'                => 'pending',
+                ]);
+            }
+
+            return responseSuccess('event_razorpay_initiated',
+                ['Razorpay order created'],
+                ['razorpay' => [
+                    'order_id'       => $order['id'],
+                    'amount'         => $due,
+                    'amount_paise'   => (int) round($due * 100),
+                    'currency'       => 'INR',
+                    'key'            => $key,
+                    'split_attached' => $splitAttached,
+                    'platform_fee'   => $platformFee,
+                    'vendor_amount'  => $vendorAmount,
+                    'vendor_linked'  => $vendor && $vendor->razorpay_account_id ? true : false,
+                    'description'    => 'Event booking ' . $booking->booking_number,
+                ], 'booking_number' => $booking->booking_number]
+            );
+        } catch (\Throwable $e) {
+            return responseError('validation_error', [$e->getMessage()]);
+        }
+    }
+
+    /**
+     * Verify the Razorpay signature returned by the native checkout and mark
+     * the event booking as paid + confirmed.
+     */
+    public function verifyRazorpay(Request $request, $id)
+    {
+        $request->validate([
+            'razorpay_order_id'   => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature'  => 'required|string',
+        ]);
+
+        $owner_id = getOwnerParentId() ?? auth()->user()->id;
+        $booking = EventBooking::where('owner_id', $owner_id)->findOrFail($id);
+
+        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+
+        try {
+            $api = new RazorpayApi($key, $secret);
+            $api->utility->verifyPaymentSignature([
+                'razorpay_order_id'   => $request->razorpay_order_id,
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'razorpay_signature'  => $request->razorpay_signature,
+            ]);
+        } catch (\Throwable $e) {
+            return responseError('validation_error', ['Signature verification failed'], 422);
+        }
+
+        $booking->paid_amount = $booking->total_amount;
+        $booking->status      = 'confirmed';
+        $booking->save();
+
+        $transfer = RazorpayTransfer::where('booking_id', $booking->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+        if ($transfer) {
+            $transfer->status       = 'processed';
+            $transfer->processed_at = now();
+            $transfer->save();
+        }
+
+        return responseSuccess('event_razorpay_verified', ['Payment verified'], [
+            'booking_id' => $booking->id,
+            'status'     => 'confirmed',
+        ]);
     }
 }

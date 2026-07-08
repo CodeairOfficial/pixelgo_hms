@@ -1,0 +1,381 @@
+import 'package:flutter/material.dart';
+import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/config/app_config.dart';
+import 'package:shared_core/core/utils/api_list.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class KycManagementScreen extends StatefulWidget {
+  const KycManagementScreen({super.key});
+
+  @override
+  State<KycManagementScreen> createState() => _KycManagementScreenState();
+}
+
+class _KycManagementScreenState extends State<KycManagementScreen> {
+  final ApiClient _api = ApiClient();
+  bool _loading = true;
+  String? _loadError;
+  List<Map<String, dynamic>> _guests = [];
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _idType = '';
+  String _kycStatus = ''; // '', 'complete', 'incomplete'
+  List<String> _idTypeOptions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetch() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
+    try {
+      final params = <String, String>{};
+      if (_searchCtrl.text.trim().isNotEmpty) params['search'] = _searchCtrl.text.trim();
+      if (_idType.isNotEmpty) params['id_proof_type'] = _idType;
+      if (_kycStatus.isNotEmpty) params['kyc_status'] = _kycStatus;
+      final qs = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+      final endpoint = qs.isEmpty ? '/kyc' : '/kyc?$qs';
+      final res = await _api.get(endpoint);
+      if (!mounted) return;
+      setState(() {
+        _guests = asMapList(res is Map ? res['guests'] : null);
+        final idTypes = (res is Map ? res['idProofTypes'] : null);
+        _idTypeOptions = (idTypes is List)
+            ? idTypes.map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
+            : <String>[];
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    final base = AppConfig.baseDomain;
+    final params = <String, String>{};
+    if (_searchCtrl.text.trim().isNotEmpty) params['search'] = _searchCtrl.text.trim();
+    if (_idType.isNotEmpty) params['id_proof_type'] = _idType;
+    if (_kycStatus.isNotEmpty) params['kyc_status'] = _kycStatus;
+    final qs = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+    final url = Uri.parse('$base/api/owner/kyc/export${qs.isEmpty ? '' : '?$qs'}');
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open export URL')));
+    }
+  }
+
+  Future<void> _showGuest(Map<String, dynamic> guest) async {
+    final id = guest['id'];
+    if (id == null) return;
+    Map<String, dynamic>? full;
+    try {
+      final res = await _api.get('/kyc/show/$id');
+      if (res is Map && res['guest'] is Map) {
+        full = Map<String, dynamic>.from(res['guest']);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+      return;
+    }
+    final g = full ?? guest;
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF1A1F3B),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => _GuestKycSheet(guest: g, onDownload: _download),
+    );
+  }
+
+  Future<void> _download(int guestId, String side) async {
+    // Bearer tokens don't survive launchUrl, so ask the API for a temporary
+    // signed URL the system browser can open without auth.
+    try {
+      final res = await _api.get('/kyc/signed-url/$guestId/$side');
+      final url = (res is Map) ? res['url']?.toString() : null;
+      if (url == null || url.isEmpty) {
+        throw Exception('Signed URL missing in response');
+      }
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open file URL')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: const Text('KYC Management'),
+        actions: [
+          IconButton(icon: const Icon(Icons.download), tooltip: 'Export CSV', onPressed: _exportCsv),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetch),
+        ],
+      ),
+      body: Column(
+        children: [
+          _buildFilters(),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _loadError != null
+                    ? _ErrorView(message: _loadError!, onRetry: _fetch)
+                    : _guests.isEmpty
+                        ? const Center(child: Text('No KYC records found.', style: TextStyle(color: Colors.white70)))
+                        : RefreshIndicator(
+                            onRefresh: _fetch,
+                            child: ListView.separated(
+                              itemCount: _guests.length,
+                              separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                              itemBuilder: (ctx, i) {
+                                final g = _guests[i];
+                                final hasFront = g['id_proof_front_image'] != null && g['id_proof_front_image'].toString().isNotEmpty;
+                                final hasBack = g['id_proof_back_image'] != null && g['id_proof_back_image'].toString().isNotEmpty;
+                                final complete = (hasFront || hasBack) && (g['id_proof_type'] != null);
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: complete ? Colors.green.shade700 : Colors.orange.shade700,
+                                    child: Icon(complete ? Icons.verified_user : Icons.pending, color: Colors.white),
+                                  ),
+                                  title: Text(g['name']?.toString() ?? 'Guest', style: const TextStyle(color: Colors.white)),
+                                  subtitle: Text(
+                                    '${g['mobile'] ?? ''} • ${g['id_proof_type'] ?? 'No ID'} ${g['id_proof_number'] != null ? '• ${g['id_proof_number']}' : ''}',
+                                    style: const TextStyle(color: Colors.white70),
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right, color: Colors.white54),
+                                  onTap: () => _showGuest(g),
+                                );
+                              },
+                            ),
+                          ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilters() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Column(
+        children: [
+          TextField(
+            controller: _searchCtrl,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Search name / email / mobile / ID',
+              hintStyle: const TextStyle(color: Colors.white54),
+              prefixIcon: const Icon(Icons.search, color: Colors.white54),
+              filled: true,
+              fillColor: Colors.white.withOpacity(0.06),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+              ),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.tune, color: Colors.white70),
+                onPressed: _fetch,
+              ),
+            ),
+            onSubmitted: (_) => _fetch(),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _filterChip('All', _kycStatus.isEmpty, () => setState(() => _kycStatus = '')),
+                _filterChip('Complete', _kycStatus == 'complete', () => setState(() => _kycStatus = 'complete')),
+                _filterChip('Incomplete', _kycStatus == 'incomplete', () => setState(() => _kycStatus = 'incomplete')),
+                const VerticalDivider(),
+                ..._idTypeOptions.map((t) => _filterChip(t, _idType == t, () => setState(() => _idType = _idType == t ? '' : t))),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterChip(String label, bool selected, VoidCallback onTap) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(label, style: TextStyle(color: selected ? Colors.white : Colors.white70, fontSize: 12)),
+        selected: selected,
+        selectedColor: const Color(0xFF6366F1),
+        backgroundColor: Colors.white.withOpacity(0.06),
+        onSelected: (_) {
+          onTap();
+          _fetch();
+        },
+      ),
+    );
+  }
+}
+
+class _GuestKycSheet extends StatelessWidget {
+  final Map<String, dynamic> guest;
+  final Future<void> Function(int guestId, String side) onDownload;
+  const _GuestKycSheet({required this.guest, required this.onDownload});
+
+  @override
+  Widget build(BuildContext context) {
+    final id = guest['id'];
+    final hasFront = guest['id_proof_front_image'] != null && guest['id_proof_front_image'].toString().isNotEmpty;
+    final hasBack = guest['id_proof_back_image'] != null && guest['id_proof_back_image'].toString().isNotEmpty;
+    final bookingsRaw = guest['bookings'];
+    final bookings = (bookingsRaw is List)
+        ? bookingsRaw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+        : <Map<String, dynamic>>[];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    guest['name']?.toString() ?? 'Guest',
+                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(context)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text('${guest['email'] ?? ''} • ${guest['mobile'] ?? ''}', style: const TextStyle(color: Colors.white70)),
+            const Divider(color: Colors.white24, height: 24),
+            _kv('ID Type', guest['id_proof_type']?.toString() ?? '—'),
+            _kv('ID Number', guest['id_proof_number']?.toString() ?? '—'),
+            _kv('Address', guest['address']?.toString() ?? '—'),
+            const SizedBox(height: 12),
+            const Text('Documents', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.badge_outlined),
+                    label: const Text('Front'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: hasFront ? const Color(0xFF6366F1) : Colors.grey,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: hasFront && id is int ? () => onDownload(id, 'front') : null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.badge_outlined),
+                    label: const Text('Back'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: hasBack ? const Color(0xFF6366F1) : Colors.grey,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: hasBack && id is int ? () => onDownload(id, 'back') : null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (bookings.isNotEmpty) ...[
+              const Text('Recent bookings', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              ...bookings.take(5).map((b) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text('#${b['booking_number'] ?? b['id']}', style: const TextStyle(color: Colors.white)),
+                    subtitle: Text(
+                      '${b['check_in'] ?? ''} → ${b['check_out'] ?? ''}',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    trailing: Text(
+                      '${b['total_amount'] ?? 0}',
+                      style: const TextStyle(color: Colors.lightGreenAccent),
+                    ),
+                  )),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _kv(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(width: 110, child: Text(label, style: const TextStyle(color: Colors.white60))),
+          Expanded(child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500))),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const SizedBox(height: 12),
+            const Text('Could not load KYC',
+                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+          ],
+        ),
+      ),
+    );
+  }
+}

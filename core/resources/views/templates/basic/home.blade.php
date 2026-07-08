@@ -35,6 +35,7 @@
         '__URL_HOME__' => e(route('home')),
         '__URL_OWNER_LOGIN__' => e(route('owner.login')),
         '__URL_RESELLER_LOGIN__' => e(route('reseller.login')),
+        '__URL_GUEST_LOGIN__' => e(route('guest.login')),
         '__URL_VENDOR_REQUEST__' => e(route('vendor.request')),
         '__URL_RESELLER_REGISTER__' => e(route('reseller.register')),
         '__URL_HOTEL_MANAGEMENT__' => e($marketingUrl('hotel-management', '/hotel-management')),

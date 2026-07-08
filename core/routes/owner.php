@@ -36,6 +36,7 @@ use App\Http\Controllers\Owner\DiscountController;
 use App\Http\Controllers\Owner\CorporateRateController;
 use App\Http\Controllers\Gateway\PaymentController;
 use App\Http\Controllers\Owner\HotelController as ManageHotelController;
+use App\Http\Controllers\Owner\GuestManagementController;
 
 use App\Http\Controllers\Owner\Restaurant\RestaurantAreaController;
 use App\Http\Controllers\Owner\Restaurant\RestaurantTableController;
@@ -106,7 +107,7 @@ Route::middleware('owner')->group(function () {
 
         Route::controller(OwnerController::class)->group(function () {
             Route::get('dashboard', 'dashboard')->name('dashboard');
-            Route::post('switch-mode', 'switchMode')->name('switch.mode');
+            Route::match(['get', 'post'], 'switch-mode', 'switchMode')->name('switch.mode');
             Route::get('accounting-hub', 'accountingHub')->name('accounting.hub');
             Route::get('staff-hub', 'staffHub')->name('staff.hub');
             Route::get('documentation', 'documentation')->name('documentation');
@@ -581,18 +582,43 @@ Route::middleware('owner')->group(function () {
                 Route::post('{id}/status', 'updateStatus')->name('status');
             });
 
+            // Guest Management
+            Route::controller(GuestManagementController::class)->prefix('guests')->name('guests.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('in-house', 'inHouseGuests')->name('in_house');
+                Route::get('show/{id}', 'show')->name('show');
+                Route::post('toggle/{id}', 'toggleStatus')->name('toggle');
+                Route::get('export', 'export')->name('export');
+            });
+
             // Analytics & Integrations
             Route::controller(\App\Http\Controllers\Owner\GuestAnalyticsController::class)->prefix('analytics')->name('analytics.')->group(function () {
                 Route::get('/', 'dashboard')->name('dashboard');
                 Route::get('guests', 'index')->name('guests');
             });
 
-            // Website Builder
+            // Website Builder (Multi-Module)
             Route::controller(\App\Http\Controllers\Owner\WebsiteBuilderController::class)->prefix('website')->name('website.')->group(function () {
                 Route::get('/', 'index')->name('dashboard');
-                Route::get('setup', 'settingsForm')->name('setup');
+                Route::get('setup', 'setupForm')->name('setup');
+                Route::post('setup', 'storeSetup')->name('setup.store');
                 Route::get('settings', 'settingsForm')->name('settings');
                 Route::post('settings', 'updateSettings')->name('settings.update');
+
+                // Module Management
+                Route::post('modules/{moduleId}', 'moduleUpdate')->name('modules.update');
+                Route::post('modules/{moduleId}/outlets', 'moduleOutletSync')->name('modules.outlets');
+                Route::post('modules/reorder', 'moduleReorder')->name('modules.reorder');
+
+                // Pages
+                Route::prefix('pages')->name('pages.')->group(function () {
+                    Route::get('/', 'pagesIndex')->name('index');
+                    Route::get('create', 'createPageForm')->name('create');
+                    Route::post('store', 'storePage')->name('store');
+                    Route::get('edit/{id}', 'editPageForm')->name('edit');
+                    Route::post('update/{id}', 'updatePage')->name('update');
+                    Route::post('delete/{id}', 'deletePage')->name('delete');
+                });
 
                 // Features
                 Route::get('features', 'featuresIndex')->name('features.index');
@@ -611,7 +637,6 @@ Route::middleware('owner')->group(function () {
                 Route::post('sliders/{id}', 'updateSlider')->name('sliders.update');
                 Route::post('sliders/delete/{id}', 'deleteSlider')->name('sliders.delete');
                 Route::post('sliders/{id}/image', 'storeSliderImage')->name('sliders.image.store');
-                Route::post('sliders/image/{id}/update', 'updateSliderImage')->name('sliders.image.update');
                 Route::post('sliders/image/delete/{id}', 'deleteSliderImage')->name('sliders.image.delete');
 
                 // FAQs
@@ -625,60 +650,6 @@ Route::middleware('owner')->group(function () {
                 Route::post('brands', 'storeBrand')->name('brands.store');
                 Route::post('brands/{id}', 'updateBrand')->name('brands.update');
                 Route::post('brands/delete/{id}', 'deleteBrand')->name('brands.delete');
-                
-                // Pages
-                Route::prefix('pages')->name('pages.')->group(function () {
-                    Route::get('/', 'pagesIndex')->name('index');
-                    Route::get('create', 'createPageForm')->name('create');
-                    Route::post('store', 'storePage')->name('store');
-                    Route::get('edit/{id}', 'editPageForm')->name('edit');
-                    Route::post('update/{id}', 'updatePage')->name('update');
-                    Route::post('delete/{id}', 'deletePage')->name('delete');
-                });
-
-                // Features
-                Route::prefix('features')->name('features.')->group(function () {
-                    Route::get('/', 'featuresIndex')->name('index');
-                    Route::post('store', 'storeFeature')->name('store');
-                    Route::post('update/{id}', 'updateFeature')->name('update');
-                    Route::post('delete/{id}', 'deleteFeature')->name('delete');
-                });
-
-                // Testimonials
-                Route::prefix('testimonials')->name('testimonials.')->group(function () {
-                    Route::get('/', 'testimonialsIndex')->name('index');
-                    Route::post('store', 'storeTestimonial')->name('store');
-                    Route::post('update/{id}', 'updateTestimonial')->name('update');
-                    Route::post('approve/{id}', 'approveTestimonial')->name('approve');
-                    Route::post('delete/{id}', 'deleteTestimonial')->name('delete');
-                });
-
-                // Sliders
-                Route::prefix('sliders')->name('sliders.')->group(function () {
-                    Route::get('/', 'slidersIndex')->name('index');
-                    Route::post('store', 'storeSlider')->name('store');
-                    Route::post('update/{id}', 'updateSlider')->name('update');
-                    Route::post('delete/{id}', 'deleteSlider')->name('delete');
-                    
-                    Route::post('image/store', 'storeSliderImage')->name('image.store');
-                    Route::post('image/delete/{id}', 'deleteSliderImage')->name('image.delete');
-                });
-
-                // FAQs
-                Route::prefix('faqs')->name('faqs.')->group(function () {
-                    Route::get('/', 'faqIndex')->name('index');
-                    Route::post('store', 'storeFaq')->name('store');
-                    Route::post('update/{id}', 'updateFaq')->name('update');
-                    Route::post('delete/{id}', 'deleteFaq')->name('delete');
-                });
-
-                // Brands
-                Route::prefix('brands')->name('brands.')->group(function () {
-                    Route::get('/', 'brandsIndex')->name('index');
-                    Route::post('store', 'storeBrand')->name('store');
-                    Route::post('update/{id}', 'updateBrand')->name('update');
-                    Route::post('delete/{id}', 'deleteBrand')->name('delete');
-                });
             });
 
             Route::controller(\App\Http\Controllers\Owner\MapsController::class)->prefix('maps')->name('maps.')->group(function () {
@@ -966,20 +937,6 @@ Route::middleware('owner')->group(function () {
                 Route::get('show/{guest}', 'show')->name('show');
                 Route::get('download/{guest}/{type}', 'download')->name('download');
                 Route::get('export', 'export')->name('export');
-            });
-
-            // Website Builder
-            Route::controller(\App\Http\Controllers\Owner\WebsiteBuilderController::class)->prefix('website')->name('website.')->group(function () {
-                Route::get('/', 'index')->name('dashboard');
-                Route::get('/settings', 'settingsForm')->name('settings');
-                Route::post('/settings', 'updateSettings')->name('settings.update');
-                
-                Route::get('/pages', 'pagesIndex')->name('pages.index');
-                Route::get('/pages/create', 'createPageForm')->name('pages.create');
-                Route::post('/pages', 'storePage')->name('pages.store');
-                Route::get('/pages/{id}/edit', 'editPageForm')->name('pages.edit');
-                Route::post('/pages/{id}', 'updatePage')->name('pages.update');
-                Route::delete('/pages/{id}', 'deletePage')->name('pages.delete');
             });
 
             // Changelog

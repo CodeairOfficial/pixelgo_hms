@@ -1305,12 +1305,7 @@
                         </li>
                     @endcan
 
-                    <li class="sidebar-menu-item {{ menuActive('owner.kyc*') }}">
-                        <a class="nav-link" href="{{ route('owner.kyc.index') }}">
-                            <i class="menu-icon las la-user-shield"></i>
-                            <span class="menu-title">@lang('KYC Management')</span>
-                        </a>
-                    </li>
+
 
                     <li class="sidebar-menu-item {{ menuActive('owner.changelog.*') }}">
                         <a class="nav-link" href="{{ route('owner.changelog.index') }}">

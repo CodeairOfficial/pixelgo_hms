@@ -1,0 +1,183 @@
+# PixelGo HMS — development stack (run from repo root)
+#
+# Usage (preferred):  ./develop.sh up   or   develop.bat up
+# Usage (raw):        docker compose -f docker-compose.dev.yml up -d --build
+#
+# The Laravel application lives in ./core. Build context = ./core so that the
+# image only contains the app, not the entire monorepo (hotel-app/, ui-kit/,
+# vendor/, SQL dumps, etc.). Dockerfile.dev sits at the repo root and is
+# referenced via the `..` parent-of-context dockerfile path supported by
+# Docker Compose v2+.
+
+services:
+  app:
+    build:
+      context: ./core
+      dockerfile: ../Dockerfile.dev
+    image: pixelgo-hms-app:dev
+    container_name: hotel-app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./core:/var/www/html
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/custom.ini:ro
+      - ./docker/php/xdebug.ini:/usr/local/etc/php/conf.d/xdebug.ini:ro
+    environment:
+      - APP_ENV=development
+      - APP_DEBUG=true
+      - APP_URL=http://localhost:8000
+      - DB_CONNECTION=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=hotel_management
+      - DB_USERNAME=hotel_user
+      - DB_PASSWORD=hotel_password
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - QUEUE_CONNECTION=redis
+      - CACHE_DRIVER=redis
+      - SESSION_DRIVER=redis
+      - MAIL_HOST=mailhog
+      - MAIL_PORT=1025
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - hotel-network
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "
+        if [ ! -f .env ]; then cp .env.example .env 2>/dev/null || true; fi &&
+        composer install --no-interaction --prefer-dist --no-progress &&
+        php artisan key:generate --force &&
+        php artisan migrate --force &&
+        php artisan storage:link || true &&
+        php artisan serve --host=0.0.0.0 --port=8000
+      "
+
+  mysql:
+    image: mysql:8.0
+    container_name: hotel-mysql
+    restart: unless-stopped
+    environment:
+      - MYSQL_DATABASE=hotel_management
+      - MYSQL_USER=hotel_user
+      - MYSQL_PASSWORD=hotel_password
+      - MYSQL_ROOT_PASSWORD=root_password
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 00_init.sql runs first: creates extra DBs, monitoring users, etc.
+      # 01_seed.sql runs second: imports the merged production dump so the
+      # app boots with real schema + data. MySQL only auto-imports files in
+      # this dir on the FIRST launch (when the data volume is empty).
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/00_init.sql:ro
+      - ./u707957660_hms_merged.sql:/docker-entrypoint-initdb.d/01_seed.sql:ro
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    ports:
+      - "3306:3306"
+    networks:
+      - hotel-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "hotel_user", "-photel_password"]
+      interval: 10s
+      timeout: 20s
+      retries: 15
+      start_period: 60s
+
+  redis:
+    image: redis:7-alpine
+    container_name: hotel-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - hotel-network
+    command: redis-server --appendonly yes
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: hotel-phpmyadmin
+    restart: unless-stopped
+    environment:
+      - PMA_HOST=mysql
+      - PMA_PORT=3306
+      - UPLOAD_LIMIT=100M
+    ports:
+      - "8080:80"
+    depends_on:
+      - mysql
+    networks:
+      - hotel-network
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: hotel-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - hotel-network
+
+  queue:
+    image: pixelgo-hms-app:dev
+    container_name: hotel-queue
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./core:/var/www/html
+    environment:
+      - APP_ENV=development
+      - DB_HOST=mysql
+      - REDIS_HOST=redis
+      - QUEUE_CONNECTION=redis
+    depends_on:
+      - app
+    networks:
+      - hotel-network
+    command: php artisan queue:work --tries=3 --sleep=3 --timeout=60
+
+  scheduler:
+    image: pixelgo-hms-app:dev
+    container_name: hotel-scheduler
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./core:/var/www/html
+    environment:
+      - APP_ENV=development
+      - DB_HOST=mysql
+      - REDIS_HOST=redis
+    depends_on:
+      - app
+    networks:
+      - hotel-network
+    command: >
+      sh -c "while true; do
+               php artisan schedule:run --verbose --no-interaction;
+               sleep 60;
+             done"
+
+  adminer:
+    image: adminer
+    container_name: hotel-adminer
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    networks:
+      - hotel-network
+
+networks:
+  hotel-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+    driver: local
+  redis-data:
+    driver: local

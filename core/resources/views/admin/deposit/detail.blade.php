@@ -19,7 +19,7 @@
                             @lang('Transaction Number')
                             <span class="fw-bold">{{ $deposit->trx }}</span>
                         </li>
-                        @if ($isUserPayment)
+                        @if ($isUserPayment && $deposit->user)
                             <li class="list-group-item d-flex justify-content-between align-items-center">
                                 @lang('Username')
                                 <span class="fw-bold">

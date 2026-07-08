@@ -16,7 +16,7 @@ class WebsitePage extends Model
         'owner_id', 'hotel_id', 'title', 'slug', 'content', 'template_type',
         'seo_title', 'seo_description', 'seo_keywords', 'featured_image',
         'display_in_menu', 'menu_position', 'is_published', 'publish_date',
-        'views_count'
+        'views_count', 'module_type'
     ];
 
     protected $casts = [

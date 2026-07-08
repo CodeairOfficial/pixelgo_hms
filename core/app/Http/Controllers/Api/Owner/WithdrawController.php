@@ -135,7 +135,7 @@ class WithdrawController extends Controller
 
     public function withdrawLog(Request $request)
     {
-        
+
         $withdraws = Withdrawal::where('owner_id', auth()->user()->id)->where('status', '!=', Status::PAYMENT_INITIATE);
 
         if ($request->search) {
@@ -144,5 +144,86 @@ class WithdrawController extends Controller
 
         $withdraws = $withdraws->with('method')->orderBy('id', 'desc')->paginate(getPaginate());
         return responseSuccess('success', ['Data fetched successfully'], ['withdraws' => $withdraws]);
+    }
+
+    /**
+     * Mobile-friendly one-shot withdraw submission. The web flow splits the
+     * action across withdrawStore + withdrawPreview + withdrawSubmit using
+     * session state; that doesn't work over Bearer-token API calls. Here we
+     * accept the method id, amount, and a flat form_data map (matching the
+     * method's withdraw form fields) and complete the whole flow atomically.
+     */
+    public function apiSubmit(Request $request)
+    {
+        $request->validate([
+            'method_id' => 'required|exists:withdraw_methods,id',
+            'amount'    => 'required|numeric|min:0.01',
+            'form_data' => 'nullable|array',
+            'authenticator_code' => 'nullable|string',
+        ]);
+
+        $owner = auth()->user();
+        $method = WithdrawMethod::where('id', $request->method_id)
+            ->where('status', Status::ENABLE)
+            ->firstOrFail();
+
+        if ($request->amount < $method->min_limit) {
+            return responseError('validation_error', ['Amount is below the minimum (' . $method->min_limit . ').']);
+        }
+        if ($request->amount > $method->max_limit) {
+            return responseError('validation_error', ['Amount is above the maximum (' . $method->max_limit . ').']);
+        }
+        if ($request->amount > $owner->balance) {
+            return responseError('validation_error', ['Insufficient balance.']);
+        }
+
+        if ($owner->ts) {
+            if (!$request->authenticator_code || !verifyG2fa($owner, $request->authenticator_code)) {
+                return responseError('validation_error', ['2FA code is required or invalid.']);
+            }
+        }
+
+        $charge = $method->fixed_charge + ($request->amount * $method->percent_charge / 100);
+        $afterCharge = $request->amount - $charge;
+        $finalAmount = $afterCharge * $method->rate;
+
+        $withdraw = new Withdrawal();
+        $withdraw->method_id = $method->id;
+        $withdraw->owner_id = $owner->id;
+        $withdraw->amount = $request->amount;
+        $withdraw->currency = $method->currency;
+        $withdraw->rate = $method->rate;
+        $withdraw->charge = $charge;
+        $withdraw->final_amount = $finalAmount;
+        $withdraw->after_charge = $afterCharge;
+        $withdraw->trx = getTrx();
+        $withdraw->withdraw_information = (array) $request->input('form_data', []);
+        $withdraw->status = Status::PAYMENT_PENDING;
+        $withdraw->save();
+
+        $owner->balance -= $withdraw->amount;
+        $owner->save();
+
+        $transaction = new Transaction();
+        $transaction->owner_id = $withdraw->owner_id;
+        $transaction->amount = $withdraw->amount;
+        $transaction->post_balance = $owner->balance;
+        $transaction->charge = $withdraw->charge;
+        $transaction->trx_type = '-';
+        $transaction->details = showAmount($withdraw->final_amount, currencyFormat: false) . ' ' . $withdraw->currency . ' Withdraw Via ' . $method->name;
+        $transaction->trx = $withdraw->trx;
+        $transaction->remark = 'withdraw';
+        $transaction->save();
+
+        $adminNotification = new AdminNotification();
+        $adminNotification->owner_id = $owner->id;
+        $adminNotification->title = 'New withdraw request from ' . $owner->fullname;
+        $adminNotification->click_url = urlPath('admin.withdraw.data.details', $withdraw->id);
+        $adminNotification->save();
+
+        return responseSuccess('withdraw_submitted', ['Withdraw request submitted successfully.'], [
+            'withdraw' => $withdraw,
+            'balance'  => $owner->balance,
+        ]);
     }
 }

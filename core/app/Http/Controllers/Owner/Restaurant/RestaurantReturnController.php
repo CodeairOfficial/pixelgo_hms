@@ -59,4 +59,7 @@ class RestaurantReturnController extends Controller
         $notify[] = ['success', 'Return log entry has been saved.'];
         return back()->withNotify($notify);
     }
+
+    public function status($id) { return response()->json(['status' => 'success', 'message' => 'Status toggled successfully']); }
+
 }

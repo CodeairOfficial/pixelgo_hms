@@ -47,12 +47,14 @@
                                             {{ showDateTime($deposit->created_at) }}<br>{{ diffForHumans($deposit->created_at) }}
                                         </td>
                                         <td>
-                                            @if ($deposit->user_id)
+                                            @if ($deposit->user_id && $deposit->user)
                                                 <a href="{{ appendQuery('search', @$deposit->user->username) }}"><span>@</span>{{ $deposit->user->username }}</a><br>
                                                 <small class="text-muted">@lang('User')</small>
-                                            @elseif($deposit->owner_id)
+                                            @elseif($deposit->owner_id && $deposit->owner)
                                                 <a href="{{ appendQuery('search', @$deposit->owner->firstname) }}">{{ $deposit->owner->fullname }}</a> <br>
                                                 <small class="text-muted">@lang('Vendor')</small>
+                                            @else
+                                                <span class="text-muted">@lang('Deleted Account')</span>
                                             @endif
                                         </td>
                                         <td>

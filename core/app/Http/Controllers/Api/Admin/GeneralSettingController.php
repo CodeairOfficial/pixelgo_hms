@@ -21,7 +21,11 @@ class GeneralSettingController extends Controller
         
         $timezones = timezone_identifiers_list();
         $currentTimezone = array_search(config('app.timezone'), $timezones);
-        return responseSuccess('success', ['Data fetched successfully'], ['timezones' => $timezones, 'currentTimezone' => $currentTimezone]);
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'timezones' => $timezones, 
+            'currentTimezone' => $currentTimezone,
+            'general_setting' => gs()
+        ]);
     }
 
     public function generalUpdate(Request $request)
@@ -136,7 +140,9 @@ class GeneralSettingController extends Controller
     public function systemConfiguration()
     {
         
-        return responseSuccess('success', ['Data fetched successfully'], []);
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'general_setting' => gs()
+        ]);
     }
 
 
@@ -163,7 +169,9 @@ class GeneralSettingController extends Controller
     public function logoIcon()
     {
         
-        return responseSuccess('success', ['Data fetched successfully'], []);
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'general_setting' => gs()
+        ]);
     }
 
     public function logoIconUpdate(Request $request)
@@ -261,7 +269,10 @@ class GeneralSettingController extends Controller
     {
         
         $maintenance = Frontend::where('data_keys', 'maintenance.data')->firstOrFail();
-        return responseSuccess('success', ['Data fetched successfully'], ['maintenance' => $maintenance]);
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'maintenance' => $maintenance,
+            'general_setting' => gs()
+        ]);
     }
 
     public function maintenanceModeSubmit(Request $request)
@@ -321,7 +332,9 @@ class GeneralSettingController extends Controller
     public function socialiteCredentials()
     {
         
-        return responseSuccess('success', ['Data fetched successfully'], []);
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'socialite_credentials' => gs('socialite_credentials')
+        ]);
     }
 
     public function updateSocialiteCredentialStatus($key)

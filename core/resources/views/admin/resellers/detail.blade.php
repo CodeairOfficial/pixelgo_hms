@@ -201,8 +201,13 @@
                 </form>
             </div>
         </div>
-    </div>
 @endsection
+
+@push('breadcrumb-plugins')
+    <a class="btn btn-sm btn-outline--dark" href="{{ route('admin.resellers.login', $reseller->id) }}" target="_blank">
+        <i class="las la-sign-in-alt"></i>@lang('Login as Reseller')
+    </a>
+@endpush
 
 @push('script')
 <script>

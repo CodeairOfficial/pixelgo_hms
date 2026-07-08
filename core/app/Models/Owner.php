@@ -117,6 +117,22 @@ class Owner extends Authenticatable
         return $this->hasMany(Hotel::class);
     }
 
+    /**
+     * Get all vendor websites for this owner
+     */
+    public function vendorWebsites()
+    {
+        return $this->hasMany(VendorWebsite::class);
+    }
+
+    /**
+     * Get the primary vendor website
+     */
+    public function primaryWebsite()
+    {
+        return $this->hasOne(VendorWebsite::class)->where('is_active', true)->latest();
+    }
+
     public function roomTypes()
     {
         return $this->hasMany(RoomType::class);

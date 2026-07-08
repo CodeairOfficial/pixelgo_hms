@@ -59,7 +59,7 @@ class PrinterController extends Controller
         try {
             // Use PowerShell to get printer information
             $command = 'powershell "Get-Printer | Select-Object Name, DriverName, PortName, PrinterStatus | ConvertTo-Json"';
-            $output = shell_exec($command);
+            $output = (function_exists('shell_exec') ? \shell_exec($command) : null);
             
             if ($output) {
                 $printerData = json_decode($output, true);
@@ -98,7 +98,7 @@ class PrinterController extends Controller
         
         try {
             // Use lpstat to get printer information
-            $output = shell_exec('lpstat -p -d 2>/dev/null');
+            $output = (function_exists('shell_exec') ? \shell_exec('lpstat -p -d 2>/dev/null') : null);
             
             if ($output) {
                 $lines = explode("\n", trim($output));
@@ -133,7 +133,7 @@ class PrinterController extends Controller
         
         try {
             // Use lpstat for Mac
-            $output = shell_exec('lpstat -p 2>/dev/null');
+            $output = (function_exists('shell_exec') ? \shell_exec('lpstat -p 2>/dev/null') : null);
             
             if ($output) {
                 $lines = explode("\n", trim($output));
@@ -214,12 +214,12 @@ class PrinterController extends Controller
     {
         try {
             if (PHP_OS_FAMILY === 'Windows') {
-                $output = shell_exec('ipconfig');
+                $output = (function_exists('shell_exec') ? \shell_exec('ipconfig') : null);
                 if (preg_match('/IPv4 Address[^:]*: (192\.168\.\d+)\./i', $output, $matches)) {
                     return $matches[1] . '.';
                 }
             } else {
-                $output = shell_exec('ip route | grep -E "192\.168|10\.|172\."');
+                $output = (function_exists('shell_exec') ? \shell_exec('ip route | grep -E "192\.168|10\.|172\."') : null);
                 if (preg_match('/(192\.168\.\d+)\./i', $output, $matches)) {
                     return $matches[1] . '.';
                 }

@@ -13,9 +13,9 @@ class VendorWebsite extends Model
     use SoftDeletes;
 
     protected $table = 'vendor_websites';
-    
+
     protected $fillable = [
-        'owner_id', 'hotel_id', 'template_id', 'domain_type', 'subdomain', 'custom_domain',
+        'owner_id', 'hotel_id', 'website_type', 'template_id', 'domain_type', 'subdomain', 'custom_domain',
         'cname_record', 'is_domain_verified', 'logo_image', 'favicon',
         'primary_color', 'secondary_color', 'accent_color', 'background_color',
         'text_color', 'custom_css', 'custom_js', 'seo_title', 'seo_description',
@@ -50,42 +50,72 @@ class VendorWebsite extends Model
         return $this->belongsTo(Template::class);
     }
 
+    /**
+     * Get website modules (business model sections)
+     */
+    public function modules(): HasMany
+    {
+        return $this->hasMany(VendorWebsiteModule::class, 'website_id')->orderBy('sort_order');
+    }
+
+    /**
+     * Get active website modules
+     */
+    public function activeModules(): HasMany
+    {
+        return $this->modules()->where('is_active', true);
+    }
+
+    /**
+     * Get the first/default hotel for backward compatibility
+     */
+    public function getFirstHotelAttribute()
+    {
+        if ($this->hotel_id) return $this->hotel;
+
+        $firstModule = $this->activeModules()->whereNotNull('hotel_id')->first();
+        return $firstModule?->hotel;
+    }
+
+    /**
+     * Get all the hotels associated with this website
+     */
+    public function getHotelsAttribute()
+    {
+        $hotelIds = $this->activeModules()->whereNotNull('hotel_id')->pluck('hotel_id');
+        return Hotel::whereIn('id', $hotelIds)->get();
+    }
+
     public function pages(): HasMany
     {
-        return $this->hasMany(WebsitePage::class, 'owner_id', 'owner_id')
-            ->where('hotel_id', $this->hotel_id);
+        return $this->hasMany(WebsitePage::class, 'owner_id', 'owner_id');
     }
 
     public function testimonials(): HasMany
     {
         return $this->hasMany(Testimonial::class, 'owner_id', 'owner_id')
-            ->where('hotel_id', $this->hotel_id)
             ->where('is_approved', true);
     }
 
     public function features(): HasMany
     {
         return $this->hasMany(HotelFeature::class, 'owner_id', 'owner_id')
-            ->where('hotel_id', $this->hotel_id)
             ->where('is_active', true);
     }
 
     public function sliders(): HasMany
     {
-        return $this->hasMany(WebsiteSlider::class, 'owner_id', 'owner_id')
-            ->where('hotel_id', $this->hotel_id);
+        return $this->hasMany(WebsiteSlider::class, 'owner_id', 'owner_id');
     }
 
     public function guestAccounts(): HasMany
     {
-        return $this->hasMany(GuestAccount::class, 'owner_id', 'owner_id')
-            ->where('hotel_id', $this->hotel_id);
+        return $this->hasMany(GuestAccount::class, 'owner_id', 'owner_id');
     }
 
     public function faqs(): HasMany
     {
-        return $this->hasMany(WebsiteFaq::class, 'owner_id', 'owner_id')
-            ->where('hotel_id', $this->hotel_id);
+        return $this->hasMany(WebsiteFaq::class, 'owner_id', 'owner_id');
     }
 
     public function customDomain(): HasMany
@@ -93,22 +123,44 @@ class VendorWebsite extends Model
         return $this->hasMany(CustomDomain::class, 'owner_id', 'owner_id');
     }
 
-    public function getDomainUrl(): string
+    public function tenantCustomDomains(): HasMany
     {
+        return $this->hasMany(TenantCustomDomain::class, 'vendor_id', 'owner_id');
+    }
+
+    public function tenantCustomDomain(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TenantCustomDomain::class, 'vendor_id', 'owner_id')
+            ->whereIn('verification_status', ['verified', 'active']);
+    }
+
+    public function analytics(): HasMany
+    {
+        return $this->hasMany(WebsiteAnalytic::class, 'website_id');
+    }
+
+    public function getDomainUrl(?string $module = null): string
+    {
+        $baseUrl = '';
+
         if ($this->domain_type === 'custom' && $this->custom_domain && $this->is_domain_verified) {
-            return 'https://' . $this->custom_domain;
-        }
-        
-        if ($this->domain_type === 'subdomain' && $this->subdomain && $this->is_domain_verified) {
-            return 'https://' . $this->subdomain . '.pixelgohms.com';
+            $baseUrl = 'https://' . $this->custom_domain;
+        } elseif ($this->domain_type === 'subdomain' && $this->subdomain && $this->is_domain_verified) {
+            $baseUrl = 'https://' . $this->subdomain . '.' . config('app.domain', 'pixelgohms.com');
+        } else {
+            $baseUrl = rtrim(config('app.url'), '/');
         }
 
-        return 'https://pixelgohms.com/hotel/' . ($this->hotel->slug ??  $this->hotel->id);
+        if ($module) {
+            return $baseUrl . '/' . $module;
+        }
+
+        return $baseUrl;
     }
 
     public function getDomainAttribute(): string
     {
-        return $this->custom_domain ?? ($this->subdomain . '.pixelgohms.com');
+        return $this->custom_domain ?? ($this->subdomain . '.' . config('app.domain', 'pixelgohms.com'));
     }
 
     public function scopeActive($query)
@@ -119,5 +171,13 @@ class VendorWebsite extends Model
     public function scopeVerified($query)
     {
         return $query->where('is_domain_verified', true);
+    }
+
+    /**
+     * Get all business model sections this website represents
+     */
+    public function getActiveModuleTypes(): array
+    {
+        return $this->activeModules()->pluck('module')->toArray();
     }
 }

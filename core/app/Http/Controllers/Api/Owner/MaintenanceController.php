@@ -43,6 +43,18 @@ class MaintenanceController extends Controller
         $t->status = 'open';
         $t->opened_at = now();
         $t->save();
+
+        try {
+            $notificationService = new \App\Services\NotificationService();
+            $notificationService->notifyManagement(
+                $t->owner_id,
+                'New Maintenance Ticket',
+                "A new {$t->severity} maintenance ticket was opened for asset '" . ($t->asset ?? 'General') . "'."
+            );
+        } catch (\Exception $e) {
+            \Log::error("Maintenance Ticket Store Notification Error: " . $e->getMessage());
+        }
+
         return responseSuccess('success', ['Ticket created successfully'], ['ticket' => $t]);
     }
 
@@ -53,6 +65,18 @@ class MaintenanceController extends Controller
         $t->status = $request->status;
         if ($request->status === 'closed') { $t->closed_at = now(); }
         $t->save();
+
+        try {
+            $notificationService = new \App\Services\NotificationService();
+            $notificationService->notifyManagement(
+                $t->owner_id,
+                'Maintenance Ticket Updated',
+                "Maintenance ticket for asset '" . ($t->asset ?? 'General') . "' is now: {$t->status}."
+            );
+        } catch (\Exception $e) {
+            \Log::error("Maintenance Ticket Update Notification Error: " . $e->getMessage());
+        }
+
         return responseSuccess('success', ['Status updated successfully'], ['ticket' => $t]);
     }
 }

@@ -37,12 +37,18 @@
                     <div class="sidebar-submenu {{ menuActive('owner.website.*', 2) }}">
                         <ul>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.dashboard') }}">
-                                <a class="nav-link" href="{{ route('owner.website.dashboard') }}">
-                                    <i class="menu-icon las la-dot-circle"></i>
-                                    <span class="menu-title">@lang('Dashboard')</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.settings') }}">
+                                        <a class="nav-link" href="{{ route('owner.website.dashboard') }}">
+                                            <i class="menu-icon las la-dot-circle"></i>
+                                            <span class="menu-title">@lang('Dashboard')</span>
+                                        </a>
+                                    </li>
+                                    <li class="sidebar-menu-item {{ menuActive('owner.website.setup') }}">
+                                        <a class="nav-link" href="{{ route('owner.website.setup') }}">
+                                            <i class="menu-icon las la-dot-circle"></i>
+                                            <span class="menu-title">@lang('Create Website')</span>
+                                        </a>
+                                    </li>
+                                    <li class="sidebar-menu-item {{ menuActive('owner.website.settings') }}">
                                 <a class="nav-link" href="{{ route('owner.website.settings') }}">
                                     <i class="menu-icon las la-dot-circle"></i>
                                     <span class="menu-title">@lang('Settings')</span>
@@ -89,6 +95,31 @@
                 </li>
                 @endif
 
+                {{-- Guest Management --}}
+                @can('owner.dashboard')
+                    <li class="sidebar-menu-item sidebar-dropdown">
+                        <a class="{{ menuActive('owner.guests*', 3) }}" href="javascript:void(0)">
+                            <i class="menu-icon las la-users"></i>
+                            <span class="menu-title">@lang('Guest Management')</span>
+                        </a>
+                        <div class="sidebar-submenu {{ menuActive('owner.guests*', 2) }}">
+                            <ul>
+                                <li class="sidebar-menu-item {{ menuActive('owner.guests.index') }}">
+                                    <a class="nav-link" href="{{ route('owner.guests.index') }}">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">@lang('Registered Guests')</span>
+                                    </a>
+                                </li>
+                                <li class="sidebar-menu-item {{ menuActive('owner.guests.in_house') }}">
+                                    <a class="nav-link" href="{{ route('owner.guests.in_house') }}">
+                                        <i class="menu-icon las la-dot-circle"></i>
+                                        <span class="menu-title">@lang('In-House Guests')</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                @endcan
 
                 @if(true)
                 @can(['owner.hotel.setting.index', 'owner.hotel.setting.payment.systems', 'owner.hotel.room.type.all', 'owner.hotel.room.all', 'owner.hotel.extra_services.all'])

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Owner;
 
+use App\Http\Controllers\Concerns\HandlesPricingScope;
 use App\Http\Controllers\Controller;
 use App\Models\DiscountRule;
 use App\Models\RoomType;
@@ -10,21 +11,42 @@ use Illuminate\Support\Facades\Validator;
 
 class DiscountController extends Controller
 {
-    /**
-     * Display a listing of discount rules.
-     */
-    public function index()
+    use HandlesPricingScope;
+
+    public function scopeOptions(Request $request)
     {
-        
-        
-        $discountRules = DiscountRule::forOwner(auth()->guard('owner')->id())
-            ->with(['roomType'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
-        
-        $roomTypes = RoomType::currentOwner()->active()->get();
-        
-        return responseSuccess('success', ['Data fetched successfully'], ['discountRules' => $discountRules, 'roomTypes' => $roomTypes]);
+        $type = $request->input('type', 'room_type');
+        $ownerId = (int) (getOwnerParentId() ?? auth()->guard('owner')->id());
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'type'    => $type,
+            'options' => $this->pricableOptions($type, $ownerId),
+        ]);
+    }
+
+    public function index(Request $request)
+    {
+        $ownerId = (int) (getOwnerParentId() ?? auth()->guard('owner')->id());
+        $type = $request->input('pricable_type', 'room_type');
+
+        $query = DiscountRule::forOwner($ownerId)->with(['roomType', 'pricable']);
+        $query->where(function ($q) use ($type) {
+            $q->where('pricable_type', $type);
+            if ($type === 'room_type') {
+                $q->orWhere(function ($q2) {
+                    $q2->whereNull('pricable_type')->whereNotNull('room_type_id');
+                })->orWhereNull('room_type_id'); // discounts can target all types
+            }
+        });
+
+        $discountRules = $query->orderBy('created_at', 'desc')->paginate(15);
+        $options       = $this->pricableOptions($type, $ownerId);
+
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'discountRules' => $discountRules,
+            'roomTypes'     => $options,
+            'options'       => $options,
+            'pricable_type' => $type,
+        ]);
     }
 
     /**
@@ -44,49 +66,49 @@ class DiscountController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'room_type_id' => 'nullable|exists:room_types,id',
-            'discount_type' => 'required|in:early_bird,last_minute,group_booking,loyalty,length_of_stay,advance_booking',
-            'adjustment_type' => 'required|in:percentage,fixed',
-            'adjustment_value' => 'required|numeric|min:0',
-            'min_days_advance' => 'nullable|integer|min:1',
-            'max_days_advance' => 'nullable|integer|min:1',
+            'name'              => 'required|string|max:255',
+            'pricable_type'     => 'nullable|in:room_type,resort_package,event_venue',
+            'pricable_id'       => 'nullable|integer',
+            'room_type_id'      => 'nullable|exists:room_types,id',
+            'discount_type'     => 'required|in:early_bird,last_minute,group_booking,loyalty,length_of_stay,advance_booking',
+            'adjustment_type'   => 'required|in:percentage,fixed,fixed_amount',
+            'adjustment_value'  => 'required|numeric|min:0',
+            'min_days_advance'  => 'nullable|integer|min:1',
+            'max_days_advance'  => 'nullable|integer|min:1',
             'min_stay_duration' => 'nullable|integer|min:1',
-            'min_group_size' => 'nullable|integer|min:2',
-            'max_group_size' => 'nullable|integer',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after:start_date',
-            'priority' => 'required|integer|min:1|max:10',
-            'description' => 'nullable|string|max:500',
-            'is_active' => 'boolean'
+            'min_group_size'    => 'nullable|integer|min:2',
+            'max_group_size'    => 'nullable|integer',
+            'start_date'        => 'nullable|date',
+            'end_date'          => 'nullable|date|after:start_date',
+            'priority'          => 'required|integer|min:1|max:10',
+            'description'       => 'nullable|string|max:500',
+            'is_active'         => 'boolean',
         ]);
 
         if ($validator->fails()) {
             return responseError('validation_error', [$validator->errors()->first()]);
-            return back()->withNotify($notify)->withInput();
         }
 
-        DiscountRule::create([
-            'owner_id' => auth()->guard('owner')->id(),
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'discount_type' => $request->discount_type,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'min_days_advance' => $request->min_days_advance,
-            'max_days_advance' => $request->max_days_advance,
-            'min_stay_duration' => $request->min_stay_duration,
-            'min_group_size' => $request->min_group_size,
-            'max_group_size' => $request->max_group_size,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        $payload = array_merge([
+            'owner_id'           => (int) (getOwnerParentId() ?? auth()->guard('owner')->id()),
+            'name'               => $request->name,
+            'description'        => $request->description,
+            'discount_type'      => $request->discount_type,
+            'pricing_type'       => $this->normalisePricingType($request->adjustment_type),
+            'discount_value'     => (float) $request->adjustment_value,
+            'days_in_advance_min' => $request->min_days_advance,
+            'days_in_advance_max' => $request->max_days_advance,
+            'minimum_nights'     => $request->min_stay_duration,
+            'minimum_rooms'      => $request->min_group_size,
+            'valid_from'         => $request->start_date,
+            'valid_until'        => $request->end_date,
+            'priority'           => (int) $request->priority,
+            'is_active'          => $request->boolean('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request));
+
+        DiscountRule::create($payload);
 
         return responseSuccess('success', ['Discount rule created successfully']);
-        return redirect()->route('owner.pricing.discounts.index')->withNotify($notify);
     }
 
     /**
@@ -94,7 +116,7 @@ class DiscountController extends Controller
      */
     public function show($id)
     {
-        $rule = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rule = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->with(['roomType'])
             ->findOrFail($id);
         
@@ -108,7 +130,7 @@ class DiscountController extends Controller
      */
     public function edit($id)
     {
-        $rule = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rule = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
         
         
@@ -122,49 +144,50 @@ class DiscountController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $rule = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rule = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'room_type_id' => 'nullable|exists:room_types,id',
-            'discount_type' => 'required|in:early_bird,last_minute,group_booking,loyalty,length_of_stay,advance_booking',
-            'adjustment_type' => 'required|in:percentage,fixed',
-            'adjustment_value' => 'required|numeric|min:0',
-            'min_days_advance' => 'nullable|integer|min:1',
-            'max_days_advance' => 'nullable|integer|min:1',
+            'name'              => 'required|string|max:255',
+            'pricable_type'     => 'nullable|in:room_type,resort_package,event_venue',
+            'pricable_id'       => 'nullable|integer',
+            'room_type_id'      => 'nullable|exists:room_types,id',
+            'discount_type'     => 'required|in:early_bird,last_minute,group_booking,loyalty,length_of_stay,advance_booking',
+            'adjustment_type'   => 'required|in:percentage,fixed,fixed_amount',
+            'adjustment_value'  => 'required|numeric|min:0',
+            'min_days_advance'  => 'nullable|integer|min:1',
+            'max_days_advance'  => 'nullable|integer|min:1',
             'min_stay_duration' => 'nullable|integer|min:1',
-            'min_group_size' => 'nullable|integer|min:2',
-            'max_group_size' => 'nullable|integer',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after:start_date',
-            'priority' => 'required|integer|min:1|max:10',
-            'description' => 'nullable|string|max:500',
-            'is_active' => 'boolean'
+            'min_group_size'    => 'nullable|integer|min:2',
+            'max_group_size'    => 'nullable|integer',
+            'start_date'        => 'nullable|date',
+            'end_date'          => 'nullable|date|after:start_date',
+            'priority'          => 'required|integer|min:1|max:10',
+            'description'       => 'nullable|string|max:500',
+            'is_active'         => 'boolean',
         ]);
 
         if ($validator->fails()) {
             return responseError('validation_error', [$validator->errors()->first()]);
-            return back()->withNotify($notify)->withInput();
         }
 
-        $rule->update([
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'discount_type' => $request->discount_type,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'min_days_advance' => $request->min_days_advance,
-            'max_days_advance' => $request->max_days_advance,
-            'min_stay_duration' => $request->min_stay_duration,
-            'min_group_size' => $request->min_group_size,
-            'max_group_size' => $request->max_group_size,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        $payload = array_merge([
+            'name'                => $request->name,
+            'description'         => $request->description,
+            'discount_type'       => $request->discount_type,
+            'pricing_type'        => $this->normalisePricingType($request->adjustment_type),
+            'discount_value'      => (float) $request->adjustment_value,
+            'days_in_advance_min' => $request->min_days_advance,
+            'days_in_advance_max' => $request->max_days_advance,
+            'minimum_nights'      => $request->min_stay_duration,
+            'minimum_rooms'       => $request->min_group_size,
+            'valid_from'          => $request->start_date,
+            'valid_until'         => $request->end_date,
+            'priority'            => (int) $request->priority,
+            'is_active'           => $request->boolean('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request));
+
+        $rule->update($payload);
 
         return responseSuccess('success', ['Discount rule updated successfully']);
         return redirect()->route('owner.pricing.discounts.index')->withNotify($notify);
@@ -175,7 +198,7 @@ class DiscountController extends Controller
      */
     public function destroy($id)
     {
-        $rule = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rule = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
         
         $rule->delete();
@@ -188,7 +211,7 @@ class DiscountController extends Controller
      */
     public function getPreview($id)
     {
-        $rule = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rule = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->with(['roomType'])
             ->findOrFail($id);
 
@@ -216,7 +239,7 @@ class DiscountController extends Controller
      */
     public function getStats()
     {
-        $ownerId = auth()->guard('owner')->id();
+        $ownerId = (getOwnerParentId() ?? auth()->guard('owner')->id());
         
         $stats = [
             'total_rules' => DiscountRule::forOwner($ownerId)->count(),
@@ -238,7 +261,7 @@ class DiscountController extends Controller
      */
     public function getApplicableRules(Request $request)
     {
-        $rules = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rules = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->when($request->room_type_id, function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
@@ -306,7 +329,7 @@ class DiscountController extends Controller
             ], 422);
         }
 
-        $rules = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rules = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->whereIn('id', $request->rule_ids);
 
         switch ($request->action) {
@@ -335,7 +358,7 @@ class DiscountController extends Controller
      */
     public function duplicate($id)
     {
-        $rule = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rule = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $newRule = $rule->replicate();
@@ -351,7 +374,7 @@ class DiscountController extends Controller
      */
     public function toggleActive($id)
     {
-        $rule = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rule = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $rule->update(['is_active' => !$rule->is_active]);
@@ -397,7 +420,7 @@ class DiscountController extends Controller
             return response()->json(['success' => false, 'message' => 'Invalid discount type'], 422);
         }
 
-        $rules = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $rules = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->where('discount_type', $type)
             ->active()
             ->with(['roomType'])
@@ -436,7 +459,7 @@ class DiscountController extends Controller
         $stayDuration = $checkinDate->diffInDays($checkoutDate);
         $groupSize = $request->group_size ?? 1;
 
-        $applicableRules = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $applicableRules = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->where(function ($query) use ($request) {
                 $query->where('room_type_id', $request->room_type_id)
@@ -530,7 +553,7 @@ class DiscountController extends Controller
         $nights = $stayDuration;
         $rooms = $request->rooms;
 
-        $applicableRules = DiscountRule::forOwner(auth()->guard('owner')->id())
+        $applicableRules = DiscountRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->where(function ($query) use ($request) {
                 $query->where('room_type_id', $request->room_type_id)

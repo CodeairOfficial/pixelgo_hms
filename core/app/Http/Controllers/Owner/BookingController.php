@@ -217,7 +217,7 @@ class BookingController extends Controller
             }
         }
 
-        return $query->with('bookedRooms.room', 'user', 'activeBookedRooms', 'activeBookedRooms.room:id,room_number', 'guest')
+        return $query->with('bookedRooms.room', 'user', 'activeBookedRooms', 'activeBookedRooms.room:id,room_number', 'guest', 'restaurantOrders', 'barOrders', 'eventBookings', 'resortBookings')
             ->latest()
             ->orderBy('check_in', 'asc')
             ->paginate(getPaginate());
@@ -615,10 +615,7 @@ class BookingController extends Controller
         $booking->save();
 
         // Create action history
-        $actionHistory = new ActionHistory();
-        $actionHistory->booking_id = $booking->id;
-        $actionHistory->details = 'Loyalty notes updated: ' . ($request->loyalty_notes ?: 'Notes cleared');
-        $actionHistory->save();
+        $booking->createActionHistory('loyalty_notes_updated', substr('Loyalty notes updated: ' . ($request->loyalty_notes ?: 'Notes cleared'), 0, 40));
 
         $notify[] = ['success', 'Loyalty notes updated successfully'];
         return back()->withNotify($notify);

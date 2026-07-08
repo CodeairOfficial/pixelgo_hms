@@ -1,0 +1,411 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/discovery_provider.dart';
+
+class OutletDetailScreen extends StatefulWidget {
+  final int outletId;
+
+  const OutletDetailScreen({super.key, required this.outletId});
+
+  @override
+  State<OutletDetailScreen> createState() => _OutletDetailScreenState();
+}
+
+class _OutletDetailScreenState extends State<OutletDetailScreen> {
+  List<Map<String, dynamic>> _rooms = [];
+  bool _loadingRooms = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<DiscoveryProvider>().fetchOutletDetail(widget.outletId);
+      _fetchRooms();
+    });
+  }
+
+  @override
+  void didUpdateWidget(OutletDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.outletId != widget.outletId) {
+      context.read<DiscoveryProvider>().fetchOutletDetail(widget.outletId);
+      _fetchRooms();
+    }
+  }
+
+  Future<void> _fetchRooms() async {
+    setState(() => _loadingRooms = true);
+    try {
+      final api = context.read<DiscoveryProvider>();
+      await api.fetchOutletDetail(widget.outletId);
+      final outlet = api.selectedOutlet;
+      if (outlet != null) {
+        final rooms = outlet['rooms'] as List<dynamic>? ??
+            outlet['room_types'] as List<dynamic>? ??
+            [];
+        _rooms = rooms.cast<Map<String, dynamic>>();
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loadingRooms = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<DiscoveryProvider>();
+    final theme = Theme.of(context);
+    final outlet = provider.selectedOutlet;
+
+    if (provider.isLoading && outlet == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Outlet Details')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (provider.error != null && outlet == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Outlet Details')),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 12),
+              Text(provider.error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () => provider.fetchOutletDetail(widget.outletId),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (outlet == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Outlet Details')),
+        body: const Center(child: Text('No outlet data found')),
+      );
+    }
+
+    final name = outlet['name']?.toString() ?? 'Outlet';
+    final address = outlet['address']?.toString() ?? '';
+    final phone = outlet['phone']?.toString() ?? outlet['mobile']?.toString() ?? '';
+    final email = outlet['email']?.toString() ?? '';
+    final image = outlet['image']?.toString() ??
+        outlet['photo']?.toString() ??
+        outlet['cover']?.toString();
+    final description = outlet['description']?.toString() ?? '';
+    final moduleCode = outlet['module']?.toString() ??
+        outlet['module_code']?.toString() ?? '';
+    final isHotel = moduleCode == 'hotel' || moduleCode == 'resort';
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 220,
+            pinned: true,
+            title: Text(name),
+            flexibleSpace: FlexibleSpaceBar(
+              background: image != null && image.isNotEmpty
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.network(image, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                _coverPlaceholder(moduleCode, theme)),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.transparent, Colors.black54],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : _coverPlaceholder(moduleCode, theme),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      style: theme.textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 12),
+                  if (address.isNotEmpty)
+                    _infoRow(Icons.location_on, address, theme),
+                  if (phone.isNotEmpty)
+                    _infoRow(Icons.phone, phone, theme),
+                  if (email.isNotEmpty)
+                    _infoRow(Icons.email, email, theme),
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(description, style: theme.textTheme.bodyLarge),
+                  ],
+                  if (isHotel && _rooms.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    Text('Rooms & Prices',
+                        style: theme.textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    ..._rooms.map((room) => _buildRoomCard(room, theme)),
+                  ],
+                  if (isHotel && _rooms.isEmpty && !_loadingRooms) ...[
+                    const SizedBox(height: 24),
+                    Text('Rooms & Prices',
+                        style: theme.textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                          child: Text(
+                            'Room information not available',
+                            style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_loadingRooms) ...[
+                    const SizedBox(height: 24),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+                  const SizedBox(height: 32),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coverPlaceholder(String moduleCode, ThemeData theme) {
+    Color color = theme.colorScheme.primary;
+    if (moduleCode == 'restaurant') color = Colors.orange;
+    if (moduleCode == 'bar') color = Colors.deepPurple;
+    if (moduleCode == 'banquet') color = Colors.pink;
+    if (moduleCode == 'resort') color = Colors.teal;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color, color.withOpacity(0.6)],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(IconData icon, String text, ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: theme.colorScheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: theme.textTheme.bodyMedium),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoomCard(Map<String, dynamic> room, ThemeData theme) {
+    final name = room['name']?.toString() ??
+        room['title']?.toString() ??
+        'Room';
+    final price = room['price'] ?? room['fare'] ?? room['rate'] ?? 0;
+    final priceDisplay = _formatPrice(price);
+    final image = room['image']?.toString() ??
+        room['photo']?.toString();
+    final maxAdult = room['max_adult'] ?? room['max_guest'] ?? 2;
+    final maxChild = room['max_child'] ?? 0;
+    final amenities = room['amenities'] as List<dynamic>? ?? [];
+    final description = room['description']?.toString() ?? '';
+
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (image != null && image.isNotEmpty)
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(14)),
+              child: Image.network(
+                image,
+                height: 180,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _roomPlaceholder(theme),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          priceDisplay,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        Text(
+                          'per night',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _infoChip(Icons.person, '$maxAdult adults', theme),
+                    if (maxChild.toString() != '0') ...[
+                      const SizedBox(width: 8),
+                      _infoChip(Icons.child_care, '$maxChild children', theme),
+                    ],
+                  ],
+                ),
+                if (amenities.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: amenities.map((a) {
+                      final text =
+                          a is Map ? (a['name']?.toString() ?? '') : a.toString();
+                      if (text.isEmpty) return const SizedBox.shrink();
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          text,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'Booking will be available soon. Use the booking request flow.'),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.book_online),
+                    label: const Text('Book Now'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _roomPlaceholder(ThemeData theme) {
+    return Container(
+      height: 180,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer.withOpacity(0.3),
+        borderRadius:
+            const BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      child: Center(
+        child: Icon(Icons.hotel, size: 48,
+            color: theme.colorScheme.primary.withOpacity(0.4)),
+      ),
+    );
+  }
+
+  Widget _infoChip(IconData icon, String label, ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer.withOpacity(0.4),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: theme.colorScheme.onPrimaryContainer),
+          const SizedBox(width: 4),
+          Text(label,
+              style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.onPrimaryContainer)),
+        ],
+      ),
+    );
+  }
+
+  String _formatPrice(dynamic price) {
+    if (price == null) return 'N/A';
+    final num p = price is num ? price : num.tryParse(price.toString()) ?? 0;
+    return '\u20B9${p.toStringAsFixed(0)}';
+  }
+}

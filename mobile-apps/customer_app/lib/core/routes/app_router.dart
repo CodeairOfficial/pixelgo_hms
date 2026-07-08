@@ -1,0 +1,194 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_core/core/api/api_client.dart';
+import '../../features/auth/providers/auth_provider.dart';
+import '../../features/auth/screens/login_screen.dart';
+import '../../features/auth/screens/register_screen.dart';
+import '../../features/auth/screens/forgot_password_screen.dart';
+import '../../features/guest/screens/guest_main_navigation.dart';
+import '../../features/guest/screens/guest_search_screen.dart';
+import '../../features/guest/screens/hotel_detail_screen.dart';
+import '../../features/guest/screens/booking_request_screen.dart';
+import '../../features/guest/screens/guest_bookings_screen.dart';
+import '../../features/guest/screens/payment_screen.dart';
+import '../../features/guest/screens/resort_browse_screen.dart';
+import '../../features/guest/screens/resort_packages_screen.dart';
+import '../../features/guest/screens/resort_checkout_screen.dart';
+import '../../features/guest/screens/guest_loyalty_screen.dart';
+import '../../features/guest/screens/guest_notifications_screen.dart';
+import '../../features/guest/screens/guest_profile_screen.dart';
+import '../../features/guest/screens/discovery/location_picker_screen.dart';
+import '../../features/guest/screens/discovery/home_feed_screen.dart';
+import '../../features/guest/screens/discovery/vendor_detail_screen.dart';
+import '../../features/guest/screens/discovery/outlet_detail_screen.dart';
+import '../../features/guest/screens/booking/lookup_booking_screen.dart';
+import '../../features/guest/screens/stay/my_stay_screen.dart';
+
+final router = GoRouter(
+  initialLocation: '/discover',
+  redirect: (context, state) {
+    final auth = context.read<AuthProvider>();
+    final isAuth = auth.isAuthenticated;
+    final loc = state.matchedLocation;
+
+    final isAuthPage = loc == '/login' || loc == '/register' || loc == '/forgot-password';
+    final isGuestOk = loc.startsWith('/discover') || loc.startsWith('/guest');
+
+    // Allow guest pages without auth
+    if (isGuestOk) return null;
+
+    // Auth pages redirect to discover if already logged in
+    if (isAuth && isAuthPage) return '/discover';
+
+    // Protected pages require login
+    if (!isAuth && !isAuthPage) return '/login';
+
+    return null;
+  },
+  routes: [
+    // ── Discovery Flow (NO LOGIN REQUIRED) ────────────────
+    GoRoute(
+      path: '/discover',
+      builder: (context, state) => const HomeFeedScreen(),
+    ),
+    GoRoute(
+      path: '/discover/location',
+      builder: (context, state) => const LocationPickerScreen(),
+    ),
+    GoRoute(
+      path: '/discover/vendor/:slug',
+      builder: (context, state) {
+        final slug = state.pathParameters['slug'] ?? '';
+        return VendorDetailScreen(slug: slug);
+      },
+    ),
+    GoRoute(
+      path: '/discover/outlet/:id',
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
+        return OutletDetailScreen(outletId: id);
+      },
+    ),
+
+    // ── Booking Lookup (NO LOGIN REQUIRED) ────────────────
+    GoRoute(
+      path: '/lookup-booking',
+      builder: (context, state) => const LookupBookingScreen(),
+    ),
+
+    // ── Auth Pages ─────────────────────────────────────────
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => const LoginScreen(),
+    ),
+    GoRoute(
+      path: '/forgot-password',
+      builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: '/register',
+      builder: (context, state) => const RegisterScreen(),
+    ),
+
+    // ── Guest Dashboard (AUTH REQUIRED) ────────────────────
+    GoRoute(
+      path: '/guest/dashboard',
+      builder: (context, state) => const GuestMainNavigation(),
+    ),
+    GoRoute(
+      path: '/guest/profile',
+      builder: (context, state) => const GuestProfileScreen(),
+    ),
+    GoRoute(
+      path: '/guest/search',
+      builder: (context, state) => const GuestSearchScreen(),
+    ),
+    GoRoute(
+      path: '/guest/hotel/:id',
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
+        final q = state.uri.queryParameters;
+        return HotelDetailScreen(
+          hotelId: id,
+          checkIn: q['check_in'],
+          checkOut: q['checkout'],
+          adults: int.tryParse(q['adults'] ?? ''),
+          children: int.tryParse(q['children'] ?? ''),
+          rooms: int.tryParse(q['rooms'] ?? ''),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/guest/booking-request',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return BookingRequestScreen(
+          ownerId: int.tryParse(q['owner_id'] ?? '0') ?? 0,
+          roomTypeId: int.tryParse(q['room_type_id'] ?? '0') ?? 0,
+          roomTypeName: q['room_type_name'] ?? 'Room',
+          fare: num.tryParse(q['fare'] ?? '0') ?? 0,
+          maxAdult: int.tryParse(q['max_adult'] ?? '2') ?? 2,
+          maxChild: int.tryParse(q['max_child'] ?? '0') ?? 0,
+          initialCheckIn: q['check_in'],
+          initialCheckOut: q['checkout'],
+          initialAdults: int.tryParse(q['adults'] ?? '2') ?? 2,
+          initialChildren: int.tryParse(q['children'] ?? '0') ?? 0,
+          initialRooms: int.tryParse(q['rooms'] ?? '1') ?? 1,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/guest/bookings',
+      builder: (context, state) => const GuestBookingsScreen(),
+    ),
+    GoRoute(
+      path: '/guest/my-stay',
+      builder: (context, state) => const MyStayScreen(),
+    ),
+    GoRoute(
+      path: '/guest/payment/:bookingId',
+      builder: (context, state) {
+        final id = state.pathParameters['bookingId'] ?? '0';
+        final extra = state.extra as Map<String, dynamic>?;
+        return PaymentScreen(
+          bookingId: id,
+          bookingData: extra ?? const {},
+        );
+      },
+    ),
+    GoRoute(
+      path: '/guest/resorts',
+      builder: (context, state) => const ResortBrowseScreen(),
+    ),
+    GoRoute(
+      path: '/guest/resorts/:ownerId',
+      builder: (context, state) {
+        final id = int.tryParse(state.pathParameters['ownerId'] ?? '0') ?? 0;
+        return ResortPackagesScreen(
+          ownerId: id,
+          resortName: state.uri.queryParameters['name'] ?? 'Resort',
+        );
+      },
+    ),
+    GoRoute(
+      path: '/guest/resort-checkout',
+      builder: (context, state) {
+        final extra = state.extra as Map<String, dynamic>?;
+        return ResortCheckoutScreen(
+          ownerId: extra?['ownerId'] as int? ?? 0,
+          package: extra?['package'] as Map<String, dynamic>? ?? {},
+          activities: extra?['activities'] as List<dynamic>? ?? [],
+        );
+      },
+    ),
+    GoRoute(
+      path: '/guest/loyalty',
+      builder: (context, state) => const GuestLoyaltyScreen(),
+    ),
+    GoRoute(
+      path: '/guest/notifications',
+      builder: (context, state) => const GuestNotificationsScreen(),
+    ),
+  ],
+);

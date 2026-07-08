@@ -7,6 +7,7 @@ use App\Models\Guest;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class KycController extends Controller
 {
@@ -119,14 +120,44 @@ class KycController extends Controller
 
             $relativePath = str_replace('core/', '', $filename);
             $filePath = base_path($relativePath);
-            
-            
+
+
             if (!file_exists($filePath)) {
                 return responseError('validation_error', ['File not found on server']);
             }
 
             return response()->download($filePath);
         }
+
+    /**
+     * Return a short-lived signed URL that the mobile client can hand off to
+     * the system browser (no Bearer token survives the launchUrl handoff, so
+     * we mint a temporary signed URL the public route can verify).
+     */
+    public function signedUrl($id, $type)
+    {
+        $guest = Guest::whereHas('bookings', function ($q) {
+            $q->where('owner_id', auth('owner')->id());
+        })->findOrFail($id);
+
+        if (!in_array($type, ['front', 'back'])) {
+            return responseError('validation_error', ['Invalid file type']);
+        }
+        if ($type == 'front' && !$guest->id_proof_front_image) {
+            return responseError('validation_error', ['Front image not on file']);
+        }
+        if ($type == 'back' && !$guest->id_proof_back_image) {
+            return responseError('validation_error', ['Back image not on file']);
+        }
+
+        $url = URL::temporarySignedRoute(
+            'kyc.file.public',
+            now()->addMinutes(10),
+            ['guest' => $guest->id, 'type' => $type]
+        );
+
+        return responseSuccess('signed_url', ['Signed URL issued'], ['url' => $url]);
+    }
 
 
     public function export(Request $request)

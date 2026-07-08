@@ -24,6 +24,14 @@ class AdminController extends Controller
 
     public function switchMode(Request $request)
     {
+        if ($request->isMethod('get')) {
+            $app = $request->query('app');
+            if ($app) {
+                session(['active_admin_app' => strtolower($app)]);
+            }
+            return redirect()->route('admin.dashboard', ['app' => 1]);
+        }
+
         $request->validate([
             'app' => 'required|string'
         ]);

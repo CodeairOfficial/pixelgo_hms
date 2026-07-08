@@ -33,6 +33,21 @@ Route::name('api.')->group(function () {
 
     Route::post('newsletter/subscribe', 'App\Http\Controllers\Api\SiteNewsletterController@subscribe');
 
+    // ── Public Discovery API (no auth) ──────────────────────────
+    Route::controller(\App\Http\Controllers\Api\Public\VendorDiscoveryController::class)
+        ->prefix('public')
+        ->group(function () {
+            Route::get('locations', 'locations');
+            Route::get('cities/search', 'searchCities');
+            Route::get('vendors', 'vendors');
+            Route::get('vendors/{slug}', 'vendorDetail');
+            Route::get('outlets/{id}', 'outletDetail');
+            Route::get('outlets/{id}/rooms', 'outletRooms');
+        });
+
+    // ── Booking Lookup (no auth) ────────────────────────────────
+    Route::post('bookings/lookup', 'App\Http\Controllers\Api\BookingLookupController@lookup');
+
     Route::group([], function () {
         Route::controller('App\Http\Controllers\Api\Auth\LoginController')->group(function () {
             Route::post('login', 'login');
@@ -47,6 +62,15 @@ Route::name('api.')->group(function () {
             Route::post('password/verify-code', 'verifyCode');
             Route::post('password/reset', 'reset');
         });
+
+        // Sprint 5.2 — aggregator order webhooks (signature-verified, no auth).
+        // Each aggregator hits /api/webhooks/orders/{channel}/{ownerId} with
+        // an HMAC-SHA256 signature in X-Aggregator-Signature or
+        // X-Webhook-Signature. Secret is set per-channel in the vendor's
+        // restaurant_order_channels row.
+        Route::post('webhooks/orders/{channel}/{ownerId}',
+            [\App\Http\Controllers\Api\Webhooks\AggregatorOrderController::class, 'ingest']
+        );
     });
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -77,6 +101,8 @@ Route::name('api.')->group(function () {
 
                     Route::get('booking/history', 'bookingHistory');
                     Route::get('booking/detail/{id}', 'bookingDetail');
+                    // Guest-initiated cancellation — allowed only before check-in.
+                    Route::post('booking/cancel/{id}', 'cancelBooking');
 
                     Route::post('add-device-token', 'addDeviceToken');
                     Route::get('push-notifications', 'pushNotifications');
@@ -104,6 +130,8 @@ Route::name('api.')->group(function () {
                 Route::controller('\\App\\Http\\Controllers\\Api\\PaymentController')->prefix('payment')->group(function () {
                     Route::get('methods/{bookingId}', 'methods');
                     Route::post('insert', 'paymentInsert');
+                    Route::post('razorpay/init/{bookingId}', 'razorpayInit');
+                    Route::post('razorpay/verify/{bookingId}', 'razorpayVerify');
                 });
 
                 // Resort Bookings
@@ -111,6 +139,9 @@ Route::name('api.')->group(function () {
                     Route::get('', 'getResorts');
                     Route::get('{ownerId}/packages', 'getPackages');
                     Route::post('book', 'book')->middleware('auth:sanctum');
+                    // Native Razorpay verify — the Flutter customer app launches
+                    // the Razorpay sheet after `book` and posts the signature here.
+                    Route::post('verify-payment', 'verifyOnlinePayment')->middleware('auth:sanctum');
                 });
 
                 Route::controller('App\Http\Controllers\Api\TicketController')->prefix('ticket')->group(function () {

@@ -37,7 +37,26 @@ class Push extends NotifyProcess implements Notifiable
     public function redirectForApp($getTemplateName)
     {
 
-        $screens = [];
+        $screens = [
+            'BOOKINGS' => [
+                'BOOKING_REQUEST_APPROVED',
+                'BOOKING_REQUEST_CANCELED',
+                'BOOKING_CANCELED',
+                'BOOKING_CANCELED_BY_DATE',
+                'CANCEL_BOOKED_ROOM',
+            ],
+            'TRANSACTIONS' => [
+                'DIRECT_PAYMENT_SUCCESSFUL',
+                'PAYMENT_MANUAL_APPROVED',
+                'PAYMENT_MANUAL_REQUEST',
+                'PAYMENT_MANUAL_REJECT',
+                'PLAN_PURCHASED',
+                'BILL_PAYMENT_COMPLETED',
+                'BILL_PAYMENT_REMINDER',
+                'WITHDRAW_APPROVE',
+                'WITHDRAW_REJECT',
+            ],
+        ];
 
         foreach ($screens as $screen => $array) {
             if (in_array($getTemplateName, $array)) {

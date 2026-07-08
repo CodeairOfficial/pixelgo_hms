@@ -73,6 +73,28 @@
             $('.breadcrumb-nav-open').removeClass('d-none');
         }
     })(jQuery);
+
+    function switchAdminMode(app) {
+        fetch("{{ route('admin.switch.mode') }}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ app: app })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                window.location.href = "{{ route('admin.dashboard') }}?app=1";
+            } else {
+                notify('error', data.message || 'Error switching mode');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
 </script>
 
 @stack('script')

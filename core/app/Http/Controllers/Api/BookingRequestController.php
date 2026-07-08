@@ -112,14 +112,64 @@ class BookingRequestController extends Controller
             //discount calc
             $discount  = $roomType->discount * $totalRoom * $stayingDays;
 
-            //tax calc
-            $tax       = $roomType->discounted_fare * $owner->hotelSetting->tax_percentage / 100;
-            $totalTax  = $tax * $totalRoom * $stayingDays;
+            // ── Sprint 5.1 wiring (F1) — per-night PricingResolver ─────────
+            // Walk each night of the stay; resolve the rate via the
+            // polymorphic engine (Seasonal/Demand/Discount/Corporate +
+            // Muhurat multiplier). The resolver itself respects the legacy
+            // flat tax_percentage when no rules match — so vendors with
+            // zero rules configured get identical totals to before.
+            //
+            // Plus the GST tier helper layered on top — when the vendor flips
+            // gst_calculation_mode='gst_tiered', the per-night tax % switches
+            // to 12 (<₹7,500) or 18 (≥₹7,500).
+            $resolver       = app(\App\Services\PricingResolver::class);
+            $flatPct        = (float) ($owner->hotelSetting->tax_percentage ?? 0);
+            $totalFare      = 0.0;
+            $totalTax       = 0.0;
+            $daysInAdvance  = max(0, (int) now()->diffInDays($checkIn, false));
 
-            //total fare calc
-            $totalFare = $roomType->discounted_fare * $totalRoom * $stayingDays;
+            // Reservation context for the resolver — used by demand /
+            // length-of-stay / advance-booking rules.
+            $context = [
+                'booking_type'     => 'daily',
+                'minimum_rooms'    => $totalRoom,
+                'minimum_nights'   => $stayingDays,
+                'days_in_advance'  => $daysInAdvance,
+                // occupancy_pct is intentionally omitted — wire it in once
+                // the hotel-level occupancy snapshot is ingested. Without
+                // it the demand rules are skipped, not misapplied.
+            ];
+
+            $nightlyFares = [];
+            $nightlyTaxes = [];
+            foreach (\Carbon\CarbonPeriod::create($checkIn, $checkout->copy()->subDay()) as $night) {
+                $result = $resolver->resolveRate(
+                    baseRate: (float) $roomType->discounted_fare,
+                    pricableType: 'room_type',
+                    pricableId: (int) $roomType->id,
+                    ownerId: (int) $owner->id,
+                    forDate: $night,
+                    context: $context
+                );
+                $nightlyFare = $result->finalRate;
+                $effectivePct = \App\Lib\TaxHelper::computeRoomGstRate($nightlyFare, $flatPct);
+                $nightlyTax  = $nightlyFare * $effectivePct / 100;
+
+                $nightlyFares[$night->toDateString()] = $nightlyFare;
+                $nightlyTaxes[$night->toDateString()] = $nightlyTax;
+
+                $totalFare += $nightlyFare * $totalRoom;
+                $totalTax  += $nightlyTax  * $totalRoom;
+            }
+
             $subTotal  = $totalFare + $totalTax;
             $totalAmount += $subTotal;
+
+            // Per-night breakdown intentionally NOT stored on the row —
+            // booking_request_details has a fixed column set. The aggregate
+            // tax_charge / total_amount are correct; pricing_logs (if
+            // wired) is the audit trail.
+            unset($nightlyFares, $nightlyTaxes);
 
             $requestList[] = [
                 'booking_request_id' => 0,
@@ -170,6 +220,17 @@ class BookingRequestController extends Controller
         $ownerNotification->title = 'Booking request send by ' . $user->fullname;
         $ownerNotification->click_url = urlPath('owner.request.booking.approve', $bookingRequest->id);
         $ownerNotification->save();
+
+        try {
+            $notificationService = new \App\Services\NotificationService();
+            $notificationService->notifyManagement(
+                $owner->id,
+                'New Booking Request Received',
+                "A new booking request has been submitted by {$user->fullname} for room(s) checkout: " . showDateTime($bookingRequest->check_out, 'd M, Y')
+            );
+        } catch (\Exception $e) {
+            \Log::error("Booking Request Push Notification Error: " . $e->getMessage());
+        }
 
         $notify[] = 'Booking request send successfully';
         return responseSuccess('booking_request', $notify);

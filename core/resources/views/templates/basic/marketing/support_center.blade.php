@@ -7,7 +7,7 @@
             <h1 class="hero-title">Support that keeps your <em>operations running</em>.</h1>
             <p class="s-desc">Raise tickets, track replies, and get guidance on setup, workflows, inventory, bookings, and staff roles.</p>
             <div class="cta-row">
-                <a class="btn-gold" href="{{ route('ticket.open') }}">Create a Ticket</a>
+                <a class="btn-gold" href="{{ route('support.dispatch', 'open') }}">Create a Ticket</a>
                 <a class="btn-outline" href="{{ route('contact') }}">Contact Us</a>
             </div>
         </div>
@@ -48,8 +48,8 @@
                 <div class="card-title">Support Tickets</div>
                 <div class="card-desc">Open new tickets or review your history.</div>
                 <div class="cta-row">
-                    <a class="btn-outline" href="{{ route('ticket.index') }}">View Tickets</a>
-                    <a class="btn-gold" href="{{ route('ticket.open') }}" style="border:none;">Open Ticket</a>
+                    <a class="btn-outline" href="{{ route('support.dispatch', 'index') }}">View Tickets</a>
+                    <a class="btn-gold" href="{{ route('support.dispatch', 'open') }}" style="border:none;">Open Ticket</a>
                 </div>
             </div>
             <div class="card">

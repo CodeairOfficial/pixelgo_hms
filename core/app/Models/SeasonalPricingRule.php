@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class SeasonalPricingRule extends Model
 {
@@ -13,6 +14,11 @@ class SeasonalPricingRule extends Model
     protected $fillable = [
         'owner_id',
         'outlet_id',
+        // Polymorphic target — pricable_type can be "room_type",
+        // "resort_package", or "event_venue". room_type_id remains for
+        // backward compatibility with older Flutter builds.
+        'pricable_type',
+        'pricable_id',
         'room_type_id',
         'name',
         'description',
@@ -55,11 +61,22 @@ class SeasonalPricingRule extends Model
     }
 
     /**
-     * Get the room type that this rule applies to.
+     * Get the room type that this rule applies to. Retained for back-compat;
+     * new code should use the polymorphic [pricable] relation below.
      */
     public function roomType(): BelongsTo
     {
         return $this->belongsTo(RoomType::class);
+    }
+
+    /**
+     * Polymorphic owner of this pricing rule — the thing being priced.
+     * Aliases registered in AppServiceProvider::boot map "room_type",
+     * "resort_package", and "event_venue" to their respective model classes.
+     */
+    public function pricable(): MorphTo
+    {
+        return $this->morphTo();
     }
 
     /**

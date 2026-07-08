@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Carbon\Carbon;
 
 class DiscountRule extends Model
@@ -14,6 +15,9 @@ class DiscountRule extends Model
     protected $fillable = [
         'owner_id',
         'outlet_id',
+        // Polymorphic target — see SeasonalPricingRule for rationale.
+        'pricable_type',
+        'pricable_id',
         'room_type_id',
         'name',
         'description',
@@ -65,8 +69,13 @@ class DiscountRule extends Model
         return $this->belongsTo(BusinessOutlet::class);
     }
 
+    public function pricable(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
     /**
-     * Get the room type that this rule applies to.
+     * Get the room type that this rule applies to. Back-compat.
      */
     public function roomType(): BelongsTo
     {

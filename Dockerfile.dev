@@ -1,0 +1,67 @@
+# PixelGo HMS — development image
+# Build context is `./core` (the Laravel application). All paths in COPY/ADD are
+# relative to that context. PHP config files in `./docker/php/` are mounted at
+# runtime by docker-compose.dev.yml, not baked into the image.
+
+FROM php:8.2-fpm
+
+WORKDIR /var/www/html
+
+# System dependencies
+RUN apt-get update && apt-get install -y \
+    git \
+    curl \
+    libpng-dev \
+    libonig-dev \
+    libxml2-dev \
+    libzip-dev \
+    zip \
+    unzip \
+    libpq-dev \
+    libicu-dev \
+    libfreetype6-dev \
+    libjpeg62-turbo-dev \
+    libwebp-dev \
+    default-mysql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+# PHP extensions
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install \
+        pdo_mysql \
+        pdo_pgsql \
+        mysqli \
+        mbstring \
+        exif \
+        pcntl \
+        bcmath \
+        gd \
+        intl \
+        zip \
+        opcache \
+        sockets
+
+# Redis + Xdebug
+RUN pecl install redis && docker-php-ext-enable redis
+RUN pecl install xdebug && docker-php-ext-enable xdebug
+
+# Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# Non-root user matching host UID 1000 (linux/macOS) for write-back-friendly volumes
+RUN groupadd -g 1000 www && \
+    useradd -u 1000 -ms /bin/bash -g www www
+
+# Copy Laravel app sources from build context (./core) into the image so the
+# container can boot standalone if no bind mount is supplied. Compose still
+# bind-mounts ./core over this at runtime for live editing.
+COPY --chown=www:www . /var/www/html
+
+USER www
+
+EXPOSE 9000 8000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+    CMD php -v || exit 1
+
+CMD ["php-fpm"]

@@ -8,6 +8,7 @@ use App\Models\Reseller;
 use App\Models\ResellerTransaction;
 use App\Models\ResellerWithdrawal;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ManageResellersController extends Controller
 {
@@ -162,5 +163,39 @@ class ManageResellersController extends Controller
 
         $notify[] = ['success', 'Withdrawal rejected successfully'];
         return to_route('admin.resellers.withdraw.pending')->withNotify($notify);
+    }
+
+    public function showNotificationSingleForm($id)
+    {
+        $reseller = \App\Models\Reseller::findOrFail($id);
+        $pageTitle = 'Send Notification to ' . $reseller->username;
+        return view('admin.resellers.notification_single', compact('pageTitle', 'reseller'));
+    }
+    public function sendNotificationSingle(\Illuminate\Http\Request $request, $id)
+    {
+        $request->validate(['message' => 'required', 'subject' => 'required']);
+        $reseller = \App\Models\Reseller::findOrFail($id);
+        notify($reseller, 'DEFAULT', ['subject' => $request->subject, 'message' => $request->message]);
+        $notify[] = ['success', 'Notification sent successfully'];
+        return back()->withNotify($notify);
+    }
+    public function loginHistory($id)
+    {
+        $reseller = \App\Models\Reseller::findOrFail($id);
+        $pageTitle = 'Reseller Login History - ' . $reseller->username;
+        $loginLogs = \App\Models\UserLogin::where('reseller_id', $id)->orderBy('id', 'desc')->with('user')->paginate(getPaginate());
+        return view('admin.reports.logins', compact('pageTitle', 'loginLogs'));
+    }
+    public function loginIpHistory($ip)
+    {
+        $pageTitle = 'Login by - ' . $ip;
+        $loginLogs = \App\Models\UserLogin::where('user_ip', $ip)->orderBy('id', 'desc')->with('user')->paginate(getPaginate());
+        return view('admin.reports.logins', compact('pageTitle', 'loginLogs', 'ip'));
+    }
+
+    public function login($id)
+    {
+        Auth::guard('reseller')->loginUsingId($id);
+        return to_route('reseller.dashboard');
     }
 }

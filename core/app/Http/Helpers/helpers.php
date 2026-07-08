@@ -25,7 +25,7 @@ use App\Services\VendorContext;
 function systemDetails()
 {
     $system['name'] = 'PixelGo HMS';
-    $system['version'] = '3.7.0';
+    $system['version'] = '4.1.0';
     $system['build_version'] = '6.2.0';
     return $system;
 }
@@ -266,6 +266,20 @@ function getPageSections($arr = false)
 
 function getImage($image, $size = null)
 {
+    if (empty($image)) {
+        return $size ? route('placeholder.image', $size) : asset('assets/images/default.png');
+    }
+
+    // If already a full URL (e.g. AWS S3 / R2 Object Storage URL)
+    if (filter_var($image, FILTER_VALIDATE_URL)) {
+        return $image;
+    }
+
+    // If edge CDN is configured in environment
+    if ($cdnUrl = env('ASSET_CDN_URL')) {
+        return rtrim($cdnUrl, '/') . '/' . ltrim(str_replace('public/', '', $image), '/');
+    }
+
     $clean = '';
 
     // Check if it's an absolute path
@@ -754,6 +768,7 @@ function getCurrentHotelId()
         $allowedHotelIds = array_map('intval', $allowedHotelIds);
     }
 
+    $activeMode = activeBusinessMode();
     $hotelId = (int) session()->get('active_hotel_id');
 
     // For API requests: check X-Hotel-Id header when session is not available
@@ -765,13 +780,22 @@ function getCurrentHotelId()
         if (!empty($allowedHotelIds) && !in_array($hotelId, $allowedHotelIds)) {
             session()->forget('active_hotel_id');
         } else {
-            return $hotelId;
+            $exists = \Illuminate\Support\Facades\DB::table('hotels')
+                ->where('id', $hotelId)
+                ->where('business_type', $activeMode)
+                ->exists();
+            if ($exists) {
+                return $hotelId;
+            } else {
+                session()->forget('active_hotel_id');
+            }
         }
     }
     $ownerId = getOwnerParentId();
     if ($ownerId) {
         $query = \Illuminate\Support\Facades\DB::table('hotels')
-            ->where('owner_id', $ownerId);
+            ->where('owner_id', $ownerId)
+            ->where('business_type', $activeMode);
 
         if (!empty($allowedHotelIds)) {
             $query->whereIn('id', $allowedHotelIds);

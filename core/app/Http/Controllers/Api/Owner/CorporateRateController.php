@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Owner;
 
+use App\Http\Controllers\Concerns\HandlesPricingScope;
 use App\Http\Controllers\Controller;
 use App\Models\CorporateRate;
 use App\Models\RoomType;
@@ -10,21 +11,42 @@ use Illuminate\Support\Facades\Validator;
 
 class CorporateRateController extends Controller
 {
-    /**
-     * Display a listing of corporate rates.
-     */
-    public function index()
+    use HandlesPricingScope;
+
+    public function scopeOptions(Request $request)
     {
-        
-        
-        $corporateRates = CorporateRate::forOwner(auth()->guard('owner')->id())
-            ->with(['roomType'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
-        
-        $roomTypes = RoomType::currentOwner()->active()->get();
-        
-        return responseSuccess('success', ['Data fetched successfully'], ['corporateRates' => $corporateRates, 'roomTypes' => $roomTypes]);
+        $type = $request->input('type', 'room_type');
+        $ownerId = (int) (getOwnerParentId() ?? auth()->guard('owner')->id());
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'type'    => $type,
+            'options' => $this->pricableOptions($type, $ownerId),
+        ]);
+    }
+
+    public function index(Request $request)
+    {
+        $ownerId = (int) (getOwnerParentId() ?? auth()->guard('owner')->id());
+        $type = $request->input('pricable_type', 'room_type');
+
+        $query = CorporateRate::forOwner($ownerId)->with(['roomType', 'pricable']);
+        $query->where(function ($q) use ($type) {
+            $q->where('pricable_type', $type);
+            if ($type === 'room_type') {
+                $q->orWhere(function ($q2) {
+                    $q2->whereNull('pricable_type')->whereNotNull('room_type_id');
+                })->orWhereNull('room_type_id');
+            }
+        });
+
+        $corporateRates = $query->orderBy('created_at', 'desc')->paginate(15);
+        $options        = $this->pricableOptions($type, $ownerId);
+
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'corporateRates' => $corporateRates,
+            'roomTypes'      => $options,
+            'options'        => $options,
+            'pricable_type'  => $type,
+        ]);
     }
 
     /**
@@ -71,28 +93,25 @@ class CorporateRateController extends Controller
             return back()->withNotify($notify)->withInput();
         }
 
-        CorporateRate::create([
-            'owner_id' => auth()->guard('owner')->id(),
-            'room_type_id' => $request->room_type_id,
-            'company_name' => $request->company_name,
-            'contact_person' => $request->contact_person,
-            'contact_email' => $request->contact_email,
-            'contact_phone' => $request->contact_phone,
-            'rate_type' => $request->rate_type,
-            'rate_value' => $request->rate_value,
-            'min_rooms' => $request->min_rooms,
-            'max_rooms' => $request->max_rooms,
-            'min_nights' => $request->min_nights,
-            'contract_start_date' => $request->contract_start_date,
-            'contract_end_date' => $request->contract_end_date,
-            'payment_terms' => $request->payment_terms,
-            'credit_limit' => $request->credit_limit,
-            'requires_approval' => $request->has('requires_approval') ? 1 : 0,
-            'blackout_dates' => $request->blackout_dates ? json_encode($request->blackout_dates) : null,
-            'special_conditions' => $request->special_conditions,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        CorporateRate::create(array_merge([
+            'owner_id'             => (int) (getOwnerParentId() ?? auth()->guard('owner')->id()),
+            'company_name'         => $request->company_name,
+            'contact_person'       => $request->contact_person,
+            'company_email'        => $request->contact_email,
+            'company_phone'        => $request->contact_phone,
+            'rate_type'            => $request->rate_type,
+            // Map the UI "rate_value" onto the daily_rate column. Hourly/
+            // monthly stay at zero unless the form explicitly sets them.
+            'daily_rate'           => (float) $request->rate_value,
+            'minimum_rooms'        => $request->min_rooms,
+            'minimum_nights'       => $request->min_nights,
+            'contract_start_date'  => $request->contract_start_date,
+            'contract_end_date'    => $request->contract_end_date,
+            'requires_approval'    => $request->boolean('requires_approval') ? 1 : 0,
+            'special_conditions'   => $request->special_conditions,
+            'notes'                => $request->notes,
+            'is_active'            => $request->boolean('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request)));
 
         return responseSuccess('success', ['Corporate rate created successfully']);
         return redirect()->route('owner.pricing.corporate.index')->withNotify($notify);
@@ -103,7 +122,7 @@ class CorporateRateController extends Controller
      */
     public function show($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->with(['roomType'])
             ->findOrFail($id);
         
@@ -117,7 +136,7 @@ class CorporateRateController extends Controller
      */
     public function edit($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
         
         
@@ -131,7 +150,7 @@ class CorporateRateController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $validator = Validator::make($request->all(), [
@@ -162,27 +181,22 @@ class CorporateRateController extends Controller
             return back()->withNotify($notify)->withInput();
         }
 
-        $rate->update([
-            'room_type_id' => $request->room_type_id,
-            'company_name' => $request->company_name,
-            'contact_person' => $request->contact_person,
-            'contact_email' => $request->contact_email,
-            'contact_phone' => $request->contact_phone,
-            'rate_type' => $request->rate_type,
-            'rate_value' => $request->rate_value,
-            'min_rooms' => $request->min_rooms,
-            'max_rooms' => $request->max_rooms,
-            'min_nights' => $request->min_nights,
-            'contract_start_date' => $request->contract_start_date,
-            'contract_end_date' => $request->contract_end_date,
-            'payment_terms' => $request->payment_terms,
-            'credit_limit' => $request->credit_limit,
-            'requires_approval' => $request->has('requires_approval') ? 1 : 0,
-            'blackout_dates' => $request->blackout_dates ? json_encode($request->blackout_dates) : null,
-            'special_conditions' => $request->special_conditions,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        $rate->update(array_merge([
+            'company_name'         => $request->company_name,
+            'contact_person'       => $request->contact_person,
+            'company_email'        => $request->contact_email,
+            'company_phone'        => $request->contact_phone,
+            'rate_type'            => $request->rate_type,
+            'daily_rate'           => (float) $request->rate_value,
+            'minimum_rooms'        => $request->min_rooms,
+            'minimum_nights'       => $request->min_nights,
+            'contract_start_date'  => $request->contract_start_date,
+            'contract_end_date'    => $request->contract_end_date,
+            'requires_approval'    => $request->boolean('requires_approval') ? 1 : 0,
+            'special_conditions'   => $request->special_conditions,
+            'notes'                => $request->notes,
+            'is_active'            => $request->boolean('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request)));
 
         return responseSuccess('success', ['Corporate rate updated successfully']);
         return redirect()->route('owner.pricing.corporate.index')->withNotify($notify);
@@ -193,7 +207,7 @@ class CorporateRateController extends Controller
      */
     public function destroy($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
         
         $rate->delete();
@@ -206,7 +220,7 @@ class CorporateRateController extends Controller
      */
     public function getPreview($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->with(['roomType'])
             ->findOrFail($id);
 
@@ -233,7 +247,7 @@ class CorporateRateController extends Controller
      */
     public function getStats()
     {
-        $ownerId = auth()->guard('owner')->id();
+        $ownerId = (getOwnerParentId() ?? auth()->guard('owner')->id());
         
         $stats = [
             'total_rates' => CorporateRate::forOwner($ownerId)->count(),
@@ -259,7 +273,7 @@ class CorporateRateController extends Controller
      */
     public function getApplicableRates(Request $request)
     {
-        $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rates = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->when($request->company_name, function ($query) use ($request) {
                 $query->where('company_name', 'like', '%' . $request->company_name . '%');
@@ -339,7 +353,7 @@ class CorporateRateController extends Controller
             ], 422);
         }
 
-        $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rates = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->whereIn('id', $request->rate_ids);
 
         switch ($request->action) {
@@ -383,7 +397,7 @@ class CorporateRateController extends Controller
      */
     public function duplicate($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $newRate = $rate->replicate();
@@ -399,7 +413,7 @@ class CorporateRateController extends Controller
      */
     public function toggleActive($id)
     {
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $rate->update(['is_active' => !$rate->is_active]);
@@ -427,7 +441,7 @@ class CorporateRateController extends Controller
             ], 422);
         }
 
-        $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rates = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->where('company_name', 'like', '%' . $request->company_name . '%')
             ->active()
             ->with(['roomType'])
@@ -495,7 +509,7 @@ class CorporateRateController extends Controller
         $checkoutDate = now()->parse($request->checkout_date);
         $nightsCount = $checkinDate->diffInDays($checkoutDate);
 
-        $applicableRate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $applicableRate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->where('company_name', $request->company_name)
             ->where(function ($query) use ($request) {
@@ -568,7 +582,7 @@ class CorporateRateController extends Controller
     {
         $days = $request->days ?? 30;
         
-        $expiringRates = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $expiringRates = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->where('contract_end_date', '>', now())
             ->where('contract_end_date', '<=', now()->addDays($days))
@@ -589,7 +603,7 @@ class CorporateRateController extends Controller
     {
         $days = $request->days ?? 30;
         
-        $expiringRates = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $expiringRates = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->where('contract_end_date', '>', now())
             ->where('contract_end_date', '<=', now()->addDays($days))
@@ -625,7 +639,7 @@ class CorporateRateController extends Controller
             ], 422);
         }
 
-        $rate = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rate = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $updateData = [
@@ -658,7 +672,7 @@ class CorporateRateController extends Controller
      */
     public function getByCompany(Request $request, $company)
     {
-        $rates = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $rates = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->forCompany($company)
             ->with(['roomType'])
             ->orderBy('contract_end_date', 'desc')
@@ -683,7 +697,7 @@ class CorporateRateController extends Controller
             return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
         }
 
-        $query = CorporateRate::forOwner(auth()->guard('owner')->id())->with(['roomType']);
+        $query = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))->with(['roomType']);
 
         if ($request->filled('q')) {
             $needle = '%' . $request->q . '%';
@@ -722,7 +736,7 @@ class CorporateRateController extends Controller
      */
     public function getCompanies()
     {
-        $companies = CorporateRate::forOwner(auth()->guard('owner')->id())
+        $companies = CorporateRate::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->selectRaw('company_name, company_email, company_phone, COUNT(*) as rate_count, MAX(contract_end_date) as latest_contract_end, SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_count')
             ->groupBy('company_name', 'company_email', 'company_phone')
             ->orderBy('company_name')

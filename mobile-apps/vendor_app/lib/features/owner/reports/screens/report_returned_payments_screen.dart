@@ -1,0 +1,37 @@
+import 'package:flutter/material.dart';
+import 'package:shared_core/core/api/api_client.dart';
+import '../widgets/base_report_widget.dart';
+
+class ReportReturnedPaymentsScreen extends StatefulWidget {
+  const ReportReturnedPaymentsScreen({super.key});
+
+  @override
+  State<ReportReturnedPaymentsScreen> createState() =>
+      _ReportReturnedPaymentsScreenState();
+}
+
+class _ReportReturnedPaymentsScreenState
+    extends State<ReportReturnedPaymentsScreen> {
+  final ApiClient _api = ApiClient();
+  late final ReportConfig _config;
+
+  @override
+  void initState() {
+    super.initState();
+    _config = const ReportConfig(
+      title: 'Returned Payments',
+      endpoint: '/report/returned-payments',
+      dataKey: 'payments',
+      columns: [
+        ReportColumn(header: 'Date', field: 'created_at'),
+        ReportColumn(header: 'Amount', field: 'amount', isCurrency: true),
+        ReportColumn(header: 'Booking', field: 'booking_number'),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BaseReportWidget(config: _config, apiClient: _api);
+  }
+}

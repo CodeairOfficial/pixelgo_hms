@@ -1,6 +1,17 @@
 @extends('owner.layouts.app')
 
 @section('panel')
+@php
+    $activeMode = activeBusinessMode();
+    $modeLabels = [
+        'hotel' => ['singular' => 'Hotel', 'plural' => 'Hotels'],
+        'restaurant' => ['singular' => 'Restaurant', 'plural' => 'Restaurants'],
+        'bar' => ['singular' => 'Bar', 'plural' => 'Bars'],
+        'banquet' => ['singular' => 'Banquet', 'plural' => 'Banquets'],
+        'resort' => ['singular' => 'Resort', 'plural' => 'Resorts'],
+    ];
+    $currentLabel = $modeLabels[$activeMode] ?? ['singular' => 'Hotel', 'plural' => 'Hotels'];
+@endphp
     <div class="row gy-4">
         <div class="col-lg-12">
             <div class="card b-radius--10 mb-4">
@@ -29,7 +40,7 @@
                         <table class="table table--light style--two">
                             <thead>
                                 <tr>
-                                    <th>@lang('Hotel')</th>
+                                    <th>{{ $currentLabel['singular'] }}</th>
                                     <th>@lang('Rooms')</th>
                                     <th>@lang('Days')</th>
                                     <th>@lang('Bookings')</th>

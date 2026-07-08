@@ -1,0 +1,164 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'dart:ui';
+import 'package:provider/provider.dart';
+import 'dart:io';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/services/notification_service.dart';
+import 'package:shared_core/core/services/log_service.dart';
+import 'package:shared_core/core/theme/theme_provider.dart';
+import 'package:shared_core/core/theme/app_themes.dart';
+import 'package:shared_core/core/i18n/app_strings.dart';
+import 'core/routes/app_router.dart';
+import 'features/auth/providers/auth_provider.dart';
+import 'features/owner/providers/active_module_provider.dart';
+import 'features/owner/providers/outlet_provider.dart';
+import 'features/owner/guests/providers/guest_provider.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize the persistent logging system
+  await LogService.instance.init();
+  
+  try {
+    await Firebase.initializeApp();
+    await NotificationService().initialize();
+  } catch (e, stack) {
+    LogService.instance.logError('Firebase/Notification Init Error', tag: 'SYSTEM', error: e, stackTrace: stack);
+  }
+
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    LogService.instance.logError(
+      'Flutter UI Error: ${details.exceptionAsString()}',
+      tag: 'UI',
+      error: details.exception,
+      stackTrace: details.stack,
+    );
+  };
+
+  PlatformDispatcher.instance.onError = (error, stack) {
+    LogService.instance.logError(
+      'Platform Error: $error',
+      tag: 'PLATFORM',
+      error: error,
+      stackTrace: stack,
+    );
+    return true;
+  };
+
+  runZonedGuarded(() async {
+    final authProvider = AuthProvider();
+    try {
+      await authProvider.checkAuth();
+    } catch (e, stack) {
+      LogService.instance.logError('Auth Check Failure', tag: 'AUTH', error: e, stackTrace: stack);
+    }
+
+    ApiClient.onUnauthorized = () async {
+      try {
+        await authProvider.logout();
+      } catch (e, stack) {
+        LogService.instance.logError('Session Expiration Logout Failure', tag: 'AUTH', error: e, stackTrace: stack);
+      }
+    };
+
+    // Sprint 9.1 — locale provider loads the persisted language before
+    // the first frame so vendors who set Hindi/Tamil keep it after restart.
+    final localeProvider = LocaleProvider();
+    await localeProvider.bootstrap();
+
+    runApp(
+      MultiProvider(
+        providers: [
+          Provider(create: (_) => ApiClient()),
+          ChangeNotifierProvider.value(value: authProvider),
+          ChangeNotifierProvider(create: (_) => ActiveModuleProvider()),
+          ChangeNotifierProvider(create: (_) => OutletProvider()),
+          ChangeNotifierProvider(create: (_) => GuestProvider()),
+          ChangeNotifierProvider(create: (_) => ThemeProvider()),
+          ChangeNotifierProvider.value(value: localeProvider),
+        ],
+        child: const PixelGoVendorApp(),
+      ),
+    );
+  }, (error, stack) {
+    LogService.instance.logError('Unhandled Zoned Guarded Error', tag: 'SYSTEM', error: error, stackTrace: stack);
+  });
+}
+
+class PixelGoVendorApp extends StatefulWidget {
+  const PixelGoVendorApp({super.key});
+
+  @override
+  State<PixelGoVendorApp> createState() => _PixelGoVendorAppState();
+}
+
+class _PixelGoVendorAppState extends State<PixelGoVendorApp> {
+  StreamSubscription? _notifSubscription;
+  
+  @override
+  void initState() {
+    super.initState();
+    _requestPermissionsAndLog();
+    _setupNotificationListener();
+  }
+
+  void _setupNotificationListener() {
+    _notifSubscription = NotificationService.onClickNotification.stream.listen((data) {
+      final action = data['app_click_action']?.toString();
+      if (action == 'BOOKINGS' || action == 'TRANSACTIONS') {
+        router.push('/owner/notifications');
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _notifSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _requestPermissionsAndLog() async {
+    try {
+      if (Platform.isAndroid) {
+        if (await Permission.storage.isDenied) {
+          await Permission.storage.request();
+        }
+      }
+      LogService.instance.logInfo('App started successfully', tag: 'SYSTEM');
+    } catch (e, stack) {
+      LogService.instance.logError('Error requesting permissions', tag: 'SYSTEM', error: e, stackTrace: stack);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer2<ThemeProvider, LocaleProvider>(
+      builder: (context, themeProvider, localeProvider, child) {
+        return InheritedLocaleProvider(
+          provider: localeProvider,
+          child: MaterialApp.router(
+            title: 'PixelGo Vendor/Staff',
+            theme: AppThemes.darkTheme,
+            darkTheme: AppThemes.darkTheme,
+            themeMode: ThemeMode.dark,
+            routerConfig: router,
+            debugShowCheckedModeBanner: false,
+            locale: localeProvider.locale,
+            supportedLocales: AppStrings.supportedLocales,
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

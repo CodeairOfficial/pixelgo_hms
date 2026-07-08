@@ -414,4 +414,11 @@ class ManageUsersController extends Controller
         $logs = NotificationLog::where('user_id', $id)->with('user')->orderBy('id', 'desc')->paginate(getPaginate());
         return view('admin.reports.notification_history', compact('pageTitle', 'logs', 'user'));
     }
+
+    public function analytics($id)
+    {
+        $user = \App\Models\User::findOrFail($id);
+        $pageTitle = 'User Analytics - ' . $user->username;
+        return view('admin.users.analytics', compact('pageTitle', 'user'));
+    }
 }

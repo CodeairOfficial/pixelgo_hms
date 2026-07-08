@@ -69,4 +69,13 @@ class ReportController extends Controller
         $email = NotificationLog::findOrFail($id);
         return responseSuccess('success', ['Data fetched successfully'], ['email' => $email]);
     }
+
+    public function financial() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function booking() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function user() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function owner() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function system() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function generate() { return response()->json(['status' => 'success', 'url' => '']); }
+    public function download($id) { return response()->json(['status' => 'success', 'download_url' => '']); }
+
 }

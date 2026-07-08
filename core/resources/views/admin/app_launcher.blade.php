@@ -32,7 +32,7 @@
                 <div class="row justify-content-center g-3 g-md-4 mb-5">
                     @foreach($appIcons as $mode => $app)
                         <div class="col-6 col-md-4 col-lg-2">
-                            <a href="javascript:void(0)" onclick="switchAdminModeLauncher('{{ $mode }}')" class="app-card-link text-decoration-none">
+                            <a href="{{ route('admin.switch.mode', ['app' => $mode]) }}" class="app-card-link text-decoration-none">
                                 <div class="app-card text-center p-3 p-md-4 transition-all h-100" style="border-radius: 20px; background: #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s;">
                                     <div class="app-icon-wrapper mx-auto mb-2 mb-md-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border-radius: 25%; background: {{ $app['color'] }}15; color: {{ $app['color'] }};">
                                         <i class="las {{ $app['icon'] }}" style="font-size: 2.5rem;"></i>
@@ -59,11 +59,19 @@
         box-shadow: none !important;
         border-bottom: none !important;
         position: fixed;
-        width: 100% !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
         left: 0 !important;
+        right: 0 !important;
         margin-left: 0 !important;
-        padding: 15px 30px !important;
+        margin-right: 0 !important;
+        padding: 8px 12px !important;
         z-index: 1000;
+    }
+    @media (min-width: 576px) {
+        .app-launcher-header {
+            padding: 15px 30px !important;
+        }
     }
     
     /* Animated divider below the header */

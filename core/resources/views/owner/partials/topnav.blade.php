@@ -1,85 +1,79 @@
 <!-- navbar-wrapper start -->
+@php
+    $owner = authOwner();
+    $rawModes = $owner ? $owner->business_modes : [];
+    $modes = is_array($rawModes) ? $rawModes : (json_decode($rawModes, true) ?: []);
+    if (!is_array($modes)) {
+        $modes = [];
+    }
+    $activeMode = activeBusinessMode();
+    $modeIcons = [
+        'hotel' => 'la-hotel',
+        'restaurant' => 'la-utensils',
+        'bar' => 'la-glass-martini',
+        'banquet' => 'la-glass-cheers',
+        'resort' => 'la-umbrella-beach'
+    ];
+@endphp
 <nav class="navbar-wrapper {{ isset($is_launcher) && $is_launcher ? 'app-launcher-header' : 'system-header' }}">
-    <div class="navbar__left">
-        <button class="res-sidebar-open-btn me-3" type="button"><i class="las la-bars"></i></button>
-        <form class="navbar-search">
-            <input autocomplete="off" class="navbar-search-field" id="searchInput" name="#0" placeholder="@lang('Search here...')" type="search">
-            <i class="las la-search"></i>
-            <ul class="search-list"></ul>
-        </form>
+    <div class="navbar__left d-flex align-items-center gap-2">
+        @if(!isset($is_launcher) || !$is_launcher)
+            <button class="res-sidebar-open-btn me-2" type="button"><i class="las la-bars"></i></button>
+            @if(authOwner()->logo)
+                <a href="{{ route('owner.dashboard') }}" class="d-flex align-items-center text-decoration-none ms-1">
+                    <img src="{{ getImage(getFilePath('ownerProfile') . '/' . authOwner()->logo) }}" alt="Logo" class="vendor-header-logo">
+                </a>
+                <style>
+                    .vendor-header-logo {
+                        max-height: 28px;
+                        max-width: 90px;
+                        object-fit: contain;
+                    }
+                    @media (min-width: 576px) {
+                        .vendor-header-logo {
+                            max-height: 35px;
+                            max-width: 130px;
+                        }
+                    }
+                </style>
+            @endif
+        @else
+            <a href="{{ route('owner.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none me-2">
+                <img src="{{ siteLogo() }}" alt="Logo" style="max-height: 38px;">
+            </a>
+        @endif
     </div>
     <div class="navbar__right">
         <ul class="navbar__action-list">
 
-            <li class="me-2 d-none d-lg-block">
-                <a href="{{ route('owner.dashboard') }}" class="btn {{ isset($is_launcher) && $is_launcher ? 'btn-outline-dark' : 'btn-outline-light' }} h-45 d-flex align-items-center justify-content-center p-0" style="border-radius: 50%; width: 45px; transition: all 0.3s ease;">
-                    <i class="las la-home m-0" style="font-size: 1.5rem; line-height: 1;"></i>
-                </a>
-            </li>
-
             @php
-                $owner = authOwner();
-                $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-                $activeMode = activeBusinessMode();
-                $modeIcons = [
-                    'hotel' => 'la-hotel',
-                    'restaurant' => 'la-utensils',
-                    'bar' => 'la-glass-martini',
-                    'banquet' => 'la-glass-cheers',
-                    'resort' => 'la-umbrella-beach'
-                ];
-            @endphp
-
-            @if(count($modes) > 1)
-            <style>
-                .business-mode-btn:hover {
-                    color: #000 !important;
-                }
-                .business-mode-btn:hover i.las {
-                    color: #000 !important;
-                }
-            </style>
-            <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn {{ isset($is_launcher) && $is_launcher ? 'btn-outline-dark' : 'btn-outline-light' }} business-mode-btn dropdown-toggle fw-normal d-flex align-items-center gap-2 h-45" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i> 
-                    <span>{{ ucfirst($activeMode) }} Operations</span>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 box--shadow1 border-0">
-                    <div class="dropdown-menu__header px-2 py-1 mb-2">
-                        <span class="caption text-muted" style="font-size: 0.8rem; text-transform: uppercase;">@lang('Select Business Model')</span>
-                    </div>
-                    <ul class="list-unstyled mb-0">
-                        @foreach($modes as $mode)
-                            <li>
-                                <a class="dropdown-item d-flex justify-content-between align-items-center rounded py-2 px-3 {{ $activeMode === $mode ? 'bg--primary text-white' : '' }}" href="javascript:void(0)" onclick="switchBusinessMode('{{ $mode }}')">
-                                    <span class="{{ $activeMode === $mode ? 'text-white' : 'text-dark' }}"><i class="las {{ $modeIcons[$mode] ?? 'la-briefcase' }} me-2"></i>{{ ucfirst($mode) }}</span>
-                                    @if($activeMode === $mode)
-                                        <i class="las la-check-circle text-white"></i>
-                                    @endif
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            </li>
-            @endif
-
-            @php($hotels = \App\Models\Hotel::currentOwner()->orderByDesc('is_default')->orderBy('id')->get())
+    $activeMode = activeBusinessMode();
+    $modeLabels = [
+        'hotel' => ['singular' => 'Hotel', 'plural' => 'Hotels'],
+        'restaurant' => ['singular' => 'Restaurant', 'plural' => 'Restaurants'],
+        'bar' => ['singular' => 'Bar', 'plural' => 'Bars'],
+        'banquet' => ['singular' => 'Banquet', 'plural' => 'Banquets'],
+        'resort' => ['singular' => 'Resort', 'plural' => 'Resorts'],
+    ];
+    $currentLabel = $modeLabels[$activeMode] ?? ['singular' => 'Hotel', 'plural' => 'Hotels'];
+@endphp
+@php($hotels = \App\Models\Hotel::currentOwner()->where('business_type', activeBusinessMode())->orderByDesc('is_default')->orderBy('id')->get())
             @php($activeHotelId = session()->get('active_hotel_id'))
             @php($activeHotel = $hotels->firstWhere('id', $activeHotelId) ?? $hotels->first())
             {{-- Desktop Items --}}
-            <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn--primary h-45" data-bs-toggle="dropdown" aria-expanded="false">
-                    {{ $activeHotel ? $activeHotel->name : 'Select Hotel' }}
+            <li class="dropdown d-none d-lg-block">
+                <button type="button" class="btn btn--primary h-45 px-3 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 12px;">
+                    <i class="las la-building text-white"></i>
+                    <span class="text-white fw-medium">{{ $activeHotel ? $activeHotel->name : 'Select ' . $currentLabel['singular'] }}</span>
                 </button>
-                <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2" style="min-width:260px;max-width:80vw;max-height:320px;overflow:auto">
+                <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 shadow" style="min-width:260px;max-width:80vw;max-height:320px;overflow:auto;border-radius:12px;">
                     <div class="px-2 pb-2">
-                        <input type="search" class="form-control form-control-sm" placeholder="Search hotels" id="hotelSearchInput">
+                        <input type="search" class="form-control form-control-sm rounded" placeholder="Search {{ strtolower($currentLabel['plural']) }}" id="hotelSearchInput">
                     </div>
                     <ul class="list-unstyled mb-0" id="hotelList">
                         @forelse($hotels as $hotel)
                             <li>
-                                <a class="dropdown-item d-flex justify-content-between align-items-center hotel-item" data-name="{{ strtolower($hotel->name) }}" href="{{ route('owner.hotels.switch', $hotel->id) }}">
+                                <a class="dropdown-item d-flex justify-content-between align-items-center hotel-item rounded py-2 px-3 mb-1" data-name="{{ strtolower($hotel->name) }}" href="{{ route('owner.hotels.switch', $hotel->id) }}">
                                     <span>{{ $hotel->name }}</span>
                                     @if(($activeHotel?->id) === $hotel->id)
                                         <span class="badge badge--success">Active</span>
@@ -87,61 +81,79 @@
                                 </a>
                             </li>
                         @empty
-                            <li class="px-3 py-2 text-muted">No hotels</li>
+                            <li class="px-3 py-2 text-muted">No {{ strtolower($currentLabel['plural']) }}</li>
                         @endforelse
                     </ul>
                 </div>
             </li>
 
-            <li class="dropdown me-2 d-none d-lg-block">
-                <button type="button" class="btn btn--info h-45" data-bs-toggle="dropdown" aria-expanded="false">Links</button>
-                <ul class="dropdown-menu dropdown-menu--md p-2">
-                    <li><a class="dropdown-item" href="#" onclick="openDayShiftModal();return false;">Day Open/Close</a></li>
-                    <li><a class="dropdown-item" href="{{ route('owner.day_shift.history') }}">Day History</a></li>
-                    <li><a class="dropdown-item" href="{{ route('owner.day_shift.report') }}">Day Reports</a></li>
+            <li class="dropdown d-none d-lg-block">
+                <button type="button" class="btn btn--info h-45 px-3 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 12px;">
+                    <i class="las la-link text-white"></i>
+                    <span class="text-white fw-medium">Links</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu--md p-2 shadow" style="border-radius: 12px;">
+                    <li><a class="dropdown-item rounded py-2 px-3" href="#" onclick="openDayShiftModal();return false;"><i class="las la-clock me-2 text-info"></i>Day Open/Close</a></li>
+                    <li><a class="dropdown-item rounded py-2 px-3" href="{{ route('owner.day_shift.history') }}"><i class="las la-history me-2 text-info"></i>Day History</a></li>
+                    <li><a class="dropdown-item rounded py-2 px-3" href="{{ route('owner.day_shift.report') }}"><i class="las la-file-alt me-2 text-info"></i>Day Reports</a></li>
                 </ul>
             </li>
 
             <li class="d-none d-lg-block dropdown">
-                <button type="button" class="btn btn--primary h-45" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="las la-cash-register"></i> POS
+                <button type="button" class="btn btn--success h-45 px-3 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 12px;">
+                    <i class="las la-cash-register text-white"></i> 
+                    <span class="text-white fw-medium">POS</span>
                 </button>
-                <div class="dropdown-menu dropdown-menu-end p-0 border-0 box--shadow1">
-                    <a class="dropdown-item d-flex align-items-center px-3 py-2" href="{{ route('owner.restaurant.pos.index') }}">
-                        <i class="dropdown-menu__icon las la-utensils"></i>
+                <div class="dropdown-menu dropdown-menu-end p-2 border-0 shadow" style="border-radius: 12px;">
+                    <a class="dropdown-item d-flex align-items-center rounded px-3 py-2 mb-1" href="{{ route('owner.restaurant.pos.index') }}">
+                        <i class="dropdown-menu__icon las la-utensils me-2 text-success"></i>
                         <span class="dropdown-menu__caption">@lang('Restaurant POS')</span>
                     </a>
-                    <a class="dropdown-item d-flex align-items-center px-3 py-2" href="{{ route('owner.bar.pos.index') }}">
-                        <i class="dropdown-menu__icon las la-glass-martini"></i>
+                    <a class="dropdown-item d-flex align-items-center rounded px-3 py-2" href="{{ route('owner.bar.pos.index') }}">
+                        <i class="dropdown-menu__icon las la-glass-martini me-2 text-success"></i>
                         <span class="dropdown-menu__caption">@lang('Bar POS')</span>
                     </a>
                 </div>
             </li>
 
+            @if(!isset($is_launcher) || !$is_launcher)
+                @if(count($modes) > 1)
+                <li class="dropdown">
+                    <button type="button" class="d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-expanded="false" style="width: 45px; height: 45px; padding: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important;" title="Switch Business Model">
+                        <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}" style="font-size: 1.4rem; color: #2c3e50 !important;"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 border-0 shadow" style="border-radius: 12px; min-width: 200px;">
+                        <div class="dropdown-menu__header px-2 py-1 mb-2">
+                            <span class="caption text-muted fw-bold" style="font-size: 0.75rem; text-transform: uppercase;">@lang('Switch Business Model')</span>
+                        </div>
+                        <ul class="list-unstyled mb-0">
+                            @foreach($modes as $mode)
+                                <li>
+                                    <a class="dropdown-item d-flex justify-content-between align-items-center rounded py-2 px-3 mb-1 {{ $activeMode === $mode ? 'bg--primary text-white' : '' }}" href="javascript:void(0)" onclick="switchBusinessMode('{{ $mode }}')" style="transition: all 0.2s;">
+                                        <span class="{{ $activeMode === $mode ? 'text-white fw-bold' : 'text-dark' }}"><i class="las {{ $modeIcons[$mode] ?? 'la-briefcase' }} me-2 {{ $activeMode === $mode ? 'text-white' : 'text-primary' }}"></i>{{ ucfirst($mode) }}</span>
+                                        @if($activeMode === $mode)
+                                            <i class="las la-check-circle text-white"></i>
+                                        @endif
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </li>
+                @endif
+            @endif
+
             {{-- Mobile More Menu --}}
-            <li class="dropdown d-lg-none me-2">
-                <i class="las la-ellipsis-v"></i>
+            <li class="dropdown d-lg-none">
+                <button type="button" class="btn btn-transparent p-0 border-0 text-dark d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-expanded="false" style="width: 45px; height: 45px;">
+                    <i class="las la-ellipsis-v" style="font-size: 1.4rem; color: #2c3e50;"></i>
+                </button>
                 <div class="dropdown-menu dropdown-menu-end p-0 border-0 box--shadow1" style="min-width: 250px;">
                     <div class="dropdown-menu__header">
                         <span class="caption">@lang('Quick Actions')</span>
                     </div>
                     <div class="dropdown-menu__body p-2">
-                         @if(count($modes) > 1)
-                         <h6 class="dropdown-header px-2">@lang('Select Business Model')</h6>
-                         <div style="max-height: 200px; overflow-y: auto;">
-                            @foreach($modes as $mode)
-                                <a class="dropdown-item d-flex justify-content-between align-items-center {{ $activeMode === $mode ? 'fw-bold text--primary' : '' }}" href="javascript:void(0)" onclick="switchBusinessMode('{{ $mode }}')">
-                                    <span><i class="las {{ $modeIcons[$mode] ?? 'la-briefcase' }} me-1"></i> {{ ucfirst($mode) }}</span>
-                                    @if($activeMode === $mode)
-                                        <i class="las la-check-circle text--primary"></i>
-                                    @endif
-                                </a>
-                            @endforeach
-                         </div>
-                         <div class="dropdown-divider"></div>
-                         @endif
-
-                         <h6 class="dropdown-header px-2">@lang('Select Hotel')</h6>
+                         <h6 class="dropdown-header px-2">@lang('Select') {{ $currentLabel['singular'] }}</h6>
                          <div style="max-height: 200px; overflow-y: auto;">
                             @forelse($hotels as $hotel)
                                 <a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ route('owner.hotels.switch', $hotel->id) }}">
@@ -151,7 +163,7 @@
                                     @endif
                                 </a>
                             @empty
-                                <span class="dropdown-item text-muted">No hotels</span>
+                                <span class="dropdown-item text-muted">No {{ strtolower($currentLabel['plural']) }}</span>
                             @endforelse
                          </div>
                          <div class="dropdown-divider"></div>
@@ -213,13 +225,9 @@
             @endcan
 
             <li class="dropdown">
-                <button aria-expanded="false" aria-haspopup="true" class="" data-bs-toggle="dropdown" data-display="static" type="button">
+                <button aria-expanded="false" aria-haspopup="true" class="border-0 bg-transparent p-0 d-flex align-items-center" data-bs-toggle="dropdown" data-display="static" type="button">
                     <span class="navbar-user">
-                        <span class="navbar-user__thumb"><img alt="image" src="{{ getImage('assets/owner/images/profile/' . auth()->guard('owner')->user()->image) }}"></span>
-                        <span class="navbar-user__info">
-                            <span class="navbar-user__name">{{ auth()->guard('owner')->user()->username }}</span>
-                        </span>
-                        <span class="icon"><i class="las la-chevron-circle-down"></i></span>
+                        <span class="navbar-user__thumb"><img alt="image" src="{{ getImage('assets/owner/images/profile/' . auth()->guard('owner')->user()->image) }}" style="width: 40px; height: 40px; border-radius: 10px; object-fit: cover;"></span>
                     </span>
                 </button>
                 <div class="dropdown-menu dropdown-menu--sm p-0 border-0 box--shadow1 dropdown-menu-right">
@@ -389,12 +397,16 @@ function submitDayShift(e, type){
         margin-bottom: 0 !important;
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 0 !important;
     }
     .navbar__action-list li {
         display: flex;
         align-items: center;
         height: 100%;
+        margin-right: 10px !important;
+    }
+    .navbar__action-list li:last-child {
+        margin-right: 0 !important;
     }
     .navbar__action-list .dropdown-toggle::after {
         display: none; 

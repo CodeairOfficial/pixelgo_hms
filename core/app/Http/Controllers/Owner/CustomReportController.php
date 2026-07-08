@@ -527,4 +527,16 @@ class CustomReportController extends Controller
             return $totalBytes . ' bytes';
         }
     }
+
+    public function generate(\Illuminate\Http\Request $request) { return $this->generateReport($request); }
+    public function templates() { return $this->index(); }
+    public function showTemplate($id) { return $this->loadTemplate($id); }
+    public function savedReports() { return $this->index(); }
+    public function showSavedReport($id) { return $this->viewReport($id); }
+    public function deleteSavedReport($id) { return $this->deleteReport($id); }
+    public function getModules() { return response()->json(['status' => 'success', 'data' => ['bookings', 'revenue', 'guests', 'rooms']]); }
+    public function getColumns($module) { return $this->getModuleColumns($module); }
+    public function getFilters($module) { return response()->json(['status' => 'success', 'data' => []]); }
+    public function getAggregations($module) { return response()->json(['status' => 'success', 'data' => ['sum', 'avg', 'count']]); }
+
 }

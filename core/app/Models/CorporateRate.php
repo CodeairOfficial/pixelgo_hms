@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Carbon\Carbon;
 
 class CorporateRate extends Model
@@ -14,6 +15,9 @@ class CorporateRate extends Model
     protected $fillable = [
         'owner_id',
         'outlet_id',
+        // Polymorphic target — see SeasonalPricingRule for rationale.
+        'pricable_type',
+        'pricable_id',
         'room_type_id',
         'company_name',
         'company_email',
@@ -67,11 +71,16 @@ class CorporateRate extends Model
     }
 
     /**
-     * Get the room type that this rate applies to.
+     * Get the room type that this rate applies to. Back-compat.
      */
     public function roomType(): BelongsTo
     {
         return $this->belongsTo(RoomType::class);
+    }
+
+    public function pricable(): MorphTo
+    {
+        return $this->morphTo();
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class DemandPricingRule extends Model
 {
@@ -13,6 +14,9 @@ class DemandPricingRule extends Model
     protected $fillable = [
         'owner_id',
         'outlet_id',
+        // Polymorphic — see SeasonalPricingRule for the rationale.
+        'pricable_type',
+        'pricable_id',
         'room_type_id',
         'name',
         'description',
@@ -52,11 +56,16 @@ class DemandPricingRule extends Model
     }
 
     /**
-     * Get the room type that this rule applies to.
+     * Get the room type — back-compat. Prefer [pricable].
      */
     public function roomType(): BelongsTo
     {
         return $this->belongsTo(RoomType::class);
+    }
+
+    public function pricable(): MorphTo
+    {
+        return $this->morphTo();
     }
 
     /**

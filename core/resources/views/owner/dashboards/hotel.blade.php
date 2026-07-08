@@ -86,8 +86,8 @@
             <div class="col-xl-12 mb-30">
                 <div class="card">
                     <div class="card-body">
-                        <div class="d-flex flex-wrap justify-content-between">
-                            <h5 class="card-title">@lang('Recent Guest Room Payments')</h5>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0">@lang('Recent Guest Room Payments')</h5>
                             <a href="{{ route('owner.restaurant.report.guest.room.payments') }}" class="btn btn--dark btn-sm">@lang('View All')</a>
                         </div>
                         <div class="table-responsive">

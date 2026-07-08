@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\Owner\Resort;
 
 use App\Http\Controllers\Controller;
+use App\Models\Owner;
+use App\Models\RazorpayTransfer;
 use App\Models\ResortBooking;
 use App\Models\ResortBookingActivity;
 use App\Models\ResortPackage;
@@ -10,6 +12,7 @@ use App\Models\ResortActivity;
 use App\Models\ResortSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Razorpay\Api\Api as RazorpayApi;
 
 class ResortBookingApiController extends Controller
 {
@@ -187,7 +190,10 @@ class ResortBookingApiController extends Controller
         $booking = new ResortBooking();
         $booking->booking_number    = 'RB-' . strtoupper(Str::random(8));
         $booking->owner_id          = getOwnerParentId();
-        $booking->hotel_id          = getCurrentHotelId();
+        // Coerce hotel_id=0 (no hotel context) to null — column is nullable
+        // and ghost-row 0 would leak booking from any hotel scope.
+        $hotelId = getCurrentHotelId();
+        $booking->hotel_id          = $hotelId ?: null;
         $booking->resort_package_id = $package->id;
         $booking->date              = $request->date;
         $booking->checkout_date     = $package->type === 'overnight' ? $request->checkout_date : null;
@@ -223,11 +229,179 @@ class ResortBookingApiController extends Controller
             ]);
         }
 
+        $payload = [
+            'booking_id'     => $booking->id,
+            'booking_number' => $booking->booking_number,
+        ];
+
+        if ($request->payment_method === 'razorpay') {
+            try {
+                $payload['razorpay'] = $this->createRazorpayOrder($booking, $totalAmount - $paidAmount);
+            } catch (\Throwable $e) {
+                $payload['razorpay_error'] = $e->getMessage();
+            }
+        }
+
         return response()->json([
             'status'  => 'success',
             'message' => 'Resort booking created successfully',
-            'data'    => ['booking_id' => $booking->id, 'booking_number' => $booking->booking_number],
+            'data'    => $payload,
         ]);
+    }
+
+    /**
+     * Create a Razorpay order for an outstanding booking due, with a Route
+     * transfer to the vendor's linked account when configured. Returns the
+     * fields the client needs to launch checkout or share a payment link.
+     */
+    protected function createRazorpayOrder(ResortBooking $booking, float $due): array
+    {
+        if ($due <= 0) {
+            throw new \RuntimeException('No amount due for this booking.');
+        }
+
+        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+
+        if (!$key || !$secret) {
+            throw new \RuntimeException('Razorpay is not configured by the platform admin.');
+        }
+
+        $api = new RazorpayApi($key, $secret);
+
+        $orderData = [
+            'receipt'  => 'rb_' . $booking->id . '_' . substr((string) now()->timestamp, -8),
+            'amount'   => (int) round($due * 100),
+            'currency' => 'INR',
+            'notes'    => [
+                'resort_booking_id' => $booking->id,
+                'booking_number'    => $booking->booking_number,
+            ],
+        ];
+
+        $vendor        = Owner::find($booking->owner_id);
+        $platformFee   = 0.0;
+        $vendorAmount  = 0.0;
+        $splitAttached = false;
+
+        if ($vendor && $vendor->razorpay_account_id) {
+            $commissionType  = gs('platform_commission_type');
+            $commissionValue = (float) gs('platform_commission_value');
+
+            $platformFee  = $commissionType === 'percentage'
+                ? ($due * $commissionValue) / 100
+                : $commissionValue;
+            $vendorAmount = $due - $platformFee;
+
+            if ($vendorAmount > 0) {
+                $orderData['transfers'] = [[
+                    'account'  => $vendor->razorpay_account_id,
+                    'amount'   => (int) round($vendorAmount * 100),
+                    'currency' => 'INR',
+                    'notes'    => [
+                        'resort_booking_id' => $booking->id,
+                    ],
+                    'on_hold'  => 0,
+                ]];
+                $splitAttached = true;
+            }
+        }
+
+        $order = $api->order->create($orderData);
+
+        if ($splitAttached) {
+            RazorpayTransfer::create([
+                'payment_log_id'         => 0,
+                'booking_id'             => $booking->id,
+                'owner_id'               => $vendor->id,
+                'amount'                 => $vendorAmount,
+                'platform_fee_retained'  => $platformFee,
+                'status'                 => 'pending',
+            ]);
+        }
+
+        return [
+            'order_id'           => $order['id'],
+            'amount'             => $due,
+            'amount_paise'       => (int) round($due * 100),
+            'currency'           => 'INR',
+            'key'                => $key,
+            'split_attached'     => $splitAttached,
+            'platform_fee'       => $platformFee,
+            'vendor_amount'      => $vendorAmount,
+            'vendor_linked'      => $vendor && $vendor->razorpay_account_id ? true : false,
+            'description'        => 'Resort booking ' . $booking->booking_number,
+        ];
+    }
+
+    /**
+     * Create a Razorpay order for an already-existing booking (used when
+     * settling outstanding dues from the record-payment dialog).
+     */
+    public function initiateRazorpay($id)
+    {
+        $booking = ResortBooking::currentOwner()->findOrFail($id);
+        $due = max(0, (float) $booking->total_amount - (float) $booking->paid_amount);
+
+        try {
+            $payload = $this->createRazorpayOrder($booking, $due);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => ['razorpay' => $payload, 'booking_number' => $booking->booking_number],
+        ]);
+    }
+
+    /**
+     * Verify a Razorpay payment signature and mark the booking paid.
+     */
+    public function verifyRazorpay(Request $request, $id)
+    {
+        $request->validate([
+            'razorpay_order_id'   => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature'  => 'required|string',
+        ]);
+
+        $booking = ResortBooking::currentOwner()->findOrFail($id);
+
+        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+
+        try {
+            $api = new RazorpayApi($key, $secret);
+            $api->utility->verifyPaymentSignature([
+                'razorpay_order_id'   => $request->razorpay_order_id,
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'razorpay_signature'  => $request->razorpay_signature,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => 'Signature verification failed'], 422);
+        }
+
+        $booking->paid_amount    = $booking->total_amount;
+        $booking->payment_status = 'paid';
+        $booking->payment_method = 'razorpay';
+        if ($booking->status === ResortBooking::PENDING) {
+            $booking->status       = ResortBooking::CONFIRMED;
+            $booking->confirmed_by = authOwner()->id;
+        }
+        $booking->save();
+
+        $transfer = RazorpayTransfer::where('booking_id', $booking->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+        if ($transfer) {
+            $transfer->status       = 'processed';
+            $transfer->processed_at = now();
+            $transfer->save();
+        }
+
+        return response()->json(['status' => 'success', 'message' => 'Payment verified']);
     }
 
     /**

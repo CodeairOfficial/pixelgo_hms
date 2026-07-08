@@ -14,14 +14,31 @@ use PDF;
 
 class RestaurantOrderController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        
-        
-        $orders = RestaurantOrder::with('table')
-            ->forCurrentVendor()
-            ->latest()
-            ->paginate(getPaginate());
+        // Sprint 5.2 follow-up (G2) — query params for the channel-filter
+        // chips and the aggregator reconciliation report:
+        //   ?source_channel=zomato     — only that channel
+        //   ?from=YYYY-MM-DD&to=…      — created_at window
+        //   ?per_page=500              — bumped for reports
+        $query = RestaurantOrder::with('table')->forCurrentVendor()->latest();
+
+        if ($request->filled('source_channel')) {
+            $query->where('source_channel', $request->source_channel);
+        }
+        if ($request->filled('from')) {
+            $query->whereDate('created_at', '>=', $request->from);
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('created_at', '<=', $request->to);
+        }
+
+        $perPage = (int) $request->input('per_page', getPaginate());
+        // Hard cap so a hostile per_page can't dump the table.
+        if ($perPage > 1000) $perPage = 1000;
+        if ($perPage < 1)    $perPage = getPaginate();
+
+        $orders = $query->paginate($perPage);
         $general = gs();
         return responseSuccess('success', ['Data fetched successfully'], ['orders' => $orders, 'general' => $general]);
     }
@@ -194,24 +211,41 @@ class RestaurantOrderController extends Controller
             ->findOrFail($id);
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
-        return responseSuccess('success', ['Data fetched successfully'], ['order' => $order, 'general' => $general, 'hotel' => $hotel]);
+        $parentOwnerId = getOwnerParentId() ?? authOwner()->id;
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $parentOwnerId)
+            ->where('hotel_id', $order->hotel_id)
+            ->where('module', 'restaurant')
+            ->first();
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'order' => $order,
+            'general' => $general,
+            'hotel' => $hotel,
+            'module_setting' => $moduleSetting,
+            'is_bound_to_booking' => (bool) $order->booking_id,
+            'parent_booking_id' => $order->booking_id,
+        ]);
     }
 
     public function printBill($id)
     {
-        $pageTitle = 'Order Bill';
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
             ->forCurrentVendor()
             ->findOrFail($id);
-        $general = gs();
-        $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
-        $pdf = PDF::loadView('owner.restaurant.order.bill', [
-            'pageTitle' => $pageTitle,
+        $parentOwnerId = getOwnerParentId() ?? authOwner()->id;
+
+        if ($order->booking_id) {
+            return responseError('error', ['This order is consolidated into Booking #' . $order->booking_id . '. Print the main booking invoice.']);
+        }
+
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $parentOwnerId)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
+        $vendor = \App\Models\Owner::find($parentOwnerId) ?? authOwner();
+        $pdf = PDF::loadView('owner.partials.thermal_receipt', [
             'order' => $order,
-            'general' => $general,
-            'hotel' => $hotel,
-            'forPdf' => true,
+            'vendor' => $vendor,
+            'moduleSetting' => $moduleSetting,
+            'module' => 'restaurant',
         ]);
+        $pdf->setPaper([0, 0, 226.77, 800], 'portrait');
         return $pdf->download('order_bill_' . $order->id . '.pdf');
     }
 
@@ -246,16 +280,21 @@ class RestaurantOrderController extends Controller
             ->latest()
             ->take(100)
             ->get();
-        return $orders->map(function($order){
+        $rows = $orders->map(function($order){
             return [
                 'id' => $order->id,
                 'mode' => $order->mode,
                 'status' => $order->status,
-                'table' => optional($order->table)->name,
+                // Always emit the table as a {name} map so clients can index
+                // it consistently regardless of which endpoint they hit.
+                'table' => $order->table ? ['id' => $order->table->id, 'name' => $order->table->name] : null,
                 'guest' => $order->guest_name_snapshot,
+                'guest_name_snapshot' => $order->guest_name_snapshot,
+                'booking_id' => $order->booking_id,
                 'grand_total' => (float) $order->grand_total,
             ];
         });
+        return responseSuccess('success', ['Data fetched successfully'], ['orders' => $rows]);
     }
 
     public function catalog()
@@ -264,7 +303,8 @@ class RestaurantOrderController extends Controller
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['id','name','price']);
-        return $items->map(fn($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (float) $i->price]);
+        $rows = $items->map(fn($i) => ['id' => $i->id, 'name' => $i->name, 'price' => (float) $i->price]);
+        return responseSuccess('success', ['Data fetched successfully'], ['items' => $rows]);
     }
 
     public function addItem(Request $request, $id)

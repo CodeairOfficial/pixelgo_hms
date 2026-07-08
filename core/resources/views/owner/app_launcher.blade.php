@@ -37,7 +37,7 @@
                         @if(isset($appIcons[strtolower($mode)]))
                             @php $app = $appIcons[strtolower($mode)]; @endphp
                             <div class="col-4 col-md-2">
-                                <a href="javascript:void(0)" onclick="switchBusinessModeLauncher('{{ $mode }}')" class="app-card-link text-decoration-none">
+                                <a href="{{ route('owner.switch.mode', ['mode' => $mode]) }}" class="app-card-link text-decoration-none">
                                     <div class="app-card text-center p-3 p-md-4 transition-all h-100" style="border-radius: 20px; background: #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s;">
                                         <div class="app-icon-wrapper mx-auto mb-2 mb-md-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border-radius: 25%; background: {{ $app['color'] }}15; color: {{ $app['color'] }};">
                                             <i class="las {{ $app['icon'] }}" style="font-size: 2.5rem;"></i>
@@ -174,16 +174,7 @@
 
 @push('script')
 <script>
-    function switchBusinessModeLauncher(mode) {
-        $.post("{{ route('owner.switch.mode') }}", {
-            _token: "{{ csrf_token() }}",
-            mode: mode
-        }, function(response) {
-            if (response.status === 'success') {
-                window.location.href = "{{ route('owner.dashboard') }}?app=1";
-            }
-        });
-    }
+
 
     // Global command palette (Ctrl+K) and Search filtering
     $(document).ready(function() {

@@ -198,27 +198,53 @@ class RestaurantOrderController extends Controller
             ->findOrFail($id);
         $general = gs();
         $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
-        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', getOwnerParentId() ?? authOwner()->id)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
-        return view('owner.restaurant.order.bill', compact('pageTitle', 'order', 'general', 'hotel', 'moduleSetting'));
+        $parentOwnerId = getOwnerParentId() ?? authOwner()->id;
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $parentOwnerId)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
+
+        // Booking-bound orders consolidate into the main hotel/resort/banquet
+        // invoice — show a banner pointing to the parent booking instead of a
+        // standalone bill.
+        if ($order->booking_id) {
+            $booking = \App\Models\Booking::find($order->booking_id);
+            return view('owner.restaurant.order.bill_bound', compact(
+                'pageTitle', 'order', 'general', 'hotel', 'moduleSetting', 'booking'
+            ));
+        }
+
+        // Standalone orders print as a 3-inch thermal receipt.
+        $vendor = \App\Models\Owner::find($parentOwnerId) ?? authOwner();
+        return view('owner.partials.thermal_receipt', [
+            'order' => $order,
+            'vendor' => $vendor,
+            'moduleSetting' => $moduleSetting,
+            'module' => 'restaurant',
+        ]);
     }
 
     public function printBill($id)
     {
-        $pageTitle = 'Order Bill';
         $order = RestaurantOrder::with(['items.item', 'items.variant', 'table', 'payments'])
             ->forCurrentVendor()
             ->findOrFail($id);
-        $general = gs();
-        $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
-        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', getOwnerParentId() ?? authOwner()->id)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
-        $pdf = PDF::loadView('owner.restaurant.order.bill', [
-            'pageTitle' => $pageTitle,
+        $parentOwnerId = getOwnerParentId() ?? authOwner()->id;
+
+        // Booking-bound orders cannot be printed as standalone bills — they
+        // are charged through the main booking invoice.
+        if ($order->booking_id) {
+            return redirect()->route('owner.restaurant.order.bill', $order->id)
+                ->withNotify([['info', 'This order is part of Booking #' . $order->booking_id . '. Print the main booking invoice instead.']]);
+        }
+
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $parentOwnerId)->where('hotel_id', $order->hotel_id)->where('module', 'restaurant')->first();
+        $vendor = \App\Models\Owner::find($parentOwnerId) ?? authOwner();
+        $pdf = PDF::loadView('owner.partials.thermal_receipt', [
             'order' => $order,
-            'general' => $general,
-            'hotel' => $hotel,
+            'vendor' => $vendor,
             'moduleSetting' => $moduleSetting,
-            'forPdf' => true,
+            'module' => 'restaurant',
         ]);
+        // 80mm-wide thermal page (≈ 226 × 800 pt)
+        $pdf->setPaper([0, 0, 226.77, 800], 'portrait');
         return $pdf->download('order_bill_' . $order->id . '.pdf');
     }
 

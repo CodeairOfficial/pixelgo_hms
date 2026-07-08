@@ -162,8 +162,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'outlet.resolve'        => \App\Http\Middleware\ResolveOutletContext::class,
         ]);
 
+        $middleware->appendToGroup('api', [
+            \App\Http\Middleware\RateLimitMiddleware::class,
+        ]);
+
         $middleware->validateCsrfTokens(
-            except: ['user/deposit', 'ipn*']
+            except: ['user/deposit', 'ipn*', 'subscription/checkout/*/verify']
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {

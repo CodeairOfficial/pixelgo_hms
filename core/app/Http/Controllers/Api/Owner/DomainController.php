@@ -15,7 +15,7 @@ class DomainController extends Controller
     public function index()
     {
         
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         
         // Fetch domains for hotels owned by this owner
         $hotelIds = $owner->hotels()->pluck('id');
@@ -32,7 +32,7 @@ class DomainController extends Controller
             'primary_domain' => 'required|string|regex:/^[a-zA-Z0-9-]+$/', // Validate as slug/subdomain part
         ]);
 
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         
         // Check uniqueness of subdomain/primary_domain
         if (\App\Models\Owner::where('primary_domain', $request->primary_domain)->where('id', '!=', $owner->id)->exists()) {
@@ -52,7 +52,7 @@ class DomainController extends Controller
             'domain' => 'required|string|regex:/^(?!:\/\/)(?=.{1,255}$)((.{1,63}\.){1,127}(?![0-9]*$)[a-z0-9-]+\.?)$/i',
         ]);
 
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $hotel = Hotel::where('id', $request->hotel_id)->where('owner_id', $owner->id)->firstOrFail();
 
         // Check for existing domain for this hotel
@@ -119,7 +119,7 @@ class DomainController extends Controller
     }    
     public function verify($id)
     {
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $domain = TenantCustomDomain::where('id', $id)->where('vendor_id', $owner->id)->firstOrFail();
 
         $settings = GeneralSetting::first();
@@ -180,7 +180,7 @@ class DomainController extends Controller
 
     public function delete($id)
     {
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $domain = TenantCustomDomain::where('id', $id)->where('vendor_id', $owner->id)->firstOrFail();
         
         // Remove from Cloudflare if exists

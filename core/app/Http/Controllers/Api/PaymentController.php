@@ -9,8 +9,12 @@ use App\Models\AdminNotification;
 use App\Models\Booking;
 use App\Models\Deposit;
 use App\Models\GatewayCurrency;
+use App\Models\Owner;
+use App\Models\PaymentLog;
+use App\Models\RazorpayTransfer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Razorpay\Api\Api as RazorpayApi;
 
 class PaymentController extends Controller
 {
@@ -155,6 +159,186 @@ class PaymentController extends Controller
         return responseSuccess('payment_initiated', $notify, [
             'deposit' => $data,
             'redirect_url' => route('deposit.app.confirm', encrypt($data->id))
+        ]);
+    }
+
+    /**
+     * Initiate a native Razorpay order for a booking the guest is paying.
+     * Mirrors the vendor-side split flow: uses the platform admin's
+     * RAZORPAY_KEY/SECRET and routes the vendor's slice to their linked
+     * account via Razorpay Route transfers.
+     */
+    public function razorpayInit(Request $request, $bookingId)
+    {
+        $request->validate([
+            'amount' => 'required|numeric|gt:0',
+        ]);
+
+        $user = auth()->user();
+        $booking = Booking::active()->where('user_id', $user->id)->where('id', $bookingId)->first();
+
+        if (!$booking) {
+            return responseError('validation_error', ['Booking not found']);
+        }
+
+        $amount = (float) $request->amount;
+        if ($amount > (float) $booking->due_amount) {
+            return responseError('validation_error', ['Amount should be less than or equal to due amount']);
+        }
+
+        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+
+        if (!$key || !$secret) {
+            return responseError('validation_error', ['Razorpay is not configured by the platform admin.']);
+        }
+
+        try {
+            $api = new RazorpayApi($key, $secret);
+
+            $orderData = [
+                'receipt'  => 'b_' . $booking->id . '_' . substr((string) now()->timestamp, -8),
+                'amount'   => (int) round($amount * 100),
+                'currency' => 'INR',
+                'notes'    => [
+                    'booking_id'     => $booking->id,
+                    'booking_number' => $booking->booking_number,
+                    'user_id'        => $user->id,
+                ],
+            ];
+
+            $vendor        = Owner::find($booking->owner_id);
+            $platformFee   = 0.0;
+            $vendorAmount  = 0.0;
+            $splitAttached = false;
+
+            if ($vendor && $vendor->razorpay_account_id) {
+                $commissionType  = gs('platform_commission_type');
+                $commissionValue = (float) gs('platform_commission_value');
+
+                $platformFee  = $commissionType === 'percentage'
+                    ? ($amount * $commissionValue) / 100
+                    : $commissionValue;
+                $vendorAmount = $amount - $platformFee;
+
+                if ($vendorAmount > 0) {
+                    $orderData['transfers'] = [[
+                        'account'  => $vendor->razorpay_account_id,
+                        'amount'   => (int) round($vendorAmount * 100),
+                        'currency' => 'INR',
+                        'notes'    => [
+                            'booking_id' => $booking->id,
+                        ],
+                        'on_hold'  => 0,
+                    ]];
+                    $splitAttached = true;
+                }
+            }
+
+            $order = $api->order->create($orderData);
+
+            if ($splitAttached) {
+                RazorpayTransfer::create([
+                    'payment_log_id'        => 0,
+                    'booking_id'            => $booking->id,
+                    'owner_id'              => $vendor->id,
+                    'amount'                => $vendorAmount,
+                    'platform_fee_retained' => $platformFee,
+                    'status'                => 'pending',
+                ]);
+            }
+
+            return responseSuccess('razorpay_initiated', ['Razorpay order created'], [
+                'razorpay' => [
+                    'order_id'       => $order['id'],
+                    'amount'         => $amount,
+                    'amount_paise'   => (int) round($amount * 100),
+                    'currency'       => 'INR',
+                    'key'            => $key,
+                    'split_attached' => $splitAttached,
+                    'platform_fee'   => $platformFee,
+                    'vendor_amount'  => $vendorAmount,
+                    'vendor_linked'  => $vendor && $vendor->razorpay_account_id ? true : false,
+                    'description'    => 'Booking ' . ($booking->booking_number ?? $booking->id),
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            return responseError('validation_error', [$e->getMessage()]);
+        }
+    }
+
+    /**
+     * Verify a Razorpay payment signature submitted by the customer app
+     * after the native checkout returns success.
+     */
+    public function razorpayVerify(Request $request, $bookingId)
+    {
+        $request->validate([
+            'razorpay_order_id'   => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature'  => 'required|string',
+            'amount'              => 'required|numeric|gt:0',
+        ]);
+
+        $user = auth()->user();
+        $booking = Booking::active()->where('user_id', $user->id)->where('id', $bookingId)->first();
+
+        if (!$booking) {
+            return responseError('validation_error', ['Booking not found']);
+        }
+
+        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+
+        try {
+            $api = new RazorpayApi($key, $secret);
+            $api->utility->verifyPaymentSignature([
+                'razorpay_order_id'   => $request->razorpay_order_id,
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'razorpay_signature'  => $request->razorpay_signature,
+            ]);
+        } catch (\Throwable $e) {
+            return responseError('validation_error', ['Signature verification failed'], 422);
+        }
+
+        $amount = (float) $request->amount;
+
+        $log = new PaymentLog();
+        $log->booking_id     = $booking->id;
+        $log->amount         = $amount;
+        $log->type           = 'RECEIVED';
+        $log->gateway_name   = 'razorpay';
+        $log->transaction_id = $request->razorpay_payment_id;
+        $log->status         = 'completed';
+        $log->save();
+
+        $transfer = RazorpayTransfer::where('booking_id', $booking->id)
+            ->where('status', 'pending')
+            ->latest()
+            ->first();
+        if ($transfer) {
+            $transfer->payment_log_id = $log->id;
+            $transfer->status         = 'processed';
+            $transfer->processed_at   = now();
+            $transfer->save();
+        }
+
+        // Sprint 7.3 — trigger e-invoice IRN generation. Wrapped in try so
+        // an IRP error (or unconfigured provider) cannot break payment
+        // verification. EInvoiceService is idempotent: if an IRN was already
+        // generated for this booking it returns the existing log.
+        try {
+            app(\App\Services\EInvoice\EInvoiceService::class)
+                ->generateForBooking($booking->id);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning(
+                'E-invoice generation skipped after Razorpay verify: ' . $e->getMessage()
+            );
+        }
+
+        return responseSuccess('razorpay_verified', ['Payment verified'], [
+            'payment_log_id' => $log->id,
+            'booking_id'     => $booking->id,
         ]);
     }
 }

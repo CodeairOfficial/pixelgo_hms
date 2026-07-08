@@ -447,7 +447,7 @@
                             const kotUrl = `{{ route('owner.restaurant.kitchen.kot', '') }}/${orderId}`;
                             window.open(kotUrl, '_blank');
                         });
-                        $('#managePaymentsLink').attr('href', `{{ route('owner.restaurant.order.payments.index', '') }}/${orderId}`);
+                        $('#managePaymentsLink').attr('href', `{{ url('vendor/restaurant/order') }}/${orderId}/payments`);
                         $('#orderQuickSendKitchen').off('click').on('click', function(){
                             $.ajax({
                                 url: `{{ route('owner.restaurant.order.status', '') }}/${orderId}`,

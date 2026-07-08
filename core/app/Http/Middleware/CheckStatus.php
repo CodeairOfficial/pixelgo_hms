@@ -16,6 +16,16 @@ class CheckStatus
      */
     public function handle($request, Closure $next)
     {
+        if (Auth::guard('reseller')->check()) {
+            $reseller = auth()->guard('reseller')->user();
+            if ($reseller->status == 1) {
+                return $next($request);
+            } else {
+                Auth::guard('reseller')->logout();
+                return to_route('reseller.login')->withErrors(['error' => 'Your account has been deactivated.']);
+            }
+        }
+
         if (Auth::check()) {
             $user = auth()->user();
             if ($user->status  && $user->ev  && $user->sv) {

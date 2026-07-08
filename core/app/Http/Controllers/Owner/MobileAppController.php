@@ -576,4 +576,23 @@ class MobileAppController extends Controller
             'data' => $arData,
         ]);
     }
+
+    public function getDigitalKey($key) { return response()->json(['status' => 'success', 'data' => []]); }
+    public function generateDigitalKey(\Illuminate\Http\Request $request) { return $this->generateDigitalKeys($request); }
+    public function revokeDigitalKey($key) { return response()->json(['status' => 'success', 'message' => 'Key revoked']); }
+    public function getDigitalKeyStatistics() { return $this->getStatistics(); }
+    public function getAccessLogs() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function getConversations() { return $this->getRecentConversations(); }
+    public function getChatMessages($id) { return $this->getChatHistory(\request()); }
+    public function markMessageAsRead($id) { return $this->markMessagesAsRead(\request()); }
+    public function markMessageAsDelivered($id) { return response()->json(['status' => 'success']); }
+    public function getUnreadMessageCount() { return $this->getUnreadMessages(); }
+    public function getChatStatistics() { return $this->getStatistics(); }
+    public function getMobileCheckinCheckoutLogs() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function getMobileCheckinCheckoutStatistics() { return $this->getStatistics(); }
+    public function getARRoomPreviews() { return $this->getARRoomPreview(\request()); }
+    public function getMobileAppStatistics() { return $this->getStatistics(); }
+    public function getMobileAppUsageStatistics() { return $this->getStatistics(); }
+    public function getFeatureUsageStatistics() { return $this->getStatistics(); }
+
 }

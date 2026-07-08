@@ -35,12 +35,12 @@ class OwnerRequestController extends Controller
         $info       = json_decode(json_encode(getIpInfo()), true);
         $mobileCode = @implode(',', $info['code']);
 
-        $countries  = Country::active()->whereHas('cities', function ($cities) {
+        $countries  = Country::active()->with(['cities:id,name,country_id', 'cities.locations:id,name,city_id'])->whereHas('cities', function ($cities) {
             $cities->whereHas('locations');
-        })->orderBy('name')->get();
+        })->orderBy('name')->get(['id', 'name', 'code', 'dial_code']);
 
-        $cities     = City::active()->orderBy('name')->get();
-        $locations  = Location::active()->orderBy('name')->get();
+        $cities     = City::active()->orderBy('name')->get(['id', 'name', 'country_id']);
+        $locations  = Location::active()->orderBy('name')->get(['id', 'name', 'city_id']);
 
         // Add SEO support for vendor registration page
         $seoContents = null;
@@ -141,22 +141,49 @@ class OwnerRequestController extends Controller
         $hotelSetting->name        = $request->hotel_name;
         $hotelSetting->star_rating = $request->star_rating ?? 0;
         $hotelSetting->country_id  = $request->country;
+        // Resolve or auto-create City
         $cityId = $request->city ?: null;
         if (!$cityId && $request->city_name) {
-            $cityId = City::whereRaw('LOWER(name) = ?', [strtolower(trim($request->city_name))])
+            $city = City::whereRaw('LOWER(name) = ?', [strtolower(trim($request->city_name))])
                 ->where('country_id', $request->country)
-                ->value('id');
+                ->first();
+            if ($city) {
+                $cityId = $city->id;
+            } else {
+                // Auto-create the city for this country
+                $city = new City();
+                $city->country_id = $request->country;
+                $city->name       = trim($request->city_name);
+                $city->status     = 1;
+                $city->save();
+                $cityId = $city->id;
+            }
         }
+
+        // Resolve or auto-create Location
         $locationId = $request->location ?: null;
-        if (!$locationId && $request->location_name) {
-            $locationId = Location::whereRaw('LOWER(name) = ?', [strtolower(trim($request->location_name))])
-                ->when($cityId, function ($q) use ($cityId) {
-                    return $q->where('city_id', $cityId);
-                })
-                ->value('id');
+        if (!$locationId && $cityId) {
+            $locationName = $request->location_name ?: $request->city_name;
+            if ($locationName) {
+                $location = Location::whereRaw('LOWER(name) = ?', [strtolower(trim($locationName))])
+                    ->where('city_id', $cityId)
+                    ->first();
+                if ($location) {
+                    $locationId = $location->id;
+                } else {
+                    // Auto-create the location for this city
+                    $location = new Location();
+                    $location->city_id = $cityId;
+                    $location->name    = trim($locationName);
+                    $location->status  = 1;
+                    $location->save();
+                    $locationId = $location->id;
+                }
+            }
         }
-        $hotelSetting->city_id     = $cityId ?: null;
-        $hotelSetting->location_id = $locationId ?: null;
+
+        $hotelSetting->city_id     = $cityId ?: 0;
+        $hotelSetting->location_id = $locationId ?: 0;
         $hotelSetting->save();
 
         return back();

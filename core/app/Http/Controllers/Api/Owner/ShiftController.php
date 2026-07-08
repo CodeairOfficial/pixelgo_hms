@@ -25,7 +25,8 @@ class ShiftController extends Controller
              $allowedHotelIds = array_map('intval', $allowedHotelIds);
         }
 
-        $query = Hotel::where('owner_id', $owner->parent_id)->active();
+        $parentId = $owner->parent_id ?: $owner->id;
+        $query = Hotel::where('owner_id', $parentId)->active();
         if (!empty($allowedHotelIds)) {
             $query->whereIn('id', $allowedHotelIds);
         }
@@ -62,11 +63,17 @@ class ShiftController extends Controller
         $owner = authOwner();
         
         if ($owner->parent_id == 0) {
+            $hotel = Hotel::where('owner_id', $owner->id)->active()->where('id', $request->hotel_id)->first();
             $notify[] = 'Super Vendors bypass shift selection.';
             return response()->json([
                 'remark'  => 'shift_bypass',
                 'status'  => 'success',
                 'message' => ['success' => $notify],
+                'data'    => [
+                    'active_hotel_id'      => $hotel ? $hotel->id : null,
+                    'active_business_mode' => $request->business_mode,
+                    'hotel_name'           => $hotel ? $hotel->name : ''
+                ]
             ]);
         }
 
@@ -87,7 +94,8 @@ class ShiftController extends Controller
              $allowedHotelIds = array_map('intval', $allowedHotelIds);
         }
 
-        $hotel = Hotel::where('owner_id', $owner->parent_id)->active()->where('id', $request->hotel_id);
+        $parentId = $owner->parent_id ?: $owner->id;
+        $hotel = Hotel::where('owner_id', $parentId)->active()->where('id', $request->hotel_id);
         if (!empty($allowedHotelIds)) {
             $hotel->whereIn('id', $allowedHotelIds);
         }

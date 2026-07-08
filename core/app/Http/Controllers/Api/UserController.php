@@ -215,6 +215,62 @@ class UserController extends Controller
 
 
 
+    /**
+     * Sprint 3 — guest-initiated booking cancellation.
+     *
+     * Allowed only when:
+     *  - the booking belongs to the current authenticated user;
+     *  - status is BOOKING_ACTIVE (no double-cancel);
+     *  - check_in is still in the future (front desk handles same-day/in-stay
+     *    cancellations because they involve key handover + waivers).
+     *
+     * On success: status → BOOKING_CANCELED, action history row written,
+     * vendor management notified. No refund processing here — that's a
+     * vendor decision in the existing CancelBookingController.
+     */
+    public function cancelBooking(Request $request, $id)
+    {
+        $booking = Booking::where('user_id', auth()->id())
+            ->where('status', Status::BOOKING_ACTIVE)
+            ->find($id);
+
+        if (!$booking) {
+            return responseError('validation_error', ['Booking not found or not cancellable.']);
+        }
+
+        if ($booking->check_in && Carbon::parse($booking->check_in)->lessThanOrEqualTo(now())) {
+            return responseError('validation_error',
+                ['This booking has started — please request cancellation at the front desk.']
+            );
+        }
+
+        $reason = trim((string) $request->input('reason', ''));
+
+        $booking->status = Status::BOOKING_CANCELED;
+        $booking->save();
+
+        // Roll booked rooms to cancelled too so vendor inventory reopens.
+        BookedRoom::where('booking_id', $booking->id)
+            ->where('status', Status::ROOM_ACTIVE)
+            ->update(['status' => Status::ROOM_CANCELED]);
+
+        $booking->createActionHistory('cancel_booking', $reason ?: 'Cancelled by guest');
+
+        // Best-effort vendor notification — don't fail the cancel if push fails.
+        try {
+            $service = new \App\Services\NotificationService();
+            $service->notifyManagement(
+                $booking->owner_id,
+                'Guest cancelled a booking',
+                'Booking #' . ($booking->booking_number ?? $booking->id) . ' was cancelled by the guest.'
+            );
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Guest booking cancel notify failed: ' . $e->getMessage());
+        }
+
+        return responseSuccess('booking_cancelled', ['Booking cancelled successfully.']);
+    }
+
     public function bookingDetail($id)
     {
         $booking = Booking::where('user_id', auth()->id())->with([

@@ -89,4 +89,15 @@ class EventPackageController extends Controller
         return responseSuccess('success', ['Event package updated successfully.']);
         return redirect()->route('owner.features.events.packages.index')->withNotify($notify);
     }
+
+    public function destroy($id)
+    {
+        $owner_id = getOwnerParentId() ?? auth()->user()->id;
+        $package = EventPackage::where('owner_id', $owner_id)->find($id);
+        if (!$package) {
+            return responseError('validation_error', ['Package not found']);
+        }
+        $package->delete();
+        return responseSuccess('success', ['Event package deleted successfully']);
+    }
 }

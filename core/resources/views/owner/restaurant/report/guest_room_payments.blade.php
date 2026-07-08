@@ -1,22 +1,30 @@
 @extends('owner.layouts.app')
 
 @section('panel')
+@php
+    $activeMode = activeBusinessMode();
+    $modeLabels = [
+        'hotel' => ['singular' => 'Hotel', 'plural' => 'Hotels'],
+        'restaurant' => ['singular' => 'Restaurant', 'plural' => 'Restaurants'],
+        'bar' => ['singular' => 'Bar', 'plural' => 'Bars'],
+        'banquet' => ['singular' => 'Banquet', 'plural' => 'Banquets'],
+        'resort' => ['singular' => 'Resort', 'plural' => 'Resorts'],
+    ];
+    $currentLabel = $modeLabels[$activeMode] ?? ['singular' => 'Hotel', 'plural' => 'Hotels'];
+@endphp
 <div class="row">
     <div class="col-lg-12">
         <div class="card b-radius--10 ">
             <div class="card-body">
                 <h5 class="mb-3">@lang('Guest Room Payments')</h5>
-                <div class="d-flex justify-content-end mb-2">
-                    <div class="btn-group" role="group">
-                        <a href="{{ request()->fullUrlWithQuery(['all_hotels' => 0]) }}" class="btn btn-sm {{ empty(request('all_hotels')) ? 'btn--primary' : 'btn--dark' }}">@lang('Active Hotel')</a>
-                        <a href="{{ request()->fullUrlWithQuery(['all_hotels' => 1]) }}" class="btn btn-sm {{ request('all_hotels') ? 'btn--primary' : 'btn--dark' }}">@lang('All Hotels')</a>
-                    </div>
-                </div>
-                <form method="GET" class="mb-3">
-                    <div class="row">
-                        <div class="col-md-4">
-                            <input type="date" name="from" value="{{ $from }}" class="form-control" placeholder="From">
-                        </div>
+                            <div class="d-flex justify-content-end mb-3 gap-2">
+                <a href="{{ request()->fullUrlWithQuery(['all_hotels' => 0]) }}" style="padding: 6px 16px; border-radius: 20px; font-weight: 500; font-size: 0.85rem; text-decoration: none; border: 1.5px solid var(--base-color); {{ empty(request('all_hotels')) ? 'background-color: var(--base-color); color: #ffffff;' : 'background-color: #ffffff; color: var(--base-color);' }}">
+                    Active <span class="d-none d-sm-inline" style="color: inherit !important;">{{ $currentLabel['singular'] }}</span>
+                </a>
+                <a href="{{ request()->fullUrlWithQuery(['all_hotels' => 1]) }}" style="padding: 6px 16px; border-radius: 20px; font-weight: 500; font-size: 0.85rem; text-decoration: none; border: 1.5px solid var(--base-color); {{ !empty(request('all_hotels')) ? 'background-color: var(--base-color); color: #ffffff;' : 'background-color: #ffffff; color: var(--base-color);' }}">
+                    All <span class="d-none d-sm-inline" style="color: inherit !important;">{{ $currentLabel['plural'] }}</span>
+                </a>
+            </div>
                         <div class="col-md-4">
                             <input type="date" name="to" value="{{ $to }}" class="form-control" placeholder="To">
                         </div>

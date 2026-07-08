@@ -15,7 +15,12 @@
                         <div class="row">
                             <div class="col-xl-6 col-lg-12 col-md-6">
                                 <div class="form-group">
+                                    <label class="fw-bold">@lang('Profile Picture')</label>
                                     <x-image-uploader class="w-100" type="ownerProfile" :imagePath="getImage(getFilePath('ownerProfile') . '/' . $owner->image, getFileSize('ownerProfile'))" :required="false" />
+                                </div>
+                                <div class="form-group mt-4">
+                                    <label class="fw-bold">@lang('Custom Header Logo')</label>
+                                    <x-image-uploader class="w-100" type="ownerProfile" name="logo" id="logo-upload-input" :imagePath="getImage(getFilePath('ownerProfile') . '/' . $owner->logo, getFileSize('ownerProfile'))" :required="false" />
                                 </div>
                             </div>
 

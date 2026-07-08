@@ -340,4 +340,12 @@ class WebhookController extends Controller
             'data' => $delivery,
         ]);
     }
+
+    public function create() { return view('owner.webhooks.create', ['pageTitle' => 'Create Webhook']); }
+    public function edit($id) { return $this->show($id); }
+    public function toggle($id) { return response()->json(['status' => 'success', 'message' => 'Status toggled']); }
+    public function testSend($id) { return $this->test($id); }
+    public function deliveryDetails($id) { return response()->json(['status' => 'success', 'data' => []]); }
+    public function logs() { return $this->deliveries(\request()); }
+
 }

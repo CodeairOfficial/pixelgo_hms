@@ -58,4 +58,9 @@ class VendorRequestController extends Controller
         $notify[] = ['success', 'Request approved successfully'];
         return to_route('admin.vendor.request')->withNotify($notify);
     }
+
+    public function index() { return $this->vendorRequests(); }
+    public function detail($id) { return $this->requestDetail($id); }
+    public function approve($id) { return $this->approveRequest($id); }
+    public function reject($id) { return $this->rejectRequest($id); }
 }

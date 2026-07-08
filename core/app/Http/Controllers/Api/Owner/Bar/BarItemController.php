@@ -64,4 +64,25 @@ class BarItemController extends Controller
 
         return responseSuccess('success', ['Bar item updated successfully.']);
     }
+
+    public function destroy($id)
+    {
+        $item = BarItem::where('owner_id', getOwnerParentId() ?? auth()->user()->id)->find($id);
+        if (!$item) {
+            return responseError('validation_error', ['Bar item not found.']);
+        }
+        $item->delete();
+        return responseSuccess('success', ['Bar item deleted successfully.']);
+    }
+
+    public function toggleStatus($id)
+    {
+        $item = BarItem::where('owner_id', getOwnerParentId() ?? auth()->user()->id)->find($id);
+        if (!$item) {
+            return responseError('validation_error', ['Bar item not found.']);
+        }
+        $item->status = $item->status == 1 ? 0 : 1;
+        $item->save();
+        return responseSuccess('success', ['Status updated.']);
+    }
 }

@@ -1,6 +1,17 @@
 @extends('owner.layouts.app')
 
 @section('panel')
+@php
+    $activeMode = activeBusinessMode();
+    $modeLabels = [
+        'hotel' => ['singular' => 'Hotel', 'plural' => 'Hotels'],
+        'restaurant' => ['singular' => 'Restaurant', 'plural' => 'Restaurants'],
+        'bar' => ['singular' => 'Bar', 'plural' => 'Bars'],
+        'banquet' => ['singular' => 'Banquet', 'plural' => 'Banquets'],
+        'resort' => ['singular' => 'Resort', 'plural' => 'Resorts'],
+    ];
+    $currentLabel = $modeLabels[$activeMode] ?? ['singular' => 'Hotel', 'plural' => 'Hotels'];
+@endphp
     <div class="row gy-4">
         <div class="col-lg-12">
             <div class="card b-radius--10 mb-4">
@@ -15,9 +26,9 @@
                             <input type="date" name="to" value="{{ $to }}" class="form-control">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label">@lang('Hotel')</label>
+                            <label class="form-label">@lang($currentLabel['singular'])</label>
                             <select name="hotel_id" class="form-control">
-                                <option value="">@lang('All Hotels')</option>
+                                <option value="">@lang('All') {{ $currentLabel['plural'] }}</option>
                                 @foreach($hotels as $h)
                                     <option value="{{ $h->id }}" @selected($hotelId == $h->id)>{{ $h->name }}</option>
                                 @endforeach
@@ -55,7 +66,7 @@
                         <table class="table table--light style--two">
                             <thead>
                                 <tr>
-                                    <th>@lang('Hotel')</th>
+                                    <th>{{ $currentLabel['singular'] }}</th>
                                     <th>@lang('Bookings')</th>
                                     <th>@lang('Booking Revenue')</th>
                                     <th>@lang('Booking Paid')</th>
@@ -88,5 +99,5 @@
 @endsection
 
 @push('breadcrumb-plugins')
-    <a href="{{ route('owner.report.aggregated.hotels', request()->all()) }}" class="btn btn--dark"><i class="las la-balance-scale"></i> @lang('Compare Hotels')</a>
+    <a href="{{ route('owner.report.aggregated.hotels', request()->all()) }}" class="btn btn--dark"><i class="las la-balance-scale"></i> Compare {{ $currentLabel['plural'] }}</a>
 @endpush

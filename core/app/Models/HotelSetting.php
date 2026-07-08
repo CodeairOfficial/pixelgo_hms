@@ -36,7 +36,12 @@ class HotelSetting extends Model
                 'guest_site_enabled',
                 'guest_restaurant_enabled',
                 'theme_template_id',
-                'google_place_id'
+                'google_place_id',
+                // Sprint 4 India compliance — bill / GST tier inputs.
+                'is_specified_premises',
+                'fssai_licence_number',
+                'liquor_licence_number',
+                'liquor_permit_holder',
             ];
 
             protected $casts = [
@@ -44,7 +49,8 @@ class HotelSetting extends Model
                 'kyc_required_for_booking' => 'boolean',
                 'landing_page_enabled' => 'boolean',
                 'guest_site_enabled' => 'boolean',
-                'guest_restaurant_enabled' => 'boolean'
+                'guest_restaurant_enabled' => 'boolean',
+                'is_specified_premises' => 'boolean',
             ];
 
     protected $appends = ['image_url'];

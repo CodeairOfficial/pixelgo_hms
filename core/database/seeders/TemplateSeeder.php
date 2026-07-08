@@ -7,11 +7,6 @@ use App\Models\Template;
 
 class TemplateSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     *
-     * @return void
-     */
     public function run()
     {
         $templates = [
@@ -22,6 +17,7 @@ class TemplateSeeder extends Seeder
                 'preview_url' => 'https://basic.pixelgohms.com',
                 'category' => 'General',
                 'tags' => 'clean,simple',
+                'supported_modules' => json_encode(['hotel', 'restaurant', 'bar', 'banquet', 'resort']),
                 'is_active' => true,
             ],
             [
@@ -31,6 +27,37 @@ class TemplateSeeder extends Seeder
                 'preview_url' => 'https://luxury.pixelgohms.com',
                 'category' => 'Premium',
                 'tags' => 'elegant,premium',
+                'supported_modules' => json_encode(['hotel', 'restaurant', 'bar', 'banquet', 'resort']),
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Modern Business',
+                'slug' => 'modern',
+                'thumbnail_url' => 'assets/templates/modern/thumbnail.jpg',
+                'preview_url' => 'https://modern.pixelgohms.com',
+                'category' => 'Business',
+                'tags' => 'modern,professional,multi-business',
+                'supported_modules' => json_encode(['hotel', 'restaurant', 'bar', 'banquet', 'resort']),
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Restaurant Pro',
+                'slug' => 'restaurant_pro',
+                'thumbnail_url' => 'assets/templates/restaurant_pro/thumbnail.jpg',
+                'preview_url' => 'https://restaurant.pixelgohms.com',
+                'category' => 'Restaurant',
+                'tags' => 'restaurant,food,dining',
+                'supported_modules' => json_encode(['restaurant', 'bar']),
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Banquet & Events',
+                'slug' => 'banquet_events',
+                'thumbnail_url' => 'assets/templates/banquet/thumbnail.jpg',
+                'preview_url' => 'https://banquet.pixelgohms.com',
+                'category' => 'Events',
+                'tags' => 'banquet,events,weddings',
+                'supported_modules' => json_encode(['banquet', 'resort']),
                 'is_active' => true,
             ],
         ];

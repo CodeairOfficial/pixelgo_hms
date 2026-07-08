@@ -1,9 +1,8 @@
 <div class="sidebar bg--dark">
-    <button class="resizer-btn"></button>
+    <button class="res-sidebar-close-btn"><i class="las la-times"></i></button>
     <div class="sidebar__inner">
         <div class="sidebar__logo">
             <a href="{{route('reseller.dashboard')}}" class="sidebar__main-logo"><img src="{{siteLogo()}}" alt="image"></a>
-            <button type="button" class="navbar__expand"></button>
         </div>
 
         <div class="sidebar__menu-wrapper" id="sidebar__menuWrapper">

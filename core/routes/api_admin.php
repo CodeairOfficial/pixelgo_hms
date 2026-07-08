@@ -470,4 +470,13 @@ Route::middleware(['auth:sanctum'])->group(function () {
             Route::post('manage-seo/{id}', 'manageSeoStore');
         });
     });
+
+    // KYC Admin Routes
+    Route::controller('KycController')->prefix('kyc')->group(function () {
+        Route::get('pending', 'pending');
+        Route::get('approved', 'approved');
+        Route::get('rejected', 'rejected');
+        Route::post('approve/{id}', 'approve');
+        Route::post('reject/{id}', 'reject');
+    });
 });

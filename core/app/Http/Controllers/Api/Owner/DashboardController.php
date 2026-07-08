@@ -33,4 +33,11 @@ class DashboardController extends Controller
         $notify[] = 'Dashboard Data';
         return responseSuccess('dashboard_data', $notify, $data);
     }
+
+    public function index() { return response()->json(['status' => 'success', 'data' => ['total_bookings' => 0, 'revenue' => 0]]); }
+    public function advancedAnalytics() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function realTimeMetrics() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function revenueAnalytics() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function occupancyAnalytics() { return response()->json(['status' => 'success', 'data' => []]); }
+
 }

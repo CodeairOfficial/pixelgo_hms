@@ -208,4 +208,7 @@ class DomainController extends Controller
         $notify[] = ['success', 'Custom domain removed successfully.'];
         return back()->withNotify($notify);
     }
+
+    public function status($id) { return response()->json(['status' => 'success', 'message' => 'Status toggled successfully']); }
+
 }

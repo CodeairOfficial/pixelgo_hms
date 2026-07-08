@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\VendorWebsite;
+use App\Models\VendorWebsiteModule;
 use App\Models\Owner;
 use App\Models\Hotel;
 use Illuminate\Support\Facades\Request;
@@ -12,78 +13,85 @@ class VendorContext
     protected $website;
     protected $owner;
     protected $hotel;
+    protected $activeModule;
     protected $isVendorSite = false;
 
-    /**
-     * Set the current vendor context based on the website model.
-     *
-     * @param VendorWebsite $website
-     */
-    public function setContext(VendorWebsite $website)
+    public function setContext(VendorWebsite $website, ?VendorWebsiteModule $module = null)
     {
         $this->website = $website;
         $this->owner = $website->owner;
-        $this->hotel = $website->hotel;
+        $this->activeModule = $module;
+
+        if ($module && $module->hotel) {
+            $this->hotel = $module->hotel;
+        } elseif ($website->hotel) {
+            $this->hotel = $website->hotel;
+        } else {
+            $firstModule = $website->activeModules()->whereNotNull('hotel_id')->first();
+            $this->hotel = $firstModule?->hotel;
+        }
+
         $this->isVendorSite = true;
     }
 
-    /**
-     * Check if the current request is for a vendor site.
-     *
-     * @return bool
-     */
     public function isVendorSite(): bool
     {
         return $this->isVendorSite;
     }
 
-    /**
-     * Get the current vendor website model.
-     *
-     * @return VendorWebsite|null
-     */
-    public function getWebsite()
+    public function getWebsite(): ?VendorWebsite
     {
         return $this->website;
     }
 
     /**
-     * Get the current owner model.
-     *
-     * @return Owner|null
+     * Alias for getWebsite() - used by activeTemplateName helper
      */
-    public function getOwner()
+    public function getVendor(): ?VendorWebsite
+    {
+        return $this->website;
+    }
+
+    public function getActiveModule(): ?VendorWebsiteModule
+    {
+        return $this->activeModule;
+    }
+
+    public function getOwner(): ?Owner
     {
         return $this->owner;
     }
 
-    /**
-     * Get the current hotel model.
-     *
-     * @return Hotel|null
-     */
-    public function getHotel()
+    public function getHotel(): ?Hotel
     {
         return $this->hotel;
     }
 
-    /**
-     * Get the current owner ID.
-     *
-     * @return int|null
-     */
-    public function getOwnerId()
+    public function getOwnerId(): ?int
     {
         return $this->owner ? $this->owner->id : null;
     }
 
-    /**
-     * Get the current hotel ID.
-     *
-     * @return int|null
-     */
-    public function getHotelId()
+    public function getHotelId(): ?int
     {
         return $this->hotel ? $this->hotel->id : null;
+    }
+
+    /**
+     * Get all business modules active on this website
+     */
+    public function getActiveModules()
+    {
+        if (!$this->website) return collect();
+        return $this->website->activeModules;
+    }
+
+    /**
+     * Get the outlet context for the current active module
+     */
+    public function getActiveOutlets()
+    {
+        if (!$this->activeModule) return collect();
+        return $this->activeModule->outlet_list;
     }
 }

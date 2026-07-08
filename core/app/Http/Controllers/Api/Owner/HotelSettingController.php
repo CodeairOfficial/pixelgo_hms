@@ -72,7 +72,7 @@ class HotelSettingController extends Controller
         }
         $website->subdomain = $request->subdomain;
 
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $plan = Plan::find($owner->plan_id);
         $hotel = \App\Models\Hotel::find($hotelSetting->hotel_id);
 
@@ -106,6 +106,20 @@ class HotelSettingController extends Controller
         $hotelSetting->tax_name                = $request->tax_name;
         $hotelSetting->gstin                   = $request->gstin;
         $hotelSetting->tax_percentage          = $request->tax_percentage;
+        // Sprint 4 India compliance fields — all guarded by Schema check so
+        // they don't blow up on a server that hasn't run the migration yet.
+        if (\Illuminate\Support\Facades\Schema::hasColumn('hotel_settings', 'is_specified_premises')) {
+            $hotelSetting->is_specified_premises = $request->boolean('is_specified_premises') ? 1 : 0;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('hotel_settings', 'fssai_licence_number')) {
+            $hotelSetting->fssai_licence_number = $request->input('fssai_licence_number');
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('hotel_settings', 'liquor_licence_number')) {
+            $hotelSetting->liquor_licence_number = $request->input('liquor_licence_number');
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('hotel_settings', 'liquor_permit_holder')) {
+            $hotelSetting->liquor_permit_holder = $request->input('liquor_permit_holder');
+        }
         $hotelSetting->checkin_time            = $request->checkin_time;
         $hotelSetting->checkout_time           = $request->checkout_time;
         $hotelSetting->upcoming_checkin_days   = (int) $request->upcoming_checkin_days;
@@ -187,6 +201,12 @@ class HotelSettingController extends Controller
             'tax_name'                  => 'required',
             'gstin'                     => 'nullable|string|max:15',
             'tax_percentage'            => 'required|numeric|gte:0',
+            // Sprint 4 — India compliance: all nullable so existing payloads
+            // that don't include these keys keep working.
+            'is_specified_premises'     => 'nullable|boolean',
+            'fssai_licence_number'      => 'nullable|string|max:32',
+            'liquor_licence_number'     => 'nullable|string|max:64',
+            'liquor_permit_holder'      => 'nullable|string|max:191',
             'checkin_time'              => 'required|date_format:H:i',
             'checkout_time'             => 'required|date_format:H:i',
             'upcoming_checkin_days'     => 'required|numeric|min:1',

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "459057773742",
+    "project_id": "pixelgohms",
+    "storage_bucket": "pixelgohms.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:459057773742:android:c92c158b99098d0f17c13f",
+        "android_client_info": {
+          "package_name": "com.pixelgo.guest"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9wZxs5X8B2kW7nMHHjm4RtSl5UoIDaF4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

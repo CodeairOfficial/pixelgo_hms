@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\Withdrawal;
 use App\Models\ResellerWithdrawal;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
@@ -51,6 +52,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Map short type aliases used by the polymorphic pricing engine
+        // ("room_type", "resort_package", "event_venue") to their model
+        // classes. Without this, Laravel stores the FQCN in pricable_type
+        // which is brittle to namespace refactors and ugly in payloads.
+        Relation::enforceMorphMap([
+            'room_type'      => \App\Models\RoomType::class,
+            'resort_package' => \App\Models\ResortPackage::class,
+            'event_venue'    => \App\Models\EventVenue::class,
+        ]);
+
         if (function_exists('ini_get') && ini_get('zlib.output_compression')) {
             @ini_set('zlib.output_compression', '0');
         }

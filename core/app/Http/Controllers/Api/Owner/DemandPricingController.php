@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Owner;
 
+use App\Http\Controllers\Concerns\HandlesPricingScope;
 use App\Http\Controllers\Controller;
 use App\Models\DemandPricingRule;
 use App\Models\RoomType;
@@ -11,21 +12,46 @@ use Illuminate\Support\Facades\Validator;
 
 class DemandPricingController extends Controller
 {
-    /**
-     * Display a listing of demand pricing rules.
-     */
-    public function index()
+    use HandlesPricingScope;
+
+    public function scopeOptions(Request $request)
     {
-        
-        
-        $demandRules = DemandPricingRule::forOwner(auth()->guard('owner')->id())
-            ->with(['roomType'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
-        
-        $roomTypes = RoomType::currentOwner()->active()->get();
-        
-        return responseSuccess('success', ['Data fetched successfully'], ['demandRules' => $demandRules, 'roomTypes' => $roomTypes]);
+        $type = $request->input('type', 'room_type');
+        $ownerId = (int) (getOwnerParentId() ?? auth()->guard('owner')->id());
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'type'    => $type,
+            'options' => $this->pricableOptions($type, $ownerId),
+        ]);
+    }
+
+    /**
+     * List demand pricing rules. Sprint 2.1: filterable by pricable_type so
+     * resort/banquet vendors only see their own rules.
+     */
+    public function index(Request $request)
+    {
+        $ownerId = (int) (getOwnerParentId() ?? auth()->guard('owner')->id());
+        $type = $request->input('pricable_type', 'room_type');
+
+        $query = DemandPricingRule::forOwner($ownerId)->with(['roomType', 'pricable']);
+        $query->where(function ($q) use ($type) {
+            $q->where('pricable_type', $type);
+            if ($type === 'room_type') {
+                $q->orWhere(function ($q2) {
+                    $q2->whereNull('pricable_type')->whereNotNull('room_type_id');
+                });
+            }
+        });
+
+        $demandRules = $query->orderBy('created_at', 'desc')->paginate(15);
+        $options     = $this->pricableOptions($type, $ownerId);
+
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'demandRules'   => $demandRules,
+            'roomTypes'     => $options,
+            'options'       => $options,
+            'pricable_type' => $type,
+        ]);
     }
 
     /**
@@ -45,48 +71,48 @@ class DemandPricingController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'room_type_id' => 'required|exists:room_types,id',
-            'demand_type' => 'required|in:occupancy_based,booking_velocity,seasonal_demand,event_based,day_of_week',
+            'name'              => 'required|string|max:255',
+            'pricable_type'     => 'nullable|in:room_type,resort_package,event_venue',
+            'pricable_id'       => 'nullable|integer',
+            'room_type_id'      => 'nullable|exists:room_types,id',
+            'demand_type'       => 'required|in:occupancy_based,booking_velocity,seasonal_demand,event_based,day_of_week',
             'trigger_condition' => 'required|in:greater_than,less_than,equal_to,between',
-            'trigger_value' => 'required|numeric|min:0',
+            'trigger_value'     => 'required|numeric|min:0',
             'trigger_value_max' => 'nullable|numeric|min:0',
-            'adjustment_type' => 'required|in:percentage,fixed',
-            'adjustment_value' => 'required|numeric',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after:start_date',
-            'days_of_week' => 'nullable|array',
-            'days_of_week.*' => 'in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
-            'priority' => 'required|integer|min:1|max:10',
-            'description' => 'nullable|string|max:500',
-            'is_active' => 'boolean'
+            'adjustment_type'   => 'required|in:percentage,fixed,fixed_amount',
+            'adjustment_value'  => 'required|numeric',
+            'start_date'        => 'nullable|date',
+            'end_date'          => 'nullable|date|after:start_date',
+            'days_of_week'      => 'nullable|array',
+            'days_of_week.*'    => 'in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
+            'priority'          => 'required|integer|min:1|max:10',
+            'description'       => 'nullable|string|max:500',
+            'is_active'         => 'boolean',
         ]);
 
         if ($validator->fails()) {
             return responseError('validation_error', [$validator->errors()->first()]);
-            return back()->withNotify($notify)->withInput();
         }
 
-        DemandPricingRule::create([
-            'owner_id' => auth()->guard('owner')->id(),
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'demand_type' => $request->demand_type,
+        $payload = array_merge([
+            'owner_id'          => (int) (getOwnerParentId() ?? auth()->guard('owner')->id()),
+            'name'              => $request->name,
+            'description'       => $request->description,
+            'demand_type'       => $request->demand_type,
             'trigger_condition' => $request->trigger_condition,
-            'trigger_value' => $request->trigger_value,
+            'trigger_value'     => $request->trigger_value,
             'trigger_value_max' => $request->trigger_value_max,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'days_of_week' => $request->days_of_week ? json_encode($request->days_of_week) : null,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+            'pricing_type'      => $this->normalisePricingType($request->adjustment_type),
+            'start_date'        => $request->start_date,
+            'end_date'          => $request->end_date,
+            'days_of_week'      => $request->days_of_week ? json_encode($request->days_of_week) : null,
+            'priority'          => (int) $request->priority,
+            'is_active'         => $request->boolean('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request), $this->pricingAdjustments($request));
+
+        DemandPricingRule::create($payload);
 
         return responseSuccess('success', ['Demand pricing rule created successfully']);
-        return redirect()->route('owner.pricing.demand.index')->withNotify($notify);
     }
 
     /**
@@ -94,7 +120,7 @@ class DemandPricingController extends Controller
      */
     public function show($id)
     {
-        $rule = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rule = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->with(['roomType'])
             ->findOrFail($id);
         
@@ -108,7 +134,7 @@ class DemandPricingController extends Controller
      */
     public function edit($id)
     {
-        $rule = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rule = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
         
         
@@ -122,51 +148,51 @@ class DemandPricingController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $rule = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rule = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'room_type_id' => 'required|exists:room_types,id',
-            'demand_type' => 'required|in:occupancy_based,booking_velocity,seasonal_demand,event_based,day_of_week',
+            'name'              => 'required|string|max:255',
+            'pricable_type'     => 'nullable|in:room_type,resort_package,event_venue',
+            'pricable_id'       => 'nullable|integer',
+            'room_type_id'      => 'nullable|exists:room_types,id',
+            'demand_type'       => 'required|in:occupancy_based,booking_velocity,seasonal_demand,event_based,day_of_week',
             'trigger_condition' => 'required|in:greater_than,less_than,equal_to,between',
-            'trigger_value' => 'required|numeric|min:0',
+            'trigger_value'     => 'required|numeric|min:0',
             'trigger_value_max' => 'nullable|numeric|min:0',
-            'adjustment_type' => 'required|in:percentage,fixed',
-            'adjustment_value' => 'required|numeric',
-            'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date|after:start_date',
-            'days_of_week' => 'nullable|array',
-            'days_of_week.*' => 'in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
-            'priority' => 'required|integer|min:1|max:10',
-            'description' => 'nullable|string|max:500',
-            'is_active' => 'boolean'
+            'adjustment_type'   => 'required|in:percentage,fixed,fixed_amount',
+            'adjustment_value'  => 'required|numeric',
+            'start_date'        => 'nullable|date',
+            'end_date'          => 'nullable|date|after:start_date',
+            'days_of_week'      => 'nullable|array',
+            'days_of_week.*'    => 'in:monday,tuesday,wednesday,thursday,friday,saturday,sunday',
+            'priority'          => 'required|integer|min:1|max:10',
+            'description'       => 'nullable|string|max:500',
+            'is_active'         => 'boolean',
         ]);
 
         if ($validator->fails()) {
             return responseError('validation_error', [$validator->errors()->first()]);
-            return back()->withNotify($notify)->withInput();
         }
 
-        $rule->update([
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'demand_type' => $request->demand_type,
+        $payload = array_merge([
+            'name'              => $request->name,
+            'description'       => $request->description,
+            'demand_type'       => $request->demand_type,
             'trigger_condition' => $request->trigger_condition,
-            'trigger_value' => $request->trigger_value,
+            'trigger_value'     => $request->trigger_value,
             'trigger_value_max' => $request->trigger_value_max,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'days_of_week' => $request->days_of_week ? json_encode($request->days_of_week) : null,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+            'pricing_type'      => $this->normalisePricingType($request->adjustment_type),
+            'start_date'        => $request->start_date,
+            'end_date'          => $request->end_date,
+            'days_of_week'      => $request->days_of_week ? json_encode($request->days_of_week) : null,
+            'priority'          => (int) $request->priority,
+            'is_active'         => $request->boolean('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request), $this->pricingAdjustments($request));
+
+        $rule->update($payload);
 
         return responseSuccess('success', ['Demand pricing rule updated successfully']);
-        return redirect()->route('owner.pricing.demand.index')->withNotify($notify);
     }
 
     /**
@@ -174,7 +200,7 @@ class DemandPricingController extends Controller
      */
     public function destroy($id)
     {
-        $rule = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rule = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
         
         $rule->delete();
@@ -187,7 +213,7 @@ class DemandPricingController extends Controller
      */
     public function getPreview($id)
     {
-        $rule = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rule = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->with(['roomType'])
             ->findOrFail($id);
 
@@ -213,7 +239,7 @@ class DemandPricingController extends Controller
      */
     public function getStats()
     {
-        $ownerId = auth()->guard('owner')->id();
+        $ownerId = (getOwnerParentId() ?? auth()->guard('owner')->id());
         
         $stats = [
             'total_rules' => DemandPricingRule::forOwner($ownerId)->count(),
@@ -236,7 +262,7 @@ class DemandPricingController extends Controller
      */
     public function getApplicableRules(Request $request)
     {
-        $rules = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rules = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->when($request->room_type_id, function ($query) use ($request) {
                 $query->forRoomType($request->room_type_id);
@@ -304,7 +330,7 @@ class DemandPricingController extends Controller
             ], 422);
         }
 
-        $rules = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rules = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->whereIn('id', $request->rule_ids);
 
         switch ($request->action) {
@@ -333,7 +359,7 @@ class DemandPricingController extends Controller
      */
     public function duplicate($id)
     {
-        $rule = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rule = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $newRule = $rule->replicate();
@@ -349,7 +375,7 @@ class DemandPricingController extends Controller
      */
     public function toggleActive($id)
     {
-        $rule = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $rule = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->findOrFail($id);
 
         $rule->update(['is_active' => !$rule->is_active]);
@@ -469,7 +495,7 @@ class DemandPricingController extends Controller
         $date = now()->parse($request->date);
         $dayOfWeek = strtolower($date->format('l'));
 
-        $applicableRules = DemandPricingRule::forOwner(auth()->guard('owner')->id())
+        $applicableRules = DemandPricingRule::forOwner((getOwnerParentId() ?? auth()->guard('owner')->id()))
             ->active()
             ->forRoomType($request->room_type_id)
             ->where(function ($query) use ($request, $date, $dayOfWeek) {
@@ -663,7 +689,7 @@ class DemandPricingController extends Controller
             return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
         }
 
-        $ownerId = auth()->guard('owner')->id();
+        $ownerId = (getOwnerParentId() ?? auth()->guard('owner')->id());
         $roomType = RoomType::currentOwner()->findOrFail($request->room_type_id);
         $basePrice = $request->base_price !== null ? (float) $request->base_price : (float) $roomType->daily_fare;
         $date = now()->parse($request->date);

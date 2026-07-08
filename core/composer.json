@@ -1,10 +1,10 @@
 {
     "name": "hotel-management-system/hotel1",
     "type": "project",
-    "description": "Hotel Management System v2.6 - Multi-tenant hotel booking platform with room extension management",
+    "description": "PixelGo HMS v4.1.0 - Multi-vendor multi-business hospitality platform (Hotel, Restaurant, Bar, Banquet, Resort)",
     "keywords": ["laravel", "framework", "hotel", "booking", "management", "kyc", "multi-tenant", "room-extension"],
     "license": "MIT",
-    "version": "3.6.5",
+    "version": "4.1.0",
     "require": {
         "php": "^8.3",
         "authorizenet/authorizenet": "^2.0.4",

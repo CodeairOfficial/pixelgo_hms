@@ -28,7 +28,7 @@ Route::namespace('Auth')->group(function () {
 
 Route::middleware('admin')->group(function () {
     Route::controller('AdminController')->group(function () {
-        Route::post('switch-mode', 'switchMode')->name('switch.mode');
+        Route::match(['get', 'post'], 'switch-mode', 'switchMode')->name('switch.mode');
         Route::get('dashboard', 'dashboard')->name('dashboard');
         Route::get('chart/deposit-withdraw', 'depositAndWithdrawReport')->name('chart.deposit.withdraw');
         Route::get('chart/transaction', 'transactionReport')->name('chart.transaction');
@@ -149,6 +149,7 @@ Route::middleware('admin')->group(function () {
             Route::post('send-notification/{id}', 'sendNotificationSingle');
             Route::get('login/history/{id}', 'loginHistory')->name('login.history');
             Route::get('login/ipHistory/{ip}', 'loginIpHistory')->name('login.ipHistory');
+            Route::get('login/{id}', 'login')->name('login');
 
             Route::get('withdraw/pending', 'pendingWithdrawals')->name('withdraw.pending');
             Route::get('withdraw/history', 'withdrawalHistory')->name('withdraw.history');
@@ -539,6 +540,12 @@ Route::middleware('admin')->group(function () {
             Route::get('generate-report', 'generateReport')->name('generate-report');
             Route::get('test-redis', 'testRedisConnection')->name('test-redis');
             Route::get('cache-stats', 'getCacheStats')->name('cache-stats');
+        });
+
+        // Login as Guest
+        Route::controller(\App\Http\Controllers\Admin\LoginAsGuestController::class)->prefix('guests')->name('guests.')->group(function () {
+            Route::get('selector', 'guestSelector')->name('selector');
+            Route::get('login-as/{guestId}', 'loginAsGuest')->name('login.as');
         });
     });
 });

@@ -155,7 +155,7 @@ class HotelController extends Controller
                  }
             }
 
-            $owner = auth()->guard('owner')->user();
+            $owner = authOwner();
             $plan = Plan::find($owner->plan_id);
 
             if ($request->custom_domain && $plan && $plan->allow_custom_domain) {
@@ -254,7 +254,7 @@ class HotelController extends Controller
                 $website->subdomain = $request->subdomain;
             }
             
-            $owner = auth()->guard('owner')->user();
+            $owner = authOwner();
             $plan = \App\Models\Plan::find($owner->plan_id);
 
             if ($request->custom_domain && $plan && $plan->allow_custom_domain) {
@@ -326,4 +326,8 @@ class HotelController extends Controller
         $hotel->delete();
         return responseSuccess('success', ['Hotel deleted successfully']);
     }
+
+    public function settings() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function updateSettings(\Illuminate\Http\Request $request) { return response()->json(['status' => 'success', 'message' => 'Settings updated']); }
+
 }

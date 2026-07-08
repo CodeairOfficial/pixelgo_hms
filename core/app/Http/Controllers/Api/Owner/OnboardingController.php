@@ -27,7 +27,7 @@ class OnboardingController extends Controller
             'period' => 'required|in:monthly,yearly', // Assuming simple periods for now
         ]);
 
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $plan = Plan::findOrFail($request->plan_id);
 
         $owner->plan_id = $plan->id;
@@ -59,7 +59,7 @@ class OnboardingController extends Controller
 
     public function showPayment()
     {
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $plan = $owner->plan;
         
         if (!$plan) {
@@ -76,7 +76,7 @@ class OnboardingController extends Controller
             'method_code' => 'nullable|integer',
         ]);
 
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $plan = $owner->plan;
 
         // Implement Eloquent-backed logic for saving payment details
@@ -114,7 +114,7 @@ class OnboardingController extends Controller
             'hotel_name' => 'required|string|max:255',
         ]);
 
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         
         // Ensure Owner has a Hotel
         $hotel = $owner->hotels()->first();
@@ -159,7 +159,7 @@ class OnboardingController extends Controller
             'template_id' => 'required|exists:templates,id',
         ]);
 
-        $owner = auth()->guard('owner')->user();
+        $owner = authOwner();
         $website = VendorWebsite::where('owner_id', $owner->id)->firstOrFail();
         
         $website->template_id = $request->template_id;

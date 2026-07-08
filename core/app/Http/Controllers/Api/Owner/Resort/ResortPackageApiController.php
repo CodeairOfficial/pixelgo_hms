@@ -25,17 +25,26 @@ class ResortPackageApiController extends Controller
             'name'       => 'required|string|max:255',
             'type'       => 'required|in:day_outing,overnight',
             'price'      => 'required|numeric|min:0',
+            // Accept either field name — UI labels it "Duration" but the DB
+            // column is named `timings`. The controller used to write to a
+            // non-existent `duration` attribute, which Eloquent shipped to
+            // MySQL and crashed with "Unknown column 'duration'" → 500.
             'duration'   => 'nullable|string|max:100',
+            'timings'    => 'nullable|string|max:100',
             'inclusions' => 'nullable|array',
         ]);
 
         $package = new ResortPackage();
         $package->owner_id   = getOwnerParentId();
-        $package->hotel_id   = getCurrentHotelId();
+        // getCurrentHotelId() returns 0 when no hotel resolves — that would
+        // either FK-violate or persist ghost-row hotel_id=0. The column is
+        // nullable; coerce 0 to null so the package stays vendor-scoped.
+        $hotelId = getCurrentHotelId();
+        $package->hotel_id   = $hotelId ?: null;
         $package->name       = $request->name;
         $package->type       = $request->type;
         $package->price      = $request->price;
-        $package->duration   = $request->duration;
+        $package->timings    = $request->timings ?? $request->duration;
         $package->inclusions = $request->inclusions;
         $package->status     = 1;
         $package->save();
@@ -50,6 +59,7 @@ class ResortPackageApiController extends Controller
             'type'       => 'required|in:day_outing,overnight',
             'price'      => 'required|numeric|min:0',
             'duration'   => 'nullable|string|max:100',
+            'timings'    => 'nullable|string|max:100',
             'inclusions' => 'nullable|array',
         ]);
 
@@ -57,7 +67,7 @@ class ResortPackageApiController extends Controller
         $package->name       = $request->name;
         $package->type       = $request->type;
         $package->price      = $request->price;
-        $package->duration   = $request->duration;
+        $package->timings    = $request->timings ?? $request->duration;
         $package->inclusions = $request->inclusions;
         $package->save();
 

@@ -30,7 +30,7 @@ class LoginController extends Controller
 
         $loginInput = $request->input('email') ?? $request->input('username');
 
-        $owner = Owner::where('email', $loginInput)->first();
+        $owner = Owner::where('email', $loginInput)->orWhere('username', $loginInput)->first();
 
         if (!$owner || !Hash::check($request->password, $owner->password)) {
             $notify[] = 'Unauthorized owner';

@@ -27,10 +27,17 @@ class OwnerController extends Controller
         $aggregate = (bool) $request->get('aggregate');
         $activeMode = activeBusinessMode();
         
-        // Show App Launcher by default unless explicitly accessing an app (app=1)
-        if (!$request->has('app')) {
+        // Show App Launcher if explicitly requested via ?launcher=1
+        if ($request->has('launcher')) {
             return view('owner.app_launcher', compact('pageTitle', 'activeMode'));
         }
+
+        // Show App Launcher by default on fresh login unless an app was selected or explicitly navigated
+        if (!$request->has('app') && !session()->has('app_selected')) {
+            return view('owner.app_launcher', compact('pageTitle', 'activeMode'));
+        }
+
+        session(['app_selected' => true]);
 
         if ($activeMode === 'hotel') {
             $bookedRoomsQuery = $aggregate ? BookedRoom::active()->ownerOnly('booking') : BookedRoom::active()->currentOwner('booking');
@@ -79,6 +86,28 @@ class OwnerController extends Controller
 
     public function switchMode(Request $request)
     {
+        if ($request->isMethod('get')) {
+            $mode = $request->query('mode');
+            if ($mode) {
+                $owner = authOwner();
+                $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+                $mode = strtolower($mode);
+                if (in_array($mode, array_map('strtolower', $modes))) {
+                    session(['active_mode' => $mode, 'app_selected' => true]);
+                    
+                    // If active hotel does not match new mode, unset it
+                    $currentHotelId = session('active_hotel_id');
+                    if ($currentHotelId) {
+                         $hotel = \App\Models\Hotel::find($currentHotelId);
+                         if ($hotel && $hotel->business_type !== $mode) {
+                              session()->forget('active_hotel_id');
+                         }
+                    }
+                }
+            }
+            return redirect()->route('owner.dashboard', ['app' => 1]);
+        }
+
         $request->validate([
             'mode' => 'required|string'
         ]);
@@ -88,7 +117,7 @@ class OwnerController extends Controller
         
         $mode = strtolower($request->mode);
         if (in_array($mode, array_map('strtolower', $modes))) {
-            session(['active_mode' => $mode]);
+            session(['active_mode' => $mode, 'app_selected' => true]);
             
             // If active hotel does not match new mode, unset it
             $currentHotelId = session('active_hotel_id');
@@ -123,7 +152,7 @@ class OwnerController extends Controller
         $pageTitle = 'Accounting & Analytics';
         $owner = authOwner();
         $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-        $hotels = \App\Models\Hotel::currentOwner()->get();
+        $hotels = \App\Models\Hotel::currentOwner()->where('business_type', activeBusinessMode())->get();
         $activeMode = $request->mode ?? activeBusinessMode();
         $activeHotel = $request->hotel_id ?? session('active_hotel_id') ?? ($hotels->first()->id ?? null);
 
@@ -135,7 +164,8 @@ class OwnerController extends Controller
 
             $pending_payments = \App\Models\Booking::where('hotel_id', $activeHotel)
                 ->where('status', '!=', 3) // Not cancelled
-                ->sum(\Illuminate\Support\Facades\DB::raw('total_amount - paid_amount'));
+                ->get()
+                ->sum(function($b) { return max(0, $b->total_amount - $b->paid_amount); });
 
             $widget = [
                 'total_revenue' => $total_revenue ?? 0,
@@ -149,7 +179,43 @@ class OwnerController extends Controller
             })->sum('amount');
             
             $pending_payments = \App\Models\Restaurant\RestaurantOrder::where('hotel_id', $activeHotel)
-                ->where('payment_status', '!=', 1) // Not fully paid
+                ->whereRaw('grand_total > paid_amount')
+                ->sum(\Illuminate\Support\Facades\DB::raw('grand_total - paid_amount'));
+
+            $widget = [
+                'total_revenue' => $total_revenue ?? 0,
+                'pending_payments' => max(0, $pending_payments ?? 0),
+                'expenses' => 0,
+                'net_profit' => $total_revenue ?? 0
+            ];
+        } elseif ($activeMode === 'bar') {
+            $total_revenue = \App\Models\BarOrder::where('hotel_id', $activeHotel)->sum('paid_amount');
+            $pending_payments = \App\Models\BarOrder::where('hotel_id', $activeHotel)
+                ->whereRaw('total_amount > paid_amount')
+                ->sum(\Illuminate\Support\Facades\DB::raw('total_amount - paid_amount'));
+
+            $widget = [
+                'total_revenue' => $total_revenue ?? 0,
+                'pending_payments' => max(0, $pending_payments ?? 0),
+                'expenses' => 0,
+                'net_profit' => $total_revenue ?? 0
+            ];
+        } elseif ($activeMode === 'banquet') {
+            $total_revenue = \App\Models\EventBooking::where('hotel_id', $activeHotel)->sum('paid_amount');
+            $pending_payments = \App\Models\EventBooking::where('hotel_id', $activeHotel)
+                ->whereRaw('total_amount > paid_amount')
+                ->sum(\Illuminate\Support\Facades\DB::raw('total_amount - paid_amount'));
+
+            $widget = [
+                'total_revenue' => $total_revenue ?? 0,
+                'pending_payments' => max(0, $pending_payments ?? 0),
+                'expenses' => 0,
+                'net_profit' => $total_revenue ?? 0
+            ];
+        } elseif ($activeMode === 'resort') {
+            $total_revenue = \App\Models\ResortBooking::where('hotel_id', $activeHotel)->sum('paid_amount');
+            $pending_payments = \App\Models\ResortBooking::where('hotel_id', $activeHotel)
+                ->whereRaw('total_amount > paid_amount')
                 ->sum(\Illuminate\Support\Facades\DB::raw('total_amount - paid_amount'));
 
             $widget = [
@@ -159,12 +225,11 @@ class OwnerController extends Controller
                 'net_profit' => $total_revenue ?? 0
             ];
         } else {
-            // Dummy data for other modes
             $widget = [
-                'total_revenue' => rand(10000, 50000),
-                'pending_payments' => rand(1000, 5000),
-                'expenses' => rand(2000, 8000),
-                'net_profit' => rand(8000, 42000)
+                'total_revenue' => 0,
+                'pending_payments' => 0,
+                'expenses' => 0,
+                'net_profit' => 0
             ];
         }
 
@@ -176,7 +241,7 @@ class OwnerController extends Controller
         $pageTitle = 'HR & Staff Analytics';
         $owner = authOwner();
         $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-        $hotels = \App\Models\Hotel::currentOwner()->get();
+        $hotels = \App\Models\Hotel::currentOwner()->where('business_type', activeBusinessMode())->get();
         $activeMode = $request->mode ?? activeBusinessMode();
         $activeHotel = $request->hotel_id ?? session('active_hotel_id') ?? ($hotels->first()->id ?? null);
 
@@ -474,6 +539,7 @@ class OwnerController extends Controller
             'firstname' => 'required|max:40',
             'lastname' => 'required|max:40',
             'image' => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
+            'logo' => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
             'business_modes' => 'required|array|min:1',
             'business_modes.*' => 'in:hotel,restaurant,bar,banquet,resort',
         ], [
@@ -639,9 +705,11 @@ class OwnerController extends Controller
         
         session()->put('active_hotel_id', $hotel->id);
         session()->put('active_business_mode', $hotel->business_type);
+        session()->put('active_mode', $hotel->business_type);
+        session()->put('app_selected', true);
         session()->forget('hotelSetting');
 
         $notify[] = ['success', 'Switched to hotel: ' . $hotel->name];
-        return back()->withNotify($notify);
+        return redirect()->route('owner.dashboard', ['app' => 1])->withNotify($notify);
     }
 }

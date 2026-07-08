@@ -85,4 +85,15 @@ class EventVenueController extends Controller
         return responseSuccess('success', ['Event venue updated successfully.']);
         return redirect()->route('owner.features.events.venues.index')->withNotify($notify);
     }
+
+    public function destroy($id)
+    {
+        $owner_id = getOwnerParentId() ?? auth()->user()->id;
+        $venue = EventVenue::where('owner_id', $owner_id)->find($id);
+        if (!$venue) {
+            return responseError('validation_error', ['Venue not found']);
+        }
+        $venue->delete();
+        return responseSuccess('success', ['Event venue deleted successfully']);
+    }
 }

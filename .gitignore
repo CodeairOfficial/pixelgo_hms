@@ -9,15 +9,15 @@ v3.2.0_release_notes.md
 .skills/
 implementation_plan.md
 payment-arch-for-this-app.md
-core\develop.bat
-core\develop.sh
-core\docker-compose.dev.yml
-core\Dockerfile.dev
+# Docker artifacts moved to repo root (Dockerfile.dev, docker-compose.dev.yml,
+# docker/, develop.sh, develop.bat) — those are tracked. Local-only overrides
+# and per-developer compose overlays stay ignored.
+docker-compose.override.yml
+docker-compose.*.local.yml
 core\phpunit.xml
 core\.github
 core\temp
 core\docs
-core\docker
 plans/
 .claude/
 *.sql
@@ -25,3 +25,5 @@ plans/
 core/public/assets/images/guest_identity/
 core/public/assets/images/*/guest_identity/
 core/public/assets_bak/
+.git/
+docker/

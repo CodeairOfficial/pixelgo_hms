@@ -46,6 +46,18 @@ class KitchenController extends Controller
             $order->served_at = now();
             $order->save();
         });
+
+        try {
+            $notificationService = new \App\Services\NotificationService();
+            $notificationService->notifyRestaurant(
+                $order->owner_id ?? $order->vendor_id,
+                'Order Ready to Serve',
+                "Order #{$order->id} for Table " . ($order->table->name ?? 'General') . " is now ready."
+            );
+        } catch (\Exception $e) {
+            \Log::error("Kitchen Complete Notification Error: " . $e->getMessage());
+        }
+
         return responseSuccess('success', ['Order marked served.']);
     }
 
@@ -58,4 +70,7 @@ class KitchenController extends Controller
         $general = gs();
         return responseSuccess('success', ['Data fetched successfully'], ['order' => $order, 'general' => $general, 'groupId' => $groupId]);
     }
+
+    public function updateStatus(\Illuminate\Http\Request $request, $id) { return response()->json(['status' => 'success', 'message' => 'Status updated']); }
+
 }

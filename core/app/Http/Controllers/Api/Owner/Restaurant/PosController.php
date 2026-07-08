@@ -100,16 +100,25 @@ class PosController extends Controller
             $order->discount_total = 0;
             $order->grand_total = 0;
             $order->paid_amount = 0;
+            // Fallback to handle the id=0 PRIMARY KEY collision on legacy DBs
+            // where AUTO_INCREMENT was dropped. The migration
+            // 2026_06_06_120000_ensure_restaurant_order_pks_autoincrement
+            // permanently fixes the schema; this block remains as a safety net.
+            // Wrap in a transaction with row-level lock to make max(id)+1
+            // race-safe against concurrent POS terminals.
             try {
                 $order->save();
             } catch (\Illuminate\Database\QueryException $qe) {
-                if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
-                    $nextId = (int) DB::table('restaurant_orders')->max('id') + 1;
-                    $order->id = $nextId > 0 ? $nextId : 1;
-                    $order->save();
-                } else {
+                if (!str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
                     throw $qe;
                 }
+                DB::transaction(function () use ($order) {
+                    $nextId = (int) DB::table('restaurant_orders')
+                        ->lockForUpdate()
+                        ->max('id') + 1;
+                    $order->id = $nextId > 0 ? $nextId : 1;
+                    $order->save();
+                });
             }
 
             $totalAmount = 0;
@@ -140,8 +149,13 @@ class PosController extends Controller
                         'total' => $lineTotal,
                     ]);
                 } catch (\Illuminate\Database\QueryException $qe) {
-                    if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
-                        $nextLineId = (int) DB::table('restaurant_order_items')->max('id') + 1;
+                    if (!str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
+                        throw $qe;
+                    }
+                    DB::transaction(function () use ($order, $item, $variantId, $itemData, $price, $lineTotal) {
+                        $nextLineId = (int) DB::table('restaurant_order_items')
+                            ->lockForUpdate()
+                            ->max('id') + 1;
                         DB::table('restaurant_order_items')->insert([
                             'id' => $nextLineId > 0 ? $nextLineId : 1,
                             'order_id' => $order->id,
@@ -153,9 +167,7 @@ class PosController extends Controller
                             'created_at' => now(),
                             'updated_at' => now(),
                         ]);
-                    } else {
-                        throw $qe;
-                    }
+                    });
                 }
                 $totalAmount += $lineTotal;
             }
@@ -228,21 +240,70 @@ class PosController extends Controller
         }
         $payable = $request->amount ? min($due, (float) $request->amount) : $due;
 
-        $rzpOrder = $this->razorpay->order->create([
+        $orderData = [
             'receipt' => 'restaurant_' . $order->id . '_' . time(),
-            'amount' => round($payable * 100),
+            'amount' => (int) round($payable * 100),
             'currency' => 'INR',
             'notes' => ['restaurant_order_id' => $order->id],
-        ]);
+        ];
+
+        // Vendor Route split — mirror the Resort/Event pattern so the vendor
+        // share auto-routes into their linked sub-merchant account, minus the
+        // platform commission. Without this block the order would land
+        // entirely in admin's account.
+        $vendor        = \App\Models\Owner::find(getOwnerParentId());
+        $platformFee   = 0.0;
+        $vendorAmount  = 0.0;
+        $splitAttached = false;
+
+        if ($vendor && $vendor->razorpay_account_id) {
+            $commissionType  = gs('platform_commission_type');
+            $commissionValue = (float) gs('platform_commission_value');
+
+            $platformFee  = $commissionType === 'percentage'
+                ? ($payable * $commissionValue) / 100
+                : $commissionValue;
+            $vendorAmount = $payable - $platformFee;
+
+            if ($vendorAmount > 0) {
+                $orderData['transfers'] = [[
+                    'account'  => $vendor->razorpay_account_id,
+                    'amount'   => (int) round($vendorAmount * 100),
+                    'currency' => 'INR',
+                    'notes'    => [
+                        'restaurant_order_id' => $order->id,
+                    ],
+                    'on_hold'  => 0,
+                ]];
+                $splitAttached = true;
+            }
+        }
+
+        $rzpOrder = $this->razorpay->order->create($orderData);
+
+        if ($splitAttached) {
+            \App\Models\RazorpayTransfer::create([
+                'payment_log_id'         => 0,
+                'booking_id'             => $order->id,
+                'owner_id'               => $vendor->id,
+                'amount'                 => $vendorAmount,
+                'platform_fee_retained'  => $platformFee,
+                'status'                 => 'pending',
+            ]);
+        }
 
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
             'rzp_order_id' => $rzpOrder->id,
             'amount' => $payable,
+            'amount_paise' => (int) round($payable * 100),
             'currency' => 'INR',
             'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
-            'redirect_url' => route('owner.restaurant.pos.razorpay.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrder->id]) . '?amount=' . $payable,
+            'split_attached' => $splitAttached,
+            'vendor_amount' => $vendorAmount,
+            'platform_fee' => $platformFee,
+            'vendor_linked' => $vendor && $vendor->razorpay_account_id ? true : false,
         ]);
     }
 

@@ -17,7 +17,7 @@ class GuestAccount extends Authenticatable
     protected $table = 'guest_accounts';
 
     protected $fillable = [
-        'owner_id', 'hotel_id', 'firstname', 'lastname', 'email', 'phone',
+        'owner_id', 'hotel_id', 'outlet_id', 'module_type', 'firstname', 'lastname', 'email', 'phone',
         'password', 'profile_image', 'bio', 'email_verified_at',
         'phone_verified_at', 'last_login_at', 'last_login_ip', 'is_active'
     ];
@@ -41,6 +41,11 @@ class GuestAccount extends Authenticatable
     public function owner(): BelongsTo
     {
         return $this->belongsTo(Owner::class);
+    }
+
+    public function outlet(): BelongsTo
+    {
+        return $this->belongsTo(BusinessOutlet::class, 'outlet_id');
     }
 
     public function bookings(): HasMany
@@ -86,5 +91,32 @@ class GuestAccount extends Authenticatable
     public function scopeByHotel($query, $hotelId)
     {
         return $query->where('hotel_id', $hotelId);
+    }
+
+    public function scopeByOutlet($query, $outletId)
+    {
+        return $query->where('outlet_id', $outletId);
+    }
+
+    public function scopeByModule($query, $module)
+    {
+        return $query->where('module_type', $module);
+    }
+
+    public function scopeByOwner($query, $ownerId)
+    {
+        return $query->where('owner_id', $ownerId);
+    }
+
+    /**
+     * Get the business context string: vendor > business_model > outlet
+     */
+    public function getBusinessContextAttribute(): string
+    {
+        $parts = [];
+        if ($this->owner) $parts[] = $this->owner->fullname;
+        if ($this->module_type) $parts[] = ucfirst($this->module_type);
+        if ($this->outlet) $parts[] = $this->outlet->display_name;
+        return implode(' > ', $parts) ?: 'N/A';
     }
 }
