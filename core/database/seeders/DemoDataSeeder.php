@@ -56,6 +56,24 @@ class DemoDataSeeder extends Seeder
             $this->createPOS();
             $this->createBusinessSettings();
             $this->createMisc();
+            $this->createExtendedHRM();
+            $this->createDutyRoster();
+            $this->createTransport();
+            $this->createNotifications();
+            $this->createCronAndLogs();
+            $this->createLaundry();
+            $this->createCleaning();
+            $this->createMaintenance();
+            $this->createChannelAndExcise();
+            $this->createDigitalKeys();
+            $this->createDepositsAndTransactions();
+            $this->createFeaturePurchases();
+            $this->createRecommendations();
+            $this->createReportsAndAlerts();
+            $this->createWhatsApp();
+            $this->createCurrencyRates();
+            $this->createChangelogViews();
+            $this->createNewsletter();
             $this->log("Done! Login: " . self::DEMO_EMAIL . " / password");
         } catch (\Exception $e) {
             $this->log("Failed: " . $e->getMessage());
@@ -98,6 +116,36 @@ class DemoDataSeeder extends Seeder
             'website_analytics', 'webhook_deliveries', 'webhook_event_logs', 'webhooks',
             'owner_logins', 'owner_payment_gateways', 'owner_notifications',
             'currency_configurations', 'outlet_business_settings', 'owner_business_settings',
+            'dr_assigned_rosters', 'dr_rosters', 'dr_shifts',
+            'transport_bookings', 'transport_vehicles', 'transport_drivers',
+            'tf_vehicle_bookings', 'tf_vehicle_details', 'tf_flight_details',
+            'hrm_employee_salary_payment', 'hrm_employee_salary_setup', 'hrm_salary_setup_header', 'hrm_salary_sheet_generate',
+            'hrm_salary_types', 'hrm_weekly_holidays', 'hrm_emp_attendance', 'hrm_employee_history', 'hrm_employee_performance',
+            'hrm_grand_loans', 'hrm_loan_installments', 'hrm_attendances', 'hrm_leaves', 'hrm_leave_applications', 'hrm_payrolls', 'hrm_payroll_holidays',
+            'laundry_orders', 'hk_laundry_order_items', 'hk_laundry_orders',
+            'cleaning_workflows',
+            'maintenance_tickets',
+            'in_app_chat_messages',
+            'cp_bookings', 'cp_slots', 'cp_settings', 'cp_vehicle_types', 'cp_zones',
+            'reminder_notifications',
+            'wa_settings',
+            'digital_key_access_logs', 'digital_key_shares', 'digital_keys',
+            'excise_stock_registers', 'e_invoice_logs',
+            'restaurant_order_channels',
+            'recommendation_feedback', 'recommendation_models', 'recommendation_training_data', 'recommendations',
+            'feature_purchase_logs', 'owner_features',
+            'deposits', 'transactions', 'withdrawals',
+            'notification_logs', 'notification_templates',
+            'custom_report_templates', 'custom_saved_reports', 'report_schedules',
+            'pricing_logs',
+            'cyber_decimal_logs', 'update_logs',
+            'cron_jobs', 'cron_job_logs', 'cron_schedules',
+            'upselling_opportunities',
+            'mobile_checkin_checkout_logs', 'device_tokens',
+            'reminder_notifications',
+            'owner_password_resets',
+            'changelog_views',
+            'subscribers', 'newsletter_subscribers', 'site_newsletter_subscribers',
             'hotel_settings',
         ];
 
@@ -784,18 +832,186 @@ class DemoDataSeeder extends Seeder
     private function createMisc()
     {
         try {
-            // Owner login log
             DB::table('owner_logins')->insert(['owner_id' => $this->oid, 'ip' => '127.0.0.1', 'created_at' => now(), 'updated_at' => now()]);
-            // Payment gateways
             DB::table('owner_payment_gateways')->insert(['owner_id' => $this->oid, 'gateway_name' => 'razorpay', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
-            // Currency
-            DB::table('currency_configurations')->insertOrIgnore(['owner_id' => $this->oid, 'currency' => 'INR', 'symbol' => '₹', 'created_at' => now(), 'updated_at' => now()]);
-            // Muhurat dates
+            DB::table('currency_configurations')->insertOrIgnore(['owner_id' => $this->oid, 'currency' => 'INR', 'symbol' => chr(0xE2).chr(0x82).chr(0xB9), 'created_at' => now(), 'updated_at' => now()]);
             DB::table('muhurat_dates')->insertOrIgnore(['date' => now()->addMonths(2)->format('Y-m-d'), 'occasion' => 'Akshaya Tritiya', 'created_at' => now(), 'updated_at' => now()]);
-            // Notification
             DB::table('owner_notifications')->insert(['owner_id' => $this->oid, 'title' => 'Welcome!', 'message' => 'Your demo account is ready', 'is_read' => false, 'created_at' => now(), 'updated_at' => now()]);
-            // Webhook
-            DB::table('webhooks')->insert(['owner_id' => $this->oid, 'url' => 'https://example.com/webhook', 'events' => '["booking.created"]', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('webhooks')->insert(['owner_id' => $this->oid, 'url' => 'https://example.com/webhook', 'events' => json_encode(['booking.created']), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createExtendedHRM()
+    {
+        try {
+            $sid = DB::table('hrm_salary_types')->insertGetId(['owner_id' => $this->oid, 'name' => 'Basic', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_salary_setup_header')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'basic_salary' => 30000, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_emp_attendance')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'date' => now()->subDays(1)->format('Y-m-d'), 'status' => 'present', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_employee_history')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'action' => 'Hired', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_employee_performance')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'score' => 4.5, 'review_date' => now()->format('Y-m-d'), 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_leaves')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'start_date' => now()->addDays(10)->format('Y-m-d'), 'end_date' => now()->addDays(11)->format('Y-m-d'), 'status' => 'approved', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_leave_applications')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'leave_type_id' => DB::table('hrm_leave_types')->where('owner_id', $this->oid)->value('id') ?? 1, 'reason' => 'Personal', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_weekly_holidays')->insert(['owner_id' => $this->oid, 'day' => 'Sunday', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_attendances')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'date' => now()->subDays(1)->format('Y-m-d'), 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_payrolls')->insert(['owner_id' => $this->oid, 'staff_id' => DB::table('staff')->where('owner_id', $this->oid)->value('id'), 'month' => now()->format('Y-m'), 'amount' => 35000, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hrm_payroll_holidays')->insert(['owner_id' => $this->oid, 'date' => now()->format('Y-m-d'), 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createDutyRoster()
+    {
+        try {
+            $sid = DB::table('staff')->where('owner_id', $this->oid)->value('id');
+            $rid = DB::table('duty_rosters')->where('owner_id', $this->oid)->value('id');
+            if ($sid) {
+                $shid = DB::table('dr_shifts')->insertGetId(['owner_id' => $this->oid, 'name' => 'Morning', 'start_time' => '06:00', 'end_time' => '14:00', 'created_at' => now(), 'updated_at' => now()]);
+                $rostId = DB::table('dr_rosters')->insertGetId(['owner_id' => $this->oid, 'shift_id' => $shid, 'staff_id' => $sid, 'date' => now()->format('Y-m-d'), 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('dr_assigned_rosters')->insert(['owner_id' => $this->oid, 'roster_id' => $rostId, 'staff_id' => $sid, 'created_at' => now(), 'updated_at' => now()]);
+            }
+        } catch (\Exception $e) {}
+    }
+
+    private function createTransport()
+    {
+        try {
+            $did = DB::table('transport_drivers')->insertGetId(['owner_id' => $this->oid, 'name' => 'Mohan Lal', 'phone' => '+91981003333', 'license_no' => 'MH01-2020001', 'created_at' => now(), 'updated_at' => now()]);
+            $vid = DB::table('transport_vehicles')->insertGetId(['owner_id' => $this->oid, 'vehicle_no' => 'MH01AB9999', 'type' => 'SUV', 'seats' => 7, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('transport_bookings')->insert(['owner_id' => $this->oid, 'vehicle_id' => $vid, 'driver_id' => $did, 'guest_name' => 'Rajesh Patel', 'date' => now()->addDays(2)->format('Y-m-d'), 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('tf_vehicle_details')->insert(['owner_id' => $this->oid, 'vehicle_no' => 'MH01CC5555', 'charge_per_km' => 15, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('tf_flight_details')->insert(['owner_id' => $this->oid, 'flight_no' => 'AI-101', 'airline' => 'Air India', 'origin' => 'Mumbai', 'destination' => 'Delhi', 'departure' => now()->addDays(5)->format('Y-m-d H:i:s'), 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createNotifications()
+    {
+        try {
+            DB::table('notification_logs')->insert(['owner_id' => $this->oid, 'type' => 'email', 'subject' => 'Booking Confirmed', 'recipient' => 'demo@grandindian.com', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('notification_templates')->insert(['name' => 'booking_confirmation', 'subject' => 'Booking #{booking_number} Confirmed', 'body' => 'Your booking is confirmed', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('reminder_notifications')->insert(['owner_id' => $this->oid, 'title' => 'Upcoming Check-in', 'message' => 'Guest arriving tomorrow', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('device_tokens')->insert(['owner_id' => $this->oid, 'token' => 'demo_fcm_token_12345', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('mobile_checkin_checkout_logs')->insert(['owner_id' => $this->oid, 'booking_id' => DB::table('bookings')->where('owner_id', $this->oid)->value('id'), 'action' => 'checkin', 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createCronAndLogs()
+    {
+        try {
+            DB::table('cron_jobs')->insertOrIgnore(['name' => 'Nightly Reports', 'command' => 'reports:generate', 'schedule' => '0 2 * * *', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('cron_job_logs')->insert(['cron_job_id' => DB::table('cron_jobs')->value('id') ?? 1, 'status' => 'success', 'output' => 'Completed', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('cron_schedules')->insert(['name' => 'Daily Cleanup', 'frequency' => 'daily', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('update_logs')->insert(['version' => '1.0', 'description' => 'Initial setup', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('upselling_opportunities')->insert(['owner_id' => $this->oid, 'guest_id' => DB::table('guests')->where('email', 'rajesh.patel@email.com')->value('id'), 'suggestion' => 'Room upgrade to Premium Suite', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createLaundry()
+    {
+        try {
+            $hid = $this->hids['hotel'];
+            $oid = DB::table('laundry_orders')->insertGetId(['owner_id' => $this->oid, 'hotel_id' => $hid, 'guest_name' => 'Rajesh Patel', 'room_no' => '101', 'total' => 500, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('hk_laundry_order_items')->insert(['laundry_order_id' => $oid, 'item_name' => 'Shirt', 'qty' => 2, 'price' => 50, 'total' => 100, 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createCleaning()
+    {
+        try {
+            DB::table('cleaning_workflows')->insert(['owner_id' => $this->oid, 'hotel_id' => $this->hids['hotel'], 'name' => 'Standard Room Cleaning', 'steps' => json_encode(['Vacuum', 'Dust', 'Mop', 'Sanitize']), 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createMaintenance()
+    {
+        try {
+            DB::table('maintenance_tickets')->insert(['owner_id' => $this->oid, 'hotel_id' => $this->hids['hotel'], 'title' => 'AC not cooling', 'room_no' => '102', 'priority' => 'high', 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createChannelAndExcise()
+    {
+        try {
+            DB::table('restaurant_order_channels')->insertOrIgnore(['owner_id' => $this->oid, 'channel' => 'zomato', 'is_enabled' => true, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('excise_stock_registers')->insert(['owner_id' => $this->oid, 'item_name' => 'Whisky', 'opening_stock' => 100, 'closing_stock' => 95, 'date' => now()->format('Y-m-d'), 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('e_invoice_logs')->insert(['owner_id' => $this->oid, 'invoice_no' => 'INV-DEMO-001', 'status' => 'generated', 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createDigitalKeys()
+    {
+        try {
+            $bookingId = DB::table('bookings')->where('owner_id', $this->oid)->value('id');
+            if ($bookingId) {
+                $did = DB::table('digital_keys')->insertGetId(['booking_id' => $bookingId, 'key_code' => 'DK' . rand(1000, 9999), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('digital_key_access_logs')->insert(['digital_key_id' => $did, 'action' => 'unlock', 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('digital_key_shares')->insert(['digital_key_id' => $did, 'shared_with' => 'Priya Singh', 'valid_until' => now()->addDays(2), 'created_at' => now(), 'updated_at' => now()]);
+            }
+        } catch (\Exception $e) {}
+    }
+
+    private function createDepositsAndTransactions()
+    {
+        try {
+            $trx = 'DEMO' . date('Ymd') . rand(100, 999);
+            DB::table('deposits')->insert(['owner_id' => $this->oid, 'trx' => $trx, 'amount' => 10000, 'charge' => 0, 'rate' => 1, 'final_amo' => 10000, 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('transactions')->insert(['owner_id' => $this->oid, 'trx' => $trx, 'amount' => 10000, 'charge' => 0, 'post_balance' => 10000, 'trx_type' => '+', 'details' => 'Demo deposit', 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createFeaturePurchases()
+    {
+        try {
+            DB::table('owner_features')->insertOrIgnore(['owner_id' => $this->oid, 'feature_name' => 'extra_sms', 'is_enabled' => true, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('feature_purchase_logs')->insert(['owner_id' => $this->oid, 'feature_name' => 'extra_sms', 'amount' => 500, 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createRecommendations()
+    {
+        try {
+            $rid = DB::table('recommendation_models')->insertGetId(['name' => 'room_upgrade', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('recommendations')->insert(['owner_id' => $this->oid, 'model_id' => $rid, 'guest_id' => DB::table('guests')->where('email', 'rajesh.patel@email.com')->value('id'), 'suggestion' => 'Upgrade to Premium Suite based on booking history', 'score' => 0.85, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('recommendation_training_data')->insert(['model_id' => $rid, 'features' => json_encode(['nights' => 5, 'spend' => 25000]), 'label' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('recommendation_feedback')->insert(['recommendation_id' => DB::table('recommendations')->where('owner_id', $this->oid)->value('id'), 'rating' => 4, 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createReportsAndAlerts()
+    {
+        try {
+            DB::table('custom_report_templates')->insert(['owner_id' => $this->oid, 'name' => 'Monthly Revenue', 'columns' => json_encode(['month', 'revenue', 'bookings']), 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('custom_saved_reports')->insert(['owner_id' => $this->oid, 'name' => 'July 2026 Summary', 'template_id' => DB::table('custom_report_templates')->where('owner_id', $this->oid)->value('id') ?? 1, 'data' => json_encode(['revenue' => 500000]), 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('report_schedules')->insert(['owner_id' => $this->oid, 'name' => 'Weekly Report', 'frequency' => 'weekly', 'recipients' => 'demo@grandindian.com', 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createWhatsApp()
+    {
+        try {
+            DB::table('wa_settings')->insertOrIgnore(['owner_id' => $this->oid, 'phone_number_id' => '123456789', 'access_token' => 'demo_token', 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createCurrencyRates()
+    {
+        try {
+            DB::table('currency_exchange_rates')->insertOrIgnore(['base_currency' => 'INR', 'target_currency' => 'USD', 'rate' => 0.012, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('currency_conversion_logs')->insert(['original_currency' => 'INR', 'target_currency' => 'USD', 'original_amount' => 1000, 'converted_amount' => 12, 'rate' => 0.012, 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createChangelogViews()
+    {
+        try {
+            DB::table('changelog_views')->insert(['changelog_id' => DB::table('changelogs')->first()->id ?? 1, 'created_at' => now(), 'updated_at' => now()]);
+        } catch (\Exception $e) {}
+    }
+
+    private function createNewsletter()
+    {
+        try {
+            DB::table('newsletter_subscribers')->insertOrIgnore(['email' => 'subscriber1@email.com', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('site_newsletter_subscribers')->insertOrIgnore(['email' => 'subscriber2@email.com', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('subscribers')->insertOrIgnore(['email' => 'subscriber3@email.com', 'created_at' => now(), 'updated_at' => now()]);
         } catch (\Exception $e) {}
     }
 }
