@@ -547,5 +547,8 @@ Route::middleware('admin')->group(function () {
             Route::get('selector', 'guestSelector')->name('selector');
             Route::get('login-as/{guestId}', 'loginAsGuest')->name('login.as');
         });
+
+        // Demo Data
+        Route::post('demo-data/handle', 'AdminController@handleDemoData')->name('demo.data.handle');
     });
 });

@@ -19,6 +19,28 @@
         </div>
     </div>
 
+    <div class="card border mt-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h6 class="mb-0"><i class="las la-database"></i> @lang('Demo Data Management')</h6>
+            <small class="text-muted">@lang('For testing & client demos')</small>
+        </div>
+        <div class="card-body">
+            <div class="d-flex gap-3 flex-wrap">
+                <button class="btn btn--success demoDataBtn" data-action="seed">
+                    <i class="las la-play-circle"></i> @lang('Import Demo Data')
+                </button>
+                <button class="btn btn--danger demoDataBtn" data-action="clean">
+                    <i class="las la-trash-alt"></i> @lang('Delete All Demo Data')
+                </button>
+                <span id="demoStatus" class="align-self-center"></span>
+            </div>
+            <small class="text-muted mt-2 d-block">
+                @lang('Creates 1 demo vendor with 5 business models (hotel, restaurant, bar, banquet, resort), 10 outlets, rooms, full restaurant & bar menus, bookings, events, resort packages, staff, website, and test data. Login:') 
+                <code>demo@grandindian.com</code> / <code>password</code>
+            </small>
+        </div>
+    </div>
+
     <div class="row mb-none-30 mt-30">
         <div class="col-xl-6 mb-30">
             <div class="card">
@@ -264,6 +286,33 @@
 
         $('#dwDatePicker').on('apply.daterangepicker', (event, picker) => depositWithdrawChart(picker.startDate, picker.endDate));
         $('#trxDatePicker').on('apply.daterangepicker', (event, picker) => transactionChart(picker.startDate, picker.endDate));
+
+        // Demo Data Management
+        $('.demoDataBtn').on('click', function() {
+            const action = $(this).data('action');
+            const $btn = $(this);
+            const $status = $('#demoStatus');
+            const confirmMsg = action === 'clean'
+                ? 'Are you sure? This will delete ALL demo data including bookings, rooms, menus, etc.'
+                : 'This will seed demo data (hotels, restaurants, bar, banquet, resort, bookings, staff, etc). Continue?';
+
+            if (!confirm(confirmMsg)) return;
+
+            $btn.prop('disabled', true);
+            $status.html('<i class="las la-spinner la-spin text--info"></i> ' + (action === 'clean' ? 'Cleaning...' : 'Seeding...'));
+
+            $.post('{{ route('admin.demo.data.handle') }}', {
+                _token: '{{ csrf_token() }}',
+                action: action
+            }, function(res) {
+                $status.html('<span class="text--success"><i class="las la-check-circle"></i> ' + res.message + '</span>');
+                setTimeout(() => $status.html(''), 5000);
+            }).fail(function(xhr) {
+                $status.html('<span class="text--danger"><i class="las la-times-circle"></i> ' + (xhr.responseJSON?.message || 'Failed') + '</span>');
+            }).always(function() {
+                $btn.prop('disabled', false);
+            });
+        });
     </script>
 @endpush
 @push('style')

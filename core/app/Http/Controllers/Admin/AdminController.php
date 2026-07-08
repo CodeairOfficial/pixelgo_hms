@@ -427,5 +427,29 @@ class AdminController extends Controller
         return response()->json(['success' => true, 'message' => 'Changelog popup will not be shown again']);
     }
 
+    public function handleDemoData(Request $request)
+    {
+        $action = $request->input('action', 'seed');
+        
+        if (!in_array($action, ['seed', 'clean'])) {
+            return response()->json(['success' => false, 'message' => 'Invalid action'], 400);
+        }
+
+        $seeder = new \Database\Seeders\DemoDataSeeder();
+        $seeder->setCommand(\Artisan::command('', fn() => null));
+        
+        try {
+            if ($action === 'clean') {
+                $seeder->clean();
+                return response()->json(['success' => true, 'message' => 'All demo data deleted successfully!']);
+            } else {
+                $seeder->seed();
+                return response()->json(['success' => true, 'message' => 'Demo data imported! Login: demo@grandindian.com / password']);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+
 
 }
