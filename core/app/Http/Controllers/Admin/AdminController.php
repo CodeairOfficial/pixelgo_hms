@@ -430,7 +430,7 @@ class AdminController extends Controller
     public function demoDataPage()
     {
         $pageTitle = 'Demo Data Management';
-        $demoExists = \DB::table('owners')->where('email', \Database\Seeders\DemoDataSeeder::DEMO_OWNER_EMAIL)->exists();
+        $demoExists = \DB::table('owners')->where('email', \Database\Seeders\DemoDataSeeder::DEMO_EMAIL)->exists();
         return view('admin.demo.index', compact('pageTitle', 'demoExists'));
     }
 
