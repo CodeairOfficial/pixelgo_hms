@@ -637,12 +637,33 @@ class DemoDataSeeder extends Seeder
 
     private function createHotelSettings()
     {
+        $countryId = DB::table('countries')->value('id') ?? 101;
+        $cityId = DB::table('cities')->value('id') ?? 1;
+        $locationId = DB::table('locations')->value('id') ?? 1;
+        $names = ['hotel' => 'Grand Palace Hotel', 'restaurant' => 'Spice Route', 'bar' => 'SkyLounge Bar', 'banquet' => 'Imperial Banquet', 'resort' => 'Serenity Resort'];
+
         foreach ($this->hids as $m => $hid) {
             DB::table('hotel_settings')->insert([
-                'owner_id' => $this->oid, 'hotel_id' => $hid,
-                'latitude' => '19.0760', 'longitude' => '72.8777',
-                'checkin_time' => '12:00:00', 'checkout_time' => '11:00:00',
+                'owner_id' => $this->oid,
+                'hotel_id' => $hid,
+                'name' => $names[$m] ?? 'Grand Indian',
+                'star_rating' => $m === 'hotel' ? 5 : ($m === 'resort' ? 4 : 3),
+                'country_id' => $countryId,
+                'city_id' => $cityId,
+                'location_id' => $locationId,
+                'latitude' => 19.0760,
+                'longitude' => 72.8777,
+                'hotel_address' => 'Mumbai, Maharashtra, India',
+                'tax_name' => 'GST',
+                'gstin' => '27AABCG1234M1Z0',
+                'tax_percentage' => 18.00,
+                'checkin_time' => '12:00:00',
+                'checkout_time' => '11:00:00',
+                'cancellation_policy' => 'Free cancellation up to 24 hours before check-in.',
                 'guest_site_enabled' => true,
+                'landing_page_enabled' => true,
+                'guest_restaurant_enabled' => true,
+                'kyc_required_for_booking' => false,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
