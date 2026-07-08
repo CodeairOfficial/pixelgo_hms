@@ -83,6 +83,11 @@ class DemoDataSeeder extends Seeder
             } catch (\Exception $e) {}
         }
 
+        // Clean orphaned staff by demo email pattern
+        try { DB::table('staff')->where('email', 'like', '%@grandindian.com')->delete(); } catch (\Exception $e) {}
+        // Clean any demo owner by email (catches owner_id changes across failed runs)
+        try { DB::table('owners')->where('email', self::DEMO_EMAIL)->delete(); } catch (\Exception $e) {}
+
         DB::table('hotels')->where('owner_id', $oid)->delete();
         DB::table('business_outlets')->where('owner_id', $oid)->delete();
         DB::table('owners')->where('id', $oid)->delete();
