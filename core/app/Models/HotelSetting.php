@@ -11,7 +11,7 @@ class HotelSetting extends Model
     use CurrentOwner;
 
             protected $fillable = [
-                'hotel_name',
+                'name',
                 'latitude',
                 'longitude',
                 'hotel_address',

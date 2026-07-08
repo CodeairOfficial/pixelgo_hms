@@ -93,8 +93,8 @@ class HotelSettingController extends Controller
         }
         $website->save();
 
-        // Handle address from autocomplete or manual input
-        $hotelSetting->hotel_address           = $request->hotel_address_autocomplete ?? $request->hotel_address;
+        // Handle address input
+        $hotelSetting->hotel_address           = $request->hotel_address;
         $hotelSetting->latitude                = $request->latitude;
         $hotelSetting->longitude               = $request->longitude;
         $hotelSetting->google_place_id         = $request->google_place_id;
@@ -178,10 +178,9 @@ class HotelSettingController extends Controller
     private function validation($request)
     {
         $request->validate([
-            'hotel_address'             => 'required_without:hotel_address_autocomplete|string',
-            'hotel_address_autocomplete' => 'required_without:hotel_address|string',
-            'latitude'                  => 'required|numeric|between:-90,90',
-            'longitude'                 => 'required|numeric|between:-180,180',
+            'hotel_address'             => 'nullable|string',
+            'latitude'                  => 'nullable|numeric|between:-90,90',
+            'longitude'                 => 'nullable|numeric|between:-180,180',
             'country_name'              => 'nullable|string',
             'city_name'                 => 'nullable|string',
             'state_name'                => 'nullable|string',
