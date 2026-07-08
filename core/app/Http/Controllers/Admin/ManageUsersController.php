@@ -27,8 +27,8 @@ class ManageUsersController extends Controller
             $guest->name = $user->fullname;
             $guest->username = $user->username;
             $guest->email = $user->email;
-            $guest->mobile = $user->mobile;
-            $guest->address = $user->address->address ?? '';
+            $guest->mobile = $user->dial_code . $user->mobile;
+            $guest->address = $user->address?->address ?? '';
             $guest->status = 1;
             $guest->save();
         }

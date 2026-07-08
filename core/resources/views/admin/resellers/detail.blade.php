@@ -132,7 +132,10 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>@lang('Mobile Number') </label>
-                                    <input class="form-control" type="text" name="mobile" value="{{$reseller->mobile}}" required>
+                                    <div class="input-group">
+                                        <span class="input-group-text mobile-code">+91</span>
+                                        <input class="form-control" type="text" name="mobile" value="{{$reseller->mobile}}" required>
+                                    </div>
                                 </div>
                             </div>
                         </div>
