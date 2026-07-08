@@ -22,10 +22,11 @@ class DemoDataSeeder extends Seeder
 
     public function seed()
     {
+        $this->log('Cleaning existing demo data first...');
+        $this->clean();
         $this->log('Seeding demo data...');
-        DB::beginTransaction();
         try {
-            if (!$this->createOwner()) { DB::rollBack(); return; }
+            $this->createOwner();
             $this->createHotels();
             $this->createOutlets();
             $this->createRooms();
@@ -39,11 +40,9 @@ class DemoDataSeeder extends Seeder
             $this->createStaff();
             $this->createHotelSettings();
             $this->createSubscriptions();
-            DB::commit();
-            $this->log("✓ Done! Login: " . self::DEMO_EMAIL . " / password");
+            $this->log("Done! Login: " . self::DEMO_EMAIL . " / password");
         } catch (\Exception $e) {
-            DB::rollBack();
-            $this->log("✗ Failed: " . $e->getMessage());
+            $this->log("Failed: " . $e->getMessage());
         }
     }
 

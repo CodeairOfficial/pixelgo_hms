@@ -1,51 +1,46 @@
 @extends('admin.layouts.app')
 
 @section('panel')
-<div class="row">
-    <div class="col-lg-12">
+<div class="row justify-content-center">
+    <div class="col-lg-8">
         <div class="card">
-            <div class="card-header d-flex justify-content-between">
-                <h5 class="card-title">@lang('Demo Data Management')</h5>
-                <span class="badge bg--{{ $demoExists ? 'success' : 'dark' }}">
-                    @if($demoExists)
-                        <i class="las la-check-circle"></i> @lang('Demo Data Present')
-                    @else
-                        @lang('No Demo Data')
-                    @endif
-                </span>
+            <div class="card-header">
+                <h5 class="card-title"><i class="las la-database"></i> @lang('Demo Data Management')</h5>
+                <small class="text-muted">@lang('Quickly seed or clean realistic Indian hospitality data for testing & demos')</small>
             </div>
             <div class="card-body">
-                <div class="alert alert-info">
-                    <i class="las la-info-circle"></i>
-                    @lang('Creates 1 demo vendor with 5 business models (Hotel, Restaurant, Bar, Banquet, Resort), 10 outlets, rooms, full restaurant & bar menus, bookings, events, resort packages, staff, and website.')
-                </div>
-
-                <div class="row gy-4">
-                    <div class="col-md-6">
-                        <div class="card border-primary">
-                            <div class="card-body text-center p-4">
-                                <i class="las la-play-circle fa-3x text--primary mb-3"></i>
-                                <h5>@lang('Import Demo Data')</h5>
-                                <p class="text-muted small">@lang('Seeds realistic Indian hospitality data for testing and client demos.')</p>
-                                <code class="d-block mb-3">demo@grandindian.com / password</code>
-                                <button class="btn btn--primary w-100 demoActionBtn" data-action="seed">
-                                    <i class="las la-play-circle"></i> @lang('Import Demo Data')
-                                </button>
-                            </div>
-                        </div>
+                @if($demoExists)
+                <div class="alert alert-success d-flex align-items-center">
+                    <i class="las la-check-circle fa-2x me-2"></i>
+                    <div>
+                        <strong>@lang('Demo data is present')</strong><br>
+                        <small>@lang('Login') <code>demo@grandindian.com</code> / <code>password</code></small>
                     </div>
-                    <div class="col-md-6">
-                        <div class="card border-danger">
-                            <div class="card-body text-center p-4">
-                                <i class="las la-trash-alt fa-3x text--danger mb-3"></i>
-                                <h5>@lang('Delete Demo Data')</h5>
-                                <p class="text-muted small">@lang('Removes all demo data including bookings, rooms, menus, and test accounts. Production data is NOT affected.')</p>
-                                <div class="mb-3">&nbsp;</div>
-                                <button class="btn btn--danger w-100 demoActionBtn" data-action="clean">
-                                    <i class="las la-trash-alt"></i> @lang('Delete All Demo Data')
-                                </button>
-                            </div>
-                        </div>
+                </div>
+                @else
+                <div class="alert alert-dark d-flex align-items-center">
+                    <i class="las la-info-circle fa-2x me-2"></i>
+                    <div>
+                        <strong>@lang('No demo data found')</strong><br>
+                        <small>@lang('Click Import to seed sample data for all 5 business models')</small>
+                    </div>
+                </div>
+                @endif
+
+                <div class="row g-3 mt-2">
+                    <div class="col-sm-6">
+                        <button class="btn btn--primary btn-lg w-100 py-3 demoBtn" data-action="seed">
+                            <i class="las la-play-circle fa-lg"></i><br>
+                            <strong>@lang('Import Demo Data')</strong><br>
+                            <small>@lang('Hotels · Restaurant · Bar · Banquet · Resort')</small>
+                        </button>
+                    </div>
+                    <div class="col-sm-6">
+                        <button class="btn btn--danger btn-lg w-100 py-3 demoBtn" data-action="clean" @if(!$demoExists) disabled @endif>
+                            <i class="las la-trash-alt fa-lg"></i><br>
+                            <strong>@lang('Delete All Demo Data')</strong><br>
+                            <small>@lang('Rooms, bookings, menus, staff, website')</small>
+                        </button>
                     </div>
                 </div>
 
@@ -58,28 +53,38 @@
 
 @push('script')
 <script>
-$('.demoActionBtn').on('click', function() {
+$('.demoBtn').on('click', function() {
     const action = $(this).data('action');
     const $btn = $(this);
     const $result = $('#demoResult');
-    const confirmMsg = action === 'clean'
-        ? 'Are you sure? This will delete ALL demo data including bookings, rooms, menus, etc.'
-        : 'This will seed demo data. Continue?';
 
-    if (!confirm(confirmMsg)) return;
+    if (action === 'clean' && !confirm('Delete ALL demo data? This cannot be undone.')) return;
+    if (action === 'seed' && !confirm('This will replace any existing demo data. Continue?')) return;
 
-    $btn.prop('disabled', true).html('<i class="las la-spinner la-spin"></i> ' + (action === 'clean' ? 'Cleaning...' : 'Seeding...'));
-    $result.html('');
+    $btn.prop('disabled', true);
+    $result.html('<div class="alert alert-info"><i class="las la-spinner la-spin"></i> ' + (action === 'clean' ? 'Cleaning...' : 'Seeding data, please wait...') + '</div>');
 
-    $.post('{{ route('admin.demo.data.handle') }}', {
-        _token: '{{ csrf_token() }}',
-        action: action
-    }, function(res) {
-        $result.html('<div class="alert alert-success"><i class="las la-check-circle"></i> ' + res.message + '</div>');
-        setTimeout(() => location.reload(), 2000);
-    }).fail(function(xhr) {
-        $result.html('<div class="alert alert-danger"><i class="las la-times-circle"></i> ' + (xhr.responseJSON?.message || 'Failed') + '</div>');
-        $btn.prop('disabled', false).html(action === 'clean' ? '<i class="las la-trash-alt"></i> Delete All Demo Data' : '<i class="las la-play-circle"></i> Import Demo Data');
+    $.ajax({
+        url: '{{ route('admin.demo.data.handle') }}',
+        method: 'POST',
+        data: { _token: '{{ csrf_token() }}', action: action },
+        dataType: 'json',
+        timeout: 30000,
+        success: function(res) {
+            if (res.success) {
+                $result.html('<div class="alert alert-success"><i class="las la-check-circle"></i> ' + res.message + '</div>');
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                $result.html('<div class="alert alert-danger">' + res.message + '</div>');
+                $btn.prop('disabled', false);
+            }
+        },
+        error: function(xhr) {
+            var msg = 'Request failed';
+            try { msg = JSON.parse(xhr.responseText).message; } catch(e) {}
+            $result.html('<div class="alert alert-danger"><i class="las la-times-circle"></i> ' + msg + '</div>');
+            $btn.prop('disabled', false);
+        }
     });
 });
 </script>
