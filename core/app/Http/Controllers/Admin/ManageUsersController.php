@@ -24,26 +24,25 @@ class ManageUsersController extends Controller
     {
         $user = User::findOrFail($id);
 
-        $guestAccount = GuestAccount::where('email', $user->email)->first();
-        if (!$guestAccount) {
-            $nameParts = explode(' ', trim($user->fullname ?? 'Guest'));
-            $firstOwner = Owner::first();
-
-            $guestAccount = new GuestAccount();
-            $guestAccount->owner_id = $firstOwner?->id ?? 1;
-            $guestAccount->hotel_id = $firstOwner?->hotels()->first()?->id ?? 1;
-            $guestAccount->firstname = $nameParts[0] ?? 'Guest';
-            $guestAccount->lastname = $nameParts[1] ?? '';
-            $guestAccount->email = $user->email;
-            $guestAccount->phone = $user->dial_code . $user->mobile;
-            $guestAccount->password = $user->password;
-            $guestAccount->is_active = true;
-            $guestAccount->save();
+        // guest guard uses Guest model (in-house hotel guests), not GuestAccount
+        $guest = Guest::where('email', $user->email)->first();
+        if (!$guest) {
+            $guest = new Guest();
+            $guest->name = $user->fullname;
+            $guest->username = $user->username;
+            $guest->email = $user->email;
+            $guest->mobile = $user->dial_code . $user->mobile;
+            $guest->address = $user->address?->address ?? '';
+            $guest->status = 1;
+            $guest->save();
         }
 
-        Auth::guard('guest')->login($guestAccount);
+        Auth::guard('guest')->login($guest);
 
-        $notify[] = ['success', 'Logged in as guest: ' . $guestAccount->full_name . '. You can now test guest features using this account.'];
+        // Guest added to database. Credentials:
+        // Login at any vendor website (e.g., subdomain.pixelgo.live/guest/login)
+        // Email: {{ user email }} | Use social login or register if needed
+        $notify[] = ['success', 'Guest profile created for: ' . $guest->name . ' (' . $guest->email . '). They can login at any vendor website using this email.'];
         return back()->withNotify($notify);
     }
 
