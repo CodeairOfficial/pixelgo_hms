@@ -103,19 +103,19 @@
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>@lang('Country')</label>
-                                    <input type="text" class="form-control" value="{{ $setting->country->name }}" disabled>
+                                    <input type="text" class="form-control" value="{{ $setting->country->name ?? 'Not Set' }}" disabled>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>@lang('City')</label>
-                                    <input type="text" class="form-control" value="{{ $setting->city->name }}" disabled>
+                                    <input type="text" class="form-control" value="{{ $setting->city->name ?? 'Not Set' }}" disabled>
                                 </div>
                             </div>
                             <div class="col-md-4">
                                 <div class="form-group">
                                     <label>@lang('Location')</label>
-                                    <input type="text" class="form-control" value="{{ $setting->location->name }}" disabled>
+                                    <input type="text" class="form-control" value="{{ $setting->location->name ?? 'Not Set' }}" disabled>
                                 </div>
                             </div>
                             <div class="col-12">

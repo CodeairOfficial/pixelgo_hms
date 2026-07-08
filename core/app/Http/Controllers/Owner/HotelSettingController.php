@@ -211,41 +211,28 @@ class HotelSettingController extends Controller
     
     private function handleAddressComponents($request, $hotelSetting)
     {
-        // For now, we'll store the address components as additional data
-        // In the future, these can be used to populate country/city/location dropdowns
-        // or create new entries in the respective tables
-        
-        // You can extend this method to:
-        // 1. Find or create country records based on country_name
-        // 2. Find or create city records based on city_name and country
-        // 3. Find or create location records based on state_name/zip_code
-        // 4. Update the hotelSetting with the appropriate IDs
-        
-        // For backward compatibility, we'll keep the existing structure
-        // but you can uncomment and modify the following code as needed:
-        
-        /*
         if ($request->filled('country_name')) {
-            $country = Country::firstOrCreate(['name' => $request->country_name]);
+            $country = \App\Models\Country::firstOrCreate(['name' => $request->country_name]);
             $hotelSetting->country_id = $country->id;
         }
-        
-        if ($request->filled('city_name') && isset($country)) {
-            $city = City::firstOrCreate([
+
+        if ($request->filled('city_name')) {
+            $countryId = $hotelSetting->country_id ?? \App\Models\Country::first()->id ?? 101;
+            $city = \App\Models\City::firstOrCreate([
                 'name' => $request->city_name,
-                'country_id' => $country->id
+                'country_id' => $countryId
             ]);
             $hotelSetting->city_id = $city->id;
         }
-        
-        if ($request->filled('state_name') && isset($city)) {
-            $location = Location::firstOrCreate([
+
+        if ($request->filled('state_name')) {
+            $cityId = $hotelSetting->city_id ?? \App\Models\City::first()->id ?? 1;
+            $location = \App\Models\Location::firstOrCreate([
                 'name' => $request->state_name,
-                'city_id' => $city->id
+                'city_id' => $cityId
             ]);
             $hotelSetting->location_id = $location->id;
         }
-        */
     }
 
     private function uploadCoverPhoto($request)
