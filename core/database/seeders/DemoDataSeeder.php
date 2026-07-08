@@ -181,10 +181,11 @@ class DemoDataSeeder extends Seeder
                 'description' => $rt['d'], 'status' => 1,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
-            // 3 rooms per type
+            // 3 rooms per type with unique numbers
             for ($r = 1; $r <= 3; $r++) {
-                DB::table('rooms')->insert([
-                    'room_number' => (100 + (count($this->hids) * 10) + $r) . '',
+                $rn = '1' . $this->oid . str_pad($r, 2, '0', STR_PAD_LEFT);
+                DB::table('rooms')->insertOrIgnore([
+                    'room_number' => $rn,
                     'room_type_id' => $rtId, 'owner_id' => $this->oid,
                     'hotel_id' => $hid, 'outlet_id' => $oid, 'status' => 1,
                     'created_at' => now(), 'updated_at' => now(),
