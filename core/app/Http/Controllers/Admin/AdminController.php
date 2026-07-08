@@ -427,6 +427,13 @@ class AdminController extends Controller
         return response()->json(['success' => true, 'message' => 'Changelog popup will not be shown again']);
     }
 
+    public function demoDataPage()
+    {
+        $pageTitle = 'Demo Data Management';
+        $demoExists = \DB::table('owners')->where('email', \Database\Seeders\DemoDataSeeder::DEMO_OWNER_EMAIL)->exists();
+        return view('admin.demo.index', compact('pageTitle', 'demoExists'));
+    }
+
     public function handleDemoData(Request $request)
     {
         $action = $request->input('action', 'seed');

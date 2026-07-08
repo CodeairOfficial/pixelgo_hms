@@ -548,7 +548,11 @@ Route::middleware('admin')->group(function () {
             Route::get('login-as/{guestId}', 'loginAsGuest')->name('login.as');
         });
 
-        // Demo Data
-        Route::post('demo-data/handle', 'AdminController@handleDemoData')->name('demo.data.handle');
+    });
+
+    // Demo Data Management (outside frontend prefix)
+    Route::controller('AdminController')->prefix('demo-data')->name('demo.data.')->group(function () {
+        Route::get('/', 'demoDataPage')->name('page');
+        Route::post('handle', 'handleDemoData')->name('handle');
     });
 });

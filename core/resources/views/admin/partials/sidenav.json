@@ -811,6 +811,19 @@
                 "title": "Cache",
                 "route_name": "admin.system.optimize",
                 "menu_active": "admin.system.optimize"
+            },
+            {
+                "keyword": [
+                    "Demo",
+                    "Demo Data",
+                    "Test Data",
+                    "Seeding",
+                    "Sample Data",
+                    "Testing"
+                ],
+                "title": "Demo Data",
+                "route_name": "admin.demo.data.page",
+                "menu_active": "admin.demo.data*"
             }
         ]
     },
