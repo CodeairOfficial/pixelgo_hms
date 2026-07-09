@@ -16,9 +16,6 @@ class OutletController extends Controller
         $vendor = authOwner();
         
         $outlets = BusinessOutlet::where('owner_id', $vendor->id)
-            ->with(['settings' => function($query) {
-                $query->where('module', 'hotel'); // Get hotel settings for each outlet
-            }])
             ->orderBy('module')
             ->orderBy('is_default', 'desc')
             ->orderBy('name')
