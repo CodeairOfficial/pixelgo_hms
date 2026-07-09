@@ -5,16 +5,102 @@
     <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:34px;flex-shrink:0">
   </a>
   <div class="nav-links" id="navLinks">
-    <a href="#modules">Business Modules</a>
-    <a href="#features">Features</a>
+    <!-- Solutions Mega Menu Trigger -->
+    <div class="nav-dropdown-wrap">
+      <a href="javascript:void(0)" class="nav-dropdown-trigger">Solutions ▾</a>
+      <div class="mega-menu">
+        <div class="mega-menu-inner">
+          <div class="mega-column">
+            <div class="mega-title">Core Modules</div>
+            <a href="{{ route('solutions.hotels') }}" class="mega-item">
+              <span class="mega-icon">🛎️</span>
+              <div>
+                <div class="mega-name">Hotel PMS</div>
+                <div class="mega-desc">Full hotel desk operations & daily booking engine</div>
+              </div>
+            </a>
+            <a href="{{ route('solutions.restaurant') }}" class="mega-item">
+              <span class="mega-icon">🍽️</span>
+              <div>
+                <div class="mega-name">Restaurant POS</div>
+                <div class="mega-desc">Kitchen Order Tickets (KOT) & table management</div>
+              </div>
+            </a>
+            <a href="{{ route('solutions.bar') }}" class="mega-item">
+              <span class="mega-icon">🍺</span>
+              <div>
+                <div class="mega-name">Bar Operations</div>
+                <div class="mega-desc">Excise stock logging & drink counter billing</div>
+              </div>
+            </a>
+          </div>
+          <div class="mega-column">
+            <div class="mega-title">Specialty Modules</div>
+            <a href="{{ route('solutions.banquet') }}" class="mega-item">
+              <span class="mega-icon">🎪</span>
+              <div>
+                <div class="mega-name">Banquet &amp; Events</div>
+                <div class="mega-desc">Event booking layouts, catering details &amp; BEO logs</div>
+              </div>
+            </a>
+            <a href="{{ route('solutions.resort') }}" class="mega-item">
+              <span class="mega-icon">🏞️</span>
+              <div>
+                <div class="mega-name">Resort &amp; Day Use</div>
+                <div class="mega-desc">Activities scheduler, packages &amp; zone billing</div>
+              </div>
+            </a>
+            <a href="{{ route('marketing.show', 'mobile-app') }}" class="mega-item">
+              <span class="mega-icon">📱</span>
+              <div>
+                <div class="mega-name">Flutter Mobile App</div>
+                <div class="mega-desc">Manage entire hotel operations from your phone</div>
+              </div>
+            </a>
+          </div>
+          <div class="mega-column featured-column">
+            <div class="mega-title">Why PixelGo</div>
+            <a href="{{ route('marketing.show', 'analytics-dashboard') }}" class="mega-item">
+              <span class="mega-icon">📊</span>
+              <div>
+                <div class="mega-name">Analytics &amp; Intelligence</div>
+                <div class="mega-desc">Live occupancy trends &amp; profit tracking</div>
+              </div>
+            </a>
+            <div class="mega-promo">
+              <div class="promo-text">Ready to unify your business operations?</div>
+              <a href="{{ route('vendor.request') }}" class="btn-primary" style="padding: 8px 16px; font-size: 0.8rem; color:#ffffff !important;">Register Business</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Company Dropdown Trigger -->
+    <div class="nav-dropdown-wrap">
+      <a href="javascript:void(0)" class="nav-dropdown-trigger">Company ▾</a>
+      <div class="dropdown-menu">
+        <a href="{{ route('marketing.show', 'about') }}" class="dropdown-item">
+          <span class="dropdown-icon">🏢</span>About Us
+        </a>
+        <a href="{{ route('marketing.show', 'careers') }}" class="dropdown-item">
+          <span class="dropdown-icon">💼</span>Careers
+        </a>
+        <a href="{{ route('marketing.show', 'partner-program') }}" class="dropdown-item">
+          <span class="dropdown-icon">🤝</span>Partner Program
+        </a>
+        <a href="{{ route('contact') }}" class="dropdown-item">
+          <span class="dropdown-icon">✉️</span>Contact Us
+        </a>
+      </div>
+    </div>
+
     <a href="#comparison">Why PixelGo</a>
-    <a href="#mobile">Mobile App</a>
   </div>
   <div class="nav-cta" id="navCta">
     <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
     <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
   </div>
-  <a href="{{ route('vendor.request') }}" class="btn-primary nav-mob-btn">Get Started</a>
   <button class="nav-burger" id="burgerBtn" aria-label="Menu" onclick="document.getElementById('mobileMenu').classList.toggle('open');this.classList.toggle('open')">
     <span></span><span></span><span></span>
   </button>
@@ -22,19 +108,78 @@
 
 <div class="mobile-menu" id="mobileMenu">
   <div class="mobile-menu-inner">
-    <a href="#modules">Business Modules</a>
-    <a href="#features">Features</a>
-    <a href="#comparison">Why PixelGo</a>
-    <a href="#mobile">Mobile App</a>
+    <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Core Modules</div>
+    <a href="{{ route('solutions.hotels') }}" style="padding-left: 24px;">Hotel PMS</a>
+    <a href="{{ route('solutions.restaurant') }}" style="padding-left: 24px;">Restaurant POS</a>
+    <a href="{{ route('solutions.bar') }}" style="padding-left: 24px;">Bar Operations</a>
+    
+    <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Specialty</div>
+    <a href="{{ route('solutions.banquet') }}" style="padding-left: 24px;">Banquet &amp; Events</a>
+    <a href="{{ route('solutions.resort') }}" style="padding-left: 24px;">Resort &amp; Day Use</a>
+    <a href="{{ route('marketing.show', 'mobile-app') }}" style="padding-left: 24px;">Flutter Mobile App</a>
+
+    <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Company</div>
+    <a href="{{ route('marketing.show', 'about') }}" style="padding-left: 24px;">About Us</a>
+    <a href="{{ route('contact') }}" style="padding-left: 24px;">Contact Us</a>
+
     <div class="mobile-menu-cta" style="color:white">
-      <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
-      <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
-      
+      <div class="mobile-login-row">
+        <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
+        <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
+      </div>
+      <a href="{{ route('vendor.request') }}" class="btn-primary" style="color: #ffffff !important;">Get Started</a>
     </div>
   </div>
 </div>
 <!-- ══ HERO ══ -->
-<section class="hero"> <div class="hero-bg"> <div class="orb orb-1"></div> <div class="orb orb-2"></div> <div class="orb orb-3"></div> </div> <div class="hero-left"> <div class="hero-badge"> <span class="hero-badge-dot"></span> <span>India's First Unified Hospitality SaaS — Now in V3</span> </div> <h1 class="display display-xl hero-heading"> The Hotel<br> <em>Operating</em><br> System. </h1> <p class="hero-sub"> One platform managing Hotels, Restaurants, Bars, Resorts, and Banquets — with real-time sync, Flutter mobile control, and zero revenue leakage. </p> <div class="hero-actions"> <a href="#" class="btn-primary btn-lg">Start Free Trial</a> <a href="#" class="btn-ghost btn-lg">Watch Demo →</a> </div> <div class="hero-right"> <div class="dashboard-mock"> <div class="mock-topbar"> <div class="mock-tabs"> <div class="mock-tab active">Hotel Operations</div> <div class="mock-tab">Restaurant POS</div> <div class="mock-tab">Bar</div> </div> <div class="mock-switcher">All Hotels ▾</div> </div> <div class="mock-metrics"> <div class="mock-metric"> <div class="mock-metric-num m-blue">34</div> <div class="mock-metric-lbl">Delayed<br>Checkout</div> </div> <div class="mock-metric"> <div class="mock-metric-num m-gold">30</div> <div class="mock-metric-lbl">Pending<br>Check-In</div> </div> <div class="mock-metric"> <div class="mock-metric-num m-green">47</div> <div class="mock-metric-lbl">Active<br>Bookings</div> </div> <div class="mock-metric"> <div class="mock-metric-num m-red">20</div> <div class="mock-metric-lbl">Available<br>Rooms</div> </div> </div> <div class="mock-grid"> <div class="mock-bookings"> <div class="mock-section-title">Active Bookings</div> <div class="mock-row"> <div><div class="mock-row-name">Nitesh Sharma</div><div class="mock-row-sub">Room 201 · Jan 18</div></div> <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,121</div></div> </div> <div class="mock-row"> <div><div class="mock-row-name">Ankit Verma</div><div class="mock-row-sub">Suite A · Jan 20</div></div> <div style="text-align:right"><div class="mock-tag tag-monthly">Monthly</div><div class="mock-amount" style="margin-top:3px">₹19,057</div></div> </div> <div class="mock-row"> <div><div class="mock-row-name">Priya Mehta</div><div class="mock-row-sub">Room 105 · 14:00</div></div> <div style="text-align:right"><div class="mock-tag tag-hourly">2h Hourly</div><div class="mock-amount" style="margin-top:3px">₹446</div></div> </div> </div> <div class="mock-chart-box"> <div class="mock-section-title">Revenue (INR)</div> <div class="mock-bars"> <div class="mock-bar bar-1"></div> <div class="mock-bar bar-2"></div> <div class="mock-bar bar-3"></div> <div class="mock-bar bar-4"></div> <div class="mock-bar bar-5"></div> <div class="mock-bar bar-6"></div> </div> <div class="mock-chart-labels"> <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span> </div> </div> </div> <div class="mock-status-row"> <div class="mock-status"> <div class="status-dot dot-green"></div> <div class="mock-status-text"><strong>Restaurant POS</strong>3 live orders</div> </div> <div class="mock-status"> <div class="status-dot dot-blue"></div> <div class="mock-status-text"><strong>Bar Operations</strong>Table 9 pending</div> </div> <div class="mock-status"> <div class="status-dot dot-gold"></div> <div class="mock-status-text"><strong>Event BEO</strong>Hans Wedding</div> </div> </div> </div> </div>
+<section class="hero"> 
+  <div class="hero-bg"> <div class="orb orb-1"></div> <div class="orb orb-2"></div> <div class="orb orb-3"></div> </div> 
+  <div class="hero-left"> 
+    <div class="hero-badge"> <span class="hero-badge-dot"></span> <span>India's First Unified Hospitality SaaS — Now in V3</span> </div> 
+    <h1 class="display display-xl hero-heading"> The Hotel<br> <em>Operating</em><br> System. </h1> 
+    <p class="hero-sub"> One platform managing Hotels, Restaurants, Bars, Resorts, and Banquets — with real-time sync, Flutter mobile control, and zero revenue leakage. </p> 
+    <div class="hero-actions"> <a href="#" class="btn-primary btn-lg">Start Free Trial</a> <a href="#" class="btn-ghost btn-lg">Watch Demo →</a> </div> 
+  </div> 
+  <div class="hero-right"> 
+    <div class="dashboard-mock"> 
+      <div class="mock-topbar"> 
+        <div class="mock-tabs"> <div class="mock-tab active" style="cursor:pointer" onclick="switchHeroTab('hotel', this)">Hotel<span class="desktop-only"> Operations</span></div> <div class="mock-tab" style="cursor:pointer" onclick="switchHeroTab('restaurant', this)">Restaurant<span class="desktop-only"> POS</span></div> <div class="mock-tab" style="cursor:pointer" onclick="switchHeroTab('bar', this)">Bar</div> </div> 
+        <div class="mock-switcher" onclick="toggleHotelDropdown(event)">
+          <span id="currentHotel">All Hotels</span> ▾
+          <div class="switcher-dropdown" id="hotelDropdown">
+            <div class="switcher-item active" onclick="selectHotel('all', 'All Hotels', event)">All Hotels</div>
+            <div class="switcher-item" onclick="selectHotel('regency', 'Grand Regency', event)">Grand Regency</div>
+            <div class="switcher-item" onclick="selectHotel('palace', 'Shiv Palace', event)">Shiv Palace</div>
+            <div class="switcher-item" onclick="selectHotel('raipur', 'HRG Raipur', event)">HRG Raipur</div>
+          </div>
+        </div> 
+      </div> 
+      <div class="mock-metrics" id="heroMetrics"> 
+        <div class="mock-metric"> <div class="mock-metric-num m-blue">34</div> <div class="mock-metric-lbl">Delayed<br>Checkout</div> </div> 
+        <div class="mock-metric"> <div class="mock-metric-num m-gold">30</div> <div class="mock-metric-lbl">Pending<br>Check-In</div> </div> 
+        <div class="mock-metric"> <div class="mock-metric-num m-green">47</div> <div class="mock-metric-lbl">Active<br>Bookings</div> </div> 
+        <div class="mock-metric"> <div class="mock-metric-num m-red">20</div> <div class="mock-metric-lbl">Available<br>Rooms</div> </div> 
+      </div> 
+      <div class="mock-grid" id="heroGrid"> 
+        <div class="mock-bookings"> 
+          <div class="mock-section-title">Active Bookings</div> 
+          <div class="mock-row"> <div><div class="mock-row-name">Nitesh Sharma</div><div class="mock-row-sub">Room 201 · Jan 18</div></div> <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,121</div></div> </div> 
+          <div class="mock-row"> <div><div class="mock-row-name">Ankit Verma</div><div class="mock-row-sub">Suite A · Jan 20</div></div> <div style="text-align:right"><div class="mock-tag tag-monthly">Monthly</div><div class="mock-amount" style="margin-top:3px">₹19,057</div></div> </div> 
+          <div class="mock-row"> <div><div class="mock-row-name">Priya Mehta</div><div class="mock-row-sub">Room 105 · 14:00</div></div> <div style="text-align:right"><div class="mock-tag tag-hourly">2h Hourly</div><div class="mock-amount" style="margin-top:3px">₹446</div></div> </div> 
+        </div> 
+        <div class="mock-chart-box"> 
+          <div class="mock-section-title">Revenue (INR)</div> 
+          <div class="mock-bars"> <div class="mock-bar bar-1"></div> <div class="mock-bar bar-2"></div> <div class="mock-bar bar-3"></div> <div class="mock-bar bar-4"></div> <div class="mock-bar bar-5"></div> <div class="mock-bar bar-6"></div> </div> 
+          <div class="mock-chart-labels"> <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span> </div> 
+        </div> 
+      </div> 
+      <div class="mock-status-row" id="heroStatus"> 
+        <div class="mock-status"> <div class="status-dot dot-green"></div> <div class="mock-status-text"><strong>Restaurant POS</strong>3 live orders</div> </div> 
+        <div class="mock-status"> <div class="status-dot dot-blue"></div> <div class="mock-status-text"><strong>Bar Operations</strong>Table 9 pending</div> </div> 
+        <div class="mock-status"> <div class="status-dot dot-gold"></div> <div class="mock-status-text"><strong>Event BEO</strong>Hans Wedding</div> </div> 
+      </div> 
+    </div> 
+  </div>
 </section> <!-- ══ MARQUEE ══ -->
 <div class="marquee-wrap"> <div class="marquee-track"> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Daily / Hourly / Monthly Bookings</strong> — One Engine, Three Business Models</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Real-Time POS Sync</strong> — Restaurant bills auto-charge to room invoices</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Multi-Vendor SaaS</strong> — Each hotel is an independent vendor with isolated data</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Flutter Mobile App</strong> — Full hotel control from your smartphone</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Banquet BEO</strong> — Create event booking orders in seconds</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Bar Inventory</strong> — Preloaded Indian liquor catalogue with stock tracking</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>White-Label Websites</strong> — Every outlet gets its own branded booking portal</span></div> <!-- duplicate for seamless loop --> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Daily / Hourly / Monthly Bookings</strong> — One Engine, Three Business Models</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Real-Time POS Sync</strong> — Restaurant bills auto-charge to room invoices</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Multi-Vendor SaaS</strong> — Each hotel is an independent vendor with isolated data</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Flutter Mobile App</strong> — Full hotel control from your smartphone</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Banquet BEO</strong> — Create event booking orders in seconds</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>Bar Inventory</strong> — Preloaded Indian liquor catalogue with stock tracking</span></div> <div class="marquee-item"><span class="marq-dot"></span><span><strong>White-Label Websites</strong> — Every outlet gets its own branded booking portal</span></div> </div>
 </div> <!-- ══ STATS ══ -->
@@ -44,11 +189,47 @@
 </section> <!-- ══ PROBLEM ══ -->
 <section class="problem"> <div class="problem-inner"> <div > <span class="label" style="color:var(--electric)">The Problem We Solve</span> </div> <div class="problem-grid"> <div class="problem-left"> <h2 class="display display-md " style="color:var(--ink)">The Fragmentation<br><em style="color:var(--electric);font-style:italic">Trap.</em></h2> <p >Indian hospitality businesses manage 4–5 separate tools — Excel for bookings, WhatsApp for orders, a standalone POS, a separate accounting system. The result is 25% of profit quietly disappearing between the cracks.</p> <div class="problem-stat "> <div class="problem-stat-num">₹</div> <div class="problem-stat-text"> <strong>Real money is disappearing every month.</strong> Restaurant orders not charged to rooms. Bar bills forgotten at checkout. Inventory untracked. Staff dependency creating operational fragility. PixelGo closes every one of these gaps. </div> </div> </div> <div class="problem-right"> <div class="pain-card "> <div class="pain-icon pi-1">💸</div> <div class="pain-body"> <h4>Revenue Leakage Between Departments</h4> <p>Money disappears between restaurant POS and front desk. A guest orders food, it never gets added to their room bill. Multiplied across 30 guests — it's significant daily loss.</p> </div> </div> <div class="pain-card "> <div class="pain-icon pi-2">🕳️</div> <div class="pain-body"> <h4>Zero Real-Time Visibility</h4> <p>Owners ask "where am I losing money?" and get no answer. Legacy tools show total sales — not real profit, not waste, not pilferage. Every decision is a guess.</p> </div> </div> <div class="pain-card "> <div class="pain-icon pi-3">👤</div> <div class="pain-body"> <h4>Dangerous Staff Dependency</h4> <p>Operations collapse when a key staff member leaves. The process lives in people's heads — not in systems. PixelGo embeds the process in software, not in individuals.</p> </div> </div> </div> </div> </div>
 </section> <!-- ══ FEATURES ══ -->
-<div class="features" id="features"> <!-- Feature 1: Booking Engine --> <section class="feature-section feat-text-left"> <div class="feature-inner"> <div class="feat-content"> <span class="label ">Core Differentiator</span> <h2 class="display display-md "><em>Triple-Threat</em><br>Booking Engine</h2> <p >Unlike competitors that patch hourly logic on top of daily-only code, PixelGo was built from day one to handle all three booking modes natively in the same calendar — zero workarounds, zero edge cases.</p> <div class="feat-points"> <div class="feat-point "> <div class="feat-point-icon">🗓️</div> <div class="feat-point-text"><h4>Daily Booking</h4><p>Standard check-in / checkout with auto-GST, full invoice, and guest portal access.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">⏱️</div> <div class="feat-point-text"><h4>Hourly Booking</h4><p>Grace buffers, auto-pricing, room readiness tracking. Captures transit guests and day-use — pure new revenue.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">📅</div> <div class="feat-point-text"><h4>Monthly Booking</h4><p>Long-stay logic for service apartments. Auto-rent cycles and monthly invoice generation built in.</p></div> </div> </div> </div> <div class="feat-visual -right"> <div class="booking-engine-vis"> <div class="booking-types"> <div class="booking-type bt-daily"> <span class="bt-icon">🗓️</span> <span class="bt-name">Daily</span> <span class="bt-desc">Standard stays</span> </div> <div class="booking-type bt-hourly"> <span class="bt-icon">⏱️</span> <span class="bt-name">Hourly</span> <span class="bt-desc">Grace buffers</span> </div> <div class="booking-type bt-monthly"> <span class="bt-icon">📅</span> <span class="bt-name">Monthly</span> <span class="bt-desc">Long-stay lease</span> </div> </div> <div style="font-size:0.65rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500">Smart Calendar — Week View</div> <div class="calendar-strip"> <div class="cal-day booked"> <div class="cal-d">Mon</div> <div class="cal-n">14</div> <div class="cal-label">Daily</div> </div> <div class="cal-day booked booked-gold"> <div class="cal-d">Tue</div> <div class="cal-n">15</div> <div class="cal-label">2h Hourly</div> </div> <div class="cal-day"> <div class="cal-d" style="color:var(--muted)">Wed</div> <div class="cal-n">16</div> </div> <div class="cal-day booked"> <div class="cal-d">Thu</div> <div class="cal-n">17</div> <div class="cal-label">Daily</div> </div> <div class="cal-day booked" style="background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"> <div class="cal-d">Fri</div> <div class="cal-n">18</div> <div class="cal-label">Monthly</div> </div> </div> <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"> <div style="background:rgba(76,111,255,0.15);border:1px solid rgba(76,111,255,0.3);border-radius:6px;padding:5px 10px;font-size:0.65rem;color:var(--electric)">Competitor: Daily Only ✗</div> <div style="background:rgba(0,212,168,0.12);border:1px solid rgba(0,212,168,0.25);border-radius:6px;padding:5px 10px;font-size:0.65rem;color:var(--mint)">PixelGo: All 3 Native ✓</div> </div> </div> </div> </div> </section> <!-- Feature 2: POS Sync --> <section class="feature-section feat-text-right"> <div class="feature-inner"> <div class="feat-content"> <span class="label " style="color:var(--mint)">Zero Revenue Leakage</span> <h2 class="display display-md ">POS ↔ Room<br><em>Perfect Sync</em></h2> <p >The moment a guest orders food at the restaurant, the charge automatically appears on their room invoice. Bar bills, room delivery, minibar — all flow to one final checkout bill. No manual entry. No forgotten charges.</p> <div class="feat-points"> <div class="feat-point "> <div class="feat-point-icon">🔗</div> <div class="feat-point-text"><h4>Real-Time Charge Push</h4><p>Restaurant order → POS bill → Room invoice. Happens in milliseconds, not at checkout.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">🧾</div> <div class="feat-point-text"><h4>Single Final Invoice</h4><p>Guests see one clean bill: Room + Restaurant + Bar + Room Service. No reconciliation needed.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">💰</div> <div class="feat-point-text"><h4>Split Payment Option</h4><p>Guests can pay room bill separately or split across F&B items. Full flexibility, zero complexity for staff.</p></div> </div> </div> </div> <div class="feat-visual -left"> <div class="pos-sync-vis"> <div style="font-size:0.65rem;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500">Live Sync Flow</div> <div class="sync-nodes"> <div class="sync-node"> <span class="sync-node-name">🍽️ Restaurant</span> <span class="sync-node-sub">Order placed</span> </div> <div class="sync-connector"></div> <div class="sync-node"> <span class="sync-node-name">⚡ POS</span> <span class="sync-node-sub">Bill created</span> </div> <div class="sync-connector"></div> <div class="sync-node"> <span class="sync-node-name">🏨 Room</span> <span class="sync-node-sub">Auto-charged</span> </div> </div> <div class="sync-receipt" style="margin-top:14px"> <div style="font-size:0.65rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.08em;font-weight:500">Room Invoice — Hans Ojha · Room 201</div> <div class="receipt-row"><span>Room charges (2 nights)</span><span>₹2,242</span></div> <div class="receipt-row"><span>Restaurant — Butter Chicken, Naan</span><span>₹425</span></div> <div class="receipt-row"><span>Bar — Kingfisher Premium ×2</span><span>₹400</span></div> <div class="receipt-row"><span>Room Service — Breakfast</span><span>₹180</span></div> <div class="receipt-row"><span>GST (12%)</span><span>₹393</span></div> <div class="receipt-row total"><span>Total Due</span><span>₹3,640</span></div> </div> <div class="sync-badge"> <span class="sync-dot-live"></span> Syncing in real-time </div> </div> </div> </div> </section> <!-- Feature 3: Multi-Vendor --> <section class="feature-section feat-text-left"> <div class="feature-inner"> <div class="feat-content"> <span class="label " style="color:var(--gold)">Platform Architecture</span> <h2 class="display display-md ">Multi-Vendor.<br><em>Infinitely</em> Scalable.</h2> <p >PixelGo is a true multi-tenant SaaS. Each vendor gets a completely isolated workspace — their own data, staff, inventory, websites, and analytics. No cross-contamination. No shared credentials.</p> <div class="feat-points"> <div class="feat-point "> <div class="feat-point-icon">🏢</div> <div class="feat-point-text"><h4>Isolated Vendor Workspaces</h4><p>Hotel A staff can never see Hotel B data. 100% data isolation enforced at the database level.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">🌐</div> <div class="feat-point-text"><h4>White-Label Guest Portals</h4><p>Each vendor gets booking.theirhotelname.com — their logo, their brand, their guest relationship.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">📊</div> <div class="feat-point-text"><h4>Super-Admin Overview</h4><p>Platform owner sees aggregate analytics across all vendors. Revenue, occupancy, and growth — all in one view.</p></div> </div> </div> </div> <div class="feat-visual -right"> <div class="vendor-vis"> <div style="font-size:0.65rem;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500">Platform Architecture Layers</div> <div class="vendor-layers"> <div class="v-layer vl-1"> <div class="vl-dot"></div> <div><div class="vl-name">Super Admin</div><div class="vl-desc">Platform owner — all vendors, aggregate analytics</div></div> <div class="vl-tag">L1</div> </div> <div class="v-layer vl-2"> <div class="vl-dot"></div> <div><div class="vl-name">Vendor Admin</div><div class="vl-desc">Hotel owner — isolated workspace, all their modules</div></div> <div class="vl-tag">L2</div> </div> <div class="v-layer vl-3"> <div class="vl-dot"></div> <div><div class="vl-name">Business Modules</div><div class="vl-desc">Hotel / Restaurant / Bar / Resort / Banquet</div></div> <div class="vl-tag">L3</div> </div> <div class="v-layer vl-4"> <div class="vl-dot"></div> <div><div class="vl-name">Role-Based Staff</div><div class="vl-desc">Reception / Kitchen / Housekeeping / Manager</div></div> <div class="vl-tag">L4</div> </div> </div> <div class="vendor-biz-row"> <span class="biz-pill bp-hotel">🏨 Hotel</span> <span class="biz-pill bp-rest">🍽️ Restaurant</span> <span class="biz-pill bp-bar">🍺 Bar</span> <span class="biz-pill bp-banquet">🎪 Banquet</span> <span class="biz-pill bp-resort">🌴 Resort</span> </div> </div> </div> </div> </section>
+<div class="features" id="features"> <!-- Feature 1: Booking Engine --> <section class="feature-section feat-text-left"> <div class="feature-inner"> <div class="feat-content"> <span class="label ">Core Differentiator</span> <h2 class="display display-md "><em>Triple-Threat</em><br>Booking Engine</h2> <p >Unlike competitors that patch hourly logic on top of daily-only code, PixelGo was built from day one to handle all three booking modes natively in the same calendar — zero workarounds, zero edge cases.</p> <div class="feat-points"> <div class="feat-point "> <div class="feat-point-icon">🗓️</div> <div class="feat-point-text"><h4>Daily Booking</h4><p>Standard check-in / checkout with auto-GST, full invoice, and guest portal access.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">⏱️</div> <div class="feat-point-text"><h4>Hourly Booking</h4><p>Grace buffers, auto-pricing, room readiness tracking. Captures transit guests and day-use — pure new revenue.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">📅</div> <div class="feat-point-text"><h4>Monthly Booking</h4><p>Long-stay logic for service apartments. Auto-rent cycles and monthly invoice generation built in.</p></div> </div> </div> </div> <div class="feat-visual -right"> <div class="booking-engine-vis"> <div class="booking-types"> <div class="booking-type bt-daily active" style="cursor:pointer" onclick="switchBookingType('daily', this)"> <span class="bt-icon">🗓️</span> <span class="bt-name">Daily</span> <span class="bt-desc">Standard stays</span> </div> <div class="booking-type bt-hourly" style="cursor:pointer" onclick="switchBookingType('hourly', this)"> <span class="bt-icon">⏱️</span> <span class="bt-name">Hourly</span> <span class="bt-desc">Grace buffers</span> </div> <div class="booking-type bt-monthly" style="cursor:pointer" onclick="switchBookingType('monthly', this)"> <span class="bt-icon">📅</span> <span class="bt-name">Monthly</span> <span class="bt-desc">Long-stay lease</span> </div> </div> 
+<div style="font-size:0.65rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500">Smart Calendar — Week View</div> 
+<div class="calendar-strip" id="calendarStrip"> <div class="cal-day booked"> <div class="cal-d">Mon</div> <div class="cal-n">14</div> <div class="cal-label">Daily</div> </div> <div class="cal-day booked booked-gold"> <div class="cal-d">Tue</div> <div class="cal-n">15</div> <div class="cal-label">2h Hourly</div> </div> <div class="cal-day"> <div class="cal-d" style="color:var(--muted)">Wed</div> <div class="cal-n">16</div> </div> <div class="cal-day booked"> <div class="cal-d">Thu</div> <div class="cal-n">17</div> <div class="cal-label">Daily</div> </div> <div class="cal-day booked" style="background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"> <div class="cal-d">Fri</div> <div class="cal-n">18</div> <div class="cal-label">Monthly</div> </div> </div> <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"> <div style="background:rgba(76,111,255,0.15);border:1px solid rgba(76,111,255,0.3);border-radius:6px;padding:5px 10px;font-size:0.65rem;color:var(--electric)">Competitor: Daily Only ✗</div> <div style="background:rgba(0,212,168,0.12);border:1px solid rgba(0,212,168,0.25);border-radius:6px;padding:5px 10px;font-size:0.65rem;color:var(--mint)">PixelGo: All 3 Native ✓</div> </div> </div> </div> </div> </section> <!-- Feature 2: POS Sync --> <section class="feature-section feat-text-right"> <div class="feature-inner"> <div class="feat-content"> <span class="label " style="color:var(--mint)">Zero Revenue Leakage</span> <h2 class="display display-md ">POS ↔ Room<br><em>Perfect Sync</em></h2> <p >The moment a guest orders food at the restaurant, the charge automatically appears on their room invoice. Bar bills, room delivery, minibar — all flow to one final checkout bill. No manual entry. No forgotten charges.</p> <div class="feat-points"> <div class="feat-point "> <div class="feat-point-icon">🔗</div> <div class="feat-point-text"><h4>Real-Time Charge Push</h4><p>Restaurant order → POS bill → Room invoice. Happens in milliseconds, not at checkout.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">🧾</div> <div class="feat-point-text"><h4>Single Final Invoice</h4><p>Guests see one clean bill: Room + Restaurant + Bar + Room Service. No reconciliation needed.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">💰</div> <div class="feat-point-text"><h4>Split Payment Option</h4><p>Guests can pay room bill separately or split across F&B items. Full flexibility, zero complexity for staff.</p></div> </div> </div> </div> <div class="feat-visual -left"> <div class="pos-sync-vis"> <div style="font-size:0.65rem;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500">Live Sync Flow</div> <div class="sync-nodes"> <div class="sync-node" id="nodeRestaurant"> <span class="sync-node-name">🍽️ Restaurant</span> <span class="sync-node-sub">Order placed</span> </div> <div class="sync-connector" id="connector1"></div> <div class="sync-node" id="nodePOS"> <span class="sync-node-name">⚡ POS</span> <span class="sync-node-sub">Bill created</span> </div> <div class="sync-connector" id="connector2"></div> <div class="sync-node" id="nodeRoom"> <span class="sync-node-name">🏨 Room</span> <span class="sync-node-sub">Auto-charged</span> </div> </div> <div class="sync-receipt" style="margin-top:14px"> <div style="font-size:0.65rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.08em;font-weight:500">Room Invoice — Hans Ojha · Room 201</div> <div class="receipt-row"><span>Room charges (2 nights)</span><span>₹2,242</span></div> <div class="receipt-row sync-item" id="receiptFood" style="display:none"><span>Restaurant — Butter Chicken, Naan</span><span>₹425</span></div> <div class="receipt-row sync-item" id="receiptDrink" style="display:none"><span>Bar — Kingfisher Premium ×2</span><span>₹400</span></div> <div class="receipt-row"><span>Room Service — Breakfast</span><span>₹180</span></div> <div class="receipt-row"><span>GST (12%)</span><span>₹393</span></div> <div class="receipt-row total"><span>Total Due</span><span id="receiptTotal">₹2,815</span></div> </div> <div class="sync-badge"> <span class="sync-dot-live"></span> Syncing in real-time </div> </div> </div> </div> </section> <!-- Feature 3: Multi-Vendor --> <section class="feature-section feat-text-left"> <div class="feature-inner"> <div class="feat-content"> <span class="label " style="color:var(--gold)">Platform Architecture</span> <h2 class="display display-md ">Multi-Vendor.<br><em>Infinitely</em> Scalable.</h2> <p >PixelGo is a true multi-tenant SaaS. Each vendor gets a completely isolated workspace — their own data, staff, inventory, websites, and analytics. No cross-contamination. No shared credentials.</p> <div class="feat-points"> <div class="feat-point "> <div class="feat-point-icon">🏢</div> <div class="feat-point-text"><h4>Isolated Vendor Workspaces</h4><p>Hotel A staff can never see Hotel B data. 100% data isolation enforced at the database level.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">🌐</div> <div class="feat-point-text"><h4>White-Label Guest Portals</h4><p>Each vendor gets booking.theirhotelname.com — their logo, their brand, their guest relationship.</p></div> </div> <div class="feat-point "> <div class="feat-point-icon">📊</div> <div class="feat-point-text"><h4>Super-Admin Overview</h4><p>Platform owner sees aggregate analytics across all vendors. Revenue, occupancy, and growth — all in one view.</p></div> </div> </div> </div> <div class="feat-visual -right"> <div class="vendor-vis"> <div style="font-size:0.65rem;color:var(--muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.1em;font-weight:500">Platform Architecture Layers</div> <div class="vendor-layers"> <div class="v-layer vl-1" id="layerSuper"> <div class="vl-dot"></div> <div><div class="vl-name">Super Admin</div><div class="vl-desc">Platform owner — all vendors, aggregate analytics</div></div> <div class="vl-tag">L1</div> </div> <div class="v-layer vl-2" id="layerVendor"> <div class="vl-dot"></div> <div><div class="vl-name">Vendor Admin</div><div class="vl-desc">Hotel owner — isolated workspace, all their modules</div></div> <div class="vl-tag">L2</div> </div> <div class="v-layer vl-3" id="layerModule"> <div class="vl-dot"></div> <div><div class="vl-name">Business Modules</div><div class="vl-desc">Hotel / Restaurant / Bar / Resort / Banquet</div></div> <div class="vl-tag">L3</div> </div> <div class="v-layer vl-4" id="layerStaff"> <div class="vl-dot"></div> <div><div class="vl-name">Role-Based Staff</div><div class="vl-desc">Reception / Kitchen / Housekeeping / Manager</div></div> <div class="vl-tag">L4</div> </div> </div> <div class="vendor-biz-row"> <span class="biz-pill bp-hotel">🏨 Hotel</span> <span class="biz-pill bp-rest">🍽️ Restaurant</span> <span class="biz-pill bp-bar">🍺 Bar</span> <span class="biz-pill bp-banquet">🎪 Banquet</span> <span class="biz-pill bp-resort">🌴 Resort</span> </div> </div> </div> </div> </section>
 </div> <!-- ══ COMPARISON ══ -->
 <section class="comparison" id="comparison"> <div class="comparison-bg"></div> <div class="comparison-inner"> <div class="comparison-header"> <span class="label ">Why Operators Switch</span> <h2 class="display display-md ">Legacy tools vs.<br><em class="gold">PixelGo HMS</em></h2> <p class="muted " style="margin-top:1rem">eZee and Hotelogix were built 15 years ago for daily bookings only. They patch new features on old foundations. PixelGo was designed from scratch for how Indian hospitality actually works.</p> </div> <div style="overflow-x:auto"> <table class="comp-table"> <thead> <tr> <th class="th-feature">Feature</th> <th class="th-legacy">eZee / Hotelogix</th> <th class="th-legacy">Little Hotelier</th> <th class="th-pixelgo"> <div style="font-size:0.9rem;font-weight:700">PixelGo HMS</div> <div class="th-pixelgo-badge"><span class="pixelgo-star">★</span><span style="font-size:0.7rem;color:var(--gold)">India's #1</span></div> </th> </tr> </thead> <tbody> <tr> <td><div class="comp-feature">Daily / Hourly / Monthly Booking</div><div class="comp-sub">Native in one engine</div></td> <td class="comp-legacy"><span class="check-partial">~</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">Native Restaurant POS</div><div class="comp-sub">KOT + room sync</div></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">Bar / Liquor Operations</div><div class="comp-sub">Alcohol inventory + POS</div></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">Banquet / Events BEO</div><div class="comp-sub">Venue, packages, catering</div></td> <td class="comp-legacy"><span class="check-partial">~</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">Resort Module</div><div class="comp-sub">Activities, day-use, zone POS</div></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">Multi-Vendor SaaS</div><div class="comp-sub">Isolated vendor workspaces</div></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">POS ↔ Room Invoice Sync</div><div class="comp-sub">Real-time, automatic</div></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">Flutter Mobile App</div><div class="comp-sub">Full operations on phone</div></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-legacy"><span class="check-partial">~</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">White-Label Guest Website</div><div class="comp-sub">Custom domain + branding</div></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> <tr> <td><div class="comp-feature">India-Specific</div><div class="comp-sub">GST, UPI, Aadhaar KYC, INR</div></td> <td class="comp-legacy"><span class="check-partial">~</span></td> <td class="comp-legacy"><span class="check-no">✗</span></td> <td class="comp-pg"><span class="check-yes">✓</span></td> </tr> </tbody> </table> </div> <div style="margin-top:1rem;font-size:0.74rem;color:var(--muted);text-align:center">✓ Fully supported · ~ Partial / requires add-on · ✗ Not supported</div> </div>
-<div style="text-align:center;margin-top:1.5rem"><a href="{{ route('vendor.request') }}" style="display:inline-block;background:#4C6FFF;color:#fff;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:1rem">Get Started Free</a></div><div style="text-align:center;margin:1.5rem 0"><a href="{{ route('vendor.request') }}" style="display:inline-block;background:#4C6FFF;color:#fff;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:1rem">Get Started Free</a></div></section> <!-- ══ MOBILE APP ══ -->
-<section class="mobile" id="mobile"> <div class="mobile-inner"> <div class="mobile-content"> <span class="label mobile-label ">Flutter Mobile App</span> <h2 class="display display-lg ">Your Hotel in<br><em class="gold">Your Pocket</em></h2> <p >The PixelGo Flutter app brings full hotel operations to your smartphone. Not just a dashboard — real actions: take bookings, manage POS, check staff attendance, and track live analytics from anywhere.</p> <div class="mobile-feats"> <div class="mob-feat "> <span class="mob-feat-icon">📊</span> <div class="mob-feat-name">Live Dashboard</div> <div class="mob-feat-desc">Real-time occupancy, revenue, and booking counts at a glance</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">🛎️</span> <div class="mob-feat-name">Booking Management</div> <div class="mob-feat-desc">Create, edit, and check-in guests directly from the app</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">🍽️</span> <div class="mob-feat-name">POS Operations</div> <div class="mob-feat-desc">Place orders, print KOT via Bluetooth, and manage payments</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">📈</span> <div class="mob-feat-name">Analytics &amp; Reports</div> <div class="mob-feat-desc">Revenue trends, occupancy rates, and staff performance metrics</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">👥</span> <div class="mob-feat-name">Staff &amp; HRM</div> <div class="mob-feat-desc">Attendance tracking, role management, and performance data</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">⚡</span> <div class="mob-feat-name">Quick Actions</div> <div class="mob-feat-desc">Banquet booking, parking, housekeeping status in one tap</div> </div> </div> </div> <div class="mobile-phone-wrap"> <div class="phone-glow"></div> <div class="phone-frame"> <div class="phone-notch"></div> <div class="phone-screen"> <div class="phone-header"> <div class="phone-logo">PixelGo</div> <div class="phone-notif">🔔</div> </div> <div class="phone-metrics"> <div class="ph-metric"><div class="ph-num" style="color:var(--electric)">47</div><div class="ph-lbl">Active Bookings</div></div> <div class="ph-metric"><div class="ph-num" style="color:var(--mint)">20</div><div class="ph-lbl">Rooms Available</div></div> <div class="ph-metric"><div class="ph-num" style="color:var(--gold-bright)">₹3.2L</div><div class="ph-lbl">Month Revenue</div></div> <div class="ph-metric"><div class="ph-num" style="color:#FF6B8A">34</div><div class="ph-lbl">Delayed CO</div></div> </div> <div class="phone-actions"> <div class="ph-action"><span class="ph-action-icon">📋</span>Book Room</div> <div class="ph-action"><span class="ph-action-icon">🍽️</span>POS</div> <div class="ph-action"><span class="ph-action-icon">📊</span>Reports</div> <div class="ph-action"><span class="ph-action-icon">👤</span>Staff</div> </div> <div style="font-size:0.55rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.08em">Recent Bookings</div> <div class="phone-bookings"> <div class="ph-book-row"> <div><div class="ph-book-name">Nitesh S.</div><div class="ph-book-sub">Room 201 · Daily</div></div> <span class="ph-book-status status-in">Checked In</span> </div> <div class="ph-book-row"> <div><div class="ph-book-name">Ankit V.</div><div class="ph-book-sub">Suite A · Monthly</div></div> <span class="ph-book-status status-pending">Pending CI</span> </div> <div class="ph-book-row"> <div><div class="ph-book-name">Priya M.</div><div class="ph-book-sub">Room 105 · 2h</div></div> <span class="ph-book-status status-delayed">Late CO</span> </div> </div> </div> </div> </div> </div>
+<div style="text-align:center;margin-top:1.5rem"><a href="{{ route('vendor.request') }}" style="display:inline-block;background:#4C6FFF;color:#fff;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:1rem">Get Started Free</a></div></section> <!-- ══ MOBILE APP ══ -->
+<section class="mobile" id="mobile"> <div class="mobile-inner"> <div class="mobile-content"> <span class="label mobile-label ">Flutter Mobile App</span> <h2 class="display display-lg ">Your Hotel in<br><em class="gold">Your Pocket</em></h2> <p >The PixelGo Flutter app brings full hotel operations to your smartphone. Not just a dashboard — real actions: take bookings, manage POS, check staff attendance, and track live analytics from anywhere.</p> <div class="mobile-feats"> <div class="mob-feat "> <span class="mob-feat-icon">📊</span> <div class="mob-feat-name">Live Dashboard</div> <div class="mob-feat-desc">Real-time occupancy, revenue, and booking counts at a glance</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">🛎️</span> <div class="mob-feat-name">Booking Management</div> <div class="mob-feat-desc">Create, edit, and check-in guests directly from the app</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">🍽️</span> <div class="mob-feat-name">POS Operations</div> <div class="mob-feat-desc">Place orders, print KOT via Bluetooth, and manage payments</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">📈</span> <div class="mob-feat-name">Analytics &amp; Reports</div> <div class="mob-feat-desc">Revenue trends, occupancy rates, and staff performance metrics</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">👥</span> <div class="mob-feat-name">Staff &amp; HRM</div> <div class="mob-feat-desc">Attendance tracking, role management, and performance data</div> </div> <div class="mob-feat "> <span class="mob-feat-icon">⚡</span> <div class="mob-feat-name">Quick Actions</div> <div class="mob-feat-desc">Banquet booking, parking, housekeeping status in one tap</div> </div> </div> </div> <div class="mobile-phone-wrap"> <div class="phone-glow"></div> <div class="phone-frame"> <div class="phone-notch"></div>          <div class="phone-screen" id="phoneAppScreen">
+            <div class="phone-screen-content" id="phoneAppContent">
+              <div class="phone-header">
+                <div class="phone-logo">PixelGo</div>
+                <div class="phone-notif">🔔</div>
+              </div>
+              <div class="phone-metrics">
+                <div class="ph-metric"><div class="ph-num" style="color:var(--electric)">47</div><div class="ph-lbl">Active Bookings</div></div>
+                <div class="ph-metric"><div class="ph-num" style="color:var(--mint)">20</div><div class="ph-lbl">Rooms Available</div></div>
+                <div class="ph-metric"><div class="ph-num" style="color:var(--gold-bright)">₹3.2L</div><div class="ph-lbl">Month Revenue</div></div>
+                <div class="ph-metric"><div class="ph-num" style="color:#FF6B8A">34</div><div class="ph-lbl">Delayed CO</div></div>
+              </div>
+              <div class="phone-actions">
+                <div class="ph-action" style="border:1px solid rgba(76,111,255,0.3);background:rgba(76,111,255,0.1)"><span class="ph-action-icon">📋</span>Book Room</div>
+                <div class="ph-action"><span class="ph-action-icon">🍽️</span>POS</div>
+                <div class="ph-action"><span class="ph-action-icon">📊</span>Reports</div>
+                <div class="ph-action"><span class="ph-action-icon">👤</span>Staff</div>
+              </div>
+              <div style="font-size:0.55rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.08em">Recent Bookings</div>
+              <div class="phone-bookings">
+                <div class="ph-book-row">
+                  <div><div class="ph-book-name">Nitesh S.</div><div class="ph-book-sub">Room 201 · Daily</div></div>
+                  <span class="ph-book-status status-in">Checked In</span>
+                </div>
+                <div class="ph-book-row">
+                  <div><div class="ph-book-name">Ankit V.</div><div class="ph-book-sub">Suite A · Monthly</div></div>
+                  <span class="ph-book-status status-pending">Pending CI</span>
+                </div>
+                <div class="ph-book-row">
+                  <div><div class="ph-book-name">Priya M.</div><div class="ph-book-sub">Room 105 · 2h</div></div>
+                  <span class="ph-book-status status-delayed">Late CO</span>
+                </div>
+              </div>
+            </div>
+          </div> </div> </div> </div>
 </section> <!-- ══ TESTIMONIALS ══ -->
 <section class="testimonials"> <div class="testimonials-bg"></div> <div class="testi-inner"> <div class="testi-header"> <span class="label ">What Hoteliers Say</span> <h2 class="display display-md " style="color:var(--white)">Trusted by<br><em class="gold">Modern Operators</em></h2> </div> <div class="testi-grid"> <div class="testi-card "> <div class="testi-quote">"</div> <p class="testi-text">We switched from eZee six months ago. The difference is night and day — our restaurant revenue is now fully captured on every room bill. We recovered ₹40,000 in the first month alone that was previously being missed.</p> <div class="testi-author"> <div class="testi-avatar">HO</div> <div> <div class="testi-name">Hans Ojha</div> <div class="testi-role">Owner, HRG Hospitality Group, Raipur</div> <div class="testi-stars">★★★★★</div> </div> </div> </div> <div class="testi-card "> <div class="testi-quote">"</div> <p class="testi-text">We run a hotel, a restaurant, and a banquet hall. Before PixelGo we had three different systems and one very stressed manager. Now everything is one screen. Banquet invoices, food orders, room bills — all in one place.</p> <div class="testi-author"> <div class="testi-avatar" style="background:linear-gradient(135deg,var(--gold),var(--gold-bright));color:var(--ink)">RS</div> <div> <div class="testi-name">Rajesh Sharma</div> <div class="testi-role">GM, The Grand Residency, Nagpur</div> <div class="testi-stars">★★★★★</div> </div> </div> </div> <div class="testi-card "> <div class="testi-quote">"</div> <p class="testi-text">The hourly booking feature alone pays for the subscription. We get transit guests and couples that we were turning away before. The grace buffer and auto-pricing logic is something no other HMS in India offers natively.</p> <div class="testi-author"> <div class="testi-avatar" style="background:linear-gradient(135deg,var(--mint),var(--cyan));color:var(--ink)">PK</div> <div> <div class="testi-name">Pankaj Kumar</div> <div class="testi-role">Owner, Shiv Palace Hotels, Indore</div> <div class="testi-stars">★★★★★</div> </div> </div> </div> </div> </div>
 </section> <!-- ══ CTA ══ -->
@@ -56,5 +237,704 @@
 </section>
     <iframe id="cbFooterFrame" src="/cb-footer" style="width:100%;height:600px;border:none;display:block" scrolling="no" frameborder="0" onload="this.style.height=this.contentWindow.document.body.scrollHeight+'px'"></iframe><script>
 window.addEventListener('scroll',function(){var n=document.querySelector('nav');if(n&&window.scrollY>10){n.style.background='rgba(8,11,24,0.88)';n.style.backdropFilter='blur(16px)';n.style.borderColor='rgba(255,255,255,0.07)'}else if(n){n.style.background='';n.style.backdropFilter='';n.style.borderColor='transparent'};});
+
+// ── HERO WIDGET INTERACTIVE TAB SWITCHER ──
+const heroTabData = {
+  hotel: {
+    metrics: `
+      <div class="mock-metric"><div class="mock-metric-num m-blue">34</div><div class="mock-metric-lbl">Delayed<br>Checkout</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-gold">30</div><div class="mock-metric-lbl">Pending<br>Check-In</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-green">47</div><div class="mock-metric-lbl">Active<br>Bookings</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-red">20</div><div class="mock-metric-lbl">Available<br>Rooms</div></div>
+    `,
+    grid: `
+      <div class="mock-bookings">
+        <div class="mock-section-title">Active Bookings</div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Nitesh Sharma</div><div class="mock-row-sub">Room 201 · Jan 18</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,121</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Ankit Verma</div><div class="mock-row-sub">Suite A · Jan 20</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-monthly">Monthly</div><div class="mock-amount" style="margin-top:3px">₹19,057</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Priya Mehta</div><div class="mock-row-sub">Room 105 · 14:00</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-hourly">2h Hourly</div><div class="mock-amount" style="margin-top:3px">₹446</div></div>
+        </div>
+      </div>
+      <div class="mock-chart-box">
+        <div class="mock-section-title">Revenue (INR)</div>
+        <div class="mock-bars">
+          <div class="mock-bar bar-1"></div>
+          <div class="mock-bar bar-2"></div>
+          <div class="mock-bar bar-3"></div>
+          <div class="mock-bar bar-4"></div>
+          <div class="mock-bar bar-5"></div>
+          <div class="mock-bar bar-6"></div>
+        </div>
+        <div class="mock-chart-labels">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+      </div>
+    `,
+    status: `
+      <div class="mock-status"><div class="status-dot dot-green"></div><div class="mock-status-text"><strong>Restaurant POS</strong>3 live orders</div></div>
+      <div class="mock-status"><div class="status-dot dot-blue"></div><div class="mock-status-text"><strong>Bar Operations</strong>Table 9 pending</div></div>
+      <div class="mock-status"><div class="status-dot dot-gold"></div><div class="mock-status-text"><strong>Event BEO</strong>Hans Wedding</div></div>
+    `
+  },
+  restaurant: {
+    metrics: `
+      <div class="mock-metric"><div class="mock-metric-num m-blue">12</div><div class="mock-metric-lbl">Live<br>Orders</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-gold">8</div><div class="mock-metric-lbl">KOT<br>Pending</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-green">14</div><div class="mock-metric-lbl">Tables<br>Occupied</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-red">95%</div><div class="mock-metric-lbl">Kitchen<br>Efficiency</div></div>
+    `,
+    grid: `
+      <div class="mock-bookings">
+        <div class="mock-section-title">Live Kitchen Orders</div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Table 3 · KOT 244</div><div class="mock-row-sub">Butter Chicken, Naan</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily" style="background:rgba(0,212,168,0.2);color:var(--mint)">KOT Live</div><div class="mock-amount" style="margin-top:3px">₹425</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Room 204 · Service</div><div class="mock-row-sub">Club Sandwich, Coffee</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-hourly" style="background:rgba(76,111,255,0.2);color:var(--electric)">Room Push</div><div class="mock-amount" style="margin-top:3px">₹280</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Table 5 · KOT 245</div><div class="mock-row-sub">Dal Makhani, Roti x4</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-monthly" style="background:rgba(201,168,76,0.2);color:var(--gold-bright)">KOT Prep</div><div class="mock-amount" style="margin-top:3px">₹310</div></div>
+        </div>
+      </div>
+      <div class="mock-chart-box">
+        <div class="mock-section-title">Orders by Hour</div>
+        <div class="mock-bars">
+          <div class="mock-bar bar-1" style="height:30%;background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"></div>
+          <div class="mock-bar bar-2" style="height:55%;background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"></div>
+          <div class="mock-bar bar-3" style="height:90%;background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"></div>
+          <div class="mock-bar bar-4" style="height:80%;background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"></div>
+          <div class="mock-bar bar-5" style="height:45%;background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"></div>
+          <div class="mock-bar bar-6" style="height:25%;background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))"></div>
+        </div>
+        <div class="mock-chart-labels">
+          <span>12p</span><span>2p</span><span>4p</span><span>6p</span><span>8p</span><span>10p</span>
+        </div>
+      </div>
+    `,
+    status: `
+      <div class="mock-status"><div class="status-dot dot-green"></div><div class="mock-status-text"><strong>Kitchen Status</strong>Online · Active</div></div>
+      <div class="mock-status"><div class="status-dot dot-blue"></div><div class="mock-status-text"><strong>Auto Room Sync</strong>Connected</div></div>
+      <div class="mock-status"><div class="status-dot dot-gold"></div><div class="mock-status-text"><strong>Thermal Printer</strong>Ready (Mum Kitchen)</div></div>
+    `
+  },
+  bar: {
+    metrics: `
+      <div class="mock-metric"><div class="mock-metric-num m-blue">18</div><div class="mock-metric-lbl">Liquors<br>On Tap</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-gold">5</div><div class="mock-metric-lbl">Tables<br>Active</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-green">₹14,200</div><div class="mock-metric-lbl">Bar Sales<br>Today</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-red">3</div><div class="mock-metric-lbl">Bartenders<br>Active</div></div>
+    `,
+    grid: `
+      <div class="mock-bookings">
+        <div class="mock-section-title">Active Table Bills</div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Table 12 · Bill 102</div><div class="mock-row-sub">Kingfisher Pint x4</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily" style="background:rgba(255,139,0,0.2);color:var(--gold-bright)">Drinks Served</div><div class="mock-amount" style="margin-top:3px">₹640</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Table 9 · Bill 103</div><div class="mock-row-sub">Old Monk Large x2</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-hourly" style="background:rgba(255,139,0,0.2);color:var(--gold-bright)">New Order</div><div class="mock-amount" style="margin-top:3px">₹360</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Table 2 · Bill 104</div><div class="mock-row-sub">Sula Shiraz Bottle</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-monthly" style="background:rgba(255,139,0,0.2);color:var(--gold-bright)">Billed</div><div class="mock-amount" style="margin-top:3px">₹1,800</div></div>
+        </div>
+      </div>
+      <div class="mock-chart-box">
+        <div class="mock-section-title">Bar Hourly Sales</div>
+        <div class="mock-bars">
+          <div class="mock-bar bar-1" style="height:15%;background:linear-gradient(180deg,var(--gold-bright),rgba(201,168,76,0.3))"></div>
+          <div class="mock-bar bar-2" style="height:35%;background:linear-gradient(180deg,var(--gold-bright),rgba(201,168,76,0.3))"></div>
+          <div class="mock-bar bar-3" style="height:60%;background:linear-gradient(180deg,var(--gold-bright),rgba(201,168,76,0.3))"></div>
+          <div class="mock-bar bar-4" style="height:90%;background:linear-gradient(180deg,var(--gold-bright),rgba(201,168,76,0.3))"></div>
+          <div class="mock-bar bar-5" style="height:95%;background:linear-gradient(180deg,var(--gold-bright),rgba(201,168,76,0.3))"></div>
+          <div class="mock-bar bar-6" style="height:70%;background:linear-gradient(180deg,var(--gold-bright),rgba(201,168,76,0.3))"></div>
+        </div>
+        <div class="mock-chart-labels">
+          <span>6p</span><span>7p</span><span>8p</span><span>9p</span><span>10p</span><span>11p</span>
+        </div>
+      </div>
+    `,
+    status: `
+      <div class="mock-status"><div class="status-dot dot-green"></div><div class="mock-status-text"><strong>Inventory Status</strong>Excise Synced</div></div>
+      <div class="mock-status"><div class="status-dot dot-blue"></div><div class="mock-status-text"><strong>Liquor Catalogue</strong>Indian Preset (Active)</div></div>
+      <div class="mock-status"><div class="status-dot dot-gold"></div><div class="mock-status-text"><strong>Printer Status</strong>Connected (Bar counter)</div></div>
+    `
+  }
+};
+
+function switchHeroTab(tab, tabEl) {
+  const tabs = tabEl.parentElement.querySelectorAll('.mock-tab');
+  tabs.forEach(t => t.classList.remove('active'));
+  tabEl.classList.add('active');
+
+  const metrics = document.getElementById('heroMetrics');
+  const grid = document.getElementById('heroGrid');
+  const status = document.getElementById('heroStatus');
+
+  [metrics, grid, status].forEach(el => {
+    el.style.opacity = 0;
+    el.style.transform = 'translateY(8px)';
+    el.style.transition = 'opacity 0.2s, transform 0.2s';
+  });
+
+  setTimeout(() => {
+    metrics.innerHTML = heroTabData[tab].metrics;
+    grid.innerHTML = heroTabData[tab].grid;
+    status.innerHTML = heroTabData[tab].status;
+
+    [metrics, grid, status].forEach(el => {
+      el.style.opacity = 1;
+      el.style.transform = 'translateY(0)';
+    });
+  }, 200);
+}
+
+// ── BOOKING ENGINE CALENDAR SWITCHER ──
+const bookingCalData = {
+  daily: `
+    <div class="cal-day booked">
+      <div class="cal-d">Mon</div>
+      <div class="cal-n">14</div>
+      <div class="cal-label">Daily</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Tue</div>
+      <div class="cal-n">15</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Wed</div>
+      <div class="cal-n">16</div>
+    </div>
+    <div class="cal-day booked">
+      <div class="cal-d">Thu</div>
+      <div class="cal-n">17</div>
+      <div class="cal-label">Daily</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Fri</div>
+      <div class="cal-n">18</div>
+    </div>
+  `,
+  hourly: `
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Mon</div>
+      <div class="cal-n">14</div>
+    </div>
+    <div class="cal-day booked booked-gold">
+      <div class="cal-d">Tue</div>
+      <div class="cal-n">15</div>
+      <div class="cal-label">2h Hourly</div>
+    </div>
+    <div class="cal-day booked booked-gold" style="background:rgba(201,168,76,0.15)">
+      <div class="cal-d">Wed</div>
+      <div class="cal-n">16</div>
+      <div class="cal-label">3h Transit</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Thu</div>
+      <div class="cal-n">17</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Fri</div>
+      <div class="cal-n">18</div>
+    </div>
+  `,
+  monthly: `
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Mon</div>
+      <div class="cal-n">14</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Tue</div>
+      <div class="cal-n">15</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Wed</div>
+      <div class="cal-n">16</div>
+    </div>
+    <div class="cal-day">
+      <div class="cal-d" style="color:var(--muted)">Thu</div>
+      <div class="cal-n">17</div>
+    </div>
+    <div class="cal-day booked" style="background:linear-gradient(180deg,var(--mint),rgba(0,212,168,0.3))">
+      <div class="cal-d">Fri</div>
+      <div class="cal-n">18</div>
+      <div class="cal-label">Monthly</div>
+    </div>
+  `
+};
+
+function switchBookingType(type, typeEl) {
+  const types = typeEl.parentElement.querySelectorAll('.booking-type');
+  types.forEach(t => t.classList.remove('active'));
+  typeEl.classList.add('active');
+
+  const strip = document.getElementById('calendarStrip');
+  strip.style.opacity = 0;
+  strip.style.transition = 'opacity 0.2s';
+
+  setTimeout(() => {
+    strip.innerHTML = bookingCalData[type];
+    strip.style.opacity = 1;
+  }, 200);
+}
+
+// ── POS SYNC LOOPING FLOW ANIMATION ──
+let syncStep = 0;
+const totalEl = document.getElementById('receiptTotal');
+const foodEl = document.getElementById('receiptFood');
+const drinkEl = document.getElementById('receiptDrink');
+
+const nodeRest = document.getElementById('nodeRestaurant');
+const nodePos = document.getElementById('nodePOS');
+const nodeRoom = document.getElementById('nodeRoom');
+
+const conn1 = document.getElementById('connector1');
+const conn2 = document.getElementById('connector2');
+
+function runSyncAnimation() {
+  if (syncStep === 0) {
+    foodEl.style.display = 'none';
+    drinkEl.style.display = 'none';
+    totalEl.textContent = '₹2,815';
+
+    nodeRest.classList.remove('active-glow');
+    nodePos.classList.remove('active-glow');
+    nodeRoom.classList.remove('active-glow');
+    conn1.classList.remove('pulsing');
+    conn2.classList.remove('pulsing');
+
+    setTimeout(() => nodeRest.classList.add('active-glow'), 100);
+    syncStep = 1;
+  } else if (syncStep === 1) {
+    conn1.classList.add('pulsing');
+    setTimeout(() => {
+      nodePos.classList.add('active-glow');
+    }, 800);
+    syncStep = 2;
+  } else if (syncStep === 2) {
+    conn2.classList.add('pulsing');
+    setTimeout(() => {
+      nodeRoom.classList.add('active-glow');
+      foodEl.style.display = 'flex';
+      drinkEl.style.display = 'flex';
+      animatePrice(2815, 3640, 1000);
+    }, 800);
+    syncStep = 3;
+  } else {
+    syncStep = 0;
+  }
+}
+
+function animatePrice(start, end, duration) {
+  let startTime = null;
+  function step(timestamp) {
+    if (!startTime) startTime = timestamp;
+    const progress = Math.min((timestamp - startTime) / duration, 1);
+    const value = Math.floor(progress * (end - start) + start);
+    totalEl.textContent = '₹' + value.toLocaleString();
+    if (progress < 1) {
+      window.requestAnimationFrame(step);
+    }
+  }
+  window.requestAnimationFrame(step);
+}
+
+setInterval(runSyncAnimation, 3000);
+setTimeout(runSyncAnimation, 500);
+
+// ── MULTI-VENDOR ARCHITECTURE HIGHLIGHTER ──
+let activeLayerIdx = 0;
+const layers = ['layerSuper', 'layerVendor', 'layerModule', 'layerStaff'];
+
+function rotateLayerHighlight() {
+  layers.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('layer-active');
+  });
+
+  const activeEl = document.getElementById(layers[activeLayerIdx]);
+  if (activeEl) activeEl.classList.add('layer-active');
+
+  activeLayerIdx = (activeLayerIdx + 1) % layers.length;
+}
+
+setInterval(rotateLayerHighlight, 3000);
+rotateLayerHighlight();
+
+// ── HERO WIDGET HOTELS DATA & SWITCHER ──
+const hotelData = {
+  all: {
+    metrics: `
+      <div class="mock-metric"><div class="mock-metric-num m-blue">34</div><div class="mock-metric-lbl">Delayed<br>Checkout</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-gold">30</div><div class="mock-metric-lbl">Pending<br>Check-In</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-green">47</div><div class="mock-metric-lbl">Active<br>Bookings</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-red">20</div><div class="mock-metric-lbl">Available<br>Rooms</div></div>
+    `,
+    grid: `
+      <div class="mock-bookings">
+        <div class="mock-section-title">Active Bookings (All Hotels)</div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Nitesh Sharma</div><div class="mock-row-sub">Room 201 · Jan 18</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,121</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Ankit Verma</div><div class="mock-row-sub">Suite A · Jan 20</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-monthly">Monthly</div><div class="mock-amount" style="margin-top:3px">₹19,057</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Priya Mehta</div><div class="mock-row-sub">Room 105 · 14:00</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-hourly">2h Hourly</div><div class="mock-amount" style="margin-top:3px">₹446</div></div>
+        </div>
+      </div>
+      <div class="mock-chart-box">
+        <div class="mock-section-title">Revenue (INR)</div>
+        <div class="mock-bars">
+          <div class="mock-bar bar-1"></div>
+          <div class="mock-bar bar-2"></div>
+          <div class="mock-bar bar-3"></div>
+          <div class="mock-bar bar-4"></div>
+          <div class="mock-bar bar-5"></div>
+          <div class="mock-bar bar-6"></div>
+        </div>
+        <div class="mock-chart-labels">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+      </div>
+    `,
+    status: `
+      <div class="mock-status"><div class="status-dot dot-green"></div><div class="mock-status-text"><strong>Restaurant POS</strong>3 live orders</div></div>
+      <div class="mock-status"><div class="status-dot dot-blue"></div><div class="mock-status-text"><strong>Bar Operations</strong>Table 9 pending</div></div>
+      <div class="mock-status"><div class="status-dot dot-gold"></div><div class="mock-status-text"><strong>Event BEO</strong>Hans Wedding</div></div>
+    `
+  },
+  regency: {
+    metrics: `
+      <div class="mock-metric"><div class="mock-metric-num m-blue">12</div><div class="mock-metric-lbl">Delayed<br>Checkout</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-gold">8</div><div class="mock-metric-lbl">Pending<br>Check-In</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-green">22</div><div class="mock-metric-lbl">Active<br>Bookings</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-red">10</div><div class="mock-metric-lbl">Available<br>Rooms</div></div>
+    `,
+    grid: `
+      <div class="mock-bookings">
+        <div class="mock-section-title">Active Bookings (Grand Regency)</div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Rajesh Sharma</div><div class="mock-row-sub">Suite A · Jan 18</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily" style="background:rgba(76,111,255,0.2);color:var(--electric)">Daily</div><div class="mock-amount" style="margin-top:3px">₹2,500</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Hans Ojha</div><div class="mock-row-sub">Room 102 · Jan 19</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily" style="background:rgba(0,212,168,0.2);color:var(--mint)">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,800</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Vikram Aditya</div><div class="mock-row-sub">Room 203 · Jan 20</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-monthly">Monthly</div><div class="mock-amount" style="margin-top:3px">₹22,000</div></div>
+        </div>
+      </div>
+      <div class="mock-chart-box">
+        <div class="mock-section-title">Revenue (INR)</div>
+        <div class="mock-bars">
+          <div class="mock-bar bar-1" style="height:40%"></div>
+          <div class="mock-bar bar-2" style="height:60%"></div>
+          <div class="mock-bar bar-3" style="height:80%"></div>
+          <div class="mock-bar bar-4" style="height:50%"></div>
+          <div class="mock-bar bar-5" style="height:70%"></div>
+          <div class="mock-bar bar-6" style="height:90%"></div>
+        </div>
+        <div class="mock-chart-labels">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+      </div>
+    `,
+    status: `
+      <div class="mock-status"><div class="status-dot dot-green"></div><div class="mock-status-text"><strong>Laundry</strong>2 baskets pending</div></div>
+      <div class="mock-status"><div class="status-dot dot-blue"></div><div class="mock-status-text"><strong>Room Service</strong>Room 102 KOT</div></div>
+      <div class="mock-status"><div class="status-dot dot-gold"></div><div class="mock-status-text"><strong>Banquets</strong>Ready for Evening</div></div>
+    `
+  },
+  palace: {
+    metrics: `
+      <div class="mock-metric"><div class="mock-metric-num m-blue">15</div><div class="mock-metric-lbl">Delayed<br>Checkout</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-gold">14</div><div class="mock-metric-lbl">Pending<br>Check-In</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-green">16</div><div class="mock-metric-lbl">Active<br>Bookings</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-red">6</div><div class="mock-metric-lbl">Available<br>Rooms</div></div>
+    `,
+    grid: `
+      <div class="mock-bookings">
+        <div class="mock-section-title">Active Bookings (Shiv Palace)</div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Pankaj Kumar</div><div class="mock-row-sub">Room 205 · Jan 18</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-monthly" style="background:rgba(201,168,76,0.2);color:var(--gold-bright)">Monthly</div><div class="mock-amount" style="margin-top:3px">₹15,000</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Priya Mehta</div><div class="mock-row-sub">Room 101 · 15:00</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-hourly">3h Hourly</div><div class="mock-amount" style="margin-top:3px">₹500</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Neeraj Soni</div><div class="mock-row-sub">Room 103 · Jan 19</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,200</div></div>
+        </div>
+      </div>
+      <div class="mock-chart-box">
+        <div class="mock-section-title">Revenue (INR)</div>
+        <div class="mock-bars">
+          <div class="mock-bar bar-1" style="height:30%"></div>
+          <div class="mock-bar bar-2" style="height:45%"></div>
+          <div class="mock-bar bar-3" style="height:70%"></div>
+          <div class="mock-bar bar-4" style="height:85%"></div>
+          <div class="mock-bar bar-5" style="height:60%"></div>
+          <div class="mock-bar bar-6" style="height:75%"></div>
+        </div>
+        <div class="mock-chart-labels">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+      </div>
+    `,
+    status: `
+      <div class="mock-status"><div class="status-dot dot-green"></div><div class="mock-status-text"><strong>Bar Sync</strong>Excise compliant</div></div>
+      <div class="mock-status"><div class="status-dot dot-blue"></div><div class="mock-status-text"><strong>Main Gate</strong>Camera online</div></div>
+      <div class="mock-status"><div class="status-dot dot-gold"></div><div class="mock-status-text"><strong>Staff Duty</strong>Night shift assigned</div></div>
+    `
+  },
+  raipur: {
+    metrics: `
+      <div class="mock-metric"><div class="mock-metric-num m-blue">7</div><div class="mock-metric-lbl">Delayed<br>Checkout</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-gold">8</div><div class="mock-metric-lbl">Pending<br>Check-In</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-green">9</div><div class="mock-metric-lbl">Active<br>Bookings</div></div>
+      <div class="mock-metric"><div class="mock-metric-num m-red">4</div><div class="mock-metric-lbl">Available<br>Rooms</div></div>
+    `,
+    grid: `
+      <div class="mock-bookings">
+        <div class="mock-section-title">Active Bookings (HRG Raipur)</div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Amit Sahu</div><div class="mock-row-sub">Room 304 · Jan 18</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,400</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Nitesh Sharma</div><div class="mock-row-sub">Room 102 · Jan 20</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,121</div></div>
+        </div>
+        <div class="mock-row">
+          <div><div class="mock-row-name">Kiran Patel</div><div class="mock-row-sub">Room 302 · Jan 21</div></div>
+          <div style="text-align:right"><div class="mock-tag tag-hourly">2h Hourly</div><div class="mock-amount" style="margin-top:3px">₹450</div></div>
+        </div>
+      </div>
+      <div class="mock-chart-box">
+        <div class="mock-section-title">Revenue (INR)</div>
+        <div class="mock-bars">
+          <div class="mock-bar bar-1" style="height:25%"></div>
+          <div class="mock-bar bar-2" style="height:35%"></div>
+          <div class="mock-bar bar-3" style="height:50%"></div>
+          <div class="mock-bar bar-4" style="height:70%"></div>
+          <div class="mock-bar bar-5" style="height:85%"></div>
+          <div class="mock-bar bar-6" style="height:60%"></div>
+        </div>
+        <div class="mock-chart-labels">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+      </div>
+    `,
+    status: `
+      <div class="mock-status"><div class="status-dot dot-green"></div><div class="mock-status-text"><strong>Restaurant POS</strong>Printer ready</div></div>
+      <div class="mock-status"><div class="status-dot dot-blue"></div><div class="mock-status-text"><strong>Power Backup</strong>100% load OK</div></div>
+      <div class="mock-status"><div class="status-dot dot-gold"></div><div class="mock-status-text"><strong>Checkout Alert</strong>Room 204 ready</div></div>
+    `
+  }
+};
+
+let selectedHotel = 'all';
+
+function toggleHotelDropdown(event) {
+  event.stopPropagation();
+  const dropdown = document.getElementById('hotelDropdown');
+  dropdown.classList.toggle('show');
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', () => {
+  const dropdown = document.getElementById('hotelDropdown');
+  if (dropdown) dropdown.classList.remove('show');
+});
+
+function selectHotel(hotelKey, hotelName, event) {
+  event.stopPropagation();
+  selectedHotel = hotelKey;
+  
+  // Update header text
+  document.getElementById('currentHotel').textContent = hotelName;
+  
+  // Close dropdown
+  document.getElementById('hotelDropdown').classList.remove('show');
+  
+  // Highlight active item
+  const items = document.querySelectorAll('.switcher-item');
+  items.forEach(item => {
+    if (item.textContent === hotelName) {
+      item.classList.add('active');
+    } else {
+      item.classList.remove('active');
+    }
+  });
+  
+  // If the hotel tab is active, trigger update with transition
+  const hotelTab = document.querySelector('.mock-tab.active');
+  if (hotelTab && hotelTab.textContent.includes('Hotel')) {
+    updateHotelDashboardData();
+  }
+}
+
+function updateHotelDashboardData() {
+  const metrics = document.getElementById('heroMetrics');
+  const grid = document.getElementById('heroGrid');
+  const status = document.getElementById('heroStatus');
+  
+  [metrics, grid, status].forEach(el => {
+    el.style.opacity = 0;
+    el.style.transform = 'translateY(8px)';
+    el.style.transition = 'opacity 0.2s, transform 0.2s';
+  });
+  
+  setTimeout(() => {
+    metrics.innerHTML = hotelData[selectedHotel].metrics;
+    grid.innerHTML = hotelData[selectedHotel].grid;
+    status.innerHTML = hotelData[selectedHotel].status;
+    
+    [metrics, grid, status].forEach(el => {
+      el.style.opacity = 1;
+      el.style.transform = 'translateY(0)';
+    });
+  }, 200);
+}
+
+// ── FLUTTER MOBILE APP SLIDESHOW LOOP ──
+const phoneScreenStates = [
+  // State 1: Dashboard
+  `
+  <div class="phone-screen-content" id="phoneAppContent">
+    <div class="phone-header">
+      <div class="phone-logo">PixelGo</div>
+      <div class="phone-notif">🔔</div>
+    </div>
+    <div class="phone-metrics">
+      <div class="ph-metric"><div class="ph-num" style="color:var(--electric)">47</div><div class="ph-lbl">Active Bookings</div></div>
+      <div class="ph-metric"><div class="ph-num" style="color:var(--mint)">20</div><div class="ph-lbl">Rooms Available</div></div>
+      <div class="ph-metric"><div class="ph-num" style="color:var(--gold-bright)">₹3.2L</div><div class="ph-lbl">Month Revenue</div></div>
+      <div class="ph-metric"><div class="ph-num" style="color:#FF6B8A">34</div><div class="ph-lbl">Delayed CO</div></div>
+    </div>
+    <div class="phone-actions">
+      <div class="ph-action" style="border:1px solid rgba(76,111,255,0.3);background:rgba(76,111,255,0.1)"><span class="ph-action-icon">📋</span>Book Room</div>
+      <div class="ph-action"><span class="ph-action-icon">🍽️</span>POS</div>
+      <div class="ph-action"><span class="ph-action-icon">📊</span>Reports</div>
+      <div class="ph-action"><span class="ph-action-icon">👤</span>Staff</div>
+    </div>
+    <div style="font-size:0.55rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.08em">Recent Bookings</div>
+    <div class="phone-bookings">
+      <div class="ph-book-row">
+        <div><div class="ph-book-name">Nitesh S.</div><div class="ph-book-sub">Room 201 · Daily</div></div>
+        <span class="ph-book-status status-in">Checked In</span>
+      </div>
+      <div class="ph-book-row">
+        <div><div class="ph-book-name">Ankit V.</div><div class="ph-book-sub">Suite A · Monthly</div></div>
+        <span class="ph-book-status status-pending">Pending CI</span>
+      </div>
+    </div>
+  </div>
+  `,
+  // State 2: Check-in Guest form
+  `
+  <div class="phone-screen-content" id="phoneAppContent">
+    <div class="phone-header" style="border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:6px;margin-bottom:8px">
+      <div class="phone-logo" style="color:var(--white);font-size:0.75rem">← Check In Guest</div>
+      <div style="font-size:0.6rem;color:var(--mint)">Step 2 of 2</div>
+    </div>
+    <div style="flex-grow:1;display:flex;flex-direction:column;gap:8px;margin-top:4px">
+      <div>
+        <label style="font-size:0.5rem;color:var(--muted);display:block;margin-bottom:2px">GUEST NAME</label>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:6px 8px;font-size:0.65rem;color:var(--white);font-weight:600">Hans Ojha</div>
+      </div>
+      <div>
+        <label style="font-size:0.5rem;color:var(--muted);display:block;margin-bottom:2px">ASSIGNED ROOM</label>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:6px 8px;font-size:0.65rem;color:var(--white);display:flex;justify-content:space-between;align-items:center">
+          <span>Room 102 (Deluxe)</span>
+          <span style="color:var(--mint);font-size:0.55rem">● Clean</span>
+        </div>
+      </div>
+      <div>
+        <label style="font-size:0.5rem;color:var(--muted);display:block;margin-bottom:2px">RATE PLAN</label>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:6px 8px;font-size:0.65rem;color:var(--white)">Daily · ₹1,800/night</div>
+      </div>
+      <button style="background:var(--mint);color:#0a0c16;border:none;border-radius:8px;padding:8px;font-size:0.65rem;font-weight:700;margin-top:auto;cursor:pointer;box-shadow:0 4px 10px rgba(0,212,168,0.25)">✓ Confirm Check-In</button>
+    </div>
+  </div>
+  `,
+  // State 3: POS checkout
+  `
+  <div class="phone-screen-content" id="phoneAppContent">
+    <div class="phone-header" style="border-bottom:1px solid rgba(255,255,255,0.05);padding-bottom:6px;margin-bottom:8px">
+      <div class="phone-logo" style="color:var(--white);font-size:0.75rem">← Restaurant POS</div>
+      <div style="font-size:0.6rem;color:var(--gold-bright)">Table 5</div>
+    </div>
+    <div style="flex-grow:1;display:flex;flex-direction:column;gap:8px;margin-top:4px">
+      <div style="font-size:0.55rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">Ordered Items</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:var(--white)">
+          <span>Butter Chicken x1</span>
+          <span>₹425</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:var(--white)">
+          <span>Garlic Naan x3</span>
+          <span>₹120</span>
+        </div>
+        <div style="border-top:1px dashed rgba(255,255,255,0.1);padding-top:6px;margin-top:2px;display:flex;justify-content:space-between;font-size:0.7rem;font-weight:700;color:var(--gold-bright)">
+          <span>Total Bill</span>
+          <span>₹545</span>
+        </div>
+      </div>
+      <button style="background:var(--electric);color:#fff;border:none;border-radius:8px;padding:8px;font-size:0.65rem;font-weight:700;margin-top:auto;cursor:pointer;box-shadow:0 4px 10px rgba(76,111,255,0.25)">⚡ Push to Room Invoice</button>
+    </div>
+  </div>
+  `
+];
+
+let phoneStateIdx = 0;
+function rotatePhoneScreen() {
+  const screen = document.getElementById('phoneAppScreen');
+  if(!screen) return;
+  const content = screen.querySelector('.phone-screen-content');
+  if(!content) return;
+
+  content.style.opacity = 0;
+  content.style.transform = 'translateX(-15px)';
+  content.style.transition = 'opacity 0.25s, transform 0.25s';
+
+  setTimeout(() => {
+    phoneStateIdx = (phoneStateIdx + 1) % phoneScreenStates.length;
+    screen.innerHTML = phoneScreenStates[phoneStateIdx];
+    
+    const newContent = screen.querySelector('.phone-screen-content');
+    newContent.style.opacity = 0;
+    newContent.style.transform = 'translateX(15px)';
+    
+    newContent.offsetHeight;
+
+    newContent.style.transition = 'opacity 0.25s, transform 0.25s';
+    newContent.style.opacity = 1;
+    newContent.style.transform = 'translateX(0)';
+  }, 250);
+}
+
+setInterval(rotatePhoneScreen, 4000);
 </script>
 @endsection

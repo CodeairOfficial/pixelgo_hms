@@ -133,6 +133,11 @@ RewriteRule ^core/phpunit\.xml - [F,L]
 
     RewriteEngine On
 
+    # Route /vendor requests to index.php even though the folder physically exists
+    RewriteCond %{REQUEST_URI} ^/vendor(/.*)?$
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+
     # Force HTTPS (redundant with above, safety net)
     RewriteCond %{HTTPS} !=on
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]

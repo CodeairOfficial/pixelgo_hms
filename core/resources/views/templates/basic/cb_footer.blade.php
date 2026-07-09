@@ -32,9 +32,6 @@
  <p class="text-base text-neutral-white">Turn your PMS into an intelligent growth engine</p>
  
  <a href="{{ route('vendor.request') }}" style="display:inline-block;background:#4C6FFF;color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;margin-top:12px">Get Started Free</a>
- <svg xmlns=https://www.w3.org/2000/svg width=20 height=20 fill=currentColor viewBox="0 0 256 256">
- <path d=M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z></path>
- </svg>
  
  </div>
  <div class="flex items-center justify-center md:justify-end gap-4 shrink-0 max-w-2xl -ml-[15px] md:ml-0">
@@ -113,7 +110,7 @@
  </div>
  </div>
  
- <div class="max-w-screen-desktop mx-auto border-t border-neutral-coffee-03 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 text-sm gap-y-6 px-4 xl:px-4 2xl:px-0">
+ <div class="max-w-screen-desktop mx-auto border-t border-neutral-coffee-03 grid grid-cols-2 lg:grid-cols-4 text-sm gap-y-6 px-4 xl:px-4 2xl:px-0">
  
  <div class="pr-4 lg:border-r border-neutral-coffee-03 pt-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Platform</div>
@@ -130,7 +127,7 @@
 <li id=menu-item-58555>Reputation Management</li>
 </ul> </div>
  
- <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-0 md:pt-8 pb-0 md:pb-8 relative">
+ <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-8 pb-0 md:pb-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Signals</div>
  <ul id=menu-footer-v2025-signals class="space-y-1 font-light"><li id=menu-item-50028>Signals</li>
 <li id=menu-item-50030>AI Research</li>
@@ -148,7 +145,7 @@
 <li id=menu-item-50038>IT Managers</li>
 </ul> </div>
  
- <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-0 md:pt-8 pb-0 md:pb-8 relative">
+ <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-8 pb-0 md:pb-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Resources</div>
  <ul id=menu-footer-v2025-resources class="space-y-1 font-light"><li id=menu-item-50020>All Resources</li>
 <li id=menu-item-50021>Articles</li>
@@ -164,7 +161,7 @@
 <li id=menu-item-50009>PixelGo University</li>
 </ul> </div>
  
- <div class="px-4 pl-0 md:pl-4 pt-0 md:pt-8 pb-8 relative">
+ <div class="px-4 pl-0 md:pl-4 pt-8 pb-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Partner with PixelGo</div>
  <ul id=menu-footer-v2025-partner-with-pixelgo class="space-y-1 font-light"><li id=menu-item-50011>Platform Integrations</li>
 <li id=menu-item-50012>Ambassador Program</li>
