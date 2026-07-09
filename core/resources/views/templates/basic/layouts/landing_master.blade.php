@@ -480,7 +480,7 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
 /* ── RESPONSIVE ── */
 @media(max-width:1024px){
   .hero{grid-template-columns:1fr;padding-top:100px}
-  .hero-right{display:none}
+ .hero-right{display:flex!important;justify-content:center;margin-top:2rem}
   .stats-grid{grid-template-columns:repeat(2,1fr)}
   .module-cards{grid-template-columns:1fr 1fr}
   .module-card:first-child{grid-column:1/3}
@@ -497,7 +497,7 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
 @media(max-width:640px){
   .nav-links{display:none}
   .stats-grid{grid-template-columns:1fr 1fr}
-  .module-cards{grid-template-columns:1fr}
+ .module-cards{grid-template-columns:1fr!important}
   .module-card:first-child{grid-column:1}
   .section-header{grid-template-columns:1fr}
   .cta-actions{flex-direction:column;align-items:stretch}
@@ -521,7 +521,7 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
 .mobile-menu-cta .btn-primary,.mobile-menu-cta .btn-ghost{display:block;text-align:center;padding:12px 24px;border-radius:8px;font-size:0.95rem;font-weight:600}
 @media(max-width:860px){
  .nav-links,.nav-cta{display:none!important}
- .nav-mob-btn{display:inline-flex!important}
+ .nav-mob-btn{display:inline-flex!important;margin-right:20px}
  .nav-burger{display:flex}
 }
 @media(max-width:600px){
@@ -529,7 +529,7 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
  .hero-right{display:none}
  .hero-heading{font-size:clamp(2.8rem,8vw,4rem);margin-bottom:20px}
  .hero-sub{font-size:0.95rem;margin:0 auto}
- .hero-actions{justify-content:center;flex-wrap:wrap}
+ .hero-actions{justify-content:flex-start;flex-wrap:nowrap;gap:10px}
  .hero-trust{justify-content:center}
  .stats-grid{grid-template-columns:1fr}
  .module-cards{grid-template-columns:1fr}
@@ -542,7 +542,7 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
  .comp-table{font-size:0.75rem}
  .mobile-feats{grid-template-columns:1fr}
  .cta h2{font-size:clamp(1.6rem,5vw,2.5rem)}
- .footer-top{flex-direction:column;gap:2rem}
+ .footer-top{flex-direction:column;gap:2rem}.cb-footer-grid{grid-template-columns:repeat(2,1fr)!important}
 }
 </style>
 
