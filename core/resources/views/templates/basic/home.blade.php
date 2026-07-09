@@ -55,6 +55,13 @@
 </section> <!-- ══ CTA ══ -->
 <section class="cta"> <div class="cta-bg-orb"></div> <div class="cta-gold-line"></div> <div class="cta-inner"> <div class="cta-eyebrow"><span class="label ">Get Started Today</span></div> <h2 > Stop Losing Money<br> to <em>Fragmented</em> Systems. </h2> <p class="cta-sub ">PixelGo HMS replaces 5 disconnected tools with one intelligent platform. Setup takes under 30 minutes. Your first booking can be live today.</p> <div class="cta-actions "> <a href="#" class="btn-cta btn-cta-primary">Start Free Trial →</a> <a href="#" class="btn-cta btn-cta-gold">Book a Demo</a> </div> <div class="cta-note ">No credit card required · 14-day free trial · Full access to all 5 modules</div> </div>
 </section>
+<!-- ══ FOOTER ══ -->
+<div style="background:var(--ink);padding:2rem 5vw;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;border-bottom:1px solid var(--border)">
+  <a href="{{ route('home') }}" style="display:inline-flex;align-items:center;text-decoration:none;flex-shrink:0">
+    <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:32px">
+  </a>
+  <a href="{{ route('vendor.request') }}" class="btn-primary btn-lg" style="text-decoration:none">Get Started Free</a>
+</div>
     <iframe id="cbFooterFrame" src="/cb-footer" style="width:100%;height:600px;border:none;display:block" scrolling="no" frameborder="0" onload="this.style.height=this.contentWindow.document.body.scrollHeight+'px'"></iframe><script>
 window.addEventListener('scroll',function(){var n=document.querySelector('nav');if(n&&window.scrollY>10){n.style.background='rgba(8,11,24,0.88)';n.style.backdropFilter='blur(16px)';n.style.borderColor='rgba(255,255,255,0.07)'}else if(n){n.style.background='';n.style.backdropFilter='';n.style.borderColor='transparent'};});
 </script>
