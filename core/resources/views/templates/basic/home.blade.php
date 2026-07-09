@@ -1,7 +1,26 @@
-@extends('templates.basic.layouts.landing')
-@section('landing_content')
+@extends('templates.basic.layouts.landing_master')
 
+@section('content')
 
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">
+    <div class="logo-mark">P</div>
+    <span class="logo-text">Pixel<span>Go</span> HMS</span>
+  </a>
+  <div class="nav-links">
+    <a href="#modules">Business Modules</a>
+    <a href="#features">Features</a>
+    <a href="#comparison">Why PixelGo</a>
+    <a href="#mobile">Mobile App</a>
+  </div>
+  <div class="nav-cta">
+    <a href="#" class="btn-ghost">Sign In</a>
+    <a href="#" class="btn-primary">Get Started Free</a>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
 <!-- ══ HERO ══ -->
 <section class="hero">
   <div class="hero-bg">
@@ -28,8 +47,8 @@
     </p>
 
     <div class="hero-actions">
-      <a href="{{ route('home') }}" class="btn-primary btn-lg">Start Free Trial</a>
-      <a href="{{ route('home') }}" class="btn-ghost btn-lg">Watch Demo →</a>
+      <a href="#" class="btn-primary btn-lg">Start Free Trial</a>
+      <a href="#" class="btn-ghost btn-lg">Watch Demo →</a>
     </div>
 
     <div class="hero-trust">
@@ -747,8 +766,8 @@
     </h2>
     <p class="cta-sub reveal stagger-2">PixelGo HMS replaces 5 disconnected tools with one intelligent platform. Setup takes under 30 minutes. Your first booking can be live today.</p>
     <div class="cta-actions reveal stagger-3">
-      <a href="{{ route('home') }}" class="btn-cta btn-cta-primary">Start Free Trial →</a>
-      <a href="{{ route('home') }}" class="btn-cta btn-cta-gold">Book a Demo</a>
+      <a href="#" class="btn-cta btn-cta-primary">Start Free Trial →</a>
+      <a href="#" class="btn-cta btn-cta-gold">Book a Demo</a>
     </div>
     <div class="cta-note reveal stagger-4">No credit card required · 14-day free trial · Full access to all 5 modules</div>
   </div>
@@ -756,4 +775,71 @@
 
 <!-- ══ FOOTER ══ -->
 
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#" class="nav-logo" style="margin-bottom:0.5rem;display:inline-flex">
+          <div class="logo-mark">P</div>
+          <span class="logo-text">Pixel<span>Go</span> HMS</span>
+        </a>
+        <p class="footer-tagline">India's first unified hospitality operating system. Hotels, Restaurants, Bars, Resorts, and Banquets — one platform.</p>
+        <div class="footer-badge">✦ Built in India. Built for India.</div>
+      </div>
+      <div class="footer-links">
+        <h4>Platform</h4>
+        <ul>
+          <li><a href="#">Hotel Module</a></li>
+          <li><a href="#">Restaurant POS</a></li>
+          <li><a href="#">Bar Operations</a></li>
+          <li><a href="#">Banquet BEO</a></li>
+          <li><a href="#">Resort Module</a></li>
+          <li><a href="#">Flutter Mobile App</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About PixelGo</a></li>
+          <li><a href="#">Pricing</a></li>
+          <li><a href="#">Documentation</a></li>
+          <li><a href="#">Changelog</a></li>
+          <li><a href="#">Contact Sales</a></li>
+          <li><a href="#">Support</a></li>
+        </ul>
+      </div>
+      <div class="footer-links">
+        <h4>Integrations</h4>
+        <ul>
+          <li><a href="#">Razorpay</a></li>
+          <li><a href="#">WhatsApp Alerts</a></li>
+          <li><a href="#">Aadhaar KYC</a></li>
+          <li><a href="#">GST Engine</a></li>
+          <li><a href="#">Custom Domains</a></li>
+          <li><a href="#">API Access</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2025 PixelGo HMS by <a href="#">Codeair Software Solutions</a>, Raipur, Chhattisgarh.</div>
+      <div class="footer-meta">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">pixelgo.live</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+
+<script>
+// Scroll effect
+window.addEventListener('scroll', function(){
+  var n = document.querySelector('nav');
+  if(n && window.scrollY > 10){ n.style.background='rgba(8,11,24,0.88)'; n.style.backdropFilter='blur(16px)'; n.style.borderColor='rgba(255,255,255,0.07)'; }
+  else if(n){ n.style.background=''; n.style.backdropFilter=''; n.style.borderColor='transparent'; }
+});
+</script>
 @endsection
