@@ -155,10 +155,10 @@
                     <div class="dropdown-menu__body p-2">
                          <h6 class="dropdown-header px-2">@lang('Select') {{ $currentLabel['singular'] }}</h6>
                          <div style="max-height: 200px; overflow-y: auto;">
-                            @forelse($hotels as $hotel)
-                                <a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ route('owner.hotels.switch', $hotel->id) }}">
-                                    <span>{{ $hotel->name }}</span>
-                                    @if(($activeHotel?->id) === $hotel->id)
+                            @forelse($outlets as $outlet)
+                                <a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ route('owner.outlets.switch', $outlet->id) }}">
+                                    <span>{{ $outlet->display_name }}</span>
+                                    @if(($activeHotel?->id) === $outlet->id)
                                         <i class="las la-check text--success"></i>
                                     @endif
                                 </a>
