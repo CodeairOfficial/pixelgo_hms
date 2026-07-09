@@ -1,21 +1,39 @@
 @extends('templates.basic.layouts.landing_master')
 @section('content')
 <nav id="navbar">
-  <a href="#" class="nav-logo">
+  <a href="{{ route('home') }}" class="nav-logo">
     <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:34px;flex-shrink:0">
   </a>
-  <div class="nav-links">
+  <div class="nav-links" id="navLinks">
     <a href="#modules">Business Modules</a>
     <a href="#features">Features</a>
     <a href="#comparison">Why PixelGo</a>
     <a href="#mobile">Mobile App</a>
   </div>
-  <div class="nav-cta">
+  <div class="nav-cta" id="navCta">
     <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
     <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
     <a href="{{ route('vendor.request') }}" class="btn-primary">Get Started Free</a>
   </div>
+  <a href="{{ route('vendor.request') }}" class="btn-primary nav-mob-btn">Get Started</a>
+  <button class="nav-burger" id="burgerBtn" aria-label="Menu" onclick="document.getElementById('mobileMenu').classList.toggle('open');this.classList.toggle('open')">
+    <span></span><span></span><span></span>
+  </button>
 </nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <a href="#modules">Business Modules</a>
+    <a href="#features">Features</a>
+    <a href="#comparison">Why PixelGo</a>
+    <a href="#mobile">Mobile App</a>
+    <div class="mobile-menu-cta">
+      <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
+      <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
+      <a href="{{ route('vendor.request') }}" class="btn-primary">Get Started Free</a>
+    </div>
+  </div>
+</div>
 <!-- ══ HERO ══ -->
 <section class="hero"> <div class="hero-bg"> <div class="orb orb-1"></div> <div class="orb orb-2"></div> <div class="orb orb-3"></div> </div> <div class="hero-left"> <div class="hero-badge"> <span class="hero-badge-dot"></span> <span>India's First Unified Hospitality SaaS — Now in V3</span> </div> <h1 class="display display-xl hero-heading"> The Hotel<br> <em>Operating</em><br> System. </h1> <p class="hero-sub"> One platform managing Hotels, Restaurants, Bars, Resorts, and Banquets — with real-time sync, Flutter mobile control, and zero revenue leakage. </p> <div class="hero-actions"> <a href="#" class="btn-primary btn-lg">Start Free Trial</a> <a href="#" class="btn-ghost btn-lg">Watch Demo →</a> </div> <div class="hero-trust"> <div class="trust-item"><strong>5</strong>Business Modules</div> <div class="trust-line"></div> <div class="trust-item"><strong>∞</strong>Outlets Per Vendor</div> <div class="trust-line"></div> <div class="trust-item"><strong>100%</strong>Real-Time Sync</div> <div class="trust-line"></div> <div class="trust-item"><strong>0</strong>Revenue Leakage</div> </div> </div> <div class="hero-right"> <div class="dashboard-mock"> <div class="mock-topbar"> <div class="mock-tabs"> <div class="mock-tab active">Hotel Operations</div> <div class="mock-tab">Restaurant POS</div> <div class="mock-tab">Bar</div> </div> <div class="mock-switcher">All Hotels ▾</div> </div> <div class="mock-metrics"> <div class="mock-metric"> <div class="mock-metric-num m-blue">34</div> <div class="mock-metric-lbl">Delayed<br>Checkout</div> </div> <div class="mock-metric"> <div class="mock-metric-num m-gold">30</div> <div class="mock-metric-lbl">Pending<br>Check-In</div> </div> <div class="mock-metric"> <div class="mock-metric-num m-green">47</div> <div class="mock-metric-lbl">Active<br>Bookings</div> </div> <div class="mock-metric"> <div class="mock-metric-num m-red">20</div> <div class="mock-metric-lbl">Available<br>Rooms</div> </div> </div> <div class="mock-grid"> <div class="mock-bookings"> <div class="mock-section-title">Active Bookings</div> <div class="mock-row"> <div><div class="mock-row-name">Nitesh Sharma</div><div class="mock-row-sub">Room 201 · Jan 18</div></div> <div style="text-align:right"><div class="mock-tag tag-daily">Daily</div><div class="mock-amount" style="margin-top:3px">₹1,121</div></div> </div> <div class="mock-row"> <div><div class="mock-row-name">Ankit Verma</div><div class="mock-row-sub">Suite A · Jan 20</div></div> <div style="text-align:right"><div class="mock-tag tag-monthly">Monthly</div><div class="mock-amount" style="margin-top:3px">₹19,057</div></div> </div> <div class="mock-row"> <div><div class="mock-row-name">Priya Mehta</div><div class="mock-row-sub">Room 105 · 14:00</div></div> <div style="text-align:right"><div class="mock-tag tag-hourly">2h Hourly</div><div class="mock-amount" style="margin-top:3px">₹446</div></div> </div> </div> <div class="mock-chart-box"> <div class="mock-section-title">Revenue (INR)</div> <div class="mock-bars"> <div class="mock-bar bar-1"></div> <div class="mock-bar bar-2"></div> <div class="mock-bar bar-3"></div> <div class="mock-bar bar-4"></div> <div class="mock-bar bar-5"></div> <div class="mock-bar bar-6"></div> </div> <div class="mock-chart-labels"> <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span> </div> </div> </div> <div class="mock-status-row"> <div class="mock-status"> <div class="status-dot dot-green"></div> <div class="mock-status-text"><strong>Restaurant POS</strong>3 live orders</div> </div> <div class="mock-status"> <div class="status-dot dot-blue"></div> <div class="mock-status-text"><strong>Bar Operations</strong>Table 9 pending</div> </div> <div class="mock-status"> <div class="status-dot dot-gold"></div> <div class="mock-status-text"><strong>Event BEO</strong>Hans Wedding</div> </div> </div> </div> </div>
 </section> <!-- ══ MARQUEE ══ -->
@@ -38,6 +56,12 @@
 <section class="cta"> <div class="cta-bg-orb"></div> <div class="cta-gold-line"></div> <div class="cta-inner"> <div class="cta-eyebrow"><span class="label ">Get Started Today</span></div> <h2 > Stop Losing Money<br> to <em>Fragmented</em> Systems. </h2> <p class="cta-sub ">PixelGo HMS replaces 5 disconnected tools with one intelligent platform. Setup takes under 30 minutes. Your first booking can be live today.</p> <div class="cta-actions "> <a href="#" class="btn-cta btn-cta-primary">Start Free Trial →</a> <a href="#" class="btn-cta btn-cta-gold">Book a Demo</a> </div> <div class="cta-note ">No credit card required · 14-day free trial · Full access to all 5 modules</div> </div>
 </section>
 <!-- ══ FOOTER ══ -->
+<div style="background:var(--ink);padding:2rem 5vw;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;border-bottom:1px solid var(--border)">
+  <a href="{{ route('home') }}" style="display:inline-flex;align-items:center;text-decoration:none;flex-shrink:0">
+    <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:32px">
+  </a>
+  <a href="{{ route('vendor.request') }}" class="btn-primary btn-lg" style="text-decoration:none">Get Started Free</a>
+</div>
     <iframe id="cbFooterFrame" src="/cb-footer" style="width:100%;height:600px;border:none;display:block" scrolling="no" frameborder="0" onload="this.style.height=this.contentWindow.document.body.scrollHeight+'px'"></iframe><script>
 window.addEventListener('scroll',function(){var n=document.querySelector('nav');if(n&&window.scrollY>10){n.style.background='rgba(8,11,24,0.88)';n.style.backdropFilter='blur(16px)';n.style.borderColor='rgba(255,255,255,0.07)'}else if(n){n.style.background='';n.style.backdropFilter='';n.style.borderColor='transparent'};});
 </script>

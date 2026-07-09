@@ -505,6 +505,45 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
   .mobile-feats{grid-template-columns:1fr}
   .hero-trust{flex-wrap:wrap;gap:12px}
 }
+/* Mobile Nav */
+.nav-mob-btn{display:none!important}
+.nav-burger{display:none;flex-direction:column;gap:5px;background:none;border:none;cursor:pointer;padding:8px;z-index:101}
+.nav-burger span{display:block;width:22px;height:2px;background:var(--white);border-radius:2px;transition:all 0.3s}
+.nav-burger.open span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}
+.nav-burger.open span:nth-child(2){opacity:0}
+.nav-burger.open span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+.mobile-menu{display:none;position:fixed;inset:0;background:var(--ink);z-index:99;padding:90px 5vw 2rem;overflow-y:auto}
+.mobile-menu.open{display:flex;flex-direction:column}
+.mobile-menu-inner{display:flex;flex-direction:column;gap:8px;max-width:400px;margin:0 auto;width:100%}
+.mobile-menu-inner a{display:block;padding:14px 16px;color:var(--muted);text-decoration:none;font-size:1.1rem;font-weight:500;border-bottom:1px solid var(--border);transition:color 0.2s}
+.mobile-menu-inner a:hover{color:var(--white)}
+.mobile-menu-cta{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+.mobile-menu-cta .btn-primary,.mobile-menu-cta .btn-ghost{display:block;text-align:center;padding:12px 24px;border-radius:8px;font-size:0.95rem;font-weight:600}
+@media(max-width:860px){
+ .nav-links,.nav-cta{display:none!important}
+ .nav-mob-btn{display:inline-flex!important}
+ .nav-burger{display:flex}
+}
+@media(max-width:600px){
+ .hero{grid-template-columns:1fr;text-align:center;padding:5rem 5vw 3rem}
+ .hero-right{display:none}
+ .hero-heading{font-size:clamp(2.2rem,8vw,3.5rem)}
+ .hero-sub{font-size:0.95rem;margin:0 auto}
+ .hero-actions{justify-content:center;flex-wrap:wrap}
+ .hero-trust{justify-content:center}
+ .stats-grid{grid-template-columns:1fr}
+ .module-cards{grid-template-columns:1fr}
+ .problem-grid{grid-template-columns:1fr;gap:2rem}
+ .feature-inner,.feat-text-right .feature-inner{grid-template-columns:1fr;gap:2rem}
+ .feat-text-right .feat-content{order:2}
+ .feat-text-right .feat-visual{order:1}
+ .section-header{grid-template-columns:1fr;gap:1rem}
+ .testi-grid{grid-template-columns:1fr}
+ .comp-table{font-size:0.75rem}
+ .mobile-feats{grid-template-columns:1fr}
+ .cta h2{font-size:clamp(1.6rem,5vw,2.5rem)}
+ .footer-top{flex-direction:column;gap:2rem}
+}
 </style>
 
 <title>@yield('title', 'PixelGo HMS')</title>
