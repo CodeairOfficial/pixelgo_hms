@@ -3,6 +3,9 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Gateway\PaymentController;
 use App\Http\Controllers\Gateway\BookingPaymentController;
+
+// Cloudbeds footer (isolated from main CSS)
+Route::get('/cb-footer', fn() => view('templates.basic.cb_footer'));
 use App\Http\Controllers\Guest\BookingController as GuestBookingController;
 use App\Http\Controllers\Guest\RestaurantController as GuestRestaurantController;
 use App\Http\Controllers\Guest\AuthController as GuestAuthController;
