@@ -525,9 +525,9 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
  .nav-burger{display:flex}
 }
 @media(max-width:600px){
- .hero{grid-template-columns:1fr;text-align:center;padding:5rem 5vw 3rem}
+ .hero{grid-template-columns:1fr;text-align:left;padding:5rem 5vw 3rem}
  .hero-right{display:none}
- .hero-heading{font-size:clamp(2.2rem,8vw,3.5rem)}
+ .hero-heading{font-size:clamp(2.8rem,8vw,4rem);margin-bottom:20px}
  .hero-sub{font-size:0.95rem;margin:0 auto}
  .hero-actions{justify-content:center;flex-wrap:wrap}
  .hero-trust{justify-content:center}
