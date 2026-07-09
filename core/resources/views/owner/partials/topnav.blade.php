@@ -64,7 +64,7 @@
             <li class="dropdown d-none d-lg-block">
                 <button type="button" class="btn btn--primary h-45 px-3 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 12px;">
                     <i class="las la-building text-white"></i>
-                    <span class="text-white fw-medium">{{ $activeHotel ? $activeHotel->display_name : 'Select ' . $currentLabel['singular'] }}</span>
+                    <span class="text-white fw-medium">{{ $activeHotel ? $activeHotel->name : 'Select ' . $currentLabel['singular'] }}</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 shadow" style="min-width:260px;max-width:80vw;max-height:320px;overflow:auto;border-radius:12px;">
                     <div class="px-2 pb-2">
@@ -74,7 +74,7 @@
                         @forelse($outlets as $outlet)
                             <li>
                                 <a class="dropdown-item d-flex justify-content-between align-items-center hotel-item rounded py-2 px-3 mb-1" data-name="{{ strtolower($outlet->name) }}" href="{{ route('owner.outlets.switch', $outlet->id) }}">
-                                    <span>{{ $outlet->display_name }}</span>
+                                    <span>{{ $outlet->name }}</span>
                                     @if(($activeHotel?->id) === $outlet->id)
                                         <span class="badge badge--success">Active</span>
                                     @endif
@@ -157,7 +157,7 @@
                          <div style="max-height: 200px; overflow-y: auto;">
                             @forelse($outlets as $outlet)
                                 <a class="dropdown-item d-flex justify-content-between align-items-center" href="{{ route('owner.outlets.switch', $outlet->id) }}">
-                                    <span>{{ $outlet->display_name }}</span>
+                                    <span>{{ $outlet->name }}</span>
                                     @if(($activeHotel?->id) === $outlet->id)
                                         <i class="las la-check text--success"></i>
                                     @endif
