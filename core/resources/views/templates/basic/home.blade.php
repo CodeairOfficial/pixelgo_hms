@@ -37,56 +37,86 @@
 <section class="cta"> <div class="cta-bg-orb"></div> <div class="cta-gold-line"></div> <div class="cta-inner"> <div class="cta-eyebrow"><span class="label ">Get Started Today</span></div> <h2 > Stop Losing Money<br> to <em>Fragmented</em> Systems. </h2> <p class="cta-sub ">PixelGo HMS replaces 5 disconnected tools with one intelligent platform. Setup takes under 30 minutes. Your first booking can be live today.</p> <div class="cta-actions "> <a href="#" class="btn-cta btn-cta-primary">Start Free Trial →</a> <a href="#" class="btn-cta btn-cta-gold">Book a Demo</a> </div> <div class="cta-note ">No credit card required · 14-day free trial · Full access to all 5 modules</div> </div>
 </section>
 <!-- ══ FOOTER ══ -->
-<footer>
-  <div class="footer-inner">
-    <div class="footer-top">
-      <div class="footer-brand">
-        <a href="{{ route('home') }}" class="nav-logo" style="margin-bottom:0.5rem;display:inline-flex">
-          <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:34px;flex-shrink:0">
-        </a>
-        <p class="footer-tagline">India's first unified hospitality operating system. Hotels, Restaurants, Bars, Resorts, and Banquets — one platform.</p>
-        <div class="footer-badge">✦ Built in India. Built for India.</div>
-      </div>
-      <div class="footer-links">
-        <h4>Platform</h4>
-        <ul>
-          <li><a href="{{ route('home') }}">Hotel Module</a></li>
-          <li><a href="{{ route('home') }}">Restaurant POS</a></li>
-          <li><a href="{{ route('home') }}">Bar Operations</a></li>
-          <li><a href="{{ route('home') }}">Banquet BEO</a></li>
-          <li><a href="{{ route('home') }}">Resort Module</a></li>
-          <li><a href="{{ route('home') }}">Flutter Mobile App</a></li>
-        </ul>
-      </div>
-      <div class="footer-links">
-        <h4>Company</h4>
-        <ul>
-          <li><a href="{{ route('home') }}">About PixelGo</a></li>
-          <li><a href="{{ route('home') }}">Pricing</a></li>
-          <li><a href="{{ route('home') }}">Documentation</a></li>
-          <li><a href="{{ route('home') }}">Changelog</a></li>
-          <li><a href="{{ route('home') }}">Contact Sales</a></li>
-          <li><a href="{{ route('home') }}">Support</a></li>
-        </ul>
-      </div>
-      <div class="footer-links">
-        <h4>Integrations</h4>
-        <ul>
-          <li><a href="{{ route('home') }}">Razorpay</a></li>
-          <li><a href="{{ route('home') }}">WhatsApp Alerts</a></li>
-          <li><a href="{{ route('home') }}">Aadhaar KYC</a></li>
-          <li><a href="{{ route('home') }}">GST Engine</a></li>
-          <li><a href="{{ route('home') }}">Custom Domains</a></li>
-          <li><a href="{{ route('home') }}">API Access</a></li>
-        </ul>
-      </div>
+<footer style="background:var(--ink);border-top:1px solid var(--border);padding:0">
+  <div style="max-width:1200px;margin:0 auto;padding:3rem 2rem 2rem">
+    
+    {{-- Logo + Tagline --}}
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:2.5rem;padding-bottom:2rem;border-bottom:1px solid var(--border)">
+      <a href="{{ route('home') }}" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;flex-shrink:0">
+        <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:32px">
+      </a>
+      <p style="color:var(--muted);font-size:0.82rem;max-width:500px;line-height:1.6;margin:0">
+        India's first unified hospitality OS. Hotels, Restaurants, Bars, Banquets & Resorts — one platform, one dashboard, one support team.
+      </p>
     </div>
-    <div class="footer-bottom">
-      <div class="footer-copy">© 2025 PixelGo HMS by <a href="{{ route('home') }}">Codeair Software Solutions</a>, Raipur, Chhattisgarh.</div>
-      <div class="footer-meta">
-        <a href="{{ route('home') }}">Privacy Policy</a>
-        <a href="{{ route('home') }}">Terms of Service</a>
-        <a href="{{ route('home') }}">pixelgo.live</a>
+
+    {{-- Link Columns --}}
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2rem 1rem">
+      @php
+      $cols = [
+        ['Platform', [
+          ['Hotel Management', route('solutions.hotels')],
+          ['Restaurant POS', route('solutions.restaurant')],
+          ['Bar System', route('solutions.bar')],
+          ['Banquet & Events', route('solutions.banquet')],
+          ['Resort Management', route('solutions.resort')],
+          ['Mobile Apps', '#'],
+        ]],
+        ['Solutions', [
+          ['Website Builder', '#'],
+          ['Channel Manager', '#'],
+          ['Booking Engine', '#'],
+          ['Guest Experience', '#'],
+          ['Revenue Intelligence', '#'],
+          ['Multi-Outlet', '#'],
+        ]],
+        ['Company', [
+          ['About', route('marketing.show', 'about')],
+          ['Careers', route('marketing.show', 'careers')],
+          ['Partner Program', route('marketing.show', 'partner-program')],
+          ['Contact Sales', route('contact')],
+          ['Support Center', route('marketing.show', 'support-center')],
+        ]],
+        ['Resources', [
+          ['Documentation', '#'],
+          ['API Reference', '#'],
+          ['Changelog', '#'],
+          ['System Status', '#'],
+          ['Security', '#'],
+        ]],
+      ];
+      @endphp
+      @foreach($cols as $col)
+      <div>
+        <h4 style="color:var(--white);font-size:0.88rem;font-weight:600;margin:0 0 0.75rem;font-family:var(--fb);letter-spacing:-0.01em">{{ $col[0] }}</h4>
+        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.35rem">
+          @foreach($col[1] as $link)
+          <li><a href="{{ $link[1] }}" style="color:var(--muted);text-decoration:none;font-size:0.8rem;font-weight:400;line-height:1.8;transition:color 0.15s" onmouseover="this.style.color='var(--white)'" onmouseout="this.style.color='var(--muted)'">{{ $link[0] }}</a></li>
+          @endforeach
+        </ul>
+      </div>
+      @endforeach
+    </div>
+
+    {{-- Logo Carousel / Trusted By --}}
+    <div style="margin:2.5rem 0;padding:1.5rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:2rem;flex-wrap:wrap;opacity:0.4">
+      <span style="color:var(--muted);font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase">Trusted by leading Indian hospitality brands</span>
+      @foreach(['TAJ','MARRIOTT','HYATT','ITC','OYO','LEMON TREE','RADISSON'] as $brand)
+        <span style="color:var(--muted);font-weight:700;font-size:0.8rem;letter-spacing:0.05em">{{ $brand }}</span>
+      @endforeach
+    </div>
+
+    {{-- Bottom Bar --}}
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem">
+      <div style="color:var(--muted);font-size:0.72rem">
+        &copy; {{ date('Y') }} PixelGo HMS by Codeair Software Solutions, Raipur, Chhattisgarh.
+      </div>
+      <div style="display:flex;gap:1.5rem;flex-wrap:wrap">
+        <a href="{{ route('cookie.policy') }}" style="color:var(--muted);text-decoration:none;font-size:0.72rem" onmouseover="this.style.color='var(--white)'" onmouseout="this.style.color='var(--muted)'">Cookie Policy</a>
+        @php $policies = getContent('policy_pages.element', false, null, true) ?? []; @endphp
+        @foreach($policies as $policy)
+        <a href="{{ route('policy.pages', $policy->slug) }}" style="color:var(--muted);text-decoration:none;font-size:0.72rem" onmouseover="this.style.color='var(--white)'" onmouseout="this.style.color='var(--muted)'">{{ __($policy->data_values->title) }}</a>
+        @endforeach
       </div>
     </div>
   </div>
