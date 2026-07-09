@@ -16,7 +16,7 @@ class Authenticate extends Middleware
     {
         if (!$request->expectsJson()) {
             if (app()->bound(\App\Services\VendorContext::class)) {
-                return route('vendor.login');
+                return route('owner.login');
             }
             if (currentAuth()['type'] == 'owner') {
                 return route('owner.login');
