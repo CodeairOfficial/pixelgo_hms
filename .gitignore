@@ -9,14 +9,11 @@
 /.skills/
 /implementation_plan.md
 /payment-arch-for-this-app.md
-# Docker artifacts — local-only overrides stay ignored
 /docker-compose.override.yml
 /docker-compose.*.local.yml
 /plans/
 /.claude/
-# SQL dumps — must not be committed
 *.sql
-# Runtime uploads (PII / customer data — must not be committed)
 core/public/assets/images/guest_identity/
 core/public/assets/images/*/guest_identity/
 core/public/assets_bak/
@@ -34,3 +31,4 @@ core/public/assets_bak/
 /README.md
 /VENDOR_APP_PARITY_GAPS.md
 core/.env
+core\insert_changelog.php
