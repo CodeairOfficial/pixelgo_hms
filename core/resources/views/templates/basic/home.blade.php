@@ -11,7 +11,8 @@
     <a href="#mobile">Mobile App</a>
   </div>
   <div class="nav-cta">
-    <a href="{{ route('owner.login') }}" class="btn-ghost">Sign In</a>
+    <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
+    <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
     <a href="{{ route('vendor.request') }}" class="btn-primary">Get Started Free</a>
   </div>
 </nav>
