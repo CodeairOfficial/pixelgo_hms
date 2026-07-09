@@ -506,7 +506,7 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
   .hero-trust{flex-wrap:wrap;gap:12px}
 }
 </style>
-</head>
+
 <title>@yield('title', 'PixelGo HMS')</title>
 </head>
 <body>

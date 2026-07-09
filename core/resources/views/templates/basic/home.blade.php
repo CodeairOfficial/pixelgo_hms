@@ -1,8 +1,6 @@
 @extends('templates.basic.layouts.landing_master')
 
 @section('content')
-
-<!-- NAV -->
 <nav id="navbar">
   <a href="#" class="nav-logo">
     <div class="logo-mark">P</div>
@@ -19,8 +17,6 @@
     <a href="#" class="btn-primary">Get Started Free</a>
   </div>
 </nav>
-
-<!-- MAIN CONTENT -->
 <!-- ══ HERO ══ -->
 <section class="hero">
   <div class="hero-bg">
@@ -774,8 +770,6 @@
 </section>
 
 <!-- ══ FOOTER ══ -->
-
-<!-- FOOTER -->
 <footer>
   <div class="footer-inner">
     <div class="footer-top">
@@ -833,9 +827,7 @@
 </footer>
 
 
-
 <script>
-// Scroll effect
 window.addEventListener('scroll', function(){
   var n = document.querySelector('nav');
   if(n && window.scrollY > 10){ n.style.background='rgba(8,11,24,0.88)'; n.style.backdropFilter='blur(16px)'; n.style.borderColor='rgba(255,255,255,0.07)'; }
