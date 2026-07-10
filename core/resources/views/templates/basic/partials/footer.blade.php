@@ -67,13 +67,6 @@
                 <img src="{{ $footerLogo }}" alt="{{ gs('site_name') }}" class="f-logo-icon">
             </a>
             <p class="f-brand-desc">{{ $brandDesc }}</p>
-            <div class="f-socials">
-                @foreach ($socialElements as $socialElement)
-                    <a class="f-social" href="{{ @$socialElement->data_values->url }}" target="_blank" rel="noopener">
-                        @php echo $socialElement->data_values->social_icon @endphp
-                    </a>
-                @endforeach
-            </div>
         </div>
 
         <div>

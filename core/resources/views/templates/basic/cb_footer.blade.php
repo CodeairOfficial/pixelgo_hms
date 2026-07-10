@@ -89,7 +89,7 @@
  </div>
  </div>
  
- <div class="max-w-screen-desktop mx-auto border-t border-neutral-coffee-03 grid grid-cols-2 lg:grid-cols-4 text-sm gap-y-6 px-4 xl:px-4 2xl:px-0">
+ <div class="max-w-screen-desktop mx-auto border-t border-neutral-coffee-03 grid grid-cols-2 text-sm gap-y-6 px-4 xl:px-4 2xl:px-0">
  
  <div class="pr-4 lg:border-r border-neutral-coffee-03 pt-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Product</div>
@@ -103,46 +103,28 @@
     <li><a href="#" class="hover:text-white transition-colors">Analytics Dashboard</a></li>
  </ul> </div>
  
- <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-8 pb-0 md:pb-8 relative">
- <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Company</div>
- <ul class="space-y-1 font-light">
-    <li><a href="{{ url('/about') }}" class="hover:text-white transition-colors">About PixelGo</a></li>
-    <li><a href="{{ url('/mission') }}" class="hover:text-white transition-colors">Our Mission</a></li>
-    <li><a href="{{ url('/careers') }}" class="hover:text-white transition-colors">Careers</a></li>
-    <li><a href="{{ url('/partner-program') }}" class="hover:text-white transition-colors">Partner Program</a></li>
-    <li><a href="{{ url('contact') }}" class="hover:text-white transition-colors">Contact</a></li>
-    <li><a href="{{ url('/support') }}" class="hover:text-white transition-colors">Support Center</a></li>
- </ul> </div>
- 
- <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-8 pb-0 md:pb-8 relative">
+ <div class="px-4 pl-0 md:pl-4 pt-8 pb-0 md:pb-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Get Started</div>
  <ul class="space-y-1 font-light">
-    <li><a href="{{ url('register-your-business') }}" class="hover:text-white transition-colors">Register Your Business</a></li>
-    <li><a href="{{ url('vendor') }}" class="hover:text-white transition-colors">Business Login</a></li>
-    <li><a href="{{ url('reseller/register') }}" class="hover:text-white transition-colors">Reseller Register</a></li>
-    <li><a href="{{ url('reseller/login') }}" class="hover:text-white transition-colors">Reseller Login</a></li>
-    <li><a href="{{ url('contact') }}" class="hover:text-white transition-colors">Contact</a></li>
+    <li><a href="{{ route('vendor.request') }}" class="hover:text-white transition-colors">Register Your Business</a></li>
+    <li><a href="{{ route('owner.login') }}" class="hover:text-white transition-colors">Business Login</a></li>
+    <li><a href="{{ route('reseller.register') }}" class="hover:text-white transition-colors">Reseller Register</a></li>
+    <li><a href="{{ route('reseller.login') }}" class="hover:text-white transition-colors">Reseller Login</a></li>
+    <li><a href="{{ route('contact') }}" class="hover:text-white transition-colors">Contact</a></li>
  </ul> </div>
  
- <div class="px-4 pl-0 md:pl-4 pt-8 pb-8 relative">
- <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Partner with PixelGo</div>
- <ul id=menu-footer-v2025-partner-with-pixelgo class="space-y-1 font-light"><li id=menu-item-50011>Platform Integrations</li>
-<li id=menu-item-50012>Ambassador Program</li>
-<li id=menu-item-50014>PixelGo Horizon</li>
-</ul>  
- </div>
  </div>
  
  <div class="max-w-screen-desktop mx-auto text-xs text-neutral-chalk-07 border-t border-neutral-coffee-03 pt-6 pb-6 space-y-6 px-4 xl:px-4 2xl:px-0">
  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
  <div>
  <div class="flex flex-wrap gap-x-2 gap-y-1">
- Terms of Service |
- Privacy Policy |
- Data Security |
- Cookie Policy |
- Accessibility |
- Sitemap 
+ <a href="{{ route('policy.pages', 'terms-of-service') }}" class="hover:text-white transition-colors">Terms of Service</a> |
+ <a href="{{ route('policy.pages', 'privacy-policy') }}" class="hover:text-white transition-colors">Privacy Policy</a> |
+ <a href="{{ route('policy.pages', 'data-security') }}" class="hover:text-white transition-colors">Data Security</a> |
+ <a href="{{ route('cookie.policy') }}" class="hover:text-white transition-colors">Cookie Policy</a> |
+ <a href="{{ route('policy.pages', 'accessibility') }}" class="hover:text-white transition-colors">Accessibility</a> |
+ <a href="#" class="hover:text-white transition-colors">Sitemap</a>
  </div>
  <div class=mt-2>
  Do Not Sell or Share My Personal Information
