@@ -103,10 +103,6 @@ return [
             'driver' => 'eloquent',
             'model' => App\Models\Guest::class,
         ],
-        'guest_accounts' => [
-            'driver' => 'eloquent',
-            'model' => App\Models\GuestAccount::class,
-        ],
         'resellers' => [
             'driver' => 'eloquent',
             'model' => App\Models\Reseller::class,

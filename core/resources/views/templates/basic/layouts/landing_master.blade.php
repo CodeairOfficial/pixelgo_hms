@@ -656,8 +656,16 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
   box-shadow: 0 10px 30px rgba(0,0,0,0.5);
   z-index: 1000;
   padding: 8px 0;
-  margin-top: 10px;
+  padding-top: 18px;
   backdrop-filter: blur(8px);
+}
+.dropdown-menu::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: 0;
+  right: 0;
+  height: 15px;
 }
 .dropdown-item {
   display: flex;
@@ -691,9 +699,17 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
   box-shadow: 0 15px 40px rgba(0,0,0,0.6);
   z-index: 1000;
   padding: 24px;
-  margin-top: 10px;
+  padding-top: 34px;
   backdrop-filter: blur(8px);
   text-align: left;
+}
+.mega-menu::before {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: 0;
+  right: 0;
+  height: 15px;
 }
 .nav-dropdown-wrap:hover .mega-menu {
   display: block;
