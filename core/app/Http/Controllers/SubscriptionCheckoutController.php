@@ -101,6 +101,29 @@ class SubscriptionCheckoutController extends Controller
         $owner->allowed_outlets = $allowedOutlets;
         $owner->save();
 
+        $transaction = new \App\Models\Transaction();
+        $transaction->owner_id = $owner->id;
+        $transaction->amount = (float) $pending['amount'];
+        $transaction->post_balance = $owner->balance;
+        $transaction->charge = 0;
+        $transaction->trx_type = '-';
+        $transaction->details = 'Subscription Plan: ' . $plan->name . ' (' . $pending['outlets'] . ' Outlets via Razorpay)';
+        $transaction->trx = getTrx();
+        $transaction->remark = 'plan_subscription';
+        $transaction->save();
+
+        if (class_exists(\App\Models\Reseller::class)) {
+            \App\Models\Reseller::creditCommission($owner, (float) $pending['amount'], $transaction->trx);
+        }
+
+        if (!empty($pending['deposit_trx'])) {
+            $dep = \App\Models\Deposit::where('trx', $pending['deposit_trx'])->first();
+            if ($dep && $dep->status == \App\Constants\Status::PAYMENT_INITIATE) {
+                $dep->status = \App\Constants\Status::PAYMENT_SUCCESS;
+                $dep->save();
+            }
+        }
+
         Cache::forget('owner_sub_pending:' . $token);
 
         return response()->json([

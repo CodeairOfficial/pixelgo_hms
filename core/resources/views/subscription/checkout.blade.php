@@ -114,10 +114,23 @@
                             return r.json().then(function(j) { return { ok: r.ok, body: j }; });
                         }).then(function(res) {
                             if (res.ok && res.body && res.body.status === 'success') {
-                                setStatus('success', 'Subscription activated. You can return to the app.');
-                                btn.textContent = 'Return to app';
-                                btn.onclick = function() { window.close(); };
+                                setStatus('success', 'Subscription activated successfully! Redirecting...');
+                                btn.textContent = 'Return to Dashboard';
+                                btn.onclick = function() {
+                                    if (window.opener) {
+                                        window.close();
+                                    } else {
+                                        window.location.href = "/owner/subscriptions";
+                                    }
+                                };
                                 btn.disabled = false;
+                                setTimeout(function() {
+                                    if (window.opener) {
+                                        window.close();
+                                    } else {
+                                        window.location.href = "/owner/subscriptions";
+                                    }
+                                }, 1500);
                             } else {
                                 setStatus('error', (res.body && res.body.message) || 'Verification failed.');
                                 btn.disabled = false;

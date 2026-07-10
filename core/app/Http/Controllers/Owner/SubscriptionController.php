@@ -45,6 +45,11 @@ class SubscriptionController extends Controller
             try {
                 $key = trim((string) (config('razorpay.key') ?: env('RAZORPAY_KEY')));
                 $secret = trim((string) (config('razorpay.secret') ?: env('RAZORPAY_SECRET')));
+                if ($key === '' || $secret === '') {
+                    $notify[] = ['error', 'Razorpay API credentials are not configured. Please use Wallet Balance.'];
+                    return back()->withNotify($notify);
+                }
+
                 $api = new Api($key, $secret);
                 
                 $order = $api->order->create([
@@ -58,6 +63,7 @@ class SubscriptionController extends Controller
                     ]
                 ]);
 
+                // Record deposit for tracking
                 $deposit = new Deposit();
                 $deposit->owner_id = $owner->id;
                 $deposit->method_code = 0; // Razorpay
@@ -78,8 +84,21 @@ class SubscriptionController extends Controller
                 $deposit->save();
 
                 session()->put('Track', $deposit->trx);
-                return to_route('owner.deposit.razorpay.confirm', ['trx' => $deposit->trx]);
+
+                // Create clean checkout token and cache pending purchase details
+                $token = bin2hex(random_bytes(16));
+                \Illuminate\Support\Facades\Cache::put('owner_sub_pending:' . $token, [
+                    'owner_id'           => $owner->id,
+                    'plan_id'            => $plan->id,
+                    'outlets'            => (int) $request->outlets,
+                    'amount'             => $totalPrice,
+                    'razorpay_order_id'  => $order->id,
+                    'deposit_trx'        => $deposit->trx,
+                ], now()->addMinutes(30));
+
+                return redirect()->route('subscription.checkout', ['token' => $token]);
             } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('Razorpay online subscription initiation failed', ['error' => $e->getMessage()]);
                 $notify[] = ['error', 'Unable to initiate Razorpay: ' . $e->getMessage()];
                 return back()->withNotify($notify);
             }

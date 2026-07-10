@@ -24,7 +24,11 @@ class PaymentController extends Controller
 
     public function __construct()
     {
-        $this->razorpay = new Api(env('RAZORPAY_KEY'), env('RAZORPAY_SECRET'));
+        $key = trim((string) (config('razorpay.key') ?: env('RAZORPAY_KEY', '')));
+        $secret = trim((string) (config('razorpay.secret') ?: env('RAZORPAY_SECRET', '')));
+        if ($key !== '' && $secret !== '') {
+            $this->razorpay = new Api($key, $secret);
+        }
     }
 
     public function vendorWebhook(Request $request, $gateway, $owner_id)
@@ -364,6 +368,12 @@ class PaymentController extends Controller
 
     protected function processRazorpayPayment($request, $amount, $owner)
     {
+        if (!$this->razorpay) {
+            $key = trim((string) (config('razorpay.key') ?: env('RAZORPAY_KEY', '')));
+            $secret = trim((string) (config('razorpay.secret') ?: env('RAZORPAY_SECRET', '')));
+            $this->razorpay = new Api($key, $secret);
+        }
+
         // Create Razorpay order
         $order = $this->razorpay->order->create([
             'receipt' => 'deposit_' . $owner->id . '_' . time(),
@@ -375,26 +385,24 @@ class PaymentController extends Controller
         // Save to deposits table
         $deposit = new Deposit();
         $deposit->owner_id = $owner->id;
-        $deposit->method_code = 0; // Custom code for Razorpay
+        $deposit->method_code = 0; // Razorpay
         $deposit->method_currency = gs('cur_text');
         $deposit->amount = $amount;
         $deposit->charge = 0;
         $deposit->rate = 1;
         $deposit->final_amount = $amount;
         $deposit->btc_amount = 0;
-        $deposit->btc_wallet = $order->id; // Store Razorpay order ID
-        $deposit->trx = getTrx();
+        $deposit->btc_wallet = $order->id; // Using btc_wallet field to store order_id
         $deposit->pay_for_month = $request->pay_for_month ?? 0;
-        
         if ($request->plan_id) {
             $deposit->detail = ['plan_id' => $request->plan_id];
         }
-
         $deposit->status = Status::PAYMENT_INITIATE;
         $deposit->save();
 
         session()->put('Track', $deposit->trx);
 
+        // Redirect to confirmation page where Razorpay checkout form will be shown
         return to_route('owner.deposit.razorpay.confirm', ['trx' => $deposit->trx]);
     }
 
@@ -425,6 +433,12 @@ class PaymentController extends Controller
         ]);
 
         try {
+            if (!$this->razorpay) {
+                $key = trim((string) (config('razorpay.key') ?: env('RAZORPAY_KEY', '')));
+                $secret = trim((string) (config('razorpay.secret') ?: env('RAZORPAY_SECRET', '')));
+                $this->razorpay = new Api($key, $secret);
+            }
+
             // Verify signature
             $attributes = [
                 'razorpay_order_id' => $request->razorpay_order_id,
