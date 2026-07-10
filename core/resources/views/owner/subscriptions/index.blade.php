@@ -123,6 +123,23 @@
                             <hr>
                             <h5>Total Price: <span id="total_price_display"></span> {{ gs('cur_text') }}</h5>
                         </div>
+                        <div class="mt-3 pt-2 border-top">
+                            <label class="form-label font-weight-bold mb-2">@lang('Select Payment Method')</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="form-check custom--radio">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="pay_razorpay" value="razorpay" checked>
+                                    <label class="form-check-label font-weight-bold cursor-pointer" for="pay_razorpay">
+                                        <i class="las la-credit-card text--primary"></i> @lang('Razorpay (Online)')
+                                    </label>
+                                </div>
+                                <div class="form-check custom--radio ms-3">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="pay_wallet" value="wallet">
+                                    <label class="form-check-label font-weight-bold cursor-pointer" for="pay_wallet">
+                                        <i class="las la-wallet text--success"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()->balance) }} {{ gs('cur_text') }})
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn--primary w-100 h-45">@lang('Pay Now')</button>

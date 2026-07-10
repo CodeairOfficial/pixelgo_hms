@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessPlan;
 use App\Models\OwnerSubscription;
+use App\Models\Deposit;
+use App\Models\Transaction;
+use App\Constants\Status;
 use Illuminate\Http\Request;
+use Razorpay\Api\Api;
 
 class SubscriptionController extends Controller
 {
@@ -29,6 +33,7 @@ class SubscriptionController extends Controller
         $request->validate([
             'plan_id' => 'required|exists:business_plans,id',
             'outlets' => 'required|integer|min:1',
+            'payment_method' => 'nullable|string'
         ]);
 
         $owner = authOwner();
@@ -36,8 +41,71 @@ class SubscriptionController extends Controller
         
         $totalPrice = $plan->base_price + ($plan->additional_outlet_price * ($request->outlets - 1));
 
-        // For this example, we directly activate the subscription.
-        // In a real flow, this would redirect to a payment gateway first.
+        if ($request->payment_method == 'razorpay' || $request->payment_method == 'online') {
+            try {
+                $key = trim((string) (config('razorpay.key') ?: env('RAZORPAY_KEY')));
+                $secret = trim((string) (config('razorpay.secret') ?: env('RAZORPAY_SECRET')));
+                $api = new Api($key, $secret);
+                
+                $order = $api->order->create([
+                    'receipt' => 'sub_' . $owner->id . '_' . time(),
+                    'amount' => round($totalPrice * 100), // paise
+                    'currency' => gs('cur_text') ?: 'INR',
+                    'notes' => [
+                        'owner_id' => $owner->id,
+                        'business_plan_id' => $plan->id,
+                        'outlets' => $request->outlets
+                    ]
+                ]);
+
+                $deposit = new Deposit();
+                $deposit->owner_id = $owner->id;
+                $deposit->method_code = 0; // Razorpay
+                $deposit->method_currency = gs('cur_text') ?: 'INR';
+                $deposit->amount = $totalPrice;
+                $deposit->charge = 0;
+                $deposit->rate = 1;
+                $deposit->final_amount = $totalPrice;
+                $deposit->btc_amount = 0;
+                $deposit->btc_wallet = $order->id;
+                $deposit->trx = getTrx();
+                $deposit->pay_for_month = 1;
+                $deposit->detail = [
+                    'business_plan_id' => $plan->id,
+                    'outlets' => $request->outlets
+                ];
+                $deposit->status = Status::PAYMENT_INITIATE;
+                $deposit->save();
+
+                session()->put('Track', $deposit->trx);
+                return to_route('owner.deposit.razorpay.confirm', ['trx' => $deposit->trx]);
+            } catch (\Throwable $e) {
+                $notify[] = ['error', 'Unable to initiate Razorpay: ' . $e->getMessage()];
+                return back()->withNotify($notify);
+            }
+        }
+
+        // Wallet / Direct instant purchase
+        if ($totalPrice > 0 && $owner->balance < $totalPrice && $request->payment_method == 'wallet') {
+            $notify[] = ['error', 'Insufficient wallet balance. Please deposit funds or pay via Razorpay.'];
+            return back()->withNotify($notify);
+        }
+
+        if ($request->payment_method == 'wallet' && $totalPrice > 0) {
+            $owner->balance -= $totalPrice;
+            $owner->save();
+
+            $transaction = new Transaction();
+            $transaction->owner_id = $owner->id;
+            $transaction->amount = $totalPrice;
+            $transaction->post_balance = $owner->balance;
+            $transaction->charge = 0;
+            $transaction->trx_type = '-';
+            $transaction->details = 'Subscription Plan: ' . $plan->name . ' (' . $request->outlets . ' Outlets)';
+            $transaction->trx = getTrx();
+            $transaction->remark = 'plan_subscription';
+            $transaction->save();
+        }
         
         $subscription = new OwnerSubscription();
         $subscription->owner_id = $owner->id;

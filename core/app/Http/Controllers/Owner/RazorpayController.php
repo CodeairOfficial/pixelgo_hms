@@ -20,7 +20,8 @@ class RazorpayController extends Controller
             ->firstOrFail();
 
         $pageTitle = 'Razorpay Payment';
-        return view('owner.payment.Razorpay', compact('deposit', 'pageTitle'));
+        $successUrl = route('owner.deposit.index');
+        return view('owner.payment.razorpay', compact('deposit', 'pageTitle', 'successUrl'));
     }
 
     public function callback(Request $request)

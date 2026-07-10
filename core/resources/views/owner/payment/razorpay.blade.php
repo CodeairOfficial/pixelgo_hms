@@ -25,11 +25,11 @@
     <script>
         function initiatePayment() {
             var options = {
-                key: "{{ env('RAZORPAY_KEY') }}",
+                key: "{{ trim((string) (config('razorpay.key') ?: env('RAZORPAY_KEY'))) }}",
                 amount: {{ $deposit->amount * 100 }}, // In paise
                 currency: "{{ $deposit->method_currency }}",
                 order_id: "{{ $deposit->btc_wallet }}", // Razorpay order ID
-                name: "Your Company Name",
+                name: "{{ gs('site_name') ?? config('app.name', 'PixelGo') }}",
                 description: "Subscription Payment for {{ $deposit->pay_for_month }} months",
                 handler: function (response) {
                     // Send response to backend for verification
@@ -48,23 +48,23 @@
                     .then(res => res.json())
                     .then(result => {
                         if (result.status === 'success') {
-                            window.location.href = "{{ $successUrl }}";
+                            window.location.href = "{{ $successUrl ?? route('owner.deposit.index') }}";
                         } else {
-                            alert('Payment failed: ' + result.message);
-                            window.location.href = "{{ $successUrl }}";
+                            alert('Payment failed: ' + (result.message || 'Verification rejected'));
+                            window.location.href = "{{ $successUrl ?? route('owner.deposit.index') }}";
                         }
                     })
                     .catch(error => {
                         alert('Error: ' + error);
-                        window.location.href = "{{ $successUrl }}";
+                        window.location.href = "{{ $successUrl ?? route('owner.deposit.index') }}";
                     });
                 },
                 prefill: {
-                    name: "{{ authOwner()->fullname }}",
-                    email: "{{ authOwner()->email }}",
+                    name: "{{ authOwner()->fullname ?? authOwner()->name ?? '' }}",
+                    email: "{{ authOwner()->email ?? '' }}",
                 },
                 theme: {
-                    color: '#3399cc'
+                    color: '#00d4a8'
                 }
             };
             var rzp = new Razorpay(options);

@@ -407,13 +407,13 @@ class PaymentController extends Controller
 
         $pageTitle = 'Razorpay Payment Confirmation';
         
-        $successUrl = route('owner.payment.history');
+        $successUrl = route('owner.deposit.index');
         // Check if user is in onboarding flow
         if (authOwner()->setup_step == 1) {
              $successUrl = route('owner.onboarding.subdomain');
         }
 
-        return view('owner.payment.Razorpay', compact('deposit', 'pageTitle', 'successUrl'));
+        return view('owner.payment.razorpay', compact('deposit', 'pageTitle', 'successUrl'));
     }
 
     public function verifyRazorpayPayment(Request $request)
@@ -476,13 +476,57 @@ class PaymentController extends Controller
 
             $methodName = $deposit->methodName();
 
-            // Check for Plan Subscription
-            $detail = $deposit->detail;
-            $planId = null;
-            if (is_array($detail) && isset($detail['plan_id'])) {
-                $planId = $detail['plan_id'];
-            } elseif (is_object($detail) && isset($detail->plan_id)) {
-                $planId = $detail->plan_id;
+            // Check for BusinessPlan Subscription
+            $businessPlanId = null;
+            $outlets = 1;
+            if (is_array($detail) && isset($detail['business_plan_id'])) {
+                $businessPlanId = $detail['business_plan_id'];
+                $outlets = $detail['outlets'] ?? 1;
+            } elseif (is_object($detail) && isset($detail->business_plan_id)) {
+                $businessPlanId = $detail->business_plan_id;
+                $outlets = $detail->outlets ?? 1;
+            }
+
+            if ($businessPlanId) {
+                $owner = Owner::find($deposit->owner_id);
+                $plan = \App\Models\BusinessPlan::find($businessPlanId);
+                if ($plan && $owner) {
+                    $subscription = new \App\Models\OwnerSubscription();
+                    $subscription->owner_id = $owner->id;
+                    $subscription->business_plan_id = $plan->id;
+                    $subscription->modes = $plan->modes;
+                    $subscription->outlets = $outlets;
+                    $subscription->price = $deposit->amount;
+                    $subscription->expires_at = $plan->billing_cycle == 'yearly' ? now()->addYear() : now()->addMonth();
+                    $subscription->status = 1;
+                    $subscription->save();
+
+                    $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+                    $allowedOutlets = is_array($owner->allowed_outlets) ? $owner->allowed_outlets : json_decode($owner->allowed_outlets, true) ?? [];
+                    foreach ($plan->modes as $m) {
+                        if (!in_array($m, $modes)) {
+                            $modes[] = $m;
+                        }
+                        $allowedOutlets[$m] = ($allowedOutlets[$m] ?? 0) + $outlets;
+                    }
+                    $owner->business_modes = array_values(array_unique($modes));
+                    $owner->allowed_outlets = $allowedOutlets;
+                    $owner->save();
+
+                    $transaction = new Transaction();
+                    $transaction->owner_id = $owner->id;
+                    $transaction->amount = $deposit->amount;
+                    $transaction->post_balance = $owner->balance;
+                    $transaction->charge = $deposit->charge;
+                    $transaction->trx_type = '-';
+                    $transaction->details = 'Subscription Plan: ' . $plan->name . ' (' . $outlets . ' Outlets)';
+                    $transaction->trx = $deposit->trx;
+                    $transaction->remark = 'plan_subscription';
+                    $transaction->save();
+
+                    \App\Models\Reseller::creditCommission($owner, $deposit->amount, $deposit->trx);
+                }
+                return;
             }
 
             if ($planId) {
