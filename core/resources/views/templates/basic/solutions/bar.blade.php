@@ -1,327 +1,144 @@
 @extends($activeTemplate . 'layouts.frontend')
 
 @section('content')
-    <!-- SEO Schema -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Advanced Bar & Nightclub POS System",
-      "operatingSystem": "Web, iOS, Android",
-      "applicationCategory": "BusinessApplication",
-      "description": "Fast, reliable POS designed specifically for high-volume bars and nightclubs. Features tab management, recipe costing, and happy hour automations."
-    }
-    </script>
+@include($activeTemplate . 'partials.solution_theme_css')
 
-    <!-- 1. HERO SECTION -->
-    <section class="hotel-inspirational-hero position-relative overflow-hidden" style="padding-top: 65px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); min-height: 90vh; display: flex; align-items: center;">
-        <div class="hero-bg-elements position-absolute w-100 h-100 top-0 start-0 overflow-hidden pointer-events-none">
-            <div class="circle-float position-absolute rounded-circle" style="width: 40vw; height: 40vw; background: var(--accent-1, rgba(99, 102, 241, 0.05)); top: -10%; left: -10%; filter: blur(60px);" data-gsap="from:{scale:0, opacity:0, duration:1.5}"></div>
-            <div class="circle-float position-absolute rounded-circle" style="width: 30vw; height: 30vw; background: var(--accent-3, rgba(236, 72, 153, 0.05)); bottom: -5%; right: -5%; filter: blur(60px);" data-gsap="from:{scale:0, opacity:0, duration:1.5, delay:0.3}"></div>
-        </div>
-
-        <div class="container-fluid px-lg-5 position-relative z-1">
-            <div class="row align-items-center">
-                <div class="col-lg-6 ps-lg-5 mb-5 mb-lg-0">
-                    <div class="hero-content-left">
-                        <span class="badge badge-glow-accent mb-4 px-4 py-2 fs-6 rounded-pill border" style="background: rgba(255,255,255,0.8); color: #333;" data-gsap="from:{y:30, opacity:0}">@lang('High-Volume Bar POS')</span>
-                        <h1 class="display-2 fw-bold mb-4 text-start lh-sm" data-gsap="from:{y:50, opacity:0, duration:1.2}">
-                            @lang('Pour Faster, <br><span class=\"text-gradient-primary\">Track Every Drop,</span><br> Maximize Profits')
-                        </h1>
-                        <p class="fs-5 text-muted mb-5 text-start" style="max-width: 600px;" data-gsap="from:{y:40, opacity:0, delay:0.3}">
-                            @lang('Built for speed and accuracy. Manage open tabs, automate happy hours, and keep your liquor inventory tightly controlled.')
-                        </p>
-                        <div class="d-flex flex-wrap gap-3" data-gsap="from:{y:40, opacity:0, delay:0.5}">
-                            <a href="{{ route('contact') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg text-white" style="background: linear-gradient(45deg, #4f46e5, #ec4899); border: none;">
-                                <i class="las la-rocket me-2"></i>@lang('Start Free Trial')
-                            </a>
-                            <a href="#features" class="btn btn-outline-dark btn-lg px-5 py-3 rounded-pill border-2 bg-white">
-                                <i class="las la-compass me-2"></i>@lang('Explore Features')
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-6 position-relative">
-                    <div class="hero-visual-right" data-gsap="from:{x:100, opacity:0, duration:1.5, ease:'power3.out'}">
-                        <div class="glass-card p-2 rounded-4 shadow-2xl bg-white bg-opacity-50 border border-white">
-                            <img src="{{ asset('assets/images/frontend/solution/hotel_premium_hero_1776620975368.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/800x600/f8f9fc/6366f1?text=Advanced+Bar+%26+Nightclub+POS+System'" class="img-fluid rounded-3 w-100" alt="Dashboard">
-                        </div>
-                        <div class="floating-badge bg-white shadow-lg rounded-pill p-3 position-absolute top-0 end-0 mt-n3 me-n3 border" data-gsap="from:{y:-20, opacity:0, delay:1, duration:2}">
-                            <i class="las la-star fs-3 text-warning"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 2. FEATURES SECTIONS (5+ sections dynamically built) -->
-    <section id="features" class="py-100 bg-white">
-        <div class="container">
-            <div class="text-center mb-80" data-gsap="from:{y:30, opacity:0, scrollTrigger:true}">
-                <h2 class="display-5 fw-bold mb-3">@lang('Core Capabilities')</h2>
-                <p class="fs-5 text-muted max-w-700 mx-auto">@lang('Everything you need to run your business efficiently, seamlessly integrated into one powerful platform.')</p>
-            </div>
-
-                        <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
-                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
-                    <div class="icon-box shadow-sm">
-                        <i class="las la-glass-martini fs-1"></i>
-                    </div>
-                    <h3 class="display-6 fw-bold mb-4">@lang('Lightning-Fast Ordering')</h3>
-                    <p class="fs-5 text-muted mb-4">@lang('A UI designed for speed. Bartenders can ring up complex rounds in seconds with customizable quick-keys.')</p>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Custom modifiers</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Combo meal pricing</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Dark mode interface</span></li>
-                    </ul>
-                </div>
-                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
-                    <div class="position-relative">
-                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
-                        <img src="{{ asset('assets/images/frontend/feature/' . '658ff8ff4be4a1703934207.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Lightning-Fast+Ordering'" alt="Lightning-Fast Ordering" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
-                    </div>
-                </div>
-            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
-                <div class="col-lg-6 order-lg-2 mb-5 mb-lg-0" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
-                    <div class="icon-box shadow-sm">
-                        <i class="las la-credit-card fs-1"></i>
-                    </div>
-                    <h3 class="display-6 fw-bold mb-4">@lang('Pre-Authorized Tabs')</h3>
-                    <p class="fs-5 text-muted mb-4">@lang('Secure a credit card with a quick swipe and keep the tab open. Guests can close out with any bartender.')</p>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Card pre-authorization</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Name/Face tab tracking</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Auto-close at end of night</span></li>
-                    </ul>
-                </div>
-                <div class="col-lg-6 order-lg-1" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
-                    <div class="position-relative">
-                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
-                        <img src="{{ asset('assets/images/frontend/feature/' . '6590056e851d51703937390.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Pre-Authorized+Tabs'" alt="Pre-Authorized Tabs" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
-                    </div>
-                </div>
-            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
-                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
-                    <div class="icon-box shadow-sm">
-                        <i class="las la-clock fs-1"></i>
-                    </div>
-                    <h3 class="display-6 fw-bold mb-4">@lang('Automated Happy Hours')</h3>
-                    <p class="fs-5 text-muted mb-4">@lang('Set complex pricing rules that activate and deactivate automatically based on time, day, or special events.')</p>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">BOGO rules</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Time-based discounts</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">VIP pricing tiers</span></li>
-                    </ul>
-                </div>
-                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
-                    <div class="position-relative">
-                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
-                        <img src="{{ asset('assets/images/frontend/feature/' . '659005dc2fc2c1703937500.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Automated+Happy+Hours'" alt="Automated Happy Hours" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
-                    </div>
-                </div>
-            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
-                <div class="col-lg-6 order-lg-2 mb-5 mb-lg-0" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
-                    <div class="icon-box shadow-sm">
-                        <i class="las la-wine-bottle fs-1"></i>
-                    </div>
-                    <h3 class="display-6 fw-bold mb-4">@lang('Liquor Pour Control')</h3>
-                    <p class="fs-5 text-muted mb-4">@lang('Integrate with smart pourers or use our detailed recipe costing to track variance between poured and sold liquor.')</p>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Variance reporting</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Keg &amp; bottle tracking</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Dead stock alerts</span></li>
-                    </ul>
-                </div>
-                <div class="col-lg-6 order-lg-1" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
-                    <div class="position-relative">
-                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
-                        <img src="{{ asset('assets/images/frontend/feature/' . '659005f08b2b01703937520.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=Liquor+Pour+Control'" alt="Liquor Pour Control" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
-                    </div>
-                </div>
-            </div>            <div class="row align-items-center mb-100 feature-row" style="margin-bottom: 100px;">
-                <div class="col-lg-6 order-lg-1 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
-                    <div class="icon-box shadow-sm">
-                        <i class="las la-id-card fs-1"></i>
-                    </div>
-                    <h3 class="display-6 fw-bold mb-4">@lang('ID Verification Integration')</h3>
-                    <p class="fs-5 text-muted mb-4">@lang('Scan driver\'s licenses to verify age instantly and flag banned patrons at the door or bar.')</p>
-                    <ul class="list-unstyled mb-0">
-                        <li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Age verification</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">VIP flagging</span></li><li class="mb-3 d-flex align-items-center"><i class="las la-check-circle text-success fs-4 me-3"></i><span class="fs-5">Capacity counting</span></li>
-                    </ul>
-                </div>
-                <div class="col-lg-6 order-lg-2" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
-                    <div class="position-relative">
-                        <div class="position-absolute bg-light rounded-circle w-75 h-100 top-50 start-50 translate-middle" style="z-index: 0;"></div>
-                        <img src="{{ asset('assets/images/frontend/feature/' . '65900619013c21703937561.png') }}" onerror="this.onerror=null; this.src='https://placehold.co/600x450/eef2ff/4f46e5?text=ID+Verification+Integration'" alt="ID Verification Integration" class="img-fluid rounded-4 shadow-lg position-relative z-1 border border-white border-4">
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. TESTIMONIALS SECTION -->
-    <section class="py-100 bg-light position-relative">
-        <div class="container">
-            <div class="text-center mb-80" data-gsap="from:{y:30, opacity:0, scrollTrigger:true}">
-                <h2 class="display-5 fw-bold mb-3">@lang('Trusted by Industry Leaders')</h2>
-                <p class="fs-5 text-muted max-w-700 mx-auto">@lang('See what our partners are saying about their experience.')</p>
-            </div>
-            <div class="row g-4 justify-content-center">
-                            <div class="col-lg-5" data-gsap="from:{y:40, opacity:0, delay:0, scrollTrigger:true}">
-                <div class="card border-0 shadow-sm h-100 rounded-4 p-4 bg-white">
-                    <div class="card-body">
-                        <div class="text-warning mb-3">
-                            <i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i>
-                        </div>
-                        <p class="fs-5 font-italic text-dark mb-4">"@lang('On a busy Friday night, speed is everything. This POS is the fastest we\'ve ever used.')"</p>
-                        <div class="d-flex align-items-center">
-                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3" style="width: 50px; height: 50px;">
-                                M
-                            </div>
-                            <div>
-                                <h5 class="fw-bold mb-0">Marcus Thorne</h5>
-                                <span class="text-muted small">Owner, The Neon Room</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>            <div class="col-lg-5" data-gsap="from:{y:40, opacity:0, delay:0.2, scrollTrigger:true}">
-                <div class="card border-0 shadow-sm h-100 rounded-4 p-4 bg-white">
-                    <div class="card-body">
-                        <div class="text-warning mb-3">
-                            <i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i><i class="las la-star fs-4"></i>
-                        </div>
-                        <p class="fs-5 font-italic text-dark mb-4">"@lang('The variance reporting finally gave us a handle on our pour costs. We saved thousands in lost inventory.')"</p>
-                        <div class="d-flex align-items-center">
-                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5 me-3" style="width: 50px; height: 50px;">
-                                J
-                            </div>
-                            <div>
-                                <h5 class="fw-bold mb-0">Julia Vance</h5>
-                                <span class="text-muted small">Bar Manager, Crafted</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. FAQ SECTION -->
-    <section class="py-100 bg-white">
-        <div class="container">
-            <div class="row align-items-center">
-                <div class="col-lg-5 mb-5 mb-lg-0" data-gsap="from:{x:-50, opacity:0, scrollTrigger:true}">
-                    <h2 class="display-5 fw-bold mb-4">@lang('Frequently Asked')<br><span class="text-primary">@lang('Questions')</span></h2>
-                    <p class="fs-5 text-muted mb-4">@lang('Got questions? We have answers. If you need more details, our support team is available 24/7.')</p>
-                    <a href="{{ route('contact') }}" class="btn btn-outline-primary btn-lg rounded-pill px-4">@lang('Contact Support')</a>
-                </div>
-                <div class="col-lg-7" data-gsap="from:{x:50, opacity:0, scrollTrigger:true}">
-                    <div class="accordion custom-accordion" id="faqAccordion">
-                                    <div class="accordion-item">
-                <h2 class="accordion-header" id="heading_faq_bar_0">
-                    <button class="accordion-button " type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_bar_0" aria-expanded="true" aria-controls="collapse_faq_bar_0">
-                        @lang('Can multiple bartenders work on the same terminal?')
-                    </button>
-                </h2>
-                <div id="collapse_faq_bar_0" class="accordion-collapse collapse show" aria-labelledby="heading_faq_bar_0" data-bs-parent="#faqAccordion">
-                    <div class="accordion-body">
-                        @lang('Yes, quick PIN or RFID wristband logins allow staff to switch instantly without slowing down service.')
-                    </div>
-                </div>
-            </div>            <div class="accordion-item">
-                <h2 class="accordion-header" id="heading_faq_bar_1">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_bar_1" aria-expanded="false" aria-controls="collapse_faq_bar_1">
-                        @lang('How does the system handle walk-outs?')
-                    </button>
-                </h2>
-                <div id="collapse_faq_bar_1" class="accordion-collapse collapse " aria-labelledby="heading_faq_bar_1" data-bs-parent="#faqAccordion">
-                    <div class="accordion-body">
-                        @lang('With pre-authorized tabs, you can automatically close out and charge all open tabs at the end of the night with a 20% default gratuity.')
-                    </div>
-                </div>
-            </div>            <div class="accordion-item">
-                <h2 class="accordion-header" id="heading_faq_bar_2">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse_faq_bar_2" aria-expanded="false" aria-controls="collapse_faq_bar_2">
-                        @lang('Can we track complex cocktails?')
-                    </button>
-                </h2>
-                <div id="collapse_faq_bar_2" class="accordion-collapse collapse " aria-labelledby="heading_faq_bar_2" data-bs-parent="#faqAccordion">
-                    <div class="accordion-body">
-                        @lang('Absolutely. You can build recipes down to the dash and splash, automatically updating your liquor inventory with every sale.')
-                    </div>
-                </div>
-            </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- 5. PRE-FOOTER CTA -->
-    <section class="py-5 position-relative overflow-hidden text-dark" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
-        <div class="container position-relative z-1">
-            <div class="row justify-content-center text-center">
-                <div class="col-lg-8" data-gsap="from:{y:50, opacity:0, duration:1}">
-                    <h2 class="display-4 fw-bold mb-4">@lang('Ready to Transform Your Business?')</h2>
-                    <p class="fs-4 mb-5 text-muted">@lang('Join thousands of successful properties using our premium solution.')</p>
-                    <div class="d-flex justify-content-center gap-3">
-                        <a href="{{ route('contact') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg text-white" style="background: linear-gradient(45deg, #4f46e5, #ec4899); border: none;">
-                            <i class="las la-paper-plane me-2"></i>@lang('Get Started Now')
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-@endsection
-
-@push('style')
-<style>
-    .py-100 { padding-top: 100px; padding-bottom: 100px; }
-    .mb-80 { margin-bottom: 80px; }
-    .max-w-700 { max-width: 700px; }
-    .glass-card { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px); }
-    .custom-accordion .accordion-item { border: 1px solid #eee; border-radius: 12px !important; margin-bottom: 15px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
-    .custom-accordion .accordion-button { padding: 20px 25px; font-weight: 600; font-size: 1.1rem; background: #fff; color: #333; box-shadow: none; }
-    .custom-accordion .accordion-button:not(.collapsed) { background: #f8faff; color: #4f46e5; }
-    .custom-accordion .accordion-body { padding: 20px 25px; color: #666; font-size: 1.05rem; background: #fff; }
-    .feature-row { transition: all 0.3s ease; }
-    .feature-row:hover { transform: translateY(-5px); }
-    .icon-box { width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; margin-bottom: 20px; }
-</style>
-@endpush
-
-@push('script')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        gsap.registerPlugin(ScrollTrigger);
-        
-        const elements = document.querySelectorAll('[data-gsap]');
-        elements.forEach(el => {
-            const animStr = el.getAttribute('data-gsap');
-            if(animStr) {
-                // very basic parser for data-gsap="from:{y:30, opacity:0, scrollTrigger:true}"
-                let vars = {};
-                let isScrollTrigger = animStr.includes('scrollTrigger:true');
-                
-                if(animStr.includes('y:')) vars.y = parseFloat(animStr.match(/y:(-?\d+)/)[1]);
-                if(animStr.includes('x:')) vars.x = parseFloat(animStr.match(/x:(-?\d+)/)[1]);
-                if(animStr.includes('opacity:')) vars.opacity = parseFloat(animStr.match(/opacity:([\d.]+)/)[1]);
-                if(animStr.includes('duration:')) vars.duration = parseFloat(animStr.match(/duration:([\d.]+)/)[1]);
-                if(animStr.includes('delay:')) vars.delay = parseFloat(animStr.match(/delay:([\d.]+)/)[1]);
-                if(animStr.includes('scale:')) vars.scale = parseFloat(animStr.match(/scale:([\d.]+)/)[1]);
-                
-                if(!vars.duration) vars.duration = 0.8;
-                if(!vars.ease) vars.ease = "power2.out";
-                
-                if(isScrollTrigger) {
-                    vars.scrollTrigger = {
-                        trigger: el,
-                        start: "top 85%",
-                        toggleActions: "play none none reverse"
-                    };
-                }
-                
-                gsap.from(el, vars);
-            }
-        });
-    });
+<!-- SEO Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Excise-Compliant Bar & Nightclub POS System",
+  "operatingSystem": "Web, iOS, Android, Touch POS terminal",
+  "applicationCategory": "BusinessApplication",
+  "description": "Precision Bar & Beverage POS with exact ML peg tracking, automated excise compliance registers, happy hour pricing scheduler, and bottle service management."
+}
 </script>
-@endpush
+
+<section class="sol-hero">
+  <div class="sol-hero-grid-bg"></div>
+  <div class="sol-hero-content">
+    <div class="sol-badge">🍻 Excise-Compliant Bar POS</div>
+    <h1 class="sol-hero-title">Precision Peg Tracking & <span class="gradient-text">Excise Compliance Register</span></h1>
+    <p class="sol-hero-subtitle">Stop revenue leakage with milliliter-exact liquor inventory deduction, automated daily excise report generation, dynamic happy hour pricing, and lightning-fast bar tab management.</p>
+    <div class="sol-cta-group">
+      <a href="{{ route('vendor.request') }}" class="btn-sol-primary">Deploy Bar POS System →</a>
+      <a href="{{ route('contact') }}" class="btn-sol-gold">Request Excise Compliance Demo</a>
+    </div>
+  </div>
+  
+  <div class="sol-hero-visual">
+    <div class="parallax-mockup-frame">
+      <div class="mockup-top-bar">
+        <div class="mockup-dots">
+          <span class="mockup-dot red"></span>
+          <span class="mockup-dot yellow"></span>
+          <span class="mockup-dot green"></span>
+        </div>
+        <div class="mockup-title-bar">pixelgo-bar://liquor-inventory/excise-register</div>
+        <div style="font-size: 0.75rem; color: var(--sol-mint); font-weight:600;">● EXCISE LOG ACTIVE</div>
+      </div>
+      
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
+          <div>
+            <div style="font-size: 0.8rem; color: var(--sol-muted);">Today's Liquor Pours Tracked</div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: #ffffff;">4,820 ML <span style="font-size:0.85rem; color: var(--sol-mint); font-weight: 600;">(100% Reconciled)</span></div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 0.8rem; color: var(--sol-muted);">Active Happy Hour</div>
+            <div style="font-size: 1.6rem; font-weight: 800; color: var(--sol-gold-bright);">2-for-1 Draft</div>
+          </div>
+        </div>
+        
+        <div style="background: rgba(201,168,76,0.08); padding: 14px; border-radius: 10px; border: 1px solid rgba(201,168,76,0.3); display: flex; flex-direction: column; gap: 8px;">
+          <div style="display:flex; justify-content:space-between; font-weight:700; color:#ffffff; font-size:0.88rem;"><span>Glenfiddich 18 Yr (Bottle #402)</span><span style="color:var(--sol-gold-bright);">Remaining: 410 ML</span></div>
+          <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden;">
+            <div style="width: 54%; height: 100%; background: linear-gradient(90deg, #ffd700, #00d4a8);"></div>
+          </div>
+          <div style="font-size: 0.78rem; color: var(--sol-muted);">Last Peg: 60 ML Large Pour dispensed at Counter 2 (Bartender: Alex)</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="parallax-float-card float-card-1">
+      <span style="font-size: 1.6rem;">🍾</span>
+      <div>
+        <div style="font-size: 0.76rem; color: var(--sol-muted); font-weight: 500;">Milliliter-Exact Peg Accounting</div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: var(--sol-gold-bright);">Zero Theft & Wastage</div>
+      </div>
+    </div>
+    <div class="parallax-float-card float-card-2">
+      <span style="font-size: 1.6rem;">📋</span>
+      <div>
+        <div style="font-size: 0.76rem; color: var(--sol-muted); font-weight: 500;">Daily Government Reports</div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: var(--sol-mint);">Automated FLR Formats</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sol-stats-bar">
+  <div>
+    <div class="stat-item-num">99.9%</div>
+    <div class="stat-item-lbl">Liquor Inventory Tracking Accuracy</div>
+  </div>
+  <div>
+    <div class="stat-item-num">1-Click</div>
+    <div class="stat-item-lbl">Automated Daily Excise Report Generation</div>
+  </div>
+  <div>
+    <div class="stat-item-num">2 Sec</div>
+    <div class="stat-item-lbl">Speed per Drink Pour & Bar Tab Charge</div>
+  </div>
+  <div>
+    <div class="stat-item-num">100%</div>
+    <div class="stat-item-lbl">Surge & Happy Hour Automated Pricing</div>
+  </div>
+</section>
+
+<section class="sol-bento-section">
+  <div class="sol-section-header">
+    <span class="sol-section-tag">Beverage Intelligence</span>
+    <h2 class="sol-section-title">Engineered for High-Volume Bars & Nightclubs</h2>
+    <p class="sol-section-desc">Manage rush-hour bar crowds with rapid tab pre-authorizations, exact peg deductions, and automated compliance.</p>
+  </div>
+  
+  <div class="bento-grid">
+    <div class="bento-card col-span-2">
+      <div class="bento-icon-wrap">📊</div>
+      <h3 class="bento-title">Automated Government Excise Register & FLR Compliance</h3>
+      <p class="bento-desc">Say goodbye to hours spent calculating closing stock registers by hand. Every 30 ML / 60 ML peg or full bottle sold automatically updates daily opening and closing registers formatted exactly to state excise department guidelines (FLR-3, FLR-4).</p>
+      <div class="bento-visual-box" style="color:var(--sol-mint);">
+        ✔ FLR Register Generated: Opening 14,200 ML | Dispensed 4,820 ML | Closing Stock 9,380 ML (Audit Verified)
+      </div>
+    </div>
+    
+    <div class="bento-card">
+      <div class="bento-icon-wrap">⚡</div>
+      <h3 class="bento-title">Dynamic Happy Hour & Surge Scheduler</h3>
+      <p class="bento-desc">Set rules to auto-switch drink prices exactly at 5:00 PM for happy hours and revert smoothly at 8:00 PM with zero manual intervention.</p>
+    </div>
+    
+    <div class="bento-card">
+      <div class="bento-icon-wrap">💳</div>
+      <h3 class="bento-title">Rapid Bar-Tab & Pre-Auth Billing</h3>
+      <p class="bento-desc">Open tabs with credit card pre-authorizations in 2 seconds. Add drinks seamlessly as guests order throughout the night.</p>
+    </div>
+    
+    <div class="bento-card col-span-2">
+      <div class="bento-icon-wrap">🍸</div>
+      <h3 class="bento-title">VIP Bottle Service & Table Minimum Tracker</h3>
+      <p class="bento-desc">Track VIP lounge tables, minimum spend limits, dedicated bottle servers, and customized sparkler presentations directly from the host terminal with real-time server tips and split checks.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sol-final-cta">
+  <div class="sol-cta-card">
+    <h2 style="font-size: clamp(2rem, 3.5vw, 2.8rem); font-weight: 800; color: #ffffff; margin-bottom: 16px;">Take Control of Your Bar & Beverage Operations</h2>
+    <p style="color: var(--sol-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto 32px;">Never worry about excise audit discrepancies or unaccounted drink pours again.</p>
+    <a href="{{ route('vendor.request') }}" class="btn-sol-primary" style="padding: 16px 36px; font-size: 1.05rem;">Start 14-Day Free Trial →</a>
+  </div>
+</section>
+@endsection

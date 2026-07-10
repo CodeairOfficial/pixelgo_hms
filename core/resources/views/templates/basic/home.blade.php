@@ -32,140 +32,8 @@
 }
 </style>
 @endpush
-<nav id="navbar">
-  <a href="{{ route('home') }}" class="nav-logo">
-    <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:34px;flex-shrink:0">
-  </a>
-  <div class="nav-links" id="navLinks">
-    <!-- Solutions Mega Menu Trigger -->
-    <div class="nav-dropdown-wrap">
-      <a href="javascript:void(0)" class="nav-dropdown-trigger">Solutions ▾</a>
-      <div class="mega-menu">
-        <div class="mega-menu-inner">
-          <div class="mega-column">
-            <div class="mega-title">Core Modules</div>
-            <a href="{{ route('solutions.hotels') }}" class="mega-item">
-              <span class="mega-icon">🛎️</span>
-              <div>
-                <div class="mega-name">Hotel PMS</div>
-                <div class="mega-desc">Full hotel desk operations & daily booking engine</div>
-              </div>
-            </a>
-            <a href="{{ route('solutions.restaurant') }}" class="mega-item">
-              <span class="mega-icon">🍽️</span>
-              <div>
-                <div class="mega-name">Restaurant POS</div>
-                <div class="mega-desc">Kitchen Order Tickets (KOT) & table management</div>
-              </div>
-            </a>
-            <a href="{{ route('solutions.bar') }}" class="mega-item">
-              <span class="mega-icon">🍺</span>
-              <div>
-                <div class="mega-name">Bar Operations</div>
-                <div class="mega-desc">Excise stock logging & drink counter billing</div>
-              </div>
-            </a>
-          </div>
-          <div class="mega-column">
-            <div class="mega-title">Specialty Modules</div>
-            <a href="{{ route('solutions.banquet') }}" class="mega-item">
-              <span class="mega-icon">🎪</span>
-              <div>
-                <div class="mega-name">Banquet &amp; Events</div>
-                <div class="mega-desc">Event booking layouts, catering details &amp; BEO logs</div>
-              </div>
-            </a>
-            <a href="{{ route('solutions.resort') }}" class="mega-item">
-              <span class="mega-icon">🏞️</span>
-              <div>
-                <div class="mega-name">Resort &amp; Day Use</div>
-                <div class="mega-desc">Activities scheduler, packages &amp; zone billing</div>
-              </div>
-            </a>
-            <a href="{{ route('marketing.show', 'mobile-app') }}" class="mega-item">
-              <span class="mega-icon">📱</span>
-              <div>
-                <div class="mega-name">Flutter Mobile App</div>
-                <div class="mega-desc">Manage entire hotel operations from your phone</div>
-              </div>
-            </a>
-          </div>
-          <div class="mega-column featured-column">
-            <div class="mega-title">Why PixelGo</div>
-            <a href="{{ route('marketing.show', 'analytics-dashboard') }}" class="mega-item">
-              <span class="mega-icon">📊</span>
-              <div>
-                <div class="mega-name">Analytics &amp; Intelligence</div>
-                <div class="mega-desc">Live occupancy trends &amp; profit tracking</div>
-              </div>
-            </a>
-            <div class="mega-promo">
-              <div class="promo-text">Ready to unify your business operations?</div>
-              <a href="{{ route('vendor.request') }}" class="btn-primary" style="padding: 8px 16px; font-size: 0.8rem; color:#ffffff !important;">Register Business</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+@include($activeTemplate . 'partials.header')
 
-    <!-- Company Dropdown Trigger -->
-    <div class="nav-dropdown-wrap">
-      <a href="javascript:void(0)" class="nav-dropdown-trigger">Company ▾</a>
-      <div class="dropdown-menu">
-        <a href="{{ route('marketing.show', 'about') }}" class="dropdown-item">
-          <span class="dropdown-icon">🏢</span>About Us
-        </a>
-        <a href="{{ route('marketing.show', 'careers') }}" class="dropdown-item">
-          <span class="dropdown-icon">💼</span>Careers
-        </a>
-        <a href="{{ route('marketing.show', 'partner-program') }}" class="dropdown-item">
-          <span class="dropdown-icon">🤝</span>Partner Program
-        </a>
-        <a href="{{ route('contact') }}" class="dropdown-item">
-          <span class="dropdown-icon">✉️</span>Contact Us
-        </a>
-      </div>
-    </div>
-
-    <a href="#comparison">Why PixelGo</a>
-  </div>
-  <div class="nav-cta" id="navCta">
-    <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
-    <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
-  </div>
-  <button class="nav-burger" id="burgerBtn" aria-label="Menu" onclick="document.getElementById('mobileMenu').classList.toggle('open');this.classList.toggle('open')">
-    <span></span><span></span><span></span>
-  </button>
-  <div id="progress-bar-wrap" style="position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.05); overflow: hidden;">
-      <div id="progress-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold-dim), var(--gold), var(--gold-bright), var(--gold), var(--gold-dim)); background-size: 200% 100%; animation: gradientShift 3s linear infinite; box-shadow: 0 0 8px rgba(201,168,76,0.6); transition: width 0.1s linear;"></div>
-  </div>
-</nav>
-
-<div class="mobile-menu" id="mobileMenu">
-  <div class="mobile-menu-inner">
-    <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Core Modules</div>
-    <a href="{{ route('solutions.hotels') }}" style="padding-left: 24px;">Hotel PMS</a>
-    <a href="{{ route('solutions.restaurant') }}" style="padding-left: 24px;">Restaurant POS</a>
-    <a href="{{ route('solutions.bar') }}" style="padding-left: 24px;">Bar Operations</a>
-    
-    <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Specialty</div>
-    <a href="{{ route('solutions.banquet') }}" style="padding-left: 24px;">Banquet &amp; Events</a>
-    <a href="{{ route('solutions.resort') }}" style="padding-left: 24px;">Resort &amp; Day Use</a>
-    <a href="{{ route('marketing.show', 'mobile-app') }}" style="padding-left: 24px;">Flutter Mobile App</a>
-
-    <div style="font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Company</div>
-    <a href="{{ route('marketing.show', 'about') }}" style="padding-left: 24px;">About Us</a>
-    <a href="{{ route('contact') }}" style="padding-left: 24px;">Contact Us</a>
-
-    <div class="mobile-menu-cta" style="color:white">
-      <div class="mobile-login-row">
-        <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
-        <a href="{{ route('reseller.login') }}" class="btn-ghost" style="border-color:rgba(0,212,168,0.25);color:var(--mint)">Reseller Login</a>
-      </div>
-      <a href="{{ route('vendor.request') }}" class="btn-primary" style="color: #ffffff !important;">Get Started</a>
-    </div>
-  </div>
-</div>
 <!-- ══ HERO ══ -->
 <section class="hero"> 
   <div class="hero-bg"> <div class="orb orb-1"></div> <div class="orb orb-2"></div> <div class="orb orb-3"></div> </div> 
@@ -270,7 +138,7 @@
 </section> <!-- ══ CTA ══ -->
 <section class="cta"> <div class="cta-bg-orb"></div> <div class="cta-gold-line"></div> <div class="cta-inner"> <div class="cta-eyebrow"><span class="label ">Get Started Today</span></div> <h2 > Stop Losing Money<br> to <em>Fragmented</em> Systems. </h2> <p class="cta-sub ">PixelGo HMS replaces 5 disconnected tools with one intelligent platform. Setup takes under 30 minutes. Your first booking can be live today.</p> <div class="cta-actions "> <a href="#" class="btn-cta btn-cta-primary">Start Free Trial →</a> <a href="#" class="btn-cta btn-cta-gold">Book a Demo</a> </div> <div class="cta-note ">No credit card required · 14-day free trial · Full access to all 5 modules</div> </div>
 </section>
-    <iframe id="cbFooterFrame" src="/cb-footer" style="width:100%;height:600px;border:none;display:block" scrolling="no" frameborder="0" onload="this.style.height=this.contentWindow.document.body.scrollHeight+'px'"></iframe><script>
+    @include($activeTemplate . 'partials.footer')<script>
 window.addEventListener('scroll',function(){
     var n=document.querySelector('nav');
     if(n&&window.scrollY>10){

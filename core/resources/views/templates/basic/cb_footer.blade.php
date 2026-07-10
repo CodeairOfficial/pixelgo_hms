@@ -1,6 +1,16 @@
-<div class="cb-footer-wrapper">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Footer</title>
 <link rel="stylesheet" href="/assets/css/cb_footer.css">
+<style>
+  body { margin: 0; padding: 0; overflow-x: hidden; background-color: #0c0f1a; }
+</style>
 </head>
+<body>
+<div class="cb-footer-wrapper">
 <footer class="bg-neutral-coffee-05 font-host text-neutral-chalk-05 text-sm">
  
  <div class="max-w-screen-desktop mx-auto pb-8 pt-10 flex flex-col md:flex-row justify-between items-start gap-8 overflow-hidden px-4 xl:px-4 2xl:px-0">
@@ -10,7 +20,7 @@
  </div>
  <p class="text-base text-neutral-white">Turn your PMS into an intelligent growth engine</p>
  
- <a href="{{ url('vendor.request') }}" style="display:inline-block;background:#4C6FFF;color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;margin-top:12px">Get Started Free</a>
+ <a href="{{ url('register-your-business') }}" style="display:inline-block;background:#4C6FFF;color:#fff;padding:8px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;margin-top:12px">Get Started Free</a>
  
  </div>
  <div class="flex items-center justify-center md:justify-end gap-4 shrink-0 max-w-2xl -ml-[15px] md:ml-0">
@@ -94,34 +104,34 @@
  <div class="pr-4 lg:border-r border-neutral-coffee-03 pt-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Product</div>
  <ul class="space-y-1 font-light">
-    <li><a href="{{ url('hotels') }}" class="hover:text-white transition-colors">Hotel Management</a></li>
-    <li><a href="{{ url('restaurant') }}" class="hover:text-white transition-colors">Restaurant POS</a></li>
-    <li><a href="{{ url('bar') }}" class="hover:text-white transition-colors">Bar System</a></li>
-    <li><a href="{{ url('banquet') }}" class="hover:text-white transition-colors">Banquet & Events</a></li>
-    <li><a href="{{ url('resort') }}" class="hover:text-white transition-colors">Resort Management</a></li>
-    <li><a href="#" class="hover:text-white transition-colors">Mobile App</a></li>
-    <li><a href="#" class="hover:text-white transition-colors">Analytics Dashboard</a></li>
+    <li><a href="{{ route('solutions.hotels') }}" target="_parent" class="hover:text-white transition-colors">Hotel Management</a></li>
+    <li><a href="{{ route('solutions.restaurant') }}" target="_parent" class="hover:text-white transition-colors">Restaurant POS</a></li>
+    <li><a href="{{ route('solutions.bar') }}" target="_parent" class="hover:text-white transition-colors">Bar System</a></li>
+    <li><a href="{{ route('solutions.banquet') }}" target="_parent" class="hover:text-white transition-colors">Banquet & Events</a></li>
+    <li><a href="{{ route('solutions.resort') }}" target="_parent" class="hover:text-white transition-colors">Resort Management</a></li>
+    <li><a href="{{ route('home') }}#mobile" target="_parent" class="hover:text-white transition-colors">Mobile App</a></li>
+    <li><a href="{{ route('solutions.hotels') }}" target="_parent" class="hover:text-white transition-colors">Analytics Dashboard</a></li>
  </ul> </div>
  
  <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-8 pb-0 md:pb-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Company</div>
  <ul class="space-y-1 font-light">
-    <li><a href="{{ url('/about') }}" class="hover:text-white transition-colors">About PixelGo</a></li>
-    <li><a href="{{ url('/mission') }}" class="hover:text-white transition-colors">Our Mission</a></li>
-    <li><a href="{{ url('/careers') }}" class="hover:text-white transition-colors">Careers</a></li>
-    <li><a href="{{ url('/partner-program') }}" class="hover:text-white transition-colors">Partner Program</a></li>
-    <li><a href="{{ url('contact') }}" class="hover:text-white transition-colors">Contact</a></li>
-    <li><a href="{{ url('/support') }}" class="hover:text-white transition-colors">Support Center</a></li>
+    <li><a href="{{ url('/about') }}" target="_parent" class="hover:text-white transition-colors">About PixelGo</a></li>
+    <li><a href="{{ url('/mission') }}" target="_parent" class="hover:text-white transition-colors">Our Mission</a></li>
+    <li><a href="{{ url('/careers') }}" target="_parent" class="hover:text-white transition-colors">Careers</a></li>
+    <li><a href="{{ url('/partner-program') }}" target="_parent" class="hover:text-white transition-colors">Partner Program</a></li>
+    <li><a href="{{ url('contact') }}" target="_parent" class="hover:text-white transition-colors">Contact</a></li>
+    <li><a href="{{ url('contact') }}" target="_parent" class="hover:text-white transition-colors">Support Center</a></li>
  </ul> </div>
  
  <div class="px-4 pl-0 md:pl-4 lg:border-r border-neutral-coffee-03 pt-8 pb-0 md:pb-8 relative">
  <div class="font-host text-[16px] leading-[24px] font-semibold not-italic mb-2">Get Started</div>
  <ul class="space-y-1 font-light">
-    <li><a href="{{ url('register-your-business') }}" class="hover:text-white transition-colors">Register Your Business</a></li>
-    <li><a href="{{ url('vendor') }}" class="hover:text-white transition-colors">Business Login</a></li>
-    <li><a href="{{ url('reseller/register') }}" class="hover:text-white transition-colors">Reseller Register</a></li>
-    <li><a href="{{ url('reseller/login') }}" class="hover:text-white transition-colors">Reseller Login</a></li>
-    <li><a href="{{ url('contact') }}" class="hover:text-white transition-colors">Contact</a></li>
+    <li><a href="{{ url('register-your-business') }}" target="_parent" class="hover:text-white transition-colors">Register Your Business</a></li>
+    <li><a href="{{ url('vendor') }}" target="_parent" class="hover:text-white transition-colors">Business Login</a></li>
+    <li><a href="{{ route('contact') }}" target="_parent" class="hover:text-white transition-colors">Reseller Register</a></li>
+    <li><a href="{{ route('contact') }}" target="_parent" class="hover:text-white transition-colors">Reseller Login</a></li>
+    <li><a href="{{ route('contact') }}" target="_parent" class="hover:text-white transition-colors">Contact</a></li>
  </ul> </div>
  
  <div class="px-4 pl-0 md:pl-4 pt-8 pb-8 relative">
@@ -137,12 +147,12 @@
  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
  <div>
  <div class="flex flex-wrap gap-x-2 gap-y-1">
- Terms of Service |
- Privacy Policy |
- Data Security |
- Cookie Policy |
- Accessibility |
- Sitemap 
+ <a href="{{ route('policy.pages', 'terms-of-service') }}" target="_parent" class="hover:text-white transition-colors">Terms of Service</a> |
+ <a href="{{ route('policy.pages', 'privacy-policy') }}" target="_parent" class="hover:text-white transition-colors">Privacy Policy</a> |
+ <a href="{{ route('policy.pages', 'terms-of-service') }}" target="_parent" class="hover:text-white transition-colors">Data Security</a> |
+ <a href="{{ route('cookie.policy') }}" target="_parent" class="hover:text-white transition-colors">Cookie Policy</a> |
+ <a href="{{ route('policy.pages', 'privacy-policy') }}" target="_parent" class="hover:text-white transition-colors">Accessibility</a> |
+ <a href="{{ route('home') }}" target="_parent" class="hover:text-white transition-colors">Sitemap</a>
  </div>
  <div class=mt-2>
  Do Not Sell or Share My Personal Information
@@ -162,5 +172,17 @@
  PixelGo is an independent hospitality software developer. PixelGo partners with many brands, but makes no claims upon their trademarks. All trademarks contained herein belong to their respective owners and registrations. </p>
  </div>
 </footer>
-
 </div>
+<script>
+function sendResize() {
+  if (window.parent) {
+    window.parent.postMessage({type: 'cbFooterResize', height: document.body.scrollHeight}, '*');
+  }
+}
+window.addEventListener('load', sendResize);
+window.addEventListener('resize', sendResize);
+setTimeout(sendResize, 300);
+setTimeout(sendResize, 1000);
+</script>
+</body>
+</html>

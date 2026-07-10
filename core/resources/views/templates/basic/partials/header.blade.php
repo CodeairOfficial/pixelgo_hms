@@ -1,194 +1,731 @@
-@php
-    $headerContent = getContent('premium_header.content', true);
-    $headerLinks = getContent('premium_header.element', false, null, true);
+<style id="pixelgo-universal-navbar-css">
+/* ══════════════════════════════════════════
+   EXACT UNIVERSAL NAVBAR & MEGA MENU CSS
+══════════════════════════════════════════ */
+nav#navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 99999;
+  padding: 0 5vw;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  background: rgba(8, 11, 24, 0.92);
+  backdrop-filter: blur(16px);
+  box-sizing: border-box;
+}
+nav#navbar.scrolled {
+  background: rgba(8, 11, 24, 0.96);
+  backdrop-filter: blur(16px);
+  border-color: var(--border, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+nav#navbar .nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+nav#navbar .nav-logo img {
+  height: 34px;
+  flex-shrink: 0;
+  display: block;
+}
+nav#navbar .logo-mark {
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, var(--gold, #c9a84c), var(--gold-bright, #ffd700));
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display, inherit);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #080b18;
+  letter-spacing: -1px;
+}
+nav#navbar .logo-text {
+  font-family: var(--font-display, inherit);
+  font-weight: 600;
+  font-size: 1.2rem;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+nav#navbar .logo-text span {
+  color: var(--gold, #c9a84c);
+}
 
-    $headerLogo = siteLogo();
-    if (@$headerContent->data_values->logo) {
-        $headerLogo = getImage('assets/images/frontend/premium_header/' . @$headerContent->data_values->logo, '180x50');
-    }
+/* ── NAV LINKS & SLEEK HOVER ANIMATION ── */
+nav#navbar .nav-links {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+nav#navbar .nav-links > a,
+nav#navbar .nav-dropdown-trigger {
+  position: relative;
+  color: var(--muted, #a0a6b8);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding: 8px 4px;
+  transition: color 0.25s ease, transform 0.2s ease;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+nav#navbar .nav-links > a:hover,
+nav#navbar .nav-dropdown-trigger:hover,
+nav#navbar .nav-dropdown-wrap.active .nav-dropdown-trigger {
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+/* Glowing animated underline indicator on nav items */
+nav#navbar .nav-links > a::after,
+nav#navbar .nav-dropdown-trigger::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, #ffd700, #00d4a8);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.6);
+}
+nav#navbar .nav-links > a:hover::after,
+nav#navbar .nav-dropdown-wrap:hover .nav-dropdown-trigger::after,
+nav#navbar .nav-dropdown-wrap.active .nav-dropdown-trigger::after {
+  transform: scaleX(1);
+}
 
-    $loginText = __(@$headerContent->data_values->login_text ?? 'Login');
-    $registerText = __(@$headerContent->data_values->register_text ?? 'Register');
-    $logoAlt = __(@$headerContent->data_values->logo_alt ?? gs('site_name'));
 
-    $modalTitleLogin = __(@$headerContent->data_values->modal_title_login ?? 'Login');
-    $modalSubLogin = __(@$headerContent->data_values->modal_sub_login ?? 'Select your account type to login');
-    $modalTitleRegister = __(@$headerContent->data_values->modal_title_register ?? 'Register');
-    $modalSubRegister = __(@$headerContent->data_values->modal_sub_register ?? 'Select your account type to register');
-    $businessLabel = __(@$headerContent->data_values->business_label ?? 'Business');
-    $businessDesc = __(@$headerContent->data_values->business_desc ?? 'Hotel · Restaurant · Bar · Resort · Banquet');
-    $resellerLabel = __(@$headerContent->data_values->reseller_label ?? 'Reseller');
-    $resellerDesc = __(@$headerContent->data_values->reseller_desc ?? 'Refer vendors and earn recurring commissions');
+nav#navbar .reseller-login-btn,
+.mobile-login-row .reseller-login-btn {
+  border-color: rgba(0, 212, 168, 0.35) !important;
+  color: #00d4a8 !important;
+}
+nav#navbar .reseller-login-btn:hover,
+.mobile-login-row .reseller-login-btn:hover {
+  background: rgba(0, 212, 168, 0.15) !important;
+  color: #5effda !important;
+  border-color: #00d4a8 !important;
+  transform: translateY(-1px);
+}
+/* ── NAV CTA BUTTONS ── */
+nav#navbar .nav-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+nav#navbar .btn-ghost {
+  background: none;
+  border: 1px solid var(--border-gold, rgba(201, 168, 76, 0.35));
+  color: var(--gold, #c9a84c);
+  padding: 0.45rem 1.1rem;
+  border-radius: 6px;
+  font-family: var(--font-body, inherit);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+nav#navbar .btn-ghost:hover {
+  background: rgba(201, 168, 76, 0.15);
+  color: var(--gold-bright, #ffd700);
+  border-color: #ffd700;
+  transform: translateY(-1px);
+}
+nav#navbar .btn-primary {
+  background: var(--electric, #4c6fff);
+  border: none;
+  color: #ffffff !important;
+  padding: 0.48rem 1.2rem;
+  border-radius: 6px;
+  font-family: var(--font-body, inherit);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s;
+  text-decoration: none;
+  box-shadow: 0 0 0 0 rgba(76, 111, 255, 0);
+  display: inline-block;
+}
+nav#navbar .btn-primary:hover {
+  background: #3d5ee6;
+  box-shadow: 0 0 22px rgba(76, 111, 255, 0.45);
+  transform: translateY(-1px);
+}
 
-    $defaultLinks = [
-        ['label' => 'Home', 'url' => route('home')],
-        ['label' => 'Solutions', 'url' => route('marketing.show', 'hotel-management')],
-        ['label' => 'Mobile App', 'url' => route('marketing.show', 'mobile-app')],
-        ['label' => 'Analytics', 'url' => route('marketing.show', 'analytics-dashboard')],
-        ['label' => 'Contact', 'url' => route('contact')],
-    ];
+/* ══════════════════════════════════════════
+   NAVBAR DROPDOWNS & MEGA MENU (FIXED GAP & BEAUTIFIED)
+══════════════════════════════════════════ */
+nav#navbar .nav-dropdown-wrap {
+  position: relative;
+  display: inline-block;
+}
 
-    $navLinks = [];
-    foreach ($headerLinks as $lnk) {
-        $label = trim((string) @$lnk->data_values->label);
-        $url = trim((string) @$lnk->data_values->url);
-        if ($label !== '' && $url !== '') {
-            $navLinks[] = ['label' => $label, 'url' => $url];
-        }
-    }
-    if (!count($navLinks)) {
-        $navLinks = $defaultLinks;
-    }
-@endphp
+/* Dropdown Menu (Company ▾) */
+nav#navbar .dropdown-menu {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  margin-top: 0;
+  background: #0d0f1d;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  width: 210px;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.65), 0 0 20px rgba(201, 168, 76, 0.08);
+  z-index: 1000;
+  padding: 10px;
+  backdrop-filter: blur(12px);
+  animation: megaMenuFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+/* INVISIBLE HOVER BRIDGE TO PREVENT CLOSING WHEN CURSOR MOVES DOWN */
+nav#navbar .dropdown-menu::before,
+nav#navbar .mega-menu::before {
+  content: "";
+  position: absolute;
+  top: -24px;
+  left: -30px;
+  right: -30px;
+  height: 24px;
+  background: transparent;
+}
+nav#navbar .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--muted, #a0a6b8) !important;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+  border: 1px solid transparent;
+}
+nav#navbar .dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff !important;
+  border-color: rgba(201, 168, 76, 0.25);
+  transform: translateX(4px);
+}
+nav#navbar .nav-dropdown-wrap:hover .dropdown-menu,
+nav#navbar .nav-dropdown-wrap.active .dropdown-menu {
+  display: block;
+}
 
-<header id="header" class="pg-header">
-    <div class="header-inner">
-        <a href="{{ route('home') }}" class="h-logo">
-            <img src="{{ $headerLogo }}" alt="{{ $logoAlt }}" class="logo-img">
-        </a>
+/* Mega Menu (Solutions ▾) */
+nav#navbar .mega-menu {
+  display: none;
+  position: absolute;
+  left: -220px;
+  top: calc(100% + 8px);
+  margin-top: 0;
+  background: #0d0f1d;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  width: 760px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(201, 168, 76, 0.1);
+  z-index: 1000;
+  padding: 26px;
+  backdrop-filter: blur(14px);
+  text-align: left;
+  animation: megaMenuFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes megaMenuFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+nav#navbar .nav-dropdown-wrap:hover .mega-menu,
+nav#navbar .nav-dropdown-wrap.active .mega-menu,
+nav#navbar .mega-menu:hover {
+  display: block;
+}
+nav#navbar .mega-menu-inner {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 1.25fr;
+  gap: 22px;
+}
+nav#navbar .mega-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+nav#navbar .mega-title {
+  font-size: 0.72rem;
+  color: var(--gold-bright, #ffd700);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+nav#navbar .mega-title::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--gold, #c9a84c);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--gold, #c9a84c);
+}
 
-        <nav class="h-nav">
-            @foreach ($navLinks as $link)
-                <a href="{{ $link['url'] }}">{{ __($link['label']) }}</a>
-            @endforeach
-        </nav>
+/* Beautified Mega Menu Items & Hover Animations */
+nav#navbar .mega-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+}
+nav#navbar .mega-item:hover {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(201, 168, 76, 0.3);
+  transform: translateX(6px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(201, 168, 76, 0.05);
+}
+nav#navbar .mega-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+  margin-top: 1px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s, border-color 0.3s;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+}
+nav#navbar .mega-item:hover .mega-icon {
+  transform: scale(1.15) rotate(5deg);
+  background: rgba(201, 168, 76, 0.12);
+  border-color: rgba(201, 168, 76, 0.45);
+}
+nav#navbar .mega-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 3px;
+  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+nav#navbar .mega-item:hover .mega-name {
+  color: #ffd700;
+}
+/* Animated arrow inside mega name on hover */
+nav#navbar .mega-arrow {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #ffd700;
+  font-size: 0.85rem;
+}
+nav#navbar .mega-item:hover .mega-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+nav#navbar .mega-desc {
+  font-size: 0.74rem;
+  color: var(--muted, #a0a6b8);
+  line-height: 1.38;
+  transition: color 0.2s;
+}
+nav#navbar .mega-item:hover .mega-desc {
+  color: #d0d6e8;
+}
 
-        <div class="h-controls">
-            <a href="#" class="h-auth-btn" data-auth-action="login">{{ $loginText }}</a>
-            <a href="#" class="h-auth-btn primary" data-auth-action="register">{{ $registerText }}</a>
-            <button class="nav-burger" id="navBurger" aria-label="Open menu"><span>☰</span></button>
+/* Featured Column inside Mega Menu */
+nav#navbar .featured-column {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.02), rgba(201, 168, 76, 0.03));
+  border-radius: 12px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+}
+nav#navbar .mega-promo {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+nav#navbar .promo-text {
+  font-size: 0.78rem;
+  color: #ffffff;
+  margin-bottom: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* ══════════════════════════════════════════
+   LASER LOADING PROGRESS BAR IN HEADER BOTTOM
+══════════════════════════════════════════ */
+#progress-bar-wrap {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  z-index: 100000;
+}
+#progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffd700, #c9a84c, #00d4a8, #4c6fff, #ffd700);
+  background-size: 200% 100%;
+  animation: gradientShift 2.5s linear infinite;
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.85), 0 0 6px rgba(0, 212, 168, 0.6);
+  transition: width 0.08s ease-out;
+}
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* ══════════════════════════════════════════
+   MOBILE NAV BURGER & MENU
+══════════════════════════════════════════ */
+nav#navbar .nav-burger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  z-index: 100001;
+}
+nav#navbar .nav-burger span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: #ffffff;
+  border-radius: 2px;
+  transition: all 0.3s;
+}
+nav#navbar .nav-burger.open span:nth-child(1) {
+  transform: rotate(45deg) translate(5px, 5px);
+}
+nav#navbar .nav-burger.open span:nth-child(2) {
+  opacity: 0;
+}
+nav#navbar .nav-burger.open span:nth-child(3) {
+  transform: rotate(-45deg) translate(5px, -5px);
+}
+.mobile-menu {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #080b18;
+  z-index: 100000;
+  padding: 90px 5vw 2rem;
+  overflow-y: auto;
+}
+.mobile-menu.open {
+  display: flex;
+  flex-direction: column;
+}
+.mobile-menu-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 400px;
+  margin: 0 auto;
+  width: 100%;
+}
+.mobile-menu-inner a {
+  display: block;
+  padding: 12px 16px;
+  color: var(--muted, #a0a6b8);
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 500;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: color 0.2s;
+}
+.mobile-menu-inner a:hover {
+  color: #ffffff;
+}
+.mobile-menu-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+.mobile-login-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.mobile-login-row .btn-ghost {
+  flex: 1;
+  text-align: center;
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  color: var(--gold, #c9a84c);
+  padding: 10px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+@media (max-width: 860px) {
+  nav#navbar .nav-links, nav#navbar .nav-cta {
+    display: none !important;
+  }
+  nav#navbar .nav-burger {
+    display: flex !important;
+  }
+}
+/* Ensure top spacing for non-landing pages */
+body:not(.landing-page) .main-wrap,
+body:not(.landing-page) .section-wrap,
+body:not(.landing-page) .page-hero-inner {
+  padding-top: 76px !important;
+}
+</style>
+
+<nav id="navbar">
+  <a href="{{ route('home') }}" class="nav-logo">
+    <img src="{{ siteLogo() }}" alt="PixelGo HMS" style="height:34px;flex-shrink:0">
+  </a>
+  <div class="nav-links" id="navLinks">
+    <!-- Solutions Mega Menu Trigger -->
+    <div class="nav-dropdown-wrap" id="solutionsDropdownWrap">
+      <a href="javascript:void(0)" class="nav-dropdown-trigger">Solutions ▾</a>
+      <div class="mega-menu" id="solutionsMegaMenu">
+        <div class="mega-menu-inner">
+          <div class="mega-column">
+            <div class="mega-title">Core Modules</div>
+            <a href="{{ route('solutions.hotels') }}" class="mega-item">
+              <span class="mega-icon">🛎️</span>
+              <div style="flex: 1;">
+                <div class="mega-name"><span>Hotel PMS</span><span class="mega-arrow">→</span></div>
+                <div class="mega-desc">Full hotel desk operations & daily booking engine</div>
+              </div>
+            </a>
+            <a href="{{ route('solutions.restaurant') }}" class="mega-item">
+              <span class="mega-icon">🍽️</span>
+              <div style="flex: 1;">
+                <div class="mega-name"><span>Restaurant POS</span><span class="mega-arrow">→</span></div>
+                <div class="mega-desc">Kitchen Order Tickets (KOT) & table management</div>
+              </div>
+            </a>
+            <a href="{{ route('solutions.bar') }}" class="mega-item">
+              <span class="mega-icon">🍺</span>
+              <div style="flex: 1;">
+                <div class="mega-name"><span>Bar Operations</span><span class="mega-arrow">→</span></div>
+                <div class="mega-desc">Excise stock logging & drink counter billing</div>
+              </div>
+            </a>
+          </div>
+          <div class="mega-column">
+            <div class="mega-title">Specialty Modules</div>
+            <a href="{{ route('solutions.banquet') }}" class="mega-item">
+              <span class="mega-icon">🎪</span>
+              <div style="flex: 1;">
+                <div class="mega-name"><span>Banquet &amp; Events</span><span class="mega-arrow">→</span></div>
+                <div class="mega-desc">Event booking layouts, catering details &amp; BEO logs</div>
+              </div>
+            </a>
+            <a href="{{ route('solutions.resort') }}" class="mega-item">
+              <span class="mega-icon">🏞️</span>
+              <div style="flex: 1;">
+                <div class="mega-name"><span>Resort &amp; Day Use</span><span class="mega-arrow">→</span></div>
+                <div class="mega-desc">Activities scheduler, packages &amp; zone billing</div>
+              </div>
+            </a>
+            <a href="{{ route('marketing.show', 'mobile-app') }}" class="mega-item">
+              <span class="mega-icon">📱</span>
+              <div style="flex: 1;">
+                <div class="mega-name"><span>Flutter Mobile App</span><span class="mega-arrow">→</span></div>
+                <div class="mega-desc">Manage entire hotel operations from your phone</div>
+              </div>
+            </a>
+          </div>
+          <div class="mega-column featured-column">
+            <div class="mega-title">Why PixelGo</div>
+            <a href="{{ route('marketing.show', 'analytics-dashboard') }}" class="mega-item" style="padding: 10px 8px;">
+              <span class="mega-icon">📊</span>
+              <div style="flex: 1;">
+                <div class="mega-name"><span>Analytics &amp; AI</span><span class="mega-arrow">→</span></div>
+                <div class="mega-desc">Live occupancy trends &amp; profit tracking</div>
+              </div>
+            </a>
+            <div class="mega-promo">
+              <div class="promo-text">Ready to unify your business operations?</div>
+              <a href="{{ route('vendor.request') }}" class="btn-primary" style="padding: 8px 16px; font-size: 0.8rem; color:#ffffff !important; display:inline-block;">Register Business</a>
+            </div>
+          </div>
         </div>
+      </div>
     </div>
-    <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
-</header>
 
-<div class="offcanvas-backdrop" id="offcanvasBackdrop"></div>
-<aside class="offcanvas" id="offcanvas">
-    <div class="oc-top">
-        <a href="{{ route('home') }}" class="h-logo">
-            <img src="{{ siteLogo() }}" alt="{{ gs('site_name') }}" class="logo-img">
+    <!-- Company Dropdown Trigger -->
+    <div class="nav-dropdown-wrap" id="companyDropdownWrap">
+      <a href="javascript:void(0)" class="nav-dropdown-trigger">Company ▾</a>
+      <div class="dropdown-menu" id="companyDropdownMenu">
+        <a href="{{ route('marketing.show', 'about') }}" class="dropdown-item">
+          <span>🏢</span><span>About Us</span>
         </a>
-        <button class="oc-close" id="offcanvasClose" aria-label="Close menu">✕</button>
+        <a href="{{ route('marketing.show', 'careers') }}" class="dropdown-item">
+          <span>💼</span><span>Careers</span>
+        </a>
+        <a href="{{ route('marketing.show', 'partner-program') }}" class="dropdown-item">
+          <span>🤝</span><span>Partner Program</span>
+        </a>
+        <a href="{{ route('contact') }}" class="dropdown-item">
+          <span>✉️</span><span>Contact Us</span>
+        </a>
+      </div>
     </div>
-    <nav class="oc-nav">
-        <a href="{{ route('home') }}"><span>Home</span><span>→</span></a>
-        <a href="{{ route('marketing.show', 'hotel-management') }}"><span>Solutions</span><span>→</span></a>
-        <a href="{{ route('marketing.show', 'mobile-app') }}"><span>Mobile App</span><span>→</span></a>
-        <a href="{{ route('marketing.show', 'analytics-dashboard') }}"><span>Analytics</span><span>→</span></a>
-        <a href="{{ route('contact') }}"><span>Contact</span><span>→</span></a>
-    </nav>
-    <div class="oc-actions">
-        <a href="#" class="h-auth-btn" data-auth-action="login">Login</a>
-        <a href="#" class="h-auth-btn primary" data-auth-action="register">Register</a>
-    </div>
-</aside>
 
-<div class="modal-backdrop" id="authModal"
-     data-business-login="{{ route('owner.login') }}"
-     data-reseller-login="{{ route('reseller.login') }}"
-     data-business-register="{{ route('vendor.request') }}"
-     data-reseller-register="{{ route('reseller.register') }}">
-    <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-        <button class="auth-modal-close" id="authModalClose" aria-label="Close">✕</button>
-        <div class="auth-modal-title" id="authModalTitle">{{ $modalTitleLogin }}</div>
-        <div class="auth-modal-sub" id="authModalSub">{{ $modalSubLogin }}</div>
-        <div class="auth-options">
-            <button class="auth-option" type="button" data-auth-choice="business">
-                <div class="ao-icon">🏨</div>
-                <div class="ao-title">{{ $businessLabel }}</div>
-                <div class="ao-desc">{{ $businessDesc }}</div>
-                <div class="ao-arrow">Continue →</div>
-            </button>
-            <button class="auth-option" type="button" data-auth-choice="reseller">
-                <div class="ao-icon">🤝</div>
-                <div class="ao-title">{{ $resellerLabel }}</div>
-                <div class="ao-desc">{{ $resellerDesc }}</div>
-                <div class="ao-arrow">Continue →</div>
-            </button>
-        </div>
+    <a href="{{ route('home') }}#comparison">Why PixelGo</a>
+  </div>
+  <div class="nav-cta" id="navCta">
+    <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
+    <a href="{{ route('reseller.login') }}" class="btn-ghost reseller-login-btn" style="border-color:rgba(0,212,168,0.25);color:#00d4a8 !important">Reseller Login</a>
+  </div>
+  <button class="nav-burger" id="burgerBtn" aria-label="Menu" onclick="document.getElementById('mobileMenu').classList.toggle('open');this.classList.toggle('open')">
+    <span></span><span></span><span></span>
+  </button>
+  <div id="progress-bar-wrap">
+      <div id="progress-bar"></div>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-inner">
+    <div style="font-size:0.65rem;color:var(--muted, #a0a6b8);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Core Modules</div>
+    <a href="{{ route('solutions.hotels') }}" style="padding-left: 24px;">Hotel PMS</a>
+    <a href="{{ route('solutions.restaurant') }}" style="padding-left: 24px;">Restaurant POS</a>
+    <a href="{{ route('solutions.bar') }}" style="padding-left: 24px;">Bar Operations</a>
+    
+    <div style="font-size:0.65rem;color:var(--muted, #a0a6b8);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Specialty</div>
+    <a href="{{ route('solutions.banquet') }}" style="padding-left: 24px;">Banquet &amp; Events</a>
+    <a href="{{ route('solutions.resort') }}" style="padding-left: 24px;">Resort &amp; Day Use</a>
+    <a href="{{ route('marketing.show', 'mobile-app') }}" style="padding-left: 24px;">Flutter Mobile App</a>
+
+    <div style="font-size:0.65rem;color:var(--muted, #a0a6b8);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Company</div>
+    <a href="{{ route('marketing.show', 'about') }}" style="padding-left: 24px;">About Us</a>
+    <a href="{{ route('contact') }}" style="padding-left: 24px;">Contact Us</a>
+
+    <div class="mobile-menu-cta" style="color:white">
+      <div class="mobile-login-row">
+        <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
+        <a href="{{ route('reseller.login') }}" class="btn-ghost reseller-login-btn" style="border-color:rgba(0,212,168,0.25);color:#00d4a8 !important">Reseller Login</a>
+      </div>
+      <a href="{{ route('vendor.request') }}" class="btn-primary" style="color: #ffffff !important;">Get Started</a>
     </div>
+  </div>
 </div>
 
-@push('script')
 <script>
-    (function () {
-        const header = document.getElementById('header');
-        const progressBar = document.getElementById('progress-bar');
-        window.addEventListener('scroll', () => {
-            const scrolled = window.scrollY || 0;
-            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-            if (progressBar) progressBar.style.width = maxScroll > 0 ? ((scrolled / maxScroll) * 100) + '%' : '0%';
-            if (header) header.classList.toggle('elevated', scrolled > 20);
-        });
+(function() {
+  // ── 1. LASER SCROLL & LOADING PROGRESS BAR ──
+  function updateScrollProgress() {
+    const progressBar = document.getElementById('progress-bar');
+    if (!progressBar) return;
+    const scrolled = window.scrollY || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const percentage = Math.min(100, Math.max(0, (scrolled / maxScroll) * 100));
+    // If near top right on load or on short pages, show at least 15% laser shimmer or full progress on scroll
+    if (scrolled > 5) {
+      progressBar.style.width = percentage + '%';
+    } else {
+      progressBar.style.width = '18%';
+    }
+  }
+  window.addEventListener('scroll', updateScrollProgress, { passive: true });
+  window.addEventListener('resize', updateScrollProgress, { passive: true });
+  document.addEventListener('DOMContentLoaded', updateScrollProgress);
+  updateScrollProgress();
 
-        const navBurger = document.getElementById('navBurger');
-        const offcanvas = document.getElementById('offcanvas');
-        const offcanvasBackdrop = document.getElementById('offcanvasBackdrop');
-        const offcanvasClose = document.getElementById('offcanvasClose');
+  // ── 2. HOVER INTENT & ZERO-GAP PREVENT CLOSE GUARD ──
+  function setupDropdownGuard(wrapId, menuId) {
+    const wrap = document.getElementById(wrapId);
+    const menu = document.getElementById(menuId);
+    if (!wrap || !menu) return;
 
-        function openOffcanvas() {
-            if (!offcanvas || !offcanvasBackdrop) return;
-            offcanvas.classList.add('open');
-            offcanvasBackdrop.classList.add('open');
-            document.body.classList.add('no-scroll');
-        }
-        function closeOffcanvas() {
-            if (!offcanvas || !offcanvasBackdrop) return;
-            offcanvas.classList.remove('open');
-            offcanvasBackdrop.classList.remove('open');
-            document.body.classList.remove('no-scroll');
-        }
+    let closeTimer = null;
 
-        if (navBurger) navBurger.addEventListener('click', openOffcanvas);
-        if (offcanvasBackdrop) offcanvasBackdrop.addEventListener('click', closeOffcanvas);
-        if (offcanvasClose) offcanvasClose.addEventListener('click', closeOffcanvas);
+    wrap.addEventListener('mouseenter', function() {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      wrap.classList.add('active');
+      menu.style.display = 'block';
+    });
 
-        const authModal = document.getElementById('authModal');
-        const authModalClose = document.getElementById('authModalClose');
-        const authModalTitle = document.getElementById('authModalTitle');
-        const authModalSub = document.getElementById('authModalSub');
-        let authMode = 'login';
+    wrap.addEventListener('mouseleave', function() {
+      closeTimer = setTimeout(function() {
+        wrap.classList.remove('active');
+        menu.style.display = 'none';
+      }, 160); // 160ms buffer allows smooth diagonal mouse movement to items without menu closing!
+    });
 
-        function openAuthModal(mode) {
-            authMode = mode;
-            if (authModalTitle) authModalTitle.textContent = mode === 'register' ? @json($modalTitleRegister) : @json($modalTitleLogin);
-            if (authModalSub) authModalSub.textContent = mode === 'register' ? @json($modalSubRegister) : @json($modalSubLogin);
-            if (authModal) authModal.classList.add('open');
-            document.body.classList.add('no-scroll');
-        }
-        function closeAuthModal() {
-            if (authModal) authModal.classList.remove('open');
-            document.body.classList.remove('no-scroll');
-        }
+    menu.addEventListener('mouseenter', function() {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      wrap.classList.add('active');
+      menu.style.display = 'block';
+    });
 
-        if (authModalClose) authModalClose.addEventListener('click', closeAuthModal);
-        if (authModal) authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
+    menu.addEventListener('mouseleave', function() {
+      closeTimer = setTimeout(function() {
+        wrap.classList.remove('active');
+        menu.style.display = 'none';
+      }, 160);
+    });
+  }
 
-        document.querySelectorAll('[data-auth-action]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                closeOffcanvas();
-                openAuthModal(btn.getAttribute('data-auth-action') || 'login');
-            });
-        });
-
-        document.querySelectorAll('[data-auth-choice]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (!authModal) return;
-                const choice = btn.getAttribute('data-auth-choice');
-                const url = authMode === 'register'
-                    ? (choice === 'reseller' ? authModal.dataset.resellerRegister : authModal.dataset.businessRegister)
-                    : (choice === 'reseller' ? authModal.dataset.resellerLogin : authModal.dataset.businessLogin);
-                if (url) window.location.href = url;
-            });
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                closeOffcanvas();
-                closeAuthModal();
-            }
-        });
-    })();
+  // Initialize both Solutions and Company dropdown guards
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setupDropdownGuard('solutionsDropdownWrap', 'solutionsMegaMenu');
+      setupDropdownGuard('companyDropdownWrap', 'companyDropdownMenu');
+    });
+  } else {
+    setupDropdownGuard('solutionsDropdownWrap', 'solutionsMegaMenu');
+    setupDropdownGuard('companyDropdownWrap', 'companyDropdownMenu');
+  }
+})();
 </script>
-@endpush
