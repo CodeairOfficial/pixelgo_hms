@@ -1,18 +1,18 @@
 @extends('owner.layouts.app')
 @section('panel')
-    <div class="row mb-4">
+    <div class="row mb-5">
         <div class="col-lg-12">
-            <h4 class="mb-3">@lang('My Subscriptions')</h4>
-            <div class="card b-radius--10 ">
+            <h4 class="mb-3 font-weight-bold text-dark">@lang('My Active Subscriptions')</h4>
+            <div class="card b-radius--10 shadow-sm border-0">
                 <div class="card-body p-0">
-                    <div class="table-responsive--md  table-responsive">
+                    <div class="table-responsive--md table-responsive">
                         <table class="table table--light style--two">
                             <thead>
                             <tr>
                                 <th>@lang('Plan Name')</th>
-                                <th>@lang('Modes')</th>
-                                <th>@lang('Outlets')</th>
-                                <th>@lang('Price')</th>
+                                <th>@lang('Operating Modes')</th>
+                                <th>@lang('Active Outlets')</th>
+                                <th>@lang('Amount Paid')</th>
                                 <th>@lang('Expires At')</th>
                                 <th>@lang('Status')</th>
                             </tr>
@@ -20,111 +20,236 @@
                             <tbody>
                             @forelse($subscriptions as $subscription)
                             <tr>
-                                <td><span class="fw-bold">{{@$subscription->businessPlan->name ?? 'N/A'}}</span></td>
+                                <td><span class="fw-bold text--primary">{{@$subscription->businessPlan->name ?? 'N/A'}}</span></td>
                                 <td>
                                     @if(is_array($subscription->modes))
                                         @foreach($subscription->modes as $mode)
-                                            <span class="badge badge--info">{{ ucfirst($mode) }}</span>
+                                            <span class="badge badge--info px-2 py-1 me-1">{{ ucfirst($mode) }}</span>
                                         @endforeach
                                     @else
-                                        {{ ucfirst($subscription->mode) }}
+                                        <span class="badge badge--info px-2 py-1">{{ ucfirst($subscription->mode) }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $subscription->outlets }}</td>
-                                <td>{{ showAmount($subscription->price) }} {{ gs('cur_text') }}</td>
+                                <td><span class="fw-bold">{{ $subscription->outlets }} @lang('Outlet(s)')</span></td>
+                                <td><span class="fw-bold">{{ showAmount($subscription->price) }} {{ gs('cur_text') }}</span></td>
                                 <td>{{ $subscription->expires_at ? showDateTime($subscription->expires_at, 'Y-m-d') : 'Lifetime' }}</td>
                                 <td>
                                     @if($subscription->isActive())
-                                        <span class="badge badge--success">@lang('Active')</span>
+                                        <span class="badge badge--success px-3 py-1">@lang('Active')</span>
                                     @else
-                                        <span class="badge badge--danger">@lang('Expired')</span>
+                                        <span class="badge badge--danger px-3 py-1">@lang('Expired')</span>
                                     @endif
                                 </td>
                             </tr>
                             @empty
                                 <tr>
-                                    <td class="text-muted text-center" colspan="100%">{{ __($emptyMessage) }}</td>
+                                    <td class="text-muted text-center py-4" colspan="100%">{{ __($emptyMessage) }}</td>
                                 </tr>
                             @endforelse
-
                             </tbody>
-                        </table><!-- table end -->
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row">
+    <!-- ClickUp-Style High-Fidelity Modular Subscription & Outlet Cost Calculator -->
+    <div class="row justify-content-center mb-5">
         <div class="col-lg-12">
-            <h4 class="mb-3">@lang('Available Add-on Plans')</h4>
-            <div class="row">
-                @foreach($availablePlans as $plan)
-                <div class="col-md-4 col-sm-6 mb-4">
-                    <div class="card border-primary">
-                        <div class="card-header bg-primary text-white text-center">
-                            <h5 class="text-white mb-0">{{ $plan->name }}</h5>
-                            <div class="mt-2">
-                                @if(is_array($plan->modes))
-                                    @foreach($plan->modes as $mode)
-                                        <span class="badge badge--light text-primary">{{ ucfirst($mode) }}</span>
-                                    @endforeach
-                                @endif
+            <div class="text-center mb-4">
+                <h2 class="calc-main-title font-weight-bold text-dark mb-2">@lang('Cut Costs & Scale with PixelGo Modular OS')</h2>
+                <p class="text-muted lead mb-0">@lang('Interactive app grid & dynamic cost calculator. Add or remove modules and scale outlets across your brand to see instant real-time savings.')</p>
+            </div>
+
+            <div class="calc-outer-card p-3 shadow-lg">
+                <div class="calc-inner-grid d-flex flex-column flex-lg-row gap-4 position-relative">
+                    
+                    <!-- Left Panel: Interactive App/Module Selection Grid -->
+                    <div class="calc-left-panel flex-grow-1 bg-white p-4 p-md-5 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between items-center mb-4 border-bottom pb-3">
+                                <h4 class="font-weight-bold text-dark mb-0">@lang('Which operating modules do you need?')</h4>
+                                <span class="badge bg-light text-primary border px-3 py-2">@lang('Click cards to select/deselect')</span>
+                            </div>
+
+                            <div class="calc-apps-grid grid-wrapper mb-4">
+                                @foreach($availablePlans as $plan)
+                                    @php
+                                        $modes = is_array($plan->modes) ? $plan->modes : (json_decode($plan->modes, true) ?? ['hotel']);
+                                        $primaryMode = $modes[0] ?? 'hotel';
+                                        $iconClass = 'las la-hotel';
+                                        $iconColor = '#34A853';
+                                        if($primaryMode == 'restaurant') { $iconClass = 'las la-utensils'; $iconColor = '#FF7A59'; }
+                                        elseif($primaryMode == 'bar') { $iconClass = 'las la-glass-martini-alt'; $iconColor = '#7B2CBF'; }
+                                        elseif($primaryMode == 'banquet') { $iconClass = 'las la-crown'; $iconColor = '#00A1E0'; }
+                                        elseif($primaryMode == 'resort') { $iconClass = 'las la-umbrella-beach'; $iconColor = '#10A37F'; }
+                                        elseif(count($modes) > 3) { $iconClass = 'las la-rocket'; $iconColor = '#F65F5C'; }
+                                    @endphp
+                                    <div class="calc-app-card position-relative p-3 rounded-3 border transition-all cursor-pointer d-flex flex-column align-items-center text-center justify-content-center"
+                                         id="plan-card-{{ $plan->id }}"
+                                         data-id="{{ $plan->id }}"
+                                         data-name="{{ $plan->name }}"
+                                         data-base="{{ $plan->base_price }}"
+                                         data-additional="{{ $plan->additional_outlet_price }}"
+                                         data-cycle="{{ $plan->billing_cycle }}">
+                                         
+                                         <!-- Active Checkmark Badge -->
+                                         <div class="calc-checkmark shadow-sm position-absolute rounded-circle d-none align-items-center justify-content-center">
+                                             <i class="las la-check text-white font-weight-bold"></i>
+                                         </div>
+
+                                         <div class="calc-icon-wrapper mb-2" style="color: {{ $iconColor }};">
+                                             <i class="{{ $iconClass }} display-6"></i>
+                                         </div>
+                                         <h6 class="font-weight-bold text-dark mb-1 calc-app-name">{{ $plan->name }}</h6>
+                                         <span class="calc-app-price text-muted small fw-bold">{{ showAmount($plan->base_price) }} {{ gs('cur_text') }}/{{ $plan->billing_cycle == 'yearly' ? 'yr' : 'mo' }}</span>
+                                    </div>
+                                @endforeach
                             </div>
                         </div>
-                        <div class="card-body text-center">
-                            <h3 class="card-title pricing-card-title">{{ showAmount($plan->base_price) }} {{ gs('cur_text') }} <small class="text-muted">/ {{ $plan->billing_cycle == 'yearly' ? 'yr' : 'mo' }}</small></h3>
-                            <p class="text-muted">Base price includes 1 outlet.</p>
-                            <p>Additional outlets: {{ showAmount($plan->additional_outlet_price) }} {{ gs('cur_text') }} / each</p>
-                            <ul class="list-unstyled mt-3 mb-4 text-start">
-                                @if(is_array($plan->features))
-                                    @foreach($plan->features as $feature)
-                                        <li><i class="la la-check text-success"></i> {{ $feature }}</li>
-                                    @endforeach
-                                @endif
-                            </ul>
-                            <button type="button" class="btn btn-lg w-100 btn-outline-primary purchaseBtn" 
-                                data-id="{{ $plan->id }}" 
-                                data-name="{{ $plan->name }}" 
-                                data-base_price="{{ getAmount($plan->base_price) }}" 
-                                data-additional_price="{{ getAmount($plan->additional_outlet_price) }}">
-                                Purchase
-                            </button>
+
+                        <!-- User Count / Outlets Stepper Bar -->
+                        <div class="calc-outlets-section pt-4 border-top">
+                            <label class="d-block font-weight-bold text-dark mb-3">
+                                <i class="las la-store-alt text-primary me-1 display-6 align-middle"></i>
+                                @lang('How many outlets / branches operate under your brand?')
+                            </label>
+                            <div class="d-flex align-items-center gap-3">
+                                <button type="button" id="btnMinusOutlet" class="btn btn-light border calc-stepper-btn rounded-3 text-dark fw-bold shadow-sm d-flex align-items-center justify-content-center">
+                                    <i class="las la-minus"></i>
+                                </button>
+                                <div class="position-relative">
+                                    <input type="number" id="calcOutletsInput" value="1" min="1" max="500" class="form-control calc-outlets-input text-center fw-bold rounded-3 shadow-sm border-2">
+                                </div>
+                                <button type="button" id="btnPlusOutlet" class="btn btn-light border calc-stepper-btn rounded-3 text-dark fw-bold shadow-sm d-flex align-items-center justify-content-center">
+                                    <i class="las la-plus"></i>
+                                </button>
+                                <span class="text-muted ms-2 d-none d-sm-inline">@lang('Real-time price scaling per branch')</span>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- Center Floating Chevrons Divider -->
+                    <div class="calc-divider-badge shadow-lg position-absolute rounded-circle d-none d-lg-flex align-items-center justify-content-center">
+                        <i class="las la-angle-double-right text-white display-6"></i>
+                    </div>
+
+                    <!-- Right Panel: Dynamic Savings & Cost Calculation -->
+                    <div class="calc-right-panel flex-grow-1 bg-white p-4 p-md-5 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-baseline mb-3 border-bottom pb-3">
+                                <h4 class="font-weight-bold text-dark mb-0">@lang('Modules to activate')</h4>
+                                <span class="text-muted small fw-bold">@lang('for') <span id="calc-outlets-display" class="text-primary font-weight-bold px-2 py-1 bg-light rounded border">1</span> @lang('outlet(s)')</span>
+                            </div>
+
+                            <!-- Selected Plans Breakdown List -->
+                            <div id="selected-plans-list" class="mb-4 space-y-3">
+                                <!-- Populated dynamically by JS -->
+                            </div>
+
+                            <div class="border-top pt-3 mt-3">
+                                <div class="d-flex justify-content-between align-items-center text-muted mb-2">
+                                    <span>@lang('Standalone Legacy Vendor Cost')</span>
+                                    <span id="calc-standalone-cost" class="text-decoration-line-through">₹0.00 / yr</span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center font-weight-bold text-dark h5 mb-0">
+                                    <span>@lang('NET PIXELGO TOTAL')</span>
+                                    <span id="calc-total-display" class="text-primary fw-bold">₹0.00 / mo</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Savings Highlight & Direct Action Checkout -->
+                        <div class="calc-checkout-box mt-4 pt-4 border-top">
+                            <div class="mb-4">
+                                <h3 id="calc-savings-banner" class="calc-savings-gradient font-weight-bold mb-2">
+                                    Save ₹0 / year
+                                </h3>
+                                <p id="calc-savings-text" class="text-muted small mb-0 leading-relaxed">
+                                    @lang('Consolidating your hospitality stack into PixelGo saves your brand thousands every year compared to fragmented single-module software.')
+                                </p>
+                            </div>
+
+                            <!-- Payment Method Selector -->
+                            <form action="{{ route('owner.subscriptions.purchase') }}" method="POST" id="calcPurchaseForm">
+                                @csrf
+                                <input type="hidden" name="plan_id" id="calc_plan_id" value="">
+                                <input type="hidden" name="outlets" id="calc_outlets" value="1">
+                                
+                                <div class="mb-4 bg-light p-3 rounded-3 border">
+                                    <label class="d-block text-dark font-weight-bold mb-2 small text-uppercase">@lang('Select Payment Method')</label>
+                                    <div class="d-flex flex-wrap gap-3">
+                                        <div class="form-check custom--radio me-3">
+                                            <input class="form-check-input" type="radio" name="payment_method" id="calc_pay_razorpay" value="razorpay" checked>
+                                            <label class="form-check-label font-weight-bold cursor-pointer" for="calc_pay_razorpay">
+                                                <i class="las la-credit-card text--primary"></i> @lang('Razorpay (Online / UPI)')
+                                            </label>
+                                        </div>
+                                        <div class="form-check custom--radio">
+                                            <input class="form-check-input" type="radio" name="payment_method" id="calc_pay_wallet" value="wallet">
+                                            <label class="form-check-label font-weight-bold cursor-pointer" for="calc_pay_wallet">
+                                                <i class="las la-wallet text--success"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()->balance) }} {{ gs('cur_text') }})
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" id="calcPurchaseBtn" class="btn calc-submit-btn w-100 py-3 rounded-3 text-white font-weight-bold shadow-lg d-flex align-items-center justify-content-center gap-2">
+                                    <span>@lang('Activate Selected Plans Now')</span>
+                                    <i class="las la-arrow-right display-6"></i>
+                                </button>
+                            </form>
+
+                            <div class="mt-3 text-center">
+                                <a href="javascript:void(0)" class="text-primary small fw-bold text-decoration-none" data-bs-toggle="modal" data-bs-target="#customQuoteModal">
+                                    <i class="las la-file-invoice me-1"></i> @lang('Need an enterprise custom quote for 10+ outlets?')
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
-                @endforeach
             </div>
         </div>
     </div>
 
-    <!-- Purchase Modal -->
+    <!-- Legacy Purchase Modal (for backup compatibility) -->
     <div class="modal fade" id="purchaseModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalTitle">@lang('Purchase Plan')</h5>
-                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                <div class="modal-header bg--primary">
+                    <h5 class="modal-title text-white" id="modalTitle">@lang('Confirm Modular Activation')</h5>
+                    <button type="button" class="close text-white" data-bs-dismiss="modal" aria-label="Close">
                         <i class="las la-times"></i>
                     </button>
                 </div>
                 <form action="{{ route('owner.subscriptions.purchase') }}" method="POST">
                     @csrf
                     <input type="hidden" name="plan_id" id="plan_id">
-                    <div class="modal-body">
-                        <h6 id="plan_name" class="mb-3"></h6>
-                        <div class="form-group">
-                            <label>@lang('Number of Outlets')</label>
-                            <input type="number" name="outlets" id="outlets" class="form-control" value="1" min="1" required>
+                    <div class="modal-body p-4">
+                        <h5 id="plan_name" class="font-weight-bold text-dark mb-3"></h5>
+                        <div class="form-group mb-3">
+                            <label class="font-weight-bold">@lang('Number of Outlets / Branches')</label>
+                            <input type="number" name="outlets" id="outlets" class="form-control text-center fw-bold" value="1" min="1" required>
                         </div>
-                        <div class="mt-3">
-                            <p>Base Price: <span id="base_price_display"></span> {{ gs('cur_text') }}</p>
-                            <p>Additional Outlets: <span id="additional_price_display"></span> {{ gs('cur_text') }}</p>
-                            <hr>
-                            <h5>Total Price: <span id="total_price_display"></span> {{ gs('cur_text') }}</h5>
+                        <div class="bg-light p-3 rounded mb-3 border">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>@lang('Base Plan Fee'):</span>
+                                <span class="fw-bold"><span id="base_price_display">0</span> {{ gs('cur_text') }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>@lang('Additional Outlets Fee'):</span>
+                                <span class="fw-bold"><span id="additional_price_display">0</span> {{ gs('cur_text') }}</span>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between text-primary h5 mb-0">
+                                <span class="font-weight-bold">@lang('Total Amount Payable'):</span>
+                                <span class="fw-bold"><span id="total_price_display">0</span> {{ gs('cur_text') }}</span>
+                            </div>
                         </div>
-                        <div class="mt-3 pt-2 border-top">
-                            <label class="form-label font-weight-bold mb-2">@lang('Select Payment Method')</label>
+                        <div class="form-group mb-0">
+                            <label class="form-label font-weight-bold mb-2">@lang('Payment Method')</label>
                             <div class="d-flex flex-wrap gap-3">
                                 <div class="form-check custom--radio">
                                     <input class="form-check-input" type="radio" name="payment_method" id="pay_razorpay" value="razorpay" checked>
@@ -135,27 +260,329 @@
                                 <div class="form-check custom--radio ms-3">
                                     <input class="form-check-input" type="radio" name="payment_method" id="pay_wallet" value="wallet">
                                     <label class="form-check-label font-weight-bold cursor-pointer" for="pay_wallet">
-                                        <i class="las la-wallet text--success"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()->balance) }} {{ gs('cur_text') }})
+                                        <i class="las la-wallet text--success"></i> @lang('Wallet Balance')
                                     </label>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="submit" class="btn btn--primary w-100 h-45">@lang('Pay Now')</button>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="submit" class="btn btn--primary w-100 py-2">@lang('Confirm & Pay Now')</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 
+    <!-- Custom Quote Modal -->
+    <div class="modal fade" id="customQuoteModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-dark">
+                    <h5 class="modal-title text-white">@lang('Enterprise Multi-Outlet Quote')</h5>
+                    <button type="button" class="close text-white" data-bs-dismiss="modal">
+                        <i class="las la-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <i class="las la-handshake display-1 text-primary mb-3"></i>
+                    <h4>@lang('Managing 10 or more outlets across India?')</h4>
+                    <p class="text-muted">@lang('Our enterprise solutions engineering team provides custom SLAs, dedicated account managers, and volume-discounted pricing brackets tailored directly for multi-property chains.')</p>
+                    <div class="bg-light p-3 rounded text-start mb-3 border">
+                        <p class="mb-1"><i class="las la-envelope text-primary me-2"></i> <strong>Email:</strong> enterprise@pixelgo.live</p>
+                        <p class="mb-0"><i class="las la-phone text-success me-2"></i> <strong>Priority Desk:</strong> +91 (800) 123-PIXEL</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-dark w-100" data-bs-dismiss="modal">@lang('Close')</button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
+
+@push('style')
+<style>
+    /* ClickUp-Style Cost Calculator Custom Styles */
+    .calc-main-title {
+        font-size: 2.3rem;
+        letter-spacing: -0.5px;
+    }
+    .calc-outer-card {
+        background: linear-gradient(135deg, #3b82f6, #6366f1, #9333ea);
+        border-radius: 28px;
+    }
+    .calc-inner-grid {
+        background: transparent;
+    }
+    .calc-left-panel, .calc-right-panel {
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        min-height: 520px;
+    }
+    .calc-apps-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 15px;
+    }
+    .calc-app-card {
+        background: #ffffff;
+        border-color: #e2e8f0 !important;
+        min-height: 125px;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        user-select: none;
+    }
+    .calc-app-card:hover {
+        border-color: #cbd5e1 !important;
+        background: #f8fafc;
+        transform: translateY(-2px);
+    }
+    .calc-app-card.is-selected {
+        border: 2px solid #9333ea !important;
+        background: #fdf4ff !important;
+        box-shadow: 0 8px 16px rgba(147, 51, 234, 0.12);
+        transform: scale(1.03);
+    }
+    .calc-checkmark {
+        top: -8px;
+        right: -8px;
+        width: 24px;
+        height: 24px;
+        background: #9333ea;
+        border: 2px solid #ffffff;
+        z-index: 10;
+    }
+    .calc-app-card.is-selected .calc-checkmark {
+        display: flex !important;
+    }
+    .calc-stepper-btn {
+        width: 48px;
+        height: 48px;
+        font-size: 1.3rem;
+        border-color: #cbd5e1 !important;
+    }
+    .calc-stepper-btn:hover {
+        background: #e2e8f0 !important;
+    }
+    .calc-outlets-input {
+        width: 100px;
+        height: 48px;
+        font-size: 1.3rem;
+        border-color: #cbd5e1 !important;
+    }
+    .calc-outlets-input:focus {
+        border-color: #9333ea !important;
+        box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.15);
+    }
+    .calc-divider-badge {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 54px;
+        height: 54px;
+        background: linear-gradient(135deg, #9333ea, #3b82f6);
+        border: 4px solid #ffffff;
+        z-index: 25;
+    }
+    .calc-savings-gradient {
+        font-size: 2.2rem;
+        background: linear-gradient(90deg, #2563eb, #9333ea);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        line-height: 1.2;
+    }
+    .calc-submit-btn {
+        background: linear-gradient(135deg, #2563eb, #6366f1, #9333ea);
+        border: none;
+        font-size: 1.15rem;
+        transition: all 0.2s ease;
+    }
+    .calc-submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 20px rgba(147, 51, 234, 0.3) !important;
+    }
+    .selected-plan-item {
+        background: #f8fafc;
+        border-left: 4px solid #9333ea;
+        padding: 10px 14px;
+        border-radius: 8px;
+        transition: background 0.15s;
+    }
+    .selected-plan-item:hover {
+        background: #f1f5f9;
+    }
+    @media (max-width: 991px) {
+        .calc-divider-badge { display: none !important; }
+        .calc-left-panel, .calc-right-panel { min-height: auto; }
+    }
+</style>
+@endpush
 
 @push('script')
 <script>
     (function ($) {
         "use strict";
-        
+
+        // Store all available plans in memory
+        const allPlans = [
+            @foreach($availablePlans as $p)
+            {
+                id: {{ $p->id }},
+                name: @json($p->name),
+                base_price: parseFloat({{ $p->base_price }}),
+                additional_price: parseFloat({{ $p->additional_outlet_price }}),
+                billing_cycle: @json($p->billing_cycle)
+            },
+            @endforeach
+        ];
+
+        // Default selected plans on load: pick first 2 if available to show immediate live savings
+        let selectedPlanIds = [];
+        if (allPlans.length >= 2) {
+            selectedPlanIds.push(allPlans[0].id, allPlans[1].id);
+        } else if (allPlans.length === 1) {
+            selectedPlanIds.push(allPlans[0].id);
+        }
+
+        let userOutlets = 1;
+
+        // Click handler for interactive module grid cards
+        $('.calc-app-card').on('click', function () {
+            const planId = $(this).data('id');
+            if (selectedPlanIds.includes(planId)) {
+                selectedPlanIds = selectedPlanIds.filter(id => id !== planId);
+            } else {
+                selectedPlanIds.push(planId);
+            }
+            updateCalculatorUI();
+        });
+
+        // Outlet Stepper Buttons
+        $('#btnMinusOutlet').on('click', function () {
+            if (userOutlets > 1) {
+                userOutlets--;
+                $('#calcOutletsInput').val(userOutlets);
+                updateCalculatorUI();
+            }
+        });
+
+        $('#btnPlusOutlet').on('click', function () {
+            if (userOutlets < 500) {
+                userOutlets++;
+                $('#calcOutletsInput').val(userOutlets);
+                updateCalculatorUI();
+            }
+        });
+
+        $('#calcOutletsInput').on('input change', function () {
+            let val = parseInt($(this).val()) || 1;
+            if (val < 1) val = 1;
+            if (val > 500) val = 500;
+            userOutlets = val;
+            updateCalculatorUI();
+        });
+
+        // Main Calculation and UI Synchronizer
+        function updateCalculatorUI() {
+            // 1. Update Card Visual Selection Status
+            $('.calc-app-card').each(function () {
+                const pId = $(this).data('id');
+                if (selectedPlanIds.includes(pId)) {
+                    $(this).addClass('is-selected');
+                } else {
+                    $(this).removeClass('is-selected');
+                }
+            });
+
+            // 2. Compute Costs
+            let totalMonthlyCost = 0;
+            let totalStandaloneCost = 0;
+            let listHtml = '';
+
+            if (selectedPlanIds.length === 0) {
+                listHtml = `<div class="text-muted fst-italic py-4 text-center border rounded bg-light">
+                    <i class="las la-mouse-pointer display-6 d-block mb-1 text-secondary"></i>
+                    @lang('Click operating modules from the left grid to calculate real-time savings...')
+                </div>`;
+            } else {
+                selectedPlanIds.forEach(id => {
+                    const plan = allPlans.find(p => p.id === id);
+                    if (!plan) return;
+
+                    // Calculation: base_price includes 1st outlet, additional_price for (outlets - 1)
+                    let itemTotal = plan.base_price + (plan.additional_price * (userOutlets - 1));
+                    totalMonthlyCost += itemTotal;
+
+                    // Standalone legacy comparison value (~65% higher than PixelGo integrated price)
+                    let legacyCost = itemTotal * 1.65;
+                    totalStandaloneCost += legacyCost;
+
+                    listHtml += `
+                    <div class="selected-plan-item d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center">
+                            <i class="las la-check-circle text-primary me-2 h5 mb-0"></i>
+                            <span class="font-weight-bold text-dark small">${plan.name}</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="font-weight-bold text-dark small">₹${itemTotal.toFixed(2)}</span>
+                            <small class="text-muted">/${plan.billing_cycle === 'yearly' ? 'yr' : 'mo'}</small>
+                        </div>
+                    </div>`;
+                });
+            }
+
+            $('#selected-plans-list').html(listHtml);
+            $('#calc-outlets-display').text(userOutlets);
+
+            // Total and Standalone display
+            let billingPeriodLabel = 'mo';
+            if (selectedPlanIds.length > 0) {
+                const firstSelected = allPlans.find(p => p.id === selectedPlanIds[0]);
+                if (firstSelected && firstSelected.billing_cycle === 'yearly') {
+                    billingPeriodLabel = 'yr';
+                }
+            }
+
+            $('#calc-total-display').text(`₹${totalMonthlyCost.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})} / ${billingPeriodLabel}`);
+            
+            // Calculate Annual Savings (if monthly, * 12)
+            let annualMultiplier = billingPeriodLabel === 'yr' ? 1 : 12;
+            let annualSavings = Math.max(0, (totalStandaloneCost - totalMonthlyCost) * annualMultiplier);
+            let annualStandalone = totalStandaloneCost * annualMultiplier;
+
+            $('#calc-standalone-cost').text(`₹${annualStandalone.toLocaleString('en-IN', {maximumFractionDigits: 0})} / yr`);
+            $('#calc-savings-banner').text(`Save ₹${annualSavings.toLocaleString('en-IN', {maximumFractionDigits: 0})} / year`);
+            
+            $('#calc-savings-text').html(`Consolidating your stack into PixelGo for <strong>${userOutlets} outlet(s)</strong> saves your brand approximately <strong>₹${annualSavings.toLocaleString('en-IN', {maximumFractionDigits: 0})} per year</strong> compared to fragmented legacy software.`);
+
+            // 3. Update Form Hidden Inputs for Checkout Submission
+            if (selectedPlanIds.length > 0) {
+                // If only 1 plan selected, submit that exact plan
+                if (selectedPlanIds.length === 1) {
+                    $('#calc_plan_id').val(selectedPlanIds[0]);
+                } else {
+                    // If multiple plans selected, check if 'All-in-One Enterprise Suite' exists and select it as bundle, or use first selected plan ID
+                    const allInOne = allPlans.find(p => p.name.toLowerCase().includes('all-in-one') || p.name.toLowerCase().includes('enterprise'));
+                    if (allInOne) {
+                        $('#calc_plan_id').val(allInOne.id);
+                    } else {
+                        $('#calc_plan_id').val(selectedPlanIds[0]);
+                    }
+                }
+                $('#calcPurchaseBtn').prop('disabled', false).removeClass('opacity-50');
+            } else {
+                $('#calc_plan_id').val('');
+                $('#calcPurchaseBtn').prop('disabled', true).addClass('opacity-50');
+            }
+            $('#calc_outlets').val(userOutlets);
+        }
+
+        // Run UI sync immediately on load
+        $(document).ready(function () {
+            updateCalculatorUI();
+        });
+
+        // Legacy purchase modal trigger for fallback compatibility
         let currentBasePrice = 0;
         let currentAdditionalPrice = 0;
 
@@ -170,16 +597,16 @@
             currentAdditionalPrice = parseFloat(data.additional_price);
             
             $('#outlets').val(1);
-            calculateTotal();
+            calculateModalTotal();
             
             modal.modal('show');
         });
 
         $('#outlets').on('input', function() {
-            calculateTotal();
+            calculateModalTotal();
         });
 
-        function calculateTotal() {
+        function calculateModalTotal() {
             let outlets = parseInt($('#outlets').val()) || 1;
             if (outlets < 1) outlets = 1;
             
@@ -190,6 +617,7 @@
             $('#additional_price_display').text(additionalCost.toFixed(2));
             $('#total_price_display').text(total.toFixed(2));
         }
+
     })(jQuery);
 </script>
 @endpush
