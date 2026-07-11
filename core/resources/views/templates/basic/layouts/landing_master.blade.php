@@ -199,9 +199,9 @@ nav.scrolled{background:rgba(8,11,24,0.88);backdrop-filter:blur(16px);border-col
 ══════════════════════════════════════════ */
 .modules{padding:8rem 5vw;background:var(--deep);position:relative;overflow:hidden}
 .modules-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(76,111,255,0.07),transparent 60%)}
-.section-header{max-width:1200px;margin:0 auto 4rem;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:end}
+.section-header{max-width:1200px;margin:0 auto 4rem;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:flex-start}
 .section-header-text{max-width:500px}
-.section-desc{color:var(--muted);font-size:1rem;line-height:1.75;margin-top:1rem}
+.section-desc{color:var(--muted);font-size:1rem;line-height:1.75;margin-top:2.1rem}
 .module-cards{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:16px}
 .module-card{background:rgba(255,255,255,0.035);border:1px solid var(--border);border-radius:16px;padding:28px;position:relative;overflow:hidden;cursor:default;transition:all 0.35s var(--ease-out)}
 .module-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity 0.35s}
@@ -265,11 +265,10 @@ nav.scrolled{background:rgba(8,11,24,0.88);backdrop-filter:blur(16px);border-col
 .feat-content h2{color:var(--ink, #080B18) !important;}
 .feat-content p{color:#475569 !important;font-size:1rem;line-height:1.8;margin-top:1.2rem;max-width:100%}
 .feat-points{margin-top:2rem;display:flex;flex-direction:column;gap:14px}
-.feat-point{display:flex;align-items:flex-start;gap:14px;background:#FFFFFF !important;border:1px solid #E2E8F0 !important;padding:14px 16px !important;border-radius:12px !important;box-shadow:0 4px 15px rgba(0,0,0,0.04) !important;}
+.feat-point{display:flex;align-items:flex-start;gap:14px}
 .feat-point-icon{width:36px;height:36px;background:var(--electric-dim);border:1px solid rgba(76,111,255,0.3);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.95rem;flex-shrink:0;margin-top:2px}
-.feat-point-text h4{font-size:0.92rem;font-weight:600;color:#0F172A !important;}
-.feat-point-text p{font-size:0.8rem;color:#64748B !important;margin-top:3px;line-height:1.6}
-.booking-engine-vis, .pos-sync-vis, .vendor-vis{background:#0F1733 !important;color:#FAFAF8 !important;}
+.feat-point-text h4{font-size:0.92rem;font-weight:600;color:var(--white)}
+.feat-point-text p{font-size:0.8rem;color:var(--muted);margin-top:3px;line-height:1.6}
 
 /* Feature Visuals */
 .feat-visual{position:relative;display:flex;align-items:center;justify-content:center}
@@ -790,12 +789,9 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
 #feature .bento-item p, #feature .bento-item .text-muted-premium { color: #838fae !important; }
 
 /* Section 6: Core Differentiators (EVEN - LIGHT) */
-.features, .features .feature-section { background: var(--white, #FAFAF8) !important; color: var(--ink, #080B18) !important; border-bottom: 1px solid #E2E8F0 !important; }
-.features .feat-content h2 { color: var(--ink, #080B18) !important; }
-.features .feat-content p { color: #475569 !important; }
-.features .feat-point { background: #FFFFFF !important; border: 1px solid #CBD5E1 !important; box-shadow: 0 4px 15px rgba(0,0,0,0.04) !important; }
-.features .feat-point-text h4 { color: #0F172A !important; }
-.features .feat-point-text p { color: #64748B !important; }
+.features, .features .feature-section { background: var(--deep, #0C1020) !important; color: var(--white, #FAFAF8) !important; border-bottom: 1px solid #E2E8F0 !important; }
+.features .feat-content h2 { color: var(--white, #FAFAF8) !important; }
+.features .feat-content p { color: var(--muted, #94A3B8) !important; }
 
 /* Section 7: Comparison Table (ODD - DARK) */
 .comparison { background: var(--ink, #080B18) !important; color: var(--white, #FAFAF8) !important; }
@@ -811,10 +807,10 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
 /* Section 9: Testimonials (ODD - DARK) */
 .testimonials { background: var(--navy, #0F1733) !important; color: var(--white, #FAFAF8) !important; }
 
-/* Section 10: Insights Blog (EVEN - LIGHT) */
-.home-blog-section { background: var(--white, #FAFAF8) !important; color: var(--ink, #080B18) !important; border-top: 1px solid #E2E8F0 !important; border-bottom: 1px solid #E2E8F0 !important; }
-.home-blog-section .home-blog-header h2 { color: var(--ink, #080B18) !important; }
-.home-blog-section .home-blog-header p { color: #475569 !important; }
+/* Section 10: Insights Blog (DARK LUXURY) */
+.home-blog-section { background: #080b18 !important; color: var(--white, #FAFAF8) !important; border-top: 1px solid rgba(255,255,255,0.06) !important; border-bottom: 1px solid rgba(255,255,255,0.06) !important; }
+.home-blog-section .home-blog-header h2 { color: var(--white, #FAFAF8) !important; }
+.home-blog-section .home-blog-header p { color: var(--muted, #94A3B8) !important; }
 
 /* Section 11: Call to Action (ODD - DARK) */
 .cta { background: var(--ink, #080B18) !important; color: var(--white, #FAFAF8) !important; }
@@ -834,8 +830,8 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
   z-index: 1;
 }
 
-/* Light Mode Section Card Overrides */
-.stat-card, .pain-card, .home-blog-card, .mob-feat, .feature-card, .feat-point, .mobile-feat-card, .blog-card, .careers-card, .c-channel-card, .c-dept-card, .c-sla-card, .kb-card, .lux-card, .mission-card, .mobile-card, .role-card, .related-card {
+/* Light Mode Section Card Overrides (Only where explicitly needed) */
+.mobile-feat-card, .blog-card, .careers-card, .c-channel-card, .c-dept-card, .c-sla-card, .kb-card, .lux-card, .mission-card, .mobile-card, .role-card, .related-card {
   --glowing-bg: #FFFFFF;
 }
 
@@ -1131,12 +1127,22 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
 }
 .feature-box-visual {
   width: 100%;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 16px;
-  padding: 24px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
   position: relative;
-  box-shadow: inset 0 2px 10px rgba(0,0,0,0.4);
+  box-shadow: none !important;
+}
+.feature-box-card .booking-engine-vis,
+.feature-box-card .pos-sync-vis,
+.feature-box-card .vendor-vis {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 .feature-mobile-controls {
   display: none;
@@ -1171,6 +1177,7 @@ footer{background:var(--deep);border-top:1px solid var(--border);padding:5rem 5v
     width: 100%;
     max-width: 100%;
     scroll-snap-align: center;
+    scroll-snap-stop: always;
     padding: 24px 18px;
   }
   .feature-box-title {
@@ -1272,7 +1279,11 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!track) return;
     const cards = track.querySelectorAll('.feature-box-card');
     if (idx < 0 || idx >= cards.length) return;
-    cards[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    
+    // Use container-specific horizontal scrolling to PREVENT vertical page jumps on mobile
+    const targetLeft = cards[idx].offsetLeft - track.offsetLeft;
+    track.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    
     dots.forEach((d, i) => {
       d.classList.toggle('active', i === idx);
     });
@@ -1285,21 +1296,22 @@ document.addEventListener('DOMContentLoaded', function() {
       if (featCards.length > 0 && window.innerWidth >= 768) {
         featCards.forEach((card) => {
           gsap.fromTo(card,
-            { opacity: 0, y: 65, scale: 0.95 },
+            { opacity: 0, y: 70, scale: 0.94 },
             {
               opacity: 1,
               y: 0,
               scale: 1,
-              duration: 0.85,
+              duration: 0.8,
               ease: 'power3.out',
               scrollTrigger: {
                 trigger: card,
-                start: 'top 85%',
-                toggleActions: 'play none none reverse'
+                start: 'top 88%',
+                toggleActions: 'play none none none'
               }
             }
           );
         });
+        setTimeout(() => ScrollTrigger.refresh(), 300);
       }
     }
 
@@ -1316,23 +1328,26 @@ document.addEventListener('DOMContentLoaded', function() {
       clearTimeout(scrollTimeout);
       scrollTimeout = setTimeout(() => {
         const trackLeft = track.scrollLeft;
-        const cardWidth = track.clientWidth;
-        const newIdx = Math.round(trackLeft / (cardWidth || 1));
+        const cardWidth = track.clientWidth || 1;
+        const newIdx = Math.round(trackLeft / cardWidth);
         if (newIdx >= 0 && newIdx < cards.length && newIdx !== currentCardIdx) {
           currentCardIdx = newIdx;
           dots.forEach((d, i) => d.classList.toggle('active', i === currentCardIdx));
         }
-      }, 100);
+      }, 80);
     }, { passive: true });
 
+    let isTouching = false;
+    track.addEventListener('touchstart', () => { isTouching = true; }, { passive: true });
+    track.addEventListener('touchend', () => { isTouching = false; }, { passive: true });
+    track.addEventListener('pointerdown', () => { isTouching = true; }, { passive: true });
+    track.addEventListener('pointerup', () => { isTouching = false; }, { passive: true });
+
     let autoTimer = setInterval(() => {
-      if (window.innerWidth > 767) return;
+      if (window.innerWidth > 767 || isTouching) return;
       currentCardIdx = (currentCardIdx + 1) % cards.length;
       goToFeatureCard(currentCardIdx);
-    }, 5500);
-
-    track.addEventListener('touchstart', () => clearInterval(autoTimer), { passive: true });
-    track.addEventListener('pointerdown', () => clearInterval(autoTimer), { passive: true });
+    }, 3000);
   }
   initFeaturesRedesign();
   window.addEventListener('resize', function() {
