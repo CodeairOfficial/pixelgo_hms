@@ -64,7 +64,7 @@
     /* CHANNELS GRID */
     .c-grid-3 {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr) !important;
         gap: 28px;
         max-width: 1320px;
         margin: -40px auto 80px;
@@ -110,7 +110,7 @@
     }
     .c-main-grid {
         display: grid;
-        grid-template-columns: 1fr 1.35fr;
+        grid-template-columns: repeat(2, 1fr) !important;
         gap: 40px;
         align-items: start;
     }
@@ -162,7 +162,7 @@
     /* DEPARTMENTS DIRECTORY */
     .c-dept-grid {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(2, 1fr) !important;
         gap: 20px;
         max-width: 1320px;
         margin: 0 auto 100px;

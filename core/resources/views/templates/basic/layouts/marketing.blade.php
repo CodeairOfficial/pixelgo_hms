@@ -416,8 +416,47 @@
         .fb-links { display: flex; gap: 24px; flex-wrap: wrap; }
         .fb-links a { font-size: 0.72rem; color: var(--text-3); text-decoration: none; transition: color 0.25s; }
         .fb-links a:hover { color: var(--gold); }
-        .fb-made { font-size: 0.72rem; color: var(--text-3); display: flex; align-items: center; gap: 4px; }
         .fb-made span { color: var(--gold); }
+        
+        /* ── Universal 2-Column Symmetrical Grid for Desktop & Tablet, 1-Column for Mobile ── */
+        .about-grid-4, .about-grid-3, .about-grid-2,
+        .analytics-grid-4, .analytics-grid-3, .analytics-grid-2,
+        .careers-grid-4, .careers-grid-3, .careers-grid-2,
+        .mission-grid-3, .mission-grid-2,
+        .mobile-grid-4, .mobile-grid-3, .mobile-grid-2,
+        .partner-grid-4, .partner-grid-3, .partner-grid-2,
+        .support-grid-4, .support-grid-3, .support-grid-2,
+        .c-grid-3, .c-dept-grid, .feature-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 24px !important;
+            align-items: stretch !important;
+        }
+        .about-card, .analytics-card, .careers-card, .mission-card, .mobile-card, .partner-card, .support-card, .c-channel-card, .c-card, .tier-card, .kb-card, .feature-card {
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+            height: 100% !important;
+            grid-column: span 1 !important;
+        }
+        @media (max-width: 767px) {
+            .about-grid-4, .about-grid-3, .about-grid-2,
+            .analytics-grid-4, .analytics-grid-3, .analytics-grid-2,
+            .careers-grid-4, .careers-grid-3, .careers-grid-2,
+            .mission-grid-3, .mission-grid-2,
+            .mobile-grid-4, .mobile-grid-3, .mobile-grid-2,
+            .partner-grid-4, .partner-grid-3, .partner-grid-2,
+            .support-grid-4, .support-grid-3, .support-grid-2,
+            .c-grid-3, .c-dept-grid, .feature-grid {
+                grid-template-columns: 1fr !important;
+                gap: 20px !important;
+            }
+            .about-card, .analytics-card, .careers-card, .mission-card, .mobile-card, .partner-card, .support-card, .c-channel-card, .c-card, .tier-card, .kb-card, .feature-card {
+                grid-column: span 1 !important;
+                width: 100% !important;
+            }
+        }
+        
         @media (max-width: 1100px) {
             .header-inner { padding: 0; }
             .h-nav { display: none; }

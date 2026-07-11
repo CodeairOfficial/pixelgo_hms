@@ -271,8 +271,8 @@ body {
 }
 .bento-grid {
   display: grid !important;
-  grid-template-columns: repeat(4, 1fr) !important;
-  gap: 24px !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 28px !important;
   align-items: stretch !important;
 }
 .bento-card {
@@ -295,17 +295,12 @@ body {
   transform: translateY(-6px);
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(201, 168, 76, 0.05);
 }
-@media (min-width: 1200px) {
-  .bento-card.col-span-2 {
-    grid-column: span 2 !important;
-  }
+.bento-card.col-span-2 {
+  grid-column: span 1 !important;
 }
-@media (min-width: 861px) and (max-width: 1199px) {
+@media (max-width: 767px) {
   .bento-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-  .bento-card.col-span-2 {
-    grid-column: span 2 !important;
+    grid-template-columns: 1fr !important;
   }
 }
 .bento-icon-wrap {

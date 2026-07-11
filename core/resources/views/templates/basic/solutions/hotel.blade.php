@@ -150,6 +150,10 @@
       <div class="bento-icon-wrap">📈</div>
       <h3 class="bento-title">Dynamic Revenue Management</h3>
       <p class="bento-desc">AI algorithms monitor local market occupancy, seasonal demand, and weekend spikes to automatically adjust your room tariff, maximizing ADR and total yield.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span style="color:var(--sol-mint);">✔ Occupancy 88% → Tariff Auto-Adjusted: +$45/night</span>
+        <span style="color:var(--sol-gold-bright);">★ RevPAR Yield Lift: +24.8%</span>
+      </div>
     </div>
     
     <!-- Bento Card 3 -->
@@ -157,6 +161,10 @@
       <div class="bento-icon-wrap">🧹</div>
       <h3 class="bento-title">Automated Housekeeping & Maintenance AI</h3>
       <p class="bento-desc">Room check-outs instantly trigger cleaning tasks on room attendants' mobile app. Once cleaned, rooms auto-update to 'Ready for Check-in' on front desk terminal.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🧹 Room 304: Attendant Assigned (10:15 AM)</span>
+        <span style="color:var(--sol-mint);">✔ Inspected → Front Desk Synced (10:42 AM)</span>
+      </div>
     </div>
     
     <!-- Bento Card 4 -->

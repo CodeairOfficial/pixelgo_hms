@@ -48,7 +48,7 @@
     }
     .careers-grid-3 {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr) !important;
         gap: 28px;
         max-width: 1320px;
         margin: 0 auto;
@@ -56,7 +56,7 @@
     }
     .careers-grid-4 {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(2, 1fr) !important;
         gap: 24px;
         max-width: 1320px;
         margin: 0 auto;

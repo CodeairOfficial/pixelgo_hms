@@ -121,18 +121,27 @@
       <div class="bento-icon-wrap">🌺</div>
       <h3 class="bento-title">Spa & Wellness Scheduler</h3>
       <p class="bento-desc">Manage massage therapist rotas, treatment rooms, and couple spa packages with direct online guest booking and room folio billing.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🌺 Spa Suite 2: Couple Ayurvedic Massage (14:00) → Therapist Rota Confirmed | Folio Billed ($180)</span>
+      </div>
     </div>
     
     <div class="bento-card">
       <div class="bento-icon-wrap">🛺</div>
       <h3 class="bento-title">Buggy & Fleet Dispatch AI</h3>
       <p class="bento-desc">Guests request electric buggies from their mobile app. AI assigns the nearest available driver with GPS tracking and ETA notifications.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🛺 Villa 14 Request: Buggy #04 Dispatched (ETA: 2 Min) → GPS Tracked on Guest Mobile App ✔</span>
+      </div>
     </div>
     
     <div class="bento-card col-span-2">
       <div class="bento-icon-wrap">🏷️</div>
       <h3 class="bento-title">All-Inclusive Meal Plans & Package Engine</h3>
       <p class="bento-desc">Handle complex American Plan (AP), Modified American Plan (MAP), and custom honeymoon packages seamlessly. POS terminals automatically recognize eligible complimentary meals and drinks while billing upgrades to the room folio.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🏷️ Guest #502 (MAP Plan): Buffet Lunch $0.00 (Package Included) | Premium Wine Upgrade $42 → Room Folio</span>
+      </div>
     </div>
   </div>
 </section>

@@ -125,18 +125,27 @@
       <div class="bento-icon-wrap">🍽️</div>
       <h3 class="bento-title">Per-Plate Menu Costing & Profitability</h3>
       <p class="bento-desc">Calculate exact food cost per plate based on recipe ingredients, helping you quote competitive buffet rates while protecting margins.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🍽️ Buffet Quote #302: $42/Plate | Raw Ingredient Cost: $11.80/Plate | Gross Margin: 71.9%</span>
+      </div>
     </div>
     
     <div class="bento-card">
       <div class="bento-icon-wrap">📅</div>
       <h3 class="bento-title">Multi-Venue Interactive Booking Calendar</h3>
       <p class="bento-desc">Color-coded master calendar displaying available ballrooms, conference halls, and outdoor lawns with setup and breakdown buffers.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>📅 Grand Ballroom: Blocked for Wedding (Nov 14-16) | Setup Buffer: 4 Hours ✔ Verified</span>
+      </div>
     </div>
     
     <div class="bento-card col-span-2">
       <div class="bento-icon-wrap">💰</div>
       <h3 class="bento-title">Milestone Billing & Deposit Ledger</h3>
       <p class="bento-desc">Track initial confirmation deposits, pre-event milestone tranches, and post-event additional consumption invoices with automated payment reminder alerts via WhatsApp and Email.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>💰 Invoice #9014: Total $25,000 | Tranche 1 ($10,000 Paid) | Final Settlement Due: 3 Days Prior</span>
+      </div>
     </div>
   </div>
 </section>

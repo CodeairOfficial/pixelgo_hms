@@ -122,18 +122,27 @@
       <div class="bento-icon-wrap">📦</div>
       <h3 class="bento-title">Recipe Costing & Inventory Deduction</h3>
       <p class="bento-desc">Every dish sold automatically deducts exact grams of cheese, flour, and spices from raw inventory, giving precise food cost reports.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🧀 Mozzarella: -120g | 🍕 Pizza Dough: -1 unit → Auto-Calculated Food Cost: 22.4%</span>
+      </div>
     </div>
     
     <div class="bento-card">
       <div class="bento-icon-wrap">🛵</div>
       <h3 class="bento-title">Swiggy, Zomato & UberEats Direct Sync</h3>
       <p class="bento-desc">Receive online delivery orders directly into your single POS billing screen. Menu items, prices, and stock status sync automatically.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🍔 Zomato Order #4819 Fired → KDS Terminal Synced (0.4s) | Stock Auto-Updated</span>
+      </div>
     </div>
     
     <div class="bento-card col-span-2">
       <div class="bento-icon-wrap">📲</div>
       <h3 class="bento-title">Table QR Self-Ordering & Split Bill Payments</h3>
       <p class="bento-desc">Guests scan the table QR code to browse digital menus with high-res photos, customize orders, and pay directly via UPI, Apple Pay, or credit card—allowing your staff to focus entirely on exceptional hospitality.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>📲 Table 12: Split Bill $140 → Guest 1 paid $70 (UPI) | Guest 2 paid $70 (Apple Pay) ✔ Settled</span>
+      </div>
     </div>
   </div>
 </section>

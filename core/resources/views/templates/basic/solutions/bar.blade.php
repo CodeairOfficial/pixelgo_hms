@@ -118,18 +118,27 @@
       <div class="bento-icon-wrap">⚡</div>
       <h3 class="bento-title">Dynamic Happy Hour & Surge Scheduler</h3>
       <p class="bento-desc">Set rules to auto-switch drink prices exactly at 5:00 PM for happy hours and revert smoothly at 8:00 PM with zero manual intervention.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>⚡ Happy Hour Triggered (17:00): Draft Beer $8 → $5 | Single Malt $18 → $14 ✔ Active</span>
+      </div>
     </div>
     
     <div class="bento-card">
       <div class="bento-icon-wrap">💳</div>
       <h3 class="bento-title">Rapid Bar-Tab & Pre-Auth Billing</h3>
       <p class="bento-desc">Open tabs with credit card pre-authorizations in 2 seconds. Add drinks seamlessly as guests order throughout the night.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>💳 Tab #84 Open: Pre-Auth $250 Verified → Added 4 Cocktails ($64) | Balance Available: $186</span>
+      </div>
     </div>
     
     <div class="bento-card col-span-2">
       <div class="bento-icon-wrap">🍸</div>
       <h3 class="bento-title">VIP Bottle Service & Table Minimum Tracker</h3>
       <p class="bento-desc">Track VIP lounge tables, minimum spend limits, dedicated bottle servers, and customized sparkler presentations directly from the host terminal with real-time server tips and split checks.</p>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
+        <span>🍸 VIP Booth 3: Min Spend $1,000 | Current Spend $840 | Sparkler Alert Fired: Don Julio 1942</span>
+      </div>
     </div>
   </div>
 </section>
