@@ -91,6 +91,7 @@ Route::middleware('admin')->group(function () {
         Route::post('store', 'store')->name('store');
         Route::post('update/{id}', 'update')->name('update');
         Route::post('status/{id}', 'status')->name('status');
+        Route::post('delete/{id}', 'delete')->name('delete');
     });
 
     Route::controller('FeatureController')->prefix('features')->name('features.')->group(function(){

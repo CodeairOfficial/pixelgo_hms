@@ -56,6 +56,9 @@
                                             <i class="la la-eye"></i> @lang('Enable')
                                         </button>
                                     @endif
+                                    <button class="btn btn-sm btn-outline--danger confirmationBtn" data-action="{{ route('admin.business-plans.delete', $plan->id) }}" data-question="@lang('Are you sure to delete this subscription plan irreversibly?')">
+                                        <i class="la la-trash"></i> @lang('Delete')
+                                    </button>
                                 </td>
                             </tr>
                             @empty

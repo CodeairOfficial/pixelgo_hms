@@ -74,4 +74,20 @@ class BusinessPlanController extends Controller
         $notify[] = ['success', 'Subscription plan status updated successfully'];
         return back()->withNotify($notify);
     }
+
+    public function delete($id)
+    {
+        $plan = BusinessPlan::findOrFail($id);
+        
+        $activeSubscriptionsCount = \App\Models\OwnerSubscription::where('business_plan_id', $plan->id)->count();
+        if ($activeSubscriptionsCount > 0) {
+            $notify[] = ['error', 'Cannot delete this plan because ' . $activeSubscriptionsCount . ' subscription(s) are associated with it. Please disable it instead or reassign the subscribers.'];
+            return back()->withNotify($notify);
+        }
+
+        $plan->delete();
+
+        $notify[] = ['success', 'Subscription plan deleted successfully'];
+        return back()->withNotify($notify);
+    }
 }
