@@ -195,9 +195,9 @@
                                     </div>
                                 </div>
 
-                                <button type="submit" id="calcPurchaseBtn" class="btn calc-submit-btn w-100 py-3 rounded-3 text-white font-weight-bold shadow-lg d-flex align-items-center justify-content-center gap-2">
-                                    <span>@lang('Activate Selected Plans Now')</span>
-                                    <i class="las la-arrow-right display-6"></i>
+                                <button type="submit" id="calcPurchaseBtn" style="color: #ffffff !important;" class="btn calc-submit-btn w-100 py-3 rounded-3 text-white font-weight-bold shadow-lg d-flex align-items-center justify-content-center gap-2">
+                                    <span style="color: #ffffff !important;">@lang('Activate Selected Plans Now')</span>
+                                    <i class="las la-arrow-right display-6" style="color: #ffffff !important;"></i>
                                 </button>
                             </form>
 
@@ -393,15 +393,23 @@
         -webkit-text-fill-color: transparent;
         line-height: 1.2;
     }
-    .calc-submit-btn {
-        background: linear-gradient(135deg, #2563eb, #6366f1, #9333ea);
-        border: none;
+    .calc-submit-btn,
+    .calc-submit-btn span,
+    .calc-submit-btn i,
+    .calc-submit-btn:hover,
+    .calc-submit-btn:focus,
+    .calc-submit-btn:active {
+        background: linear-gradient(135deg, #2563eb, #6366f1, #9333ea) !important;
+        border: none !important;
+        color: #ffffff !important;
         font-size: 1.15rem;
+        font-weight: 800 !important;
         transition: all 0.2s ease;
     }
     .calc-submit-btn:hover {
         transform: translateY(-2px);
         box-shadow: 0 12px 20px rgba(147, 51, 234, 0.3) !important;
+        color: #ffffff !important;
     }
     .selected-plan-item {
         background: #f8fafc;
