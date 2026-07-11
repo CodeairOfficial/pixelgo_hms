@@ -574,21 +574,13 @@
                                         <label class="form-label font-weight-bold text-dark">@lang('Select Payment Gateway')</label>
                                         <select class="form-select form--control" name="gateway" required id="gatewaySelect">
                                             <option value="">@lang('Select One')</option>
-                                            <option value="razorpay" 
+                                             <option value="razorpay" 
                                                 data-currency="{{ gs()->cur_text }}"
                                                 data-max_amount="1000000"
                                                 data-min_amount="1"
                                                 data-percent_charge="0"
                                                 data-fixed_charge="0">
                                                 @lang('Online (Razorpay / Cards / UPI)')
-                                            </option>
-                                            <option value="-1" 
-                                                data-currency="{{ gs()->cur_text }}"
-                                                data-max_amount="{{ showAmount(authOwner()?->balance ?? 0, currencyFormat:false) }}"
-                                                data-min_amount="1"
-                                                data-percent_charge="0"
-                                                data-fixed_charge="0">
-                                                @lang('Wallet Balance') ({{ showAmount(authOwner()?->balance ?? 0) }} {{ gs('cur_text') }})
                                             </option>
                                             @foreach ($gatewayCurrency as $data)
                                                 <option data-currency="{{ $data->currency }}"
