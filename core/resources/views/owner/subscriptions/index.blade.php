@@ -572,8 +572,24 @@
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
                                         <label class="form-label font-weight-bold text-dark">@lang('Select Payment Gateway')</label>
-                                        <select class="form-select form--control" name="method_code" required id="gatewaySelect">
+                                        <select class="form-select form--control" name="gateway" required id="gatewaySelect">
                                             <option value="">@lang('Select One')</option>
+                                            <option value="razorpay" 
+                                                data-currency="{{ gs()->cur_text }}"
+                                                data-max_amount="1000000"
+                                                data-min_amount="1"
+                                                data-percent_charge="0"
+                                                data-fixed_charge="0">
+                                                @lang('Online (Razorpay / Cards / UPI)')
+                                            </option>
+                                            <option value="-1" 
+                                                data-currency="{{ gs()->cur_text }}"
+                                                data-max_amount="{{ showAmount(authOwner()?->balance ?? 0, currencyFormat:false) }}"
+                                                data-min_amount="1"
+                                                data-percent_charge="0"
+                                                data-fixed_charge="0">
+                                                @lang('Wallet Balance') ({{ showAmount(authOwner()?->balance ?? 0) }} {{ gs('cur_text') }})
+                                            </option>
                                             @foreach ($gatewayCurrency as $data)
                                                 <option data-currency="{{ $data->currency }}"
                                                     data-max_amount="{{ showAmount($data->max_amount, currencyFormat:false) }}"
@@ -1212,7 +1228,10 @@
         $('#depositAmount, #gatewaySelect').on('input change', function() {
             let amount = parseFloat($('#depositAmount').val()) || 0;
             let gateway = $('#gatewaySelect option:selected');
+            let currency = gateway.data('currency') || "{{ gs()->cur_text }}";
             
+            $('input[name=currency]').val(currency);
+
             if (!gateway.val() || amount <= 0) {
                 $('#depositSummary').addClass('d-none');
                 return;
@@ -1223,7 +1242,6 @@
             let max = parseFloat(gateway.data('max_amount')) || 0;
             let fixed_charge = parseFloat(gateway.data('fixed_charge')) || 0;
             let percent_charge = parseFloat(gateway.data('percent_charge')) || 0;
-            let currency = gateway.data('currency') || '';
 
             let charge = fixed_charge + (amount * percent_charge / 100);
             let payable = amount + charge;
