@@ -27,8 +27,9 @@ body {
 /* ── 1. PARALLAX HERO SECTION ── */
 .sol-hero {
   position: relative;
-  min-height: 92vh;
-  padding: 120px 5vw 80px;
+  height: auto !important;
+  min-height: auto !important;
+  padding: 130px 5vw 70px !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -267,9 +268,10 @@ body {
   line-height: 1.6;
 }
 .bento-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 24px !important;
+  align-items: stretch !important;
 }
 .bento-card {
   background: var(--sol-card);
@@ -279,8 +281,11 @@ body {
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  grid-column: span 1 !important;
+  justify-content: space-between !important;
 }
 .bento-card:hover {
   background: var(--sol-card-hover);
@@ -289,7 +294,7 @@ body {
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(201, 168, 76, 0.05);
 }
 .bento-card.col-span-2 {
-  grid-column: span 2;
+  grid-column: span 1 !important;
 }
 .bento-icon-wrap {
   width: 54px;
@@ -428,28 +433,44 @@ body {
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 50px rgba(201, 168, 76, 0.15);
 }
 
-@media (max-width: 992px) {
-  .sol-hero {
-    flex-direction: column;
-    padding-top: 100px;
-  }
-  .bento-grid {
-    grid-template-columns: 1fr;
-  }
-  .bento-card.col-span-2 {
-    grid-column: span 1;
-  }
-  .tab-pane-grid {
-    grid-template-columns: 1fr;
-    padding: 24px;
-  }
-  .sol-stats-bar {
-    grid-template-columns: repeat(2, 1fr);
+@media (max-width: 1199px) {
+  .bento-grid, .sol-stats-bar {
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
-@media (max-width: 576px) {
-  .sol-stats-bar {
-    grid-template-columns: 1fr;
+@media (max-width: 860px) {
+  .sol-hero {
+    flex-direction: column !important;
+    padding: 100px 5vw 50px !important;
+    gap: 30px !important;
+  }
+  .sol-hero-content, .sol-hero-visual {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .parallax-mockup-frame {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .bento-grid, .sol-stats-bar, .tab-pane-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .bento-card, .stat-item, .bento-card.col-span-2 {
+    grid-column: span 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .tab-pane-grid {
+    padding: 24px !important;
+  }
+  .sol-cta-group {
+    flex-direction: column !important;
+    width: 100% !important;
+  }
+  .btn-sol-primary, .btn-sol-gold {
+    width: 100% !important;
+    justify-content: center !important;
   }
 }
 </style>
@@ -462,14 +483,9 @@ document.addEventListener('DOMContentLoaded', function() {
   const floatCard1 = document.querySelector('.float-card-1');
   const floatCard2 = document.querySelector('.float-card-2');
 
+  // Clean initialization without heavy mouse 3D transforms causing scroll lag
   if (heroVisual && mockupFrame) {
-    document.addEventListener('mousemove', function(e) {
-      const x = (window.innerWidth / 2 - e.pageX) / 45;
-      const y = (window.innerHeight / 2 - e.pageY) / 45;
-      mockupFrame.style.transform = `rotateY(${x}deg) rotateX(${y}deg)`;
-      if (floatCard1) floatCard1.style.transform = `translate(${x * 1.5}px, ${y * 1.5}px)`;
-      if (floatCard2) floatCard2.style.transform = `translate(${x * -1.2}px, ${y * -1.2}px)`;
-    });
+    // Static pristine presentation on scroll
   }
 
   // ── B. INTERACTIVE TABS SWITCHER ──

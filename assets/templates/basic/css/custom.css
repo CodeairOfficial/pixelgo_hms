@@ -56,21 +56,26 @@ Copy Animation .base-color {
 }
 
 .cookies-card {
-  width: 520px;
-  padding: 30px;
-  color: #1E2337;
-  position: fixed;
-  bottom: 15px;
-  left: 15px;
-  z-index: 999999;
-  transition: all .5s;
-  background: #ffffff;
-  border-radius: 5px;
-  box-shadow: 0px 0px 10px #ebebeb;
+  width: 420px !important;
+  max-width: calc(100vw - 48px) !important;
+  padding: 26px !important;
+  color: #ffffff !important;
+  position: fixed !important;
+  bottom: 24px !important;
+  left: 24px !important;
+  z-index: 999999 !important;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  background: #0d0f1d !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(201, 168, 76, 0.45) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(201, 168, 76, 0.12) !important;
+  text-align: center !important;
 }
 
 .cookies-card.hide {
-  bottom: -500px !important;
+  bottom: -450px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 .radius--10px {
@@ -78,42 +83,52 @@ Copy Animation .base-color {
 }
 
 .cookies-card__icon {
-  width: 55px;
-  height: 55px;
-  border-radius: 50%;
-  background-color: #6e6f70;
-  color: #fff;
-  font-size: 32px;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 14px !important;
+  background: rgba(201, 168, 76, 0.15) !important;
+  border: 1px solid rgba(201, 168, 76, 0.4) !important;
+  color: #ffd700 !important;
+  font-size: 26px !important;
+  display: inline-flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin: 0 auto 16px !important;
 }
 
 .cookies-card__content {
-  margin-bottom: 0;
+  margin-bottom: 20px !important;
+  font-size: 0.92rem !important;
+  color: #cbd5e1 !important;
+  line-height: 1.6 !important;
 }
 
 .cookies-btn {
-  color: #363636;
-  text-decoration: none;
-  padding: 10px 35px;
-  margin: 3px 5px;
-  display: inline-block;
-  border-radius: 999px;
+  color: #080b18 !important;
+  background: linear-gradient(135deg, #c9a84c, #ffd700) !important;
+  text-decoration: none !important;
+  padding: 12px 24px !important;
+  font-weight: 700 !important;
+  display: inline-block !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 20px rgba(201, 168, 76, 0.25) !important;
 }
 
 .cookies-btn:hover {
-  color: #363636;
+  color: #080b18 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 25px rgba(201, 168, 76, 0.4) !important;
 }
 
 
 @media (max-width: 767px) {
   .cookies-card {
-    width: 100%;
-    left: 0;
-    bottom: 0;
-    font-size: 14px;
-    padding: 15px;
+    width: 100% !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    border-radius: 18px 18px 0 0 !important;
+    font-size: 14px !important;
+    padding: 20px !important;
   }
 }
 

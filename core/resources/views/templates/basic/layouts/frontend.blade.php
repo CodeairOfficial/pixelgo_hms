@@ -75,7 +75,73 @@
     <!-- Footer -->
     @include($activeTemplate . 'partials.footer')
 
-    <!-- Cookie Consent -->
+    <!-- Cookie Consent (Dark Luxury Obsidian & Gold Theme) -->
+    <style>
+    .cookies-card {
+        position: fixed !important;
+        bottom: 24px !important;
+        left: 24px !important;
+        width: 420px !important;
+        max-width: calc(100vw - 48px) !important;
+        padding: 26px !important;
+        background: #0d0f1d !important;
+        border: 1px solid rgba(201, 168, 76, 0.45) !important;
+        border-radius: 18px !important;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(201, 168, 76, 0.12) !important;
+        z-index: 999999 !important;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        text-align: center !important;
+    }
+    .cookies-card.hide {
+        bottom: -450px !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+    .cookies-card .cookies-card__icon {
+        width: 52px !important;
+        height: 52px !important;
+        border-radius: 14px !important;
+        background: rgba(201, 168, 76, 0.15) !important;
+        border: 1px solid rgba(201, 168, 76, 0.4) !important;
+        color: #ffd700 !important;
+        font-size: 26px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 auto 16px !important;
+    }
+    .cookies-card .cookies-card__content {
+        font-size: 0.92rem !important;
+        color: #cbd5e1 !important;
+        line-height: 1.6 !important;
+        margin-bottom: 20px !important;
+    }
+    .cookies-card .cookies-card__content a {
+        color: #ffd700 !important;
+        text-decoration: underline !important;
+        font-weight: 600 !important;
+    }
+    .cookies-card .cookies-card__btn a.policy,
+    .cookies-card .cookies-card__btn .glow-btn {
+        background: linear-gradient(135deg, #c9a84c, #ffd700) !important;
+        color: #080b18 !important;
+        font-weight: 700 !important;
+        font-size: 0.95rem !important;
+        padding: 12px 24px !important;
+        border-radius: 10px !important;
+        display: block !important;
+        width: 100% !important;
+        text-decoration: none !important;
+        box-shadow: 0 6px 20px rgba(201, 168, 76, 0.25) !important;
+        border: none !important;
+        transition: transform 0.2s, box-shadow 0.2s !important;
+    }
+    .cookies-card .cookies-card__btn a.policy:hover,
+    .cookies-card .cookies-card__btn .glow-btn:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 10px 25px rgba(201, 168, 76, 0.4) !important;
+    }
+    </style>
     @php
         $cookie = App\Models\Frontend::where('data_keys', 'cookie.data')->first();
     @endphp
@@ -84,7 +150,7 @@
             <div class="cookies-card__icon mb-3">
                 <i class="las la-cookie-bite"></i>
             </div>
-            <p class="cookies-card__content mb-3" style="font-size:0.9rem; color: var(--text-secondary);">
+            <p class="cookies-card__content mb-3">
                 {{ $cookie->data_values->short_desc }}
                 <a class="text-accent" href="{{ route('cookie.policy') }}" target="_blank">@lang('learn more')</a>
             </p>
@@ -231,24 +297,10 @@
                 element.innerHTML = `${prepend} ${styledText} ${append}`;
             });
 
-            // ── Lenis Smooth Scroll ──
-            const lenis = new Lenis({
-                duration: 1.2,
-                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // https://www.desmos.com/calculator/brs54l4xou
-                direction: 'vertical',
-                gestureDirection: 'vertical',
-                smooth: true,
-                mouseMultiplier: 1,
-                smoothTouch: false,
-                touchMultiplier: 2,
-            });
-
-            lenis.on('scroll', ScrollTrigger.update);
-
-            gsap.ticker.add((time) => {
-                lenis.raf(time * 1000);
-            });
-            gsap.ticker.lagSmoothing(0);
+            // Native Smooth Scroll & Trigger Sync
+            window.addEventListener('scroll', () => {
+                ScrollTrigger.update();
+            }, { passive: true });
 
             // ── Scroll Progress ──
             window.addEventListener('scroll', () => {
