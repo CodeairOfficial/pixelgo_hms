@@ -1,5 +1,22 @@
 @extends('owner.layouts.app')
 @section('panel')
+    <div class="row mb-4 align-items-center">
+        <div class="col-lg-6 col-md-12 mb-3 mb-lg-0">
+            <h4 class="font-weight-bold text-dark mb-1">@lang('Subscription Overview & Modules')</h4>
+            <p class="text-muted small mb-0">@lang('Manage active operating modules, expand branch limits, or upgrade software plans below.')</p>
+        </div>
+        <div class="col-lg-6 col-md-12 text-lg-end text-start">
+            <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
+                <a href="{{ route('owner.payment.history') }}" class="btn btn-sm btn--outline-primary d-flex align-items-center gap-1 shadow-sm px-3 py-2 b-radius--5">
+                    <i class="las la-history fs-5"></i> @lang('Billing & Payment History')
+                </a>
+                <a href="{{ route('owner.deposit.index') }}" class="btn btn-sm btn--outline-success d-flex align-items-center gap-1 shadow-sm px-3 py-2 b-radius--5">
+                    <i class="las la-wallet fs-5"></i> @lang('Wallet / Quick Deposit')
+                </a>
+            </div>
+        </div>
+    </div>
+
     <div class="row mb-5">
         <div class="col-lg-12">
             <div class="card b-radius--10 shadow-sm border-0">

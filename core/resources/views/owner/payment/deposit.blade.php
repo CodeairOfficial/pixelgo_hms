@@ -1,5 +1,16 @@
 @extends('owner.layouts.app')
 @section('panel')
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-6">
+            <h5 class="mb-0 font-weight-bold text-dark">@lang('Manual Wallet Top-up & Payment Gateways')</h5>
+        </div>
+        <div class="col-md-6 text-md-end text-start mt-2 mt-md-0">
+            <a href="{{ route('owner.subscriptions.index') }}" class="btn btn-sm btn--primary d-inline-flex align-items-center gap-1 shadow-sm px-3 py-2 b-radius--5">
+                <i class="las la-arrow-left fs-5"></i> @lang('Back to Subscriptions & OS Calculator')
+            </a>
+        </div>
+    </div>
+
     <div class="row justify-content-center">
         <div class="col-xl-6 col-lg-8">
             <div class="card bl--5-primary mb-3">
