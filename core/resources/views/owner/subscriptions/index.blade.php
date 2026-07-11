@@ -19,16 +19,28 @@
                             </thead>
                             <tbody>
                             @forelse($subscriptions as $subscription)
+                            @php
+                                $planName = @$subscription->businessPlan->name ?: (@$subscription->plan_name ?: 'Hotel Pro');
+                                $planModes = @$subscription->businessPlan->modes;
+                                if (!$planModes && @$subscription->modes) {
+                                    $planModes = $subscription->modes;
+                                }
+                                if (!$planModes && @$subscription->mode && $subscription->mode !== '') {
+                                    $planModes = [$subscription->mode];
+                                }
+                                if (!$planModes || (is_array($planModes) && count($planModes) === 0)) {
+                                    $planModes = ['hotel'];
+                                }
+                                if (is_string($planModes)) {
+                                    $planModes = json_decode($planModes, true) ?? ['hotel'];
+                                }
+                            @endphp
                             <tr>
-                                <td><span class="fw-bold text--primary">{{@$subscription->businessPlan->name ?? 'N/A'}}</span></td>
+                                <td><span class="fw-bold text--primary">{{ $planName }}</span></td>
                                 <td>
-                                    @if(is_array($subscription->modes))
-                                        @foreach($subscription->modes as $mode)
-                                            <span class="badge badge--info px-2 py-1 me-1">{{ ucfirst($mode) }}</span>
-                                        @endforeach
-                                    @else
-                                        <span class="badge badge--info px-2 py-1">{{ ucfirst($subscription->mode) }}</span>
-                                    @endif
+                                    @foreach($planModes as $mode)
+                                        <span class="badge badge--info px-2 py-1 me-1">{{ ucfirst($mode) }}</span>
+                                    @endforeach
                                 </td>
                                 <td><span class="fw-bold">{{ $subscription->outlets }} @lang('Outlet(s)')</span></td>
                                 <td><span class="fw-bold">{{ showAmount($subscription->price) }} {{ gs('cur_text') }}</span></td>
@@ -280,19 +292,24 @@
     <div class="modal fade" id="customQuoteModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
-                <div class="modal-header bg-dark">
-                    <h5 class="modal-title text-white">@lang('Enterprise Multi-Outlet Quote')</h5>
-                    <button type="button" class="close text-white" data-bs-dismiss="modal">
-                        <i class="las la-times"></i>
+                <div class="modal-header" style="background-color: #f1f5f9 !important; border-bottom: 1px solid #cbd5e1 !important;">
+                    <h5 class="modal-title" style="color: #0f172a !important; font-weight: 800 !important;">@lang('Enterprise Multi-Outlet Quote')</h5>
+                    <button type="button" class="close" data-bs-dismiss="modal" style="color: #0f172a !important; opacity: 1 !important; font-size: 1.5rem !important;">
+                        <i class="las la-times" style="color: #0f172a !important;"></i>
                     </button>
                 </div>
+                @php
+                    $contactConfig = getContent('contact_us.content', true) ?? getContent('contact.content', true);
+                    $cfgEmail = @$contactConfig->data_values->email ?: 'hello@pixelo.live';
+                    $cfgPhone = @$contactConfig->data_values->contact_number ?: (@$contactConfig->data_values->phone ?: '+91-9584215603');
+                @endphp
                 <div class="modal-body p-4 text-center">
                     <i class="las la-handshake display-1 text-primary mb-3"></i>
                     <h4 class="text-dark font-weight-bold">@lang('Managing 10 or more outlets across India?')</h4>
                     <p class="text-muted">@lang('Our enterprise solutions engineering team provides custom SLAs, dedicated account managers, and volume-discounted pricing brackets tailored directly for multi-property chains.')</p>
                     <div class="calc-payment-box p-3 rounded text-start mb-3 border">
-                        <p class="mb-1 text-dark"><i class="las la-envelope text-primary me-2"></i> <strong>Email:</strong> enterprise@pixelgo.live</p>
-                        <p class="mb-0 text-dark"><i class="las la-phone text-success me-2"></i> <strong>Priority Desk:</strong> +91 (800) 123-PIXEL</p>
+                        <p class="mb-1 text-dark"><i class="las la-envelope text-primary me-2"></i> <strong>@lang('Email'):</strong> <a href="mailto:{{ $cfgEmail }}" class="text-dark fw-bold text-decoration-none">{{ $cfgEmail }}</a></p>
+                        <p class="mb-0 text-dark"><i class="las la-phone text-success me-2"></i> <strong>@lang('Priority Desk'):</strong> <a href="tel:{{ $cfgPhone }}" class="text-dark fw-bold text-decoration-none">{{ $cfgPhone }}</a></p>
                     </div>
                 </div>
                 <div class="modal-footer">

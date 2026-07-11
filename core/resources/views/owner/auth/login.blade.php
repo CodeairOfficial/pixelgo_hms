@@ -4,10 +4,6 @@
         <!-- Live Animated Mesh -->
         @include('partials.auth_mesh')
 
-        <!-- Glowing Orbs -->
-        <div class="position-absolute floating-orb" style="top: -10%; left: -10%; width: 52vh; height: 52vh; background: radial-gradient(circle, rgba(201,168,76,0.18), transparent); border-radius: 50%; filter: blur(90px); z-index: 0;"></div>
-        <div class="position-absolute floating-orb-2" style="bottom: -10%; right: -10%; width: 52vh; height: 52vh; background: radial-gradient(circle, rgba(122,96,48,0.20), transparent); border-radius: 50%; filter: blur(90px); z-index: 0;"></div>
-
         <div class="container position-relative z-index-2">
             <div class="row justify-content-center">
                 <div class="col-xl-4 col-lg-5 col-md-7 col-sm-10">

@@ -107,8 +107,7 @@
                 }
             });
         }
-    </script>
-    @if(!isset($is_launcher) || !$is_launcher)
+    @if(auth()->guard('owner')->check() && (!isset($is_launcher) || !$is_launcher) && !request()->routeIs('owner.login') && !request()->routeIs('owner.password.*') && !request()->routeIs('owner.authorization.*'))
     @if(!request()->routeIs('owner.dashboard'))
         @include('owner.partials.onboarding_modal')
     @endif
