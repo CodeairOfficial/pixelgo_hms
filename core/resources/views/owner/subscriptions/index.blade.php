@@ -61,6 +61,8 @@
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
                                         <button type="button" class="btn btn-sm btn--primary extendPlanBtn d-flex align-items-center gap-1 shadow-sm"
+                                                data-bs-toggle="modal" data-bs-target="#extendModal"
+                                                data-toggle="modal" data-target="#extendModal"
                                                 data-id="{{ $subscription->id }}"
                                                 data-name="{{ $planName }}"
                                                 data-outlets="{{ $subscription->outlets }}"
@@ -828,9 +830,8 @@
         let extOutletPrice = 0;
         let extCurrentOutlets = 1;
 
-        $('.extendPlanBtn').on('click', function () {
+        $(document).on('click', '.extendPlanBtn', function () {
             let data = $(this).data();
-            let modal = $('#extendModal');
 
             $('#extendForm').attr('action', `{{ route('owner.subscriptions.extend', '') }}/${data.id}`);
             $('#ext_plan_name').text(data.name);
@@ -847,10 +848,11 @@
             $('#ext_extra_outlets').val(1);
 
             calculateExtendTotal();
-            modal.modal('show');
+            try { $('#extendModal').modal('show'); } catch(e) {}
+            try { new bootstrap.Modal(document.getElementById('extendModal')).show(); } catch(e) {}
         });
 
-        $('.ext-action-radio').on('change', function () {
+        $(document).on('change', '.ext-action-radio', function () {
             let val = $('input[name="action_type"]:checked').val();
             if (val === 'outlets' || val === 'both') {
                 $('#ext_outlets_wrapper').slideDown(150);
@@ -860,7 +862,7 @@
             calculateExtendTotal();
         });
 
-        $('#ext_extra_outlets').on('input', function () {
+        $(document).on('input', '#ext_extra_outlets', function () {
             calculateExtendTotal();
         });
 
