@@ -61,8 +61,6 @@
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
                                         <button type="button" class="btn btn-sm btn--primary extendPlanBtn d-flex align-items-center gap-1 shadow-sm"
-                                                data-bs-toggle="modal" data-bs-target="#extendModal"
-                                                data-toggle="modal" data-target="#extendModal"
                                                 data-id="{{ $subscription->id }}"
                                                 data-name="{{ $planName }}"
                                                 data-outlets="{{ $subscription->outlets }}"
@@ -104,7 +102,8 @@
     </div>
 
     <!-- ClickUp-Style High-Fidelity Modular Subscription & Outlet Cost Calculator -->
-    <div class="row justify-content-center mb-5">
+    <!-- ClickUp-Style High-Fidelity Modular Subscription & Outlet Cost Calculator -->
+    <div class="row justify-content-center mb-5" id="calc-section">
         <div class="col-lg-12">
             <div class="text-center mb-4">
                 <h2 class="calc-main-title font-weight-bold text-dark mb-2">@lang('Cut Costs & Scale with PixelGo Modular OS')</h2>
@@ -187,7 +186,50 @@
                     <!-- Right Panel: Dynamic Savings & Cost Calculation -->
                     <div class="calc-right-panel flex-grow-1 bg-white p-4 p-md-5 d-flex flex-column justify-content-between">
                         <div>
-                            <div class="d-flex justify-content-between align-items-baseline mb-3 border-bottom pb-3">
+                            <!-- Extension / Modification Banner Box (Integrated directly into modular layout) -->
+                            <div id="calc-extension-controls" class="mb-4 p-4 rounded-4 border shadow-sm" style="display: none; background: linear-gradient(to right, #eff6ff, #f8fafc); border-color: #3b82f6 !important;">
+                                <div class="d-flex justify-content-between align-items-start mb-3 border-bottom pb-3">
+                                    <div>
+                                        <span class="badge bg--primary px-3 py-1 mb-2 rounded-pill fw-bold" style="letter-spacing: 0.5px;">@lang('MODIFYING SUBSCRIPTION')</span>
+                                        <h4 class="font-weight-bold text-dark mb-1 d-flex align-items-center gap-2">
+                                            <i class="las la-sync-alt text--primary display-6"></i> <span id="calc-ext-plan-title">Plan Name</span>
+                                        </h4>
+                                        <small class="text-muted fw-bold d-block mt-1" id="calc-ext-meta"></small>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-danger d-flex align-items-center gap-1 rounded-pill px-3 shadow-sm" id="btnCancelExtension" title="@lang('Switch back to New Purchase Mode')">
+                                        <i class="las la-times"></i> @lang('Exit & Switch to New Plan')
+                                    </button>
+                                </div>
+
+                                <label class="form-label font-weight-bold text-dark mb-2 text-uppercase small">@lang('Select Modification Action')</label>
+                                <div class="d-flex flex-column gap-2 mb-3">
+                                    <div class="form-check custom--radio p-3 border rounded-3 bg-white d-flex align-items-center shadow-sm cursor-pointer">
+                                        <input class="form-check-input calc-ext-radio" type="radio" name="cext_action_type" id="cext_duration" value="duration" checked>
+                                        <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="cext_duration">
+                                            @lang('Extend Expiry Date / Renew Plan') <span class="text-muted small d-block">@lang('Adds 1 full cycle (+1 year or +1 month)')</span>
+                                        </label>
+                                    </div>
+                                    <div class="form-check custom--radio p-3 border rounded-3 bg-white d-flex align-items-center shadow-sm cursor-pointer">
+                                        <input class="form-check-input calc-ext-radio" type="radio" name="cext_action_type" id="cext_outlets" value="outlets">
+                                        <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="cext_outlets">
+                                            @lang('Add Extra Outlets Only') <span class="text-muted small d-block">@lang('Expand branch limits without changing expiry')</span>
+                                        </label>
+                                    </div>
+                                    <div class="form-check custom--radio p-3 border rounded-3 bg-white d-flex align-items-center shadow-sm cursor-pointer">
+                                        <input class="form-check-input calc-ext-radio" type="radio" name="cext_action_type" id="cext_both" value="both">
+                                        <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="cext_both">
+                                            @lang('Both (Renew & Add Extra Outlets)') <span class="text-muted small d-block">@lang('Extend expiry and increase your branch limits')</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div id="cext_outlets_wrapper" class="p-3 bg-white rounded-3 border shadow-sm" style="display: none;">
+                                    <label class="form-label font-weight-bold text-dark mb-2">@lang('Number of Extra Outlets to Add')</label>
+                                    <input type="number" id="cext_extra_outlets" class="form-control text-center fw-bold text-dark py-2 border-2" value="1" min="1" max="500">
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-baseline mb-3 border-bottom pb-3" id="calc-normal-header">
                                 <h4 class="font-weight-bold text-dark mb-0">@lang('Modules to activate')</h4>
                                 <span class="text-muted small fw-bold">@lang('for') <span id="calc-outlets-display" class="text-primary font-weight-bold px-2 py-1 bg-light rounded border">1</span> @lang('outlet(s)')</span>
                             </div>
@@ -198,7 +240,7 @@
                             </div>
 
                             <div class="border-top pt-3 mt-3">
-                                <div class="d-flex justify-content-between align-items-center text-muted mb-2">
+                                <div class="d-flex justify-content-between align-items-center text-muted mb-2" id="calc-standalone-row">
                                     <span>@lang('Standalone Legacy Vendor Cost')</span>
                                     <span id="calc-standalone-cost" class="text-decoration-line-through">₹0.00 / yr</span>
                                 </div>
@@ -211,7 +253,7 @@
 
                         <!-- Savings Highlight & Direct Action Checkout -->
                         <div class="calc-checkout-box mt-4 pt-4 border-top">
-                            <div class="mb-4">
+                            <div class="mb-4" id="calc-savings-box">
                                 <h3 id="calc-savings-banner" class="calc-savings-gradient font-weight-bold mb-2">
                                     Save ₹0 / year
                                 </h3>
@@ -225,6 +267,8 @@
                                 @csrf
                                 <input type="hidden" name="plan_id" id="calc_plan_id" value="">
                                 <input type="hidden" name="outlets" id="calc_outlets" value="1">
+                                <input type="hidden" name="action_type" id="calc_action_type" value="duration" disabled>
+                                <input type="hidden" name="extra_outlets" id="calc_extra_outlets" value="0" disabled>
                                 
                                 <div class="calc-payment-box mb-4 p-3 rounded-3 border">
                                     <label class="d-block font-weight-bold mb-2 small text-uppercase calc-payment-label">@lang('Select Payment Method')</label>
@@ -245,7 +289,7 @@
                                 </div>
 
                                 <button type="submit" id="calcPurchaseBtn" style="color: #ffffff !important;" class="btn calc-submit-btn w-100 py-3 rounded-3 text-white font-weight-bold shadow-lg d-flex align-items-center justify-content-center gap-2">
-                                    <span style="color: #ffffff !important;">@lang('Activate Selected Plans Now')</span>
+                                    <span style="color: #ffffff !important;" id="calcPurchaseBtnText">@lang('Activate Selected Plans Now')</span>
                                     <i class="las la-arrow-right display-6" style="color: #ffffff !important;"></i>
                                 </button>
                             </form>
@@ -356,102 +400,6 @@
         </div>
     </div>
 
-    <!-- Extend / Renew Modal -->
-    <div class="modal fade" id="extendModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-                <div class="modal-header bg--primary text-white p-4">
-                    <h5 class="modal-title text-white font-weight-bold d-flex align-items-center gap-2">
-                        <i class="las la-sync-alt display-6"></i> @lang('Extend / Modify Subscription')
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form action="" method="POST" id="extendForm">
-                    @csrf
-                    <div class="modal-body p-4">
-                        <div class="p-3 bg-light rounded-3 mb-4 border">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="text-muted small">@lang('Plan Name'):</span>
-                                <span class="fw-bold text--primary" id="ext_plan_name"></span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="text-muted small">@lang('Current Active Outlets'):</span>
-                                <span class="fw-bold text-dark" id="ext_current_outlets"></span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="text-muted small">@lang('Current Expiry'):</span>
-                                <span class="fw-bold text-dark" id="ext_current_expires"></span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted small">@lang('Billing Cycle'):</span>
-                                <span class="fw-bold text-info" id="ext_cycle"></span>
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <label class="form-label font-weight-bold text-dark mb-2">@lang('What would you like to do?')</label>
-                            <div class="d-flex flex-column gap-2">
-                                <div class="form-check custom--radio p-3 border rounded-3 d-flex align-items-center cursor-pointer bg-white">
-                                    <input class="form-check-input ext-action-radio" type="radio" name="action_type" id="act_duration" value="duration" checked>
-                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="act_duration">
-                                        @lang('Extend Expiry Date / Renew Plan') <span class="text-muted small d-block">@lang('Adds 1 full cycle (+1 year or +1 month)')</span>
-                                    </label>
-                                </div>
-                                <div class="form-check custom--radio p-3 border rounded-3 d-flex align-items-center cursor-pointer bg-white">
-                                    <input class="form-check-input ext-action-radio" type="radio" name="action_type" id="act_outlets" value="outlets">
-                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="act_outlets">
-                                        @lang('Add Extra Outlets Only') <span class="text-muted small d-block">@lang('Expand limits without changing expiry date')</span>
-                                    </label>
-                                </div>
-                                <div class="form-check custom--radio p-3 border rounded-3 d-flex align-items-center cursor-pointer bg-white">
-                                    <input class="form-check-input ext-action-radio" type="radio" name="action_type" id="act_both" value="both">
-                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="act_both">
-                                        @lang('Both (Extend Expiry & Add Extra Outlets)') <span class="text-muted small d-block">@lang('Renew plus increase your outlet limits')</span>
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-4" id="ext_outlets_wrapper" style="display: none;">
-                            <label class="form-label font-weight-bold text-dark mb-1">@lang('Number of Extra Outlets to Add')</label>
-                            <input type="number" name="extra_outlets" id="ext_extra_outlets" class="form-control text-center fw-bold text-dark py-2" value="1" min="1">
-                        </div>
-
-                        <div class="calc-payment-box p-3 rounded-3 border mb-4 bg-light">
-                            <div class="d-flex justify-content-between text-primary h5 mb-0">
-                                <span class="font-weight-bold">@lang('Total Amount Payable'):</span>
-                                <span class="fw-bold"><span id="ext_total_display">0</span> {{ gs('cur_text') }}</span>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label font-weight-bold text-dark mb-2">@lang('Payment Method')</label>
-                            <div class="d-flex flex-wrap gap-3">
-                                <div class="form-check custom--radio me-3 d-flex align-items-center">
-                                    <input class="form-check-input" type="radio" name="payment_method" id="ext_pay_razorpay" value="razorpay" checked>
-                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2" for="ext_pay_razorpay">
-                                        <i class="las la-credit-card text--primary display-6 me-1 align-middle"></i> @lang('Razorpay (Online / UPI)')
-                                    </label>
-                                </div>
-                                <div class="form-check custom--radio d-flex align-items-center">
-                                    <input class="form-check-input" type="radio" name="payment_method" id="ext_pay_wallet" value="wallet">
-                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2" for="ext_pay_wallet">
-                                        <i class="las la-wallet text--success display-6 me-1 align-middle"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()?->balance ?? 0) }} {{ gs('cur_text') }})
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer p-3 bg-light border-top">
-                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">@lang('Cancel')</button>
-                        <button type="submit" class="btn btn--primary px-4 fw-bold d-flex align-items-center gap-1 shadow">
-                            <i class="las la-check-circle"></i> @lang('Confirm & Activate')
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
 @endsection
 
 @push('style')
@@ -653,8 +601,21 @@
 
         let userOutlets = 1;
 
+        // Modification / Extension state variables
+        let isExtensionMode = false;
+        let activeSubscriptionId = null;
+        let extPlanName = '';
+        let extBasePrice = 0;
+        let extOutletPrice = 0;
+        let extCurrentOutlets = 1;
+        let extCycle = 'yearly';
+        let extExpires = '';
+
         // Click handler for interactive module grid cards
         $('.calc-app-card').on('click', function () {
+            if (isExtensionMode) {
+                cancelExtensionMode();
+            }
             const planId = $(this).data('id');
             if (selectedPlanIds.includes(planId)) {
                 selectedPlanIds = selectedPlanIds.filter(id => id !== planId);
@@ -666,6 +627,7 @@
 
         // Outlet Stepper Buttons
         $('#btnMinusOutlet').on('click', function () {
+            if (isExtensionMode) return;
             if (userOutlets > 1) {
                 userOutlets--;
                 $('#calcOutletsInput').val(userOutlets);
@@ -674,6 +636,7 @@
         });
 
         $('#btnPlusOutlet').on('click', function () {
+            if (isExtensionMode) return;
             if (userOutlets < 500) {
                 userOutlets++;
                 $('#calcOutletsInput').val(userOutlets);
@@ -682,12 +645,97 @@
         });
 
         $('#calcOutletsInput').on('input change', function () {
+            if (isExtensionMode) return;
             let val = parseInt($(this).val()) || 1;
             if (val < 1) val = 1;
             if (val > 500) val = 500;
             userOutlets = val;
             updateCalculatorUI();
         });
+
+        // Extend / Add Outlets button in top active subscription table
+        $(document).on('click', '.extendPlanBtn', function () {
+            let data = $(this).data();
+            isExtensionMode = true;
+            activeSubscriptionId = data.id;
+            extPlanName = data.name;
+            extBasePrice = parseFloat(data.base) || 0;
+            extOutletPrice = parseFloat(data.outletPrice) || 0;
+            extCurrentOutlets = parseInt(data.outlets) || 1;
+            extCycle = data.cycle || 'Yearly';
+            extExpires = data.expires || 'Lifetime';
+
+            $('#calc-ext-plan-title').text(extPlanName);
+            $('#calc-ext-meta').text('Current Expiry: ' + extExpires + ' | Active Outlets: ' + extCurrentOutlets + ' | Cycle: ' + extCycle);
+            
+            $('#calc-extension-controls').slideDown(250);
+            $('#calc-normal-header').hide();
+            $('#calc-standalone-row').hide();
+            $('#calc-savings-box').hide();
+
+            $('#cext_duration').prop('checked', true);
+            $('#cext_outlets_wrapper').hide();
+            $('#cext_extra_outlets').val(1);
+
+            // Highlight matching plan card in the left grid
+            selectedPlanIds = [];
+            const matchingPlan = allPlans.find(p => p.name.toLowerCase() === extPlanName.toLowerCase()) || allPlans.find(p => extPlanName.toLowerCase().includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(extPlanName.toLowerCase()));
+            if (matchingPlan) {
+                selectedPlanIds.push(matchingPlan.id);
+            }
+
+            $('#calcPurchaseForm').attr('action', `{{ route('owner.subscriptions.extend', '') }}/${activeSubscriptionId}`);
+            $('#calcPurchaseBtnText').text('Confirm & Modify Plan (' + extPlanName + ')');
+            $('#calc_action_type').prop('disabled', false).val('duration');
+            $('#calc_extra_outlets').prop('disabled', false).val(0);
+
+            updateCalculatorUI();
+
+            // Smooth scroll down to the ClickUp modular calculator section
+            $('html, body').animate({
+                scrollTop: $('#calc-section').offset().top - 30
+            }, 550);
+        });
+
+        $(document).on('change', '.calc-ext-radio', function () {
+            let val = $('input[name="cext_action_type"]:checked').val();
+            if (val === 'outlets' || val === 'both') {
+                $('#cext_outlets_wrapper').slideDown(150);
+            } else {
+                $('#cext_outlets_wrapper').slideUp(150);
+            }
+            updateCalculatorUI();
+        });
+
+        $(document).on('input', '#cext_extra_outlets', function () {
+            updateCalculatorUI();
+        });
+
+        $('#btnCancelExtension').on('click', function () {
+            cancelExtensionMode();
+        });
+
+        function cancelExtensionMode() {
+            isExtensionMode = false;
+            activeSubscriptionId = null;
+            $('#calc-extension-controls').slideUp(200);
+            $('#calc-normal-header').show();
+            $('#calc-standalone-row').show();
+            $('#calc-savings-box').show();
+            $('#calcPurchaseForm').attr('action', `{{ route('owner.subscriptions.purchase') }}`);
+            $('#calcPurchaseBtnText').text('Activate Selected Plans Now');
+            $('#calc_action_type').prop('disabled', true);
+            $('#calc_extra_outlets').prop('disabled', true);
+
+            // Reset selected plans to default first 2
+            selectedPlanIds = [];
+            if (allPlans.length >= 2) {
+                selectedPlanIds.push(allPlans[0].id, allPlans[1].id);
+            } else if (allPlans.length === 1) {
+                selectedPlanIds.push(allPlans[0].id);
+            }
+            updateCalculatorUI();
+        }
 
         // Main Calculation and UI Synchronizer
         function updateCalculatorUI() {
@@ -701,7 +749,50 @@
                 }
             });
 
-            // 2. Compute Costs
+            if (isExtensionMode) {
+                let action = $('input[name="cext_action_type"]:checked').val() || 'duration';
+                let extra = parseInt($('#cext_extra_outlets').val()) || 0;
+                if (extra < 1 && (action === 'outlets' || action === 'both')) extra = 1;
+
+                let total = 0;
+                let cycleFee = extBasePrice + (extOutletPrice * Math.max(0, extCurrentOutlets - 1));
+
+                let summaryText = '';
+                let icon = 'las la-sync-alt text-primary';
+                if (action === 'duration') {
+                    total = cycleFee;
+                    summaryText = 'Extend Expiry Date / Renew Plan (+1 cycle)';
+                } else if (action === 'outlets') {
+                    total = extOutletPrice * extra;
+                    summaryText = 'Add ' + extra + ' Extra Outlet(s) to Plan';
+                    icon = 'las la-plus-circle text-success';
+                } else if (action === 'both') {
+                    total = cycleFee + (extOutletPrice * extra);
+                    summaryText = 'Renew Expiry & Add ' + extra + ' Extra Outlet(s)';
+                }
+
+                let listHtml = `
+                    <div class="selected-plan-item d-flex justify-content-between align-items-center mb-2 p-3 bg-light rounded-3 border shadow-sm">
+                        <div class="d-flex align-items-center">
+                            <i class="${icon} me-2 h4 mb-0"></i>
+                            <span class="font-weight-bold text-dark small">${summaryText}</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="font-weight-bold text-dark small">₹${total.toFixed(2)}</span>
+                            <small class="text-muted d-block">/payable now</small>
+                        </div>
+                    </div>`;
+
+                $('#selected-plans-list').html(listHtml);
+                $('#calc-total-display').text(`₹${total.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`);
+                
+                $('#calc_action_type').val(action);
+                $('#calc_extra_outlets').val(extra);
+                $('#calcPurchaseBtn').prop('disabled', false).removeClass('opacity-50');
+                return;
+            }
+
+            // 2. Compute Costs for New Purchase Mode
             let totalMonthlyCost = 0;
             let totalStandaloneCost = 0;
             let listHtml = '';
@@ -764,11 +855,9 @@
 
             // 3. Update Form Hidden Inputs for Checkout Submission
             if (selectedPlanIds.length > 0) {
-                // If only 1 plan selected, submit that exact plan
                 if (selectedPlanIds.length === 1) {
                     $('#calc_plan_id').val(selectedPlanIds[0]);
                 } else {
-                    // If multiple plans selected, check if 'All-in-One Enterprise Suite' exists and select it as bundle, or use first selected plan ID
                     const allInOne = allPlans.find(p => p.name.toLowerCase().includes('all-in-one') || p.name.toLowerCase().includes('enterprise'));
                     if (allInOne) {
                         $('#calc_plan_id').val(allInOne.id);
@@ -823,66 +912,6 @@
             $('#base_price_display').text(currentBasePrice.toFixed(2));
             $('#additional_price_display').text(additionalCost.toFixed(2));
             $('#total_price_display').text(total.toFixed(2));
-        }
-
-        // Extend / Modify Subscription Modal Logic
-        let extBasePrice = 0;
-        let extOutletPrice = 0;
-        let extCurrentOutlets = 1;
-
-        $(document).on('click', '.extendPlanBtn', function () {
-            let data = $(this).data();
-
-            $('#extendForm').attr('action', `{{ route('owner.subscriptions.extend', '') }}/${data.id}`);
-            $('#ext_plan_name').text(data.name);
-            $('#ext_current_outlets').text(data.outlets + ' Outlet(s)');
-            $('#ext_current_expires').text(data.expires);
-            $('#ext_cycle').text(data.cycle);
-
-            extBasePrice = parseFloat(data.base) || 0;
-            extOutletPrice = parseFloat(data.outletPrice) || 0;
-            extCurrentOutlets = parseInt(data.outlets) || 1;
-
-            $('#act_duration').prop('checked', true);
-            $('#ext_outlets_wrapper').hide();
-            $('#ext_extra_outlets').val(1);
-
-            calculateExtendTotal();
-            try { $('#extendModal').modal('show'); } catch(e) {}
-            try { new bootstrap.Modal(document.getElementById('extendModal')).show(); } catch(e) {}
-        });
-
-        $(document).on('change', '.ext-action-radio', function () {
-            let val = $('input[name="action_type"]:checked').val();
-            if (val === 'outlets' || val === 'both') {
-                $('#ext_outlets_wrapper').slideDown(150);
-            } else {
-                $('#ext_outlets_wrapper').slideUp(150);
-            }
-            calculateExtendTotal();
-        });
-
-        $(document).on('input', '#ext_extra_outlets', function () {
-            calculateExtendTotal();
-        });
-
-        function calculateExtendTotal() {
-            let action = $('input[name="action_type"]:checked').val();
-            let extra = parseInt($('#ext_extra_outlets').val()) || 0;
-            if (extra < 1 && (action === 'outlets' || action === 'both')) extra = 1;
-
-            let total = 0;
-            let cycleFee = extBasePrice + (extOutletPrice * Math.max(0, extCurrentOutlets - 1));
-
-            if (action === 'duration') {
-                total = cycleFee;
-            } else if (action === 'outlets') {
-                total = extOutletPrice * extra;
-            } else if (action === 'both') {
-                total = cycleFee + (extOutletPrice * extra);
-            }
-
-            $('#ext_total_display').text(total.toFixed(2));
         }
 
     })(jQuery);
