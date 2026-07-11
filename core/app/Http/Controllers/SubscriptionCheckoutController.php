@@ -79,27 +79,55 @@ class SubscriptionCheckoutController extends Controller
         $owner = Owner::findOrFail($pending['owner_id']);
         $plan = BusinessPlan::findOrFail($pending['plan_id']);
 
-        $subscription = new OwnerSubscription();
-        $subscription->owner_id         = $owner->id;
-        $subscription->business_plan_id = $plan->id;
-        $subscription->modes            = $plan->modes;
-        $subscription->outlets          = (int) $pending['outlets'];
-        $subscription->price            = (float) $pending['amount'];
-        $subscription->expires_at       = $plan->billing_cycle == 'yearly' ? now()->addYear() : now()->addMonth();
-        $subscription->status           = 1;
-        $subscription->save();
+        if (!empty($pending['subscription_id'])) {
+            $subscription = OwnerSubscription::findOrFail($pending['subscription_id']);
+            $actionType = $pending['action_type'] ?? 'both';
+            $extraOutlets = (int) ($pending['extra_outlets'] ?? 0);
 
-        $modes = is_array($owner->business_modes) ? $owner->business_modes : (json_decode($owner->business_modes, true) ?? []);
-        $allowedOutlets = is_array($owner->allowed_outlets) ? $owner->allowed_outlets : (json_decode($owner->allowed_outlets, true) ?? []);
-        foreach ((array) $plan->modes as $m) {
-            if (!in_array($m, $modes)) {
-                $modes[] = $m;
+            if ($actionType == 'duration' || $actionType == 'both') {
+                $baseDate = ($subscription->expires_at && $subscription->expires_at->isFuture()) ? $subscription->expires_at : now();
+                $subscription->expires_at = $plan->billing_cycle == 'yearly' ? $baseDate->addYear() : $baseDate->addMonth();
             }
-            $allowedOutlets[$m] = ($allowedOutlets[$m] ?? 0) + (int) $pending['outlets'];
+            if ($actionType == 'outlets' || $actionType == 'both') {
+                $subscription->outlets += $extraOutlets;
+                
+                $modes = is_array($owner->business_modes) ? $owner->business_modes : (json_decode($owner->business_modes, true) ?? []);
+                $allowedOutlets = is_array($owner->allowed_outlets) ? $owner->allowed_outlets : (json_decode($owner->allowed_outlets, true) ?? []);
+                foreach ((array) $plan->modes as $m) {
+                    if (!in_array($m, $modes)) {
+                        $modes[] = $m;
+                    }
+                    $allowedOutlets[$m] = ($allowedOutlets[$m] ?? 0) + $extraOutlets;
+                }
+                $owner->business_modes = array_values(array_unique($modes));
+                $owner->allowed_outlets = $allowedOutlets;
+                $owner->save();
+            }
+            $subscription->status = 1;
+            $subscription->save();
+        } else {
+            $subscription = new OwnerSubscription();
+            $subscription->owner_id         = $owner->id;
+            $subscription->business_plan_id = $plan->id;
+            $subscription->modes            = $plan->modes;
+            $subscription->outlets          = (int) $pending['outlets'];
+            $subscription->price            = (float) $pending['amount'];
+            $subscription->expires_at       = $plan->billing_cycle == 'yearly' ? now()->addYear() : now()->addMonth();
+            $subscription->status           = 1;
+            $subscription->save();
+
+            $modes = is_array($owner->business_modes) ? $owner->business_modes : (json_decode($owner->business_modes, true) ?? []);
+            $allowedOutlets = is_array($owner->allowed_outlets) ? $owner->allowed_outlets : (json_decode($owner->allowed_outlets, true) ?? []);
+            foreach ((array) $plan->modes as $m) {
+                if (!in_array($m, $modes)) {
+                    $modes[] = $m;
+                }
+                $allowedOutlets[$m] = ($allowedOutlets[$m] ?? 0) + (int) $pending['outlets'];
+            }
+            $owner->business_modes = array_values(array_unique($modes));
+            $owner->allowed_outlets = $allowedOutlets;
+            $owner->save();
         }
-        $owner->business_modes = array_values(array_unique($modes));
-        $owner->allowed_outlets = $allowedOutlets;
-        $owner->save();
 
         $transaction = new \App\Models\Transaction();
         $transaction->owner_id = $owner->id;

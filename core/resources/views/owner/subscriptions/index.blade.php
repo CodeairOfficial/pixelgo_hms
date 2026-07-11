@@ -14,13 +14,15 @@
                                 <th>@lang('Amount Paid')</th>
                                 <th>@lang('Expires At')</th>
                                 <th>@lang('Status')</th>
+                                <th>@lang('Actions')</th>
                             </tr>
                             </thead>
                             <tbody>
                             @forelse($subscriptions as $subscription)
                             @php
-                                $planName = @$subscription->businessPlan->name ?: (@$subscription->plan_name ?: 'Hotel Pro');
-                                $planModes = @$subscription->businessPlan->modes;
+                                $plan = $subscription->businessPlan ?: \App\Models\BusinessPlan::find($subscription->business_plan_id);
+                                $planName = @$plan->name ?: (@$subscription->plan_name ?: 'Hotel Pro');
+                                $planModes = @$plan->modes;
                                 if (!$planModes && @$subscription->modes) {
                                     $planModes = $subscription->modes;
                                 }
@@ -33,6 +35,9 @@
                                 if (is_string($planModes)) {
                                     $planModes = json_decode($planModes, true) ?? ['hotel'];
                                 }
+                                $basePrice = @$plan->base_price ?: 0;
+                                $outletPrice = @$plan->additional_outlet_price ?: 0;
+                                $billingCycle = @$plan->billing_cycle ?: 'yearly';
                             @endphp
                             <tr>
                                 <td><span class="fw-bold text--primary">{{ $planName }}</span></td>
@@ -45,11 +50,42 @@
                                 <td><span class="fw-bold">{{ showAmount($subscription->price) }} {{ gs('cur_text') }}</span></td>
                                 <td>{{ $subscription->expires_at ? showDateTime($subscription->expires_at, 'Y-m-d') : 'Lifetime' }}</td>
                                 <td>
-                                    @if($subscription->isActive())
+                                    @if($subscription->status == 2)
+                                        <span class="badge badge--warning px-3 py-1">@lang('Suspended')</span>
+                                    @elseif($subscription->isActive())
                                         <span class="badge badge--success px-3 py-1">@lang('Active')</span>
                                     @else
                                         <span class="badge badge--danger px-3 py-1">@lang('Expired')</span>
                                     @endif
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="btn btn-sm btn--primary extendPlanBtn d-flex align-items-center gap-1 shadow-sm"
+                                                data-id="{{ $subscription->id }}"
+                                                data-name="{{ $planName }}"
+                                                data-outlets="{{ $subscription->outlets }}"
+                                                data-base="{{ $basePrice }}"
+                                                data-outlet-price="{{ $outletPrice }}"
+                                                data-cycle="{{ ucfirst($billingCycle) }}"
+                                                data-expires="{{ $subscription->expires_at ? showDateTime($subscription->expires_at, 'Y-m-d') : 'Lifetime' }}">
+                                            <i class="las la-sync-alt"></i> @lang('Extend / Add Outlets')
+                                        </button>
+                                        @if($subscription->status == 1)
+                                            <form action="{{ route('owner.subscriptions.suspend', $subscription->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to pause/suspend this plan? Associated outlets will be temporarily deactivated.');">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn--warning d-flex align-items-center gap-1 shadow-sm" title="@lang('Pause / Suspend Plan')">
+                                                    <i class="las la-pause-circle"></i> @lang('Suspend')
+                                                </button>
+                                            </form>
+                                        @elseif($subscription->status == 2)
+                                            <form action="{{ route('owner.subscriptions.suspend', $subscription->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to resume and reactivate this plan?');">
+                                                @csrf
+                                                <button type="submit" class="btn btn-sm btn--success d-flex align-items-center gap-1 shadow-sm" title="@lang('Resume Plan')">
+                                                    <i class="las la-play-circle"></i> @lang('Resume')
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                             @empty
@@ -314,6 +350,103 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-dark w-100" data-bs-dismiss="modal">@lang('Close')</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extend / Renew Modal -->
+    <div class="modal fade" id="extendModal" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg--primary text-white p-4">
+                    <h5 class="modal-title text-white font-weight-bold d-flex align-items-center gap-2">
+                        <i class="las la-sync-alt display-6"></i> @lang('Extend / Modify Subscription')
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="" method="POST" id="extendForm">
+                    @csrf
+                    <div class="modal-body p-4">
+                        <div class="p-3 bg-light rounded-3 mb-4 border">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted small">@lang('Plan Name'):</span>
+                                <span class="fw-bold text--primary" id="ext_plan_name"></span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted small">@lang('Current Active Outlets'):</span>
+                                <span class="fw-bold text-dark" id="ext_current_outlets"></span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted small">@lang('Current Expiry'):</span>
+                                <span class="fw-bold text-dark" id="ext_current_expires"></span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted small">@lang('Billing Cycle'):</span>
+                                <span class="fw-bold text-info" id="ext_cycle"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label font-weight-bold text-dark mb-2">@lang('What would you like to do?')</label>
+                            <div class="d-flex flex-column gap-2">
+                                <div class="form-check custom--radio p-3 border rounded-3 d-flex align-items-center cursor-pointer bg-white">
+                                    <input class="form-check-input ext-action-radio" type="radio" name="action_type" id="act_duration" value="duration" checked>
+                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="act_duration">
+                                        @lang('Extend Expiry Date / Renew Plan') <span class="text-muted small d-block">@lang('Adds 1 full cycle (+1 year or +1 month)')</span>
+                                    </label>
+                                </div>
+                                <div class="form-check custom--radio p-3 border rounded-3 d-flex align-items-center cursor-pointer bg-white">
+                                    <input class="form-check-input ext-action-radio" type="radio" name="action_type" id="act_outlets" value="outlets">
+                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="act_outlets">
+                                        @lang('Add Extra Outlets Only') <span class="text-muted small d-block">@lang('Expand limits without changing expiry date')</span>
+                                    </label>
+                                </div>
+                                <div class="form-check custom--radio p-3 border rounded-3 d-flex align-items-center cursor-pointer bg-white">
+                                    <input class="form-check-input ext-action-radio" type="radio" name="action_type" id="act_both" value="both">
+                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2 w-100" for="act_both">
+                                        @lang('Both (Extend Expiry & Add Extra Outlets)') <span class="text-muted small d-block">@lang('Renew plus increase your outlet limits')</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4" id="ext_outlets_wrapper" style="display: none;">
+                            <label class="form-label font-weight-bold text-dark mb-1">@lang('Number of Extra Outlets to Add')</label>
+                            <input type="number" name="extra_outlets" id="ext_extra_outlets" class="form-control text-center fw-bold text-dark py-2" value="1" min="1">
+                        </div>
+
+                        <div class="calc-payment-box p-3 rounded-3 border mb-4 bg-light">
+                            <div class="d-flex justify-content-between text-primary h5 mb-0">
+                                <span class="font-weight-bold">@lang('Total Amount Payable'):</span>
+                                <span class="fw-bold"><span id="ext_total_display">0</span> {{ gs('cur_text') }}</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label font-weight-bold text-dark mb-2">@lang('Payment Method')</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="form-check custom--radio me-3 d-flex align-items-center">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="ext_pay_razorpay" value="razorpay" checked>
+                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2" for="ext_pay_razorpay">
+                                        <i class="las la-credit-card text--primary display-6 me-1 align-middle"></i> @lang('Razorpay (Online / UPI)')
+                                    </label>
+                                </div>
+                                <div class="form-check custom--radio d-flex align-items-center">
+                                    <input class="form-check-input" type="radio" name="payment_method" id="ext_pay_wallet" value="wallet">
+                                    <label class="form-check-label font-weight-bold cursor-pointer ms-2" for="ext_pay_wallet">
+                                        <i class="las la-wallet text--success display-6 me-1 align-middle"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()?->balance ?? 0) }} {{ gs('cur_text') }})
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer p-3 bg-light border-top">
+                        <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">@lang('Cancel')</button>
+                        <button type="submit" class="btn btn--primary px-4 fw-bold d-flex align-items-center gap-1 shadow">
+                            <i class="las la-check-circle"></i> @lang('Confirm & Activate')
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -688,6 +821,66 @@
             $('#base_price_display').text(currentBasePrice.toFixed(2));
             $('#additional_price_display').text(additionalCost.toFixed(2));
             $('#total_price_display').text(total.toFixed(2));
+        }
+
+        // Extend / Modify Subscription Modal Logic
+        let extBasePrice = 0;
+        let extOutletPrice = 0;
+        let extCurrentOutlets = 1;
+
+        $('.extendPlanBtn').on('click', function () {
+            let data = $(this).data();
+            let modal = $('#extendModal');
+
+            $('#extendForm').attr('action', `{{ route('owner.subscriptions.extend', '') }}/${data.id}`);
+            $('#ext_plan_name').text(data.name);
+            $('#ext_current_outlets').text(data.outlets + ' Outlet(s)');
+            $('#ext_current_expires').text(data.expires);
+            $('#ext_cycle').text(data.cycle);
+
+            extBasePrice = parseFloat(data.base) || 0;
+            extOutletPrice = parseFloat(data.outletPrice) || 0;
+            extCurrentOutlets = parseInt(data.outlets) || 1;
+
+            $('#act_duration').prop('checked', true);
+            $('#ext_outlets_wrapper').hide();
+            $('#ext_extra_outlets').val(1);
+
+            calculateExtendTotal();
+            modal.modal('show');
+        });
+
+        $('.ext-action-radio').on('change', function () {
+            let val = $('input[name="action_type"]:checked').val();
+            if (val === 'outlets' || val === 'both') {
+                $('#ext_outlets_wrapper').slideDown(150);
+            } else {
+                $('#ext_outlets_wrapper').slideUp(150);
+            }
+            calculateExtendTotal();
+        });
+
+        $('#ext_extra_outlets').on('input', function () {
+            calculateExtendTotal();
+        });
+
+        function calculateExtendTotal() {
+            let action = $('input[name="action_type"]:checked').val();
+            let extra = parseInt($('#ext_extra_outlets').val()) || 0;
+            if (extra < 1 && (action === 'outlets' || action === 'both')) extra = 1;
+
+            let total = 0;
+            let cycleFee = extBasePrice + (extOutletPrice * Math.max(0, extCurrentOutlets - 1));
+
+            if (action === 'duration') {
+                total = cycleFee;
+            } else if (action === 'outlets') {
+                total = extOutletPrice * extra;
+            } else if (action === 'both') {
+                total = cycleFee + (extOutletPrice * extra);
+            }
+
+            $('#ext_total_display').text(total.toFixed(2));
         }
 
     })(jQuery);

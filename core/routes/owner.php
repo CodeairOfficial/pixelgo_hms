@@ -133,6 +133,8 @@ Route::middleware('owner')->group(function () {
         Route::controller(\App\Http\Controllers\Owner\SubscriptionController::class)->prefix('subscriptions')->name('subscriptions.')->group(function(){
             Route::get('/', 'index')->name('index');
             Route::post('/purchase', 'purchase')->name('purchase');
+            Route::post('/extend/{id}', 'extend')->name('extend');
+            Route::post('/suspend/{id}', 'suspend')->name('suspend');
         });
 
         // Payment Gateways
