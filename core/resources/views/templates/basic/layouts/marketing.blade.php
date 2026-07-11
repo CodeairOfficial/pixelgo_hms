@@ -481,6 +481,28 @@
         }
         animateRing();
     })();
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+            gsap.registerPlugin(ScrollTrigger);
+            gsap.utils.toArray('.gsap-reveal').forEach(function(elem) {
+                gsap.fromTo(elem, 
+                    { opacity: 0, y: 40 },
+                    { 
+                        opacity: 1, 
+                        y: 0, 
+                        duration: 0.8, 
+                        ease: 'power3.out',
+                        scrollTrigger: {
+                            trigger: elem,
+                            start: 'top 88%',
+                            toggleActions: 'play none none none'
+                        }
+                    }
+                );
+            });
+        }
+    });
 </script>
 </body>
 </html>

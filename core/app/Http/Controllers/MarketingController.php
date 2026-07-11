@@ -338,6 +338,23 @@ class MarketingController extends Controller
         if (($cta['href'] ?? '') === '__URL_RESELLER_REGISTER__') $cta['href'] = route('reseller.register');
         if (($cta['href'] ?? '') === '__URL_CONTACT__') $cta['href'] = route('contact');
 
+        $viewName = 'Template::marketing.' . $key;
+        if (view()->exists($viewName)) {
+            return view($viewName, [
+                'pageTitle' => $pageTitle,
+                'eyebrow' => $page['eyebrow'],
+                'hero' => $page['hero'],
+                'sub' => $page['sub'],
+                'features' => $page['features'],
+                'benefits' => $page['benefits'] ?? [],
+                'cta' => $cta,
+                'key' => $key,
+                'heroImage' => $images[$key]['hero'] ?? null,
+                'midImage' => $images[$key]['mid'] ?? null,
+                'outcomes' => $outcomes,
+            ]);
+        }
+
         return view('Template::marketing.page', [
             'pageTitle' => $pageTitle,
             'eyebrow' => $page['eyebrow'],

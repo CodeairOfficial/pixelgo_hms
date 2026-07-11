@@ -27,13 +27,13 @@
     <!-- Inline: Apply saved theme before paint to prevent flash -->
     <script>
         (function() {
-            var t = localStorage.getItem('theme') || 'light';
+            var t = localStorage.getItem('theme') || 'dark';
             document.documentElement.setAttribute('data-theme', t);
         })();
     </script>
     <style>
         /* Hide elements before GSAP reveals them to prevent FOUC */
-        .reveal {
+        .reveal, .gsap-reveal {
             opacity: 0;
             visibility: hidden;
             transform: translateY(30px);
@@ -324,7 +324,7 @@
 
             // ── GSAP ScrollTrigger: Reveal ──
             gsap.registerPlugin(ScrollTrigger);
-            gsap.utils.toArray('.reveal').forEach(el => {
+            gsap.utils.toArray('.reveal, .gsap-reveal').forEach(el => {
                 gsap.to(el, {
                     scrollTrigger: {
                         trigger: el,
