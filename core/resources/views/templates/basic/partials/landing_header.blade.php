@@ -3,11 +3,12 @@
    EXACT UNIVERSAL NAVBAR & MEGA MENU CSS
 ══════════════════════════════════════════ */
 nav#navbar {
-  position: fixed;
+  position: fixed !important;
   top: 0;
   left: 0;
-  right: 0;
-  z-index: 99999;
+  width: 100% !important;
+  max-width: 100vw !important;
+  z-index: 100002;
   padding: 0 5vw;
   height: 68px;
   display: flex;
@@ -434,7 +435,7 @@ nav#navbar .nav-burger {
   border: none;
   cursor: pointer;
   padding: 8px;
-  z-index: 100001;
+  z-index: 100003;
 }
 nav#navbar .nav-burger span {
   display: block;
@@ -458,7 +459,7 @@ nav#navbar .nav-burger.open span:nth-child(3) {
   position: fixed;
   inset: 0;
   background: #080b18;
-  z-index: 100000;
+  z-index: 100001;
   padding: 80px 5vw 3rem;
   overflow-y: auto;
 }
@@ -564,11 +565,24 @@ nav#navbar .nav-burger.open span:nth-child(3) {
   text-decoration: none;
 }
 @media (max-width: 860px) {
+  nav#navbar {
+    padding: 0 16px !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    left: 0 !important;
+    right: auto !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
   nav#navbar .nav-links, nav#navbar .nav-cta {
     display: none !important;
   }
   nav#navbar .nav-burger {
     display: flex !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    right: 0 !important;
   }
 }
 /* Ensure top spacing for non-landing pages */
@@ -576,6 +590,143 @@ body:not(.landing-page) .main-wrap,
 body:not(.landing-page) .section-wrap,
 body:not(.landing-page) .page-hero-inner {
   padding-top: 76px !important;
+}
+
+/* ══════════════════════════════════════════
+   GLOWING EDGE CARD EFFECT (INTERACTIVE MESH)
+══════════════════════════════════════════ */
+.module-card, .testi-card, .stat-card, .home-blog-card, .mob-feat, .pain-card, .bento-item, .bento-card, .feature-card, .feat-point, .pricing-card, .plan-card, .laser-widget, .glowing-edge-card, .blog-card, .careers-card, .c-channel-card, .c-dept-card, .c-sla-card, .custom--card, .glass-card-solid, .glass-card-static, .kb-card, .lux-card, .media-card, .metric-card, .mission-card, .mobile-card, .related-card, .role-card, .room-card, .sol-cta-card, .testimonial-card-premium, .tier-card {
+  --glow-sens: 20;
+  --color-sens: 35;
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --pointer-deg: 45deg;
+  --pointer-d: 0;
+  --glowing-bg: rgba(20, 27, 56, 0.95);
+  position: relative !important;
+  z-index: 1;
+}
+
+/* Light Mode Section Card Overrides */
+.stat-card, .pain-card, .home-blog-card, .mob-feat, .feature-card, .feat-point, .mobile-feat-card, .blog-card, .careers-card, .c-channel-card, .c-dept-card, .c-sla-card, .kb-card, .lux-card, .mission-card, .mobile-card, .role-card, .related-card {
+  --glowing-bg: #FFFFFF;
+}
+
+/* Ensure direct children sit cleanly on top of the mesh border/bg layers */
+.module-card > *:not([class*="glowing-card-"]),
+.testi-card > *:not([class*="glowing-card-"]),
+.stat-card > *:not([class*="glowing-card-"]),
+.home-blog-card > *:not([class*="glowing-card-"]),
+.mob-feat > *:not([class*="glowing-card-"]),
+.pain-card > *:not([class*="glowing-card-"]),
+.bento-item > *:not([class*="glowing-card-"]),
+.bento-card > *:not([class*="glowing-card-"]),
+.feature-card > *:not([class*="glowing-card-"]),
+.feat-point > *:not([class*="glowing-card-"]),
+.pricing-card > *:not([class*="glowing-card-"]),
+.plan-card > *:not([class*="glowing-card-"]),
+.laser-widget > *:not([class*="glowing-card-"]),
+.glowing-edge-card > *:not([class*="glowing-card-"]),
+.blog-card > *:not([class*="glowing-card-"]),
+.careers-card > *:not([class*="glowing-card-"]),
+.c-channel-card > *:not([class*="glowing-card-"]),
+.c-dept-card > *:not([class*="glowing-card-"]),
+.c-sla-card > *:not([class*="glowing-card-"]),
+.custom--card > *:not([class*="glowing-card-"]),
+.glass-card-solid > *:not([class*="glowing-card-"]),
+.glass-card-static > *:not([class*="glowing-card-"]),
+.kb-card > *:not([class*="glowing-card-"]),
+.lux-card > *:not([class*="glowing-card-"]),
+.media-card > *:not([class*="glowing-card-"]),
+.metric-card > *:not([class*="glowing-card-"]),
+.mission-card > *:not([class*="glowing-card-"]),
+.mobile-card > *:not([class*="glowing-card-"]),
+.related-card > *:not([class*="glowing-card-"]),
+.role-card > *:not([class*="glowing-card-"]),
+.room-card > *:not([class*="glowing-card-"]),
+.sol-cta-card > *:not([class*="glowing-card-"]),
+.testimonial-card-premium > *:not([class*="glowing-card-"]),
+.tier-card > *:not([class*="glowing-card-"]) {
+  position: relative;
+  z-index: 2;
+}
+
+/* ── MESH BORDER LAYER ── */
+.glowing-card-mesh-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 0;
+  border: 1.5px solid transparent;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--glowing-bg) 0 100%) padding-box,
+    linear-gradient(rgb(255 255 255 / 0%) 0% 100%) border-box,
+    radial-gradient(at 80% 55%, hsla(268,100%,76%,1) 0px, transparent 50%) border-box,
+    radial-gradient(at 69% 34%, hsla(349,100%,74%,1) 0px, transparent 50%) border-box,
+    radial-gradient(at 8% 6%, hsla(136,100%,78%,1) 0px, transparent 50%) border-box,
+    radial-gradient(at 41% 38%, hsla(192,100%,64%,1) 0px, transparent 50%) border-box,
+    radial-gradient(at 86% 85%, hsla(186,100%,74%,1) 0px, transparent 50%) border-box,
+    radial-gradient(at 82% 18%, hsla(52,100%,65%,1) 0px, transparent 50%) border-box,
+    radial-gradient(at 51% 4%, hsla(12,100%,72%,1) 0px, transparent 50%) border-box,
+    linear-gradient(135deg, #ffd700, #c9a84c, #00d4a8, #4c6fff) border-box;
+  opacity: calc((var(--pointer-d, 0) - var(--color-sens, 35)) / (100 - var(--color-sens, 35)));
+  mask-image: conic-gradient(from var(--pointer-deg, 45deg) at center, black 25%, transparent 40%, transparent 60%, black 75%);
+  -webkit-mask-image: conic-gradient(from var(--pointer-deg, 45deg) at center, black 25%, transparent 40%, transparent 60%, black 75%);
+  transition: opacity 0.2s ease-out;
+}
+
+/* ── MESH BG LAYER ── */
+.glowing-card-mesh-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(at 80% 55%, hsla(268,100%,76%,0.35) 0px, transparent 50%) padding-box,
+    radial-gradient(at 69% 34%, hsla(349,100%,74%,0.35) 0px, transparent 50%) padding-box,
+    radial-gradient(at 8% 6%, hsla(136,100%,78%,0.35) 0px, transparent 50%) padding-box,
+    radial-gradient(at 41% 38%, hsla(192,100%,64%,0.35) 0px, transparent 50%) padding-box,
+    radial-gradient(at 86% 85%, hsla(186,100%,74%,0.35) 0px, transparent 50%) padding-box,
+    radial-gradient(at 82% 18%, hsla(52,100%,65%,0.35) 0px, transparent 50%) padding-box,
+    radial-gradient(at 51% 4%, hsla(12,100%,72%,0.35) 0px, transparent 50%) padding-box;
+  mask-image:
+    linear-gradient(to bottom, black, black),
+    radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
+    conic-gradient(from var(--pointer-deg, 45deg) at center, transparent 5%, black 15%, black 85%, transparent 95%);
+  -webkit-mask-image:
+    linear-gradient(to bottom, black, black),
+    radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
+    conic-gradient(from var(--pointer-deg, 45deg) at center, transparent 5%, black 15%, black 85%, transparent 95%);
+  mask-composite: exclude;
+  -webkit-mask-composite: destination-out;
+  opacity: calc((var(--pointer-d, 0) - var(--color-sens, 35)) / (100 - var(--color-sens, 35)));
+  transition: opacity 0.2s ease-out;
+}
+
+/* ── OUTER GLOW RING ── */
+.glowing-card-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+  mask-image: conic-gradient(from var(--pointer-deg, 45deg) at center, black 2.5%, transparent 10%, transparent 90%, black 97.5%);
+  -webkit-mask-image: conic-gradient(from var(--pointer-deg, 45deg) at center, black 2.5%, transparent 10%, transparent 90%, black 97.5%);
+  opacity: calc((var(--pointer-d, 0) - var(--glow-sens, 20)) / (100 - var(--glow-sens, 20)));
+  transition: opacity 0.2s ease-out;
+}
+.glowing-card-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  box-shadow: 
+    inset 0 0 0 1px rgba(201, 168, 76, 0.85),
+    inset 0 0 8px 0 rgba(0, 212, 168, 0.45),
+    0 0 16px 2px rgba(201, 168, 76, 0.5),
+    0 0 28px 4px rgba(76, 111, 255, 0.4);
 }
 </style>
 
@@ -675,6 +826,7 @@ body:not(.landing-page) .page-hero-inner {
     </div>
 
     <a href="{{ route('home') }}#comparison">Why PixelGo</a>
+    <a href="{{ route('blog.index') }}">Blog</a>
   </div>
   <div class="nav-cta" id="navCta">
     <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
@@ -793,6 +945,7 @@ body:not(.landing-page) .page-hero-inner {
     </div>
 
     <a href="{{ route('home') }}#comparison" style="padding: 14px 4px; color: #ffffff; font-weight: 600; font-size: 1.05rem; border-bottom: 1px solid rgba(255,255,255,0.08); text-decoration: none; display: block;">Why PixelGo</a>
+    <a href="{{ route('blog.index') }}" style="padding: 14px 4px; color: #ffffff; font-weight: 600; font-size: 1.05rem; border-bottom: 1px solid rgba(255,255,255,0.08); text-decoration: none; display: block;">Blog</a>
 
     <div class="mobile-menu-cta">
       <div class="mobile-login-row">
@@ -871,10 +1024,65 @@ body:not(.landing-page) .page-hero-inner {
     document.addEventListener('DOMContentLoaded', function() {
       setupDropdownGuard('solutionsDropdownWrap', 'solutionsMegaMenu');
       setupDropdownGuard('companyDropdownWrap', 'companyDropdownMenu');
+      initGlowingEdgeCards();
     });
   } else {
     setupDropdownGuard('solutionsDropdownWrap', 'solutionsMegaMenu');
     setupDropdownGuard('companyDropdownWrap', 'companyDropdownMenu');
+    initGlowingEdgeCards();
+  }
+
+  function initGlowingEdgeCards() {
+    const cardSelector = '.module-card, .testi-card, .stat-card, .home-blog-card, .mob-feat, .pain-card, .bento-item, .bento-card, .feature-card, .feat-point, .pricing-card, .plan-card, .laser-widget, .glowing-edge-card, .blog-card, .careers-card, .c-channel-card, .c-dept-card, .c-sla-card, .custom--card, .glass-card-solid, .glass-card-static, .kb-card, .lux-card, .media-card, .metric-card, .mission-card, .mobile-card, .related-card, .role-card, .room-card, .sol-cta-card, .testimonial-card-premium, .tier-card';
+    const cards = document.querySelectorAll(cardSelector);
+    
+    cards.forEach(card => {
+      if (!card.querySelector('.glowing-card-mesh-border')) {
+        const borderEl = document.createElement('div');
+        borderEl.className = 'glowing-card-mesh-border';
+        const bgEl = document.createElement('div');
+        bgEl.className = 'glowing-card-mesh-bg';
+        const glowEl = document.createElement('div');
+        glowEl.className = 'glowing-card-glow';
+        
+        card.insertBefore(glowEl, card.firstChild);
+        card.insertBefore(bgEl, card.firstChild);
+        card.insertBefore(borderEl, card.firstChild);
+      }
+
+      card.addEventListener('pointermove', function(e) {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        const px = Math.min(Math.max((100 / rect.width) * x, 0), 100);
+        const py = Math.min(Math.max((100 / rect.height) * y, 0), 100);
+        
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const dx = x - cx;
+        const dy = y - cy;
+        
+        let k_x = dx !== 0 ? cx / Math.abs(dx) : Infinity;
+        let k_y = dy !== 0 ? cy / Math.abs(dy) : Infinity;
+        const edge = Math.min(Math.max((1 / Math.min(k_x, k_y)), 0), 1);
+
+        let angleDegrees = 0;
+        if (dx !== 0 || dy !== 0) {
+          angleDegrees = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+          if (angleDegrees < 0) angleDegrees += 360;
+        }
+
+        card.style.setProperty('--pointer-x', `${px.toFixed(2)}%`);
+        card.style.setProperty('--pointer-y', `${py.toFixed(2)}%`);
+        card.style.setProperty('--pointer-deg', `${angleDegrees.toFixed(2)}deg`);
+        card.style.setProperty('--pointer-d', `${(edge * 100).toFixed(2)}`);
+      });
+
+      card.addEventListener('pointerleave', function() {
+        card.style.setProperty('--pointer-d', '0');
+      });
+    });
   }
 })();
 </script>

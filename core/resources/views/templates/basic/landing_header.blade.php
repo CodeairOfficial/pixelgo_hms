@@ -3,11 +3,12 @@
    EXACT UNIVERSAL NAVBAR & MEGA MENU CSS
 ══════════════════════════════════════════ */
 nav#navbar {
-  position: fixed;
+  position: fixed !important;
   top: 0;
   left: 0;
-  right: 0;
-  z-index: 99999;
+  width: 100% !important;
+  max-width: 100vw !important;
+  z-index: 100002;
   padding: 0 5vw;
   height: 68px;
   display: flex;
@@ -434,7 +435,7 @@ nav#navbar .nav-burger {
   border: none;
   cursor: pointer;
   padding: 8px;
-  z-index: 100001;
+  z-index: 100003;
 }
 nav#navbar .nav-burger span {
   display: block;
@@ -458,7 +459,7 @@ nav#navbar .nav-burger.open span:nth-child(3) {
   position: fixed;
   inset: 0;
   background: #080b18;
-  z-index: 100000;
+  z-index: 100001;
   padding: 80px 5vw 3rem;
   overflow-y: auto;
 }
@@ -564,11 +565,24 @@ nav#navbar .nav-burger.open span:nth-child(3) {
   text-decoration: none;
 }
 @media (max-width: 860px) {
+  nav#navbar {
+    padding: 0 16px !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    left: 0 !important;
+    right: auto !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
   nav#navbar .nav-links, nav#navbar .nav-cta {
     display: none !important;
   }
   nav#navbar .nav-burger {
     display: flex !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+    right: 0 !important;
   }
 }
 /* Ensure top spacing for non-landing pages */

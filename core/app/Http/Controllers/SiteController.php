@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Constants\Status;
 use App\Models\Admin;
 use App\Models\AdminNotification;
+use App\Models\ContactSubmission;
 use App\Models\Frontend;
 use App\Models\Language;
 use App\Models\Page;
@@ -69,31 +70,39 @@ class SiteController extends Controller
             return back()->withNotify($notify);
         }
 
-        $random = getNumber();
+        $submission = new ContactSubmission();
+        $submission->name = $request->name;
+        $submission->email = $request->email;
+        $submission->phone = $request->phone ?? null;
+        $submission->subject = $request->subject;
+        $submission->message = $request->message;
+        $submission->ip_address = getRealIP();
+        $submission->status = 0; // Unread
+        $submission->save();
 
+        // Also create a SupportTicket backup so no legacy integration breaks
+        $random = getNumber();
         $ticket = new SupportTicket();
         $ticket->user_id = auth()->id() ?? 0;
         $ticket->name = $request->name;
         $ticket->email = $request->email;
         $ticket->priority = Status::PRIORITY_MEDIUM;
-
-
         $ticket->ticket = $random;
         $ticket->subject = $request->subject;
         $ticket->last_reply = Carbon::now();
         $ticket->status = Status::TICKET_OPEN;
         $ticket->save();
 
-        $adminNotification = new AdminNotification();
-        $adminNotification->user_id = auth()->user() ? auth()->user()->id : 0;
-        $adminNotification->title = 'A new contact message has been submitted';
-        $adminNotification->click_url = urlPath('admin.ticket.view', $ticket->id);
-        $adminNotification->save();
-
         $message = new SupportMessage();
         $message->support_ticket_id = $ticket->id;
         $message->message = $request->message;
         $message->save();
+
+        $adminNotification = new AdminNotification();
+        $adminNotification->user_id = auth()->user() ? auth()->user()->id : 0;
+        $adminNotification->title = 'New Contact Submission: ' . $request->subject;
+        $adminNotification->click_url = urlPath('admin.contact.submissions.detail', $submission->id);
+        $adminNotification->save();
 
         $admin = Admin::first();
         notify($admin, 'CONTACT_FORM_SUBMITTED', [
@@ -103,7 +112,7 @@ class SiteController extends Controller
             'message' => $request->message,
         ], ['email'], false);
 
-        $notify[] = ['success', 'Message sent successfully'];
+        $notify[] = ['success', 'Thank you! Your message has been sent to our team at hello@pixelgo.live. We will respond within 14 minutes.'];
         return back()->withNotify($notify);
     }
 

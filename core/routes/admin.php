@@ -344,6 +344,23 @@ Route::middleware('admin')->group(function () {
         Route::post('delete/{id}', 'ticketDelete')->name('delete');
     });
 
+    Route::controller('ContactSubmissionController')->prefix('contact-submissions')->name('contact.submissions.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('detail/{id}', 'detail')->name('detail');
+        Route::post('reply/{id}', 'reply')->name('reply');
+        Route::post('delete/{id}', 'delete')->name('delete');
+    });
+
+    Route::controller('BlogController')->prefix('blog')->name('blog.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::post('store', 'store')->name('store');
+        Route::get('edit/{id}', 'edit')->name('edit');
+        Route::post('update/{id}', 'update')->name('update');
+        Route::post('toggle-status/{id}', 'toggleStatus')->name('toggleStatus');
+        Route::post('delete/{id}', 'delete')->name('delete');
+    });
+
     Route::controller('SiteNewsletterSubscriberController')->prefix('newsletter-subscribers')->name('newsletter.subscribers.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('export', 'export')->name('export');

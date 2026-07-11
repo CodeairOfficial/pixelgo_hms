@@ -1,6 +1,6 @@
 @php
     $content = getContent('feature.content', true);
-    $elements = getContent('feature.element', orderById: true);
+    $elements = getContent('feature.element', orderById: true)->take(5);
 @endphp
 
 <section class="section-premium" id="feature">

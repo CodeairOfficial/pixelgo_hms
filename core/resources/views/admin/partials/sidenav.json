@@ -598,9 +598,16 @@
         "route_name": "admin.cloudflare.index",
         "menu_active": "admin.cloudflare.index"
     },
+    "blog_posts": {
+        "title": "Blog Posts & Articles",
+        "header": "Blog & Content",
+        "icon": "las la-feather-alt",
+        "route_name": "admin.blog.index",
+        "menu_active": "admin.blog*"
+    },
     "support_ticket": {
         "title": "Support Ticket",
-        "header":"Support & Report",
+        "header": "Support & Report",
         "icon": "la la-ticket",
         "counters": [
             "pendingTicketCount"
@@ -657,9 +664,18 @@
             }
         ]
     },
+    "contact_submissions": {
+        "title": "Contact Submissions",
+        "header": "Support & Report",
+        "icon": "las la-inbox",
+        "route_name": "admin.contact.submissions.index",
+        "menu_active": "admin.contact.submissions*",
+        "counters": [
+            "unreadContactSubmissionsCount"
+        ]
+    },
     "newsletter_subscribers": {
         "title": "Newsletter",
-        "header":"Support & Report",
         "icon": "las la-envelope-open-text",
         "route_name": "admin.newsletter.subscribers.index",
         "menu_active": "admin.newsletter.subscribers*"

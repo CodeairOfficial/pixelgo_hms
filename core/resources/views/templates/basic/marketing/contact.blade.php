@@ -327,7 +327,7 @@
                     <div>
                         <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600;">Electronic Dispatch</div>
                         <div style="font-size: 1.05rem; color: #fff; font-weight: 600; margin-top: 4px;">
-                            <a href="mailto:{{ @$contactUs->data_values->email }}" style="color: var(--gold); text-decoration: none;">{{ @$contactUs->data_values->email ?: 'enterprise@pixelgo.live' }}</a>
+                            <a href="mailto:hello@pixelgo.live" style="color: var(--gold); text-decoration: none;">hello@pixelgo.live</a>
                         </div>
                     </div>
                 </div>

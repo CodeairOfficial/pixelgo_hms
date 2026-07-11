@@ -36,6 +36,13 @@
             --card-bg: #111520;
             --header-bg: rgba(8,10,14,0.94);
             --shadow: 0 32px 80px rgba(0,0,0,0.6);
+            /* Aliases used by page components */
+            --bg-surface: #0e1224;
+            --border-color: rgba(255,255,255,0.08);
+            --text-secondary: #9ba4c0;
+            --text-muted: #5a6480;
+            --shadow-xl: 0 20px 50px rgba(0,0,0,0.5);
+            --gold-bright: #c9a84c;
         }
         body {
             background: var(--bg);
@@ -426,11 +433,28 @@
         .mobile-grid-4, .mobile-grid-3, .mobile-grid-2,
         .partner-grid-4, .partner-grid-3, .partner-grid-2,
         .support-grid-4, .support-grid-3, .support-grid-2,
-        .c-grid-3, .c-dept-grid, .feature-grid {
+        .c-dept-grid, .feature-grid {
             display: grid !important;
             grid-template-columns: repeat(2, 1fr) !important;
             gap: 24px !important;
             align-items: stretch !important;
+        }
+        /* c-grid-3: 3 columns desktop, 2 tablet, 1 mobile */
+        .c-grid-3 {
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 28px !important;
+            align-items: stretch !important;
+        }
+        @media (max-width: 991px) {
+            .c-grid-3 {
+                grid-template-columns: repeat(2, 1fr) !important;
+            }
+        }
+        @media (max-width: 600px) {
+            .c-grid-3 {
+                grid-template-columns: 1fr !important;
+            }
         }
         .about-card, .analytics-card, .careers-card, .mission-card, .mobile-card, .partner-card, .support-card, .c-channel-card, .c-card, .tier-card, .kb-card, .feature-card {
             display: flex !important;
@@ -447,7 +471,7 @@
             .mobile-grid-4, .mobile-grid-3, .mobile-grid-2,
             .partner-grid-4, .partner-grid-3, .partner-grid-2,
             .support-grid-4, .support-grid-3, .support-grid-2,
-            .c-grid-3, .c-dept-grid, .feature-grid {
+            .c-dept-grid, .feature-grid {
                 grid-template-columns: 1fr !important;
                 gap: 20px !important;
             }
@@ -455,6 +479,17 @@
                 grid-column: span 1 !important;
                 width: 100% !important;
             }
+        }
+        /* ── Dark styling for all select dropdowns ── */
+        select, select option {
+            background-color: #0e1224 !important;
+            color: #fff !important;
+            border-color: rgba(201,168,76,0.3) !important;
+        }
+        select:focus { outline: none; box-shadow: 0 0 0 3px rgba(201,168,76,0.15) !important; }
+        select option:hover, select option:checked {
+            background-color: rgba(201,168,76,0.15) !important;
+            color: #c9a84c !important;
         }
         
         @media (max-width: 1100px) {
@@ -484,6 +519,7 @@
             .f-logo-icon { margin-left: -50px; }
         }
     </style>
+    @stack('style')
 </head>
 <body>
 <div id="cursor"></div>

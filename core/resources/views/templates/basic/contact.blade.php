@@ -63,9 +63,6 @@
 
     /* CHANNELS GRID */
     .c-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr) !important;
-        gap: 28px;
         max-width: 1320px;
         margin: -40px auto 80px;
         padding: 0 20px;
@@ -161,8 +158,6 @@
 
     /* DEPARTMENTS DIRECTORY */
     .c-dept-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr) !important;
         gap: 20px;
         max-width: 1320px;
         margin: 0 auto 100px;
@@ -212,6 +207,7 @@
         overflow: hidden;
         transition: all 0.3s ease;
     }
+    .c-faq-item.active { border-color: rgba(201, 168, 76, 0.45); box-shadow: 0 6px 20px rgba(201,168,76,0.08); }
     .c-faq-item:hover { border-color: rgba(201, 168, 76, 0.35); }
     .c-faq-header {
         padding: 22px 26px;
@@ -223,27 +219,44 @@
         font-size: 1.15rem;
         font-weight: 600;
         color: #fff;
+        user-select: none;
+        -webkit-user-select: none;
+    }
+    .c-faq-header .faq-icon {
+        width: 32px; height: 32px;
+        border-radius: 50%;
+        background: rgba(201,168,76,0.1);
+        border: 1px solid rgba(201,168,76,0.25);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--gold); font-size: 1rem;
+        flex-shrink: 0;
+        transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), background 0.3s;
+    }
+    .c-faq-item.active .c-faq-header .faq-icon {
+        transform: rotate(45deg);
+        background: rgba(201,168,76,0.2);
     }
     .c-faq-body {
-        padding: 0 26px 24px;
+        max-height: 0;
+        overflow: hidden;
+        padding: 0 26px;
         color: var(--text-secondary);
         line-height: 1.7;
         font-size: 0.98rem;
+        transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1), padding 0.35s ease;
+    }
+    .c-faq-item.active .c-faq-body {
+        max-height: 400px;
+        padding: 0 26px 24px;
     }
 
     /* RESPONSIVE BREAKPOINTS */
-    @media (max-width: 1199px) {
-        .c-grid-3 { grid-template-columns: repeat(2, 1fr); }
-        .c-dept-grid { grid-template-columns: repeat(2, 1fr); }
-    }
     @media (max-width: 991px) {
         .c-main-grid { grid-template-columns: 1fr; }
-        .c-grid-3 { grid-template-columns: 1fr; }
         .c-form-box { padding: 34px 24px; }
         .c-info-box { padding: 34px 24px; }
     }
     @media (max-width: 767px) {
-        .c-dept-grid { grid-template-columns: 1fr; }
         .c-sla-card { padding: 30px 22px; }
     }
 </style>
@@ -327,7 +340,7 @@
                     <div>
                         <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600;">Electronic Dispatch</div>
                         <div style="font-size: 1.05rem; color: #fff; font-weight: 600; margin-top: 4px;">
-                            <a href="mailto:{{ @$contactUs->data_values->email }}" style="color: var(--gold); text-decoration: none;">{{ @$contactUs->data_values->email ?: 'enterprise@pixelgo.live' }}</a>
+                            <a href="mailto:hello@pixelgo.live" style="color: var(--gold); text-decoration: none;">hello@pixelgo.live</a>
                         </div>
                     </div>
                 </div>
@@ -476,9 +489,9 @@
     </div>
 
     <div class="c-faq-item">
-        <div class="c-faq-header">
+        <div class="c-faq-header" onclick="toggleFaq(this)">
             <span>How quickly can we transition from our existing legacy hotel PMS or POS?</span>
-            <i class="las la-angle-down" style="color: var(--gold);"></i>
+            <span class="faq-icon"><i class="las la-plus"></i></span>
         </div>
         <div class="c-faq-body">
             Our data engineering team provides automated migration scripts for most standard hospitality systems (including Oracle Hospitality, IDS Next, and ShawMan). Room inventories, active guest ledgers, and table floor layouts are typically migrated and verified within 48 to 72 hours without any operational downtime.
@@ -486,9 +499,9 @@
     </div>
 
     <div class="c-faq-item">
-        <div class="c-faq-header">
+        <div class="c-faq-header" onclick="toggleFaq(this)">
             <span>Does PixelGo provide physical POS touch terminals and kitchen thermal printers?</span>
-            <i class="las la-angle-down" style="color: var(--gold);"></i>
+            <span class="faq-icon"><i class="las la-plus"></i></span>
         </div>
         <div class="c-faq-body">
             While PixelGo is primarily cloud software that operates on any commercial iPad, Android tablet, or Windows touch screen, our hardware dispatch team can supply pre-configured industrial touch POS units, IP kitchen thermal printers, and QR table acrylic stands across major metropolitan zones.
@@ -496,23 +509,41 @@
     </div>
 
     <div class="c-faq-item">
-        <div class="c-faq-header">
+        <div class="c-faq-header" onclick="toggleFaq(this)">
             <span>Can we request on-site staff training during our opening week?</span>
-            <i class="las la-angle-down" style="color: var(--gold);"></i>
+            <span class="faq-icon"><i class="las la-plus"></i></span>
         </div>
         <div class="c-faq-body">
-            Yes. For multi-outlet enterprise deployments (`50+ rooms or 3+ restaurant branches`), we assign a dedicated Customer Success Specialist to conduct on-site staff workshops for front-desk receptionists, service captains, and executive chefs during your initial go-live window.
+            Yes. For multi-outlet enterprise deployments (50+ rooms or 3+ restaurant branches), we assign a dedicated Customer Success Specialist to conduct on-site staff workshops for front-desk receptionists, service captains, and executive chefs during your initial go-live window.
         </div>
     </div>
 
     <div class="c-faq-item">
-        <div class="c-faq-header">
+        <div class="c-faq-header" onclick="toggleFaq(this)">
             <span>What happens if our internet connection drops during peak dinner rush?</span>
-            <i class="las la-angle-down" style="color: var(--gold);"></i>
+            <span class="faq-icon"><i class="las la-plus"></i></span>
         </div>
         <div class="c-faq-body">
             Our Android and iOS Pocket POS apps feature offline SQLite database caching. Service staff can continue punching table orders and printing kitchen tickets locally over your internal WiFi router. Once internet connectivity is restored, all transactions synchronize automatically with our cloud servers.
         </div>
     </div>
 </section>
+
+<script>
+function toggleFaq(header) {
+    var item = header.closest('.c-faq-item');
+    var isOpen = item.classList.contains('active');
+    // Close all
+    document.querySelectorAll('.c-faq-item').forEach(function(el) {
+        el.classList.remove('active');
+    });
+    // Open this one if it was closed
+    if (!isOpen) item.classList.add('active');
+}
+// Open first FAQ by default
+document.addEventListener('DOMContentLoaded', function() {
+    var first = document.querySelector('.c-faq-item');
+    if (first) first.classList.add('active');
+});
+</script>
 @endsection

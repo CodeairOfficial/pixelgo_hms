@@ -113,6 +113,10 @@ class FileInfo
             'path'      => 'assets/images/amenities',
             'size'      => '40x40',
         ];
+        $data['blog'] = [
+            'path'      => 'assets/images/blog',
+            'size'      => '1200x630',
+        ];
         return $data;
     }
 }

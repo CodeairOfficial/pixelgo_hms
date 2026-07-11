@@ -231,6 +231,14 @@ Route::get('support/dispatch/{action}', function ($action) {
     return redirect()->route('owner.login');
 })->name('support.dispatch');
 
+Route::controller(\App\Http\Controllers\BlogController::class)->prefix('blog')->name('blog.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/category/{category}', 'byCategory')->name('byCategory');
+    Route::get('/tag/{tag}', 'byTag')->name('byTag');
+    Route::get('/{slug}', 'detail')->name('detail');
+    Route::get('/{slug}/details', 'detail')->name('details');
+});
+
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::post('/contact', 'contactSubmit');
@@ -239,8 +247,6 @@ Route::controller(\App\Http\Controllers\SiteController::class)->group(function (
     Route::get('cookie-policy', 'cookiePolicy')->name('cookie.policy');
 
     Route::get('/cookie/accept', 'cookieAccept')->name('cookie.accept');
-
-    Route::get('blog/{slug}', 'blogDetails')->name('blog.details');
 
     Route::get('policy/{slug}', 'policyPages')->name('policy.pages');
 

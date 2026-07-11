@@ -1,0 +1,105 @@
+@extends('admin.layouts.app')
+
+@section('panel')
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card b-radius--10 mb-4">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div class="btn-group" role="group">
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'all']) }}" class="btn btn-sm {{ $status == 'all' ? 'btn--primary' : 'btn--outline-primary' }}">
+                            All <span class="badge {{ $status == 'all' ? 'bg--white text--primary' : 'bg--primary text--white' }}">{{ $counts['all'] }}</span>
+                        </a>
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'unread']) }}" class="btn btn-sm {{ $status == 'unread' ? 'btn--warning' : 'btn--outline-warning' }}">
+                            Unread <span class="badge {{ $status == 'unread' ? 'bg--white text--warning' : 'bg--warning text--white' }}">{{ $counts['unread'] }}</span>
+                        </a>
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'read']) }}" class="btn btn-sm {{ $status == 'read' ? 'btn--info' : 'btn--outline-info' }}">
+                            Read <span class="badge {{ $status == 'read' ? 'bg--white text--info' : 'bg--info text--white' }}">{{ $counts['read'] }}</span>
+                        </a>
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'replied']) }}" class="btn btn-sm {{ $status == 'replied' ? 'btn--success' : 'btn--outline-success' }}">
+                            Replied <span class="badge {{ $status == 'replied' ? 'bg--white text--success' : 'bg--success text--white' }}">{{ $counts['replied'] }}</span>
+                        </a>
+                    </div>
+
+                    <form action="{{ route('admin.contact.submissions.index') }}" method="GET" class="d-flex gap-2">
+                        @if($status !== 'all')
+                            <input type="hidden" name="status" value="{{ $status }}">
+                        @endif
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search by name, email, subject..." value="{{ $search }}" style="min-width: 250px;">
+                        <button class="btn btn-sm btn--primary type="submit"><i class="las la-search"></i> Search</button>
+                        @if($search)
+                            <a href="{{ route('admin.contact.submissions.index', ['status' => $status]) }}" class="btn btn-sm btn--danger"><i class="las la-times"></i></a>
+                        @endif
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="card b-radius--10">
+            <div class="card-body p-0">
+                <div class="table-responsive--sm table-responsive">
+                    <table class="table table--light style--two">
+                        <thead>
+                        <tr>
+                            <th>Guest Info</th>
+                            <th>Subject</th>
+                            <th>Submitted On</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @forelse($submissions as $item)
+                            <tr class="{{ $item->status == 0 ? 'fw-bold bg--light' : '' }}">
+                                <td>
+                                    <span class="fw-bold">{{ $item->name }}</span><br>
+                                    <small class="text--muted"><a href="mailto:{{ $item->email }}">{{ $item->email }}</a></small>
+                                    @if($item->phone)
+                                        <br><small class="text--info">{{ $item->phone }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <a href="{{ route('admin.contact.submissions.detail', $item->id) }}" class="text--primary fw-bold">
+                                        {{ strLimit($item->subject ?: 'General Inquiry', 50) }}
+                                    </a>
+                                    <br><small class="text--muted">{{ strLimit($item->message, 70) }}</small>
+                                </td>
+                                <td>
+                                    {{ showDateTime($item->created_at) }}<br>
+                                    <small>{{ diffForHumans($item->created_at) }}</small>
+                                </td>
+                                <td>
+                                    @php echo $item->statusBadge; @endphp
+                                </td>
+                                <td>
+                                    <a href="{{ route('admin.contact.submissions.detail', $item->id) }}" class="btn btn-sm btn-outline--primary" data-bs-toggle="tooltip" title="View & Reply">
+                                        <i class="las la-desktop"></i> Details
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline--danger confirmationBtn"
+                                            data-action="{{ route('admin.contact.submissions.delete', $item->id) }}"
+                                            data-question="Are you sure to delete this contact submission?"
+                                            data-bs-toggle="tooltip" title="Delete">
+                                        <i class="las la-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td class="text-muted text-center" colspan="100%">No contact form submissions found</td>
+                            </tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @if($submissions->hasPages())
+                <div class="card-footer py-4">
+                    {{ paginateLinks($submissions) }}
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+
+<x-confirmation-modal />
+@endsection
