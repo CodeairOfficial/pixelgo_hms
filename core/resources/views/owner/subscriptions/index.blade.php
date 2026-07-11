@@ -1,21 +1,33 @@
 @extends('owner.layouts.app')
 @section('panel')
-    <div class="row mb-4 align-items-center">
-        <div class="col-lg-6 col-md-12 mb-3 mb-lg-0">
-            <h4 class="font-weight-bold text-dark mb-1">@lang('Subscription Overview & Modules')</h4>
-            <p class="text-muted small mb-0">@lang('Manage active operating modules, expand branch limits, or upgrade software plans below.')</p>
-        </div>
-        <div class="col-lg-6 col-md-12 text-lg-end text-start">
-            <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                <a href="{{ route('owner.payment.history') }}" class="btn btn-sm btn--outline-primary d-flex align-items-center gap-1 shadow-sm px-3 py-2 b-radius--5">
-                    <i class="las la-history fs-5"></i> @lang('Billing & Payment History')
-                </a>
-                <a href="{{ route('owner.deposit.index') }}" class="btn btn-sm btn--outline-success d-flex align-items-center gap-1 shadow-sm px-3 py-2 b-radius--5">
-                    <i class="las la-wallet fs-5"></i> @lang('Wallet / Quick Deposit')
-                </a>
+    <div class="card b-radius--10 shadow-sm border-0 mb-4 bg-white p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h4 class="font-weight-bold text-dark mb-1">@lang('Enterprise Billing & Software Hub')</h4>
+                <p class="text-muted small mb-0">@lang('All-in-one control center for operating modules, active branch limits, invoices, and wallet top-ups.')</p>
             </div>
+            <ul class="nav nav-pills custom--pills gap-2" id="subBillingTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active px-4 py-2 font-weight-bold d-flex align-items-center gap-2 shadow-sm" id="pills-modules-tab" data-bs-toggle="pill" data-bs-target="#pills-modules" type="button" role="tab">
+                        <i class="las la-layer-group fs-5"></i> @lang('Operating Modules & OS Calculator')
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link px-4 py-2 font-weight-bold d-flex align-items-center gap-2 shadow-sm" id="pills-history-tab" data-bs-toggle="pill" data-bs-target="#pills-history" type="button" role="tab">
+                        <i class="las la-file-invoice-dollar fs-5"></i> @lang('Invoices & Payment Logs')
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link px-4 py-2 font-weight-bold d-flex align-items-center gap-2 shadow-sm" id="pills-wallet-tab" data-bs-toggle="pill" data-bs-target="#pills-wallet" type="button" role="tab">
+                        <i class="las la-wallet fs-5"></i> @lang('Wallet Top-Up & Auto-Pay')
+                    </button>
+                </li>
+            </ul>
         </div>
     </div>
+
+    <div class="tab-content" id="subBillingTabsContent">
+        <div class="tab-pane fade show active" id="pills-modules" role="tabpanel" aria-labelledby="pills-modules-tab">
 
     <div class="row mb-5">
         <div class="col-lg-12">
@@ -416,7 +428,225 @@
             </div>
         </div>
     </div>
+    </div> <!-- /#pills-modules -->
 
+    <div class="tab-pane fade" id="pills-history" role="tabpanel" aria-labelledby="pills-history-tab">
+        <div class="card b-radius--10 shadow-sm border-0 mb-4">
+            <div class="card-header bg-white p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 font-weight-bold text-dark"><i class="las la-file-invoice-dollar text-primary me-2"></i>@lang('Subscription Invoices & Payment Logs')</h5>
+                <span class="badge badge--info py-2 px-3">@lang('Complete Audit Trail')</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive--sm table-responsive">
+                    <table class="table table--light style--two">
+                        <thead>
+                            <tr>
+                                <th>@lang('Gateway | Transaction')</th>
+                                <th>@lang('Initiated At')</th>
+                                <th>@lang('Pay For')</th>
+                                <th>@lang('Amount')</th>
+                                <th>@lang('Conversion')</th>
+                                <th>@lang('Status')</th>
+                                <th>@lang('Details')</th>
+                                <th>@lang('Action')</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($deposits as $deposit)
+                                <tr>
+                                    <td>
+                                        <span class="fw-bold"> <span class="text-primary">{{ __($deposit->gateway?->name) }}</span> </span>
+                                        <br>
+                                        <small> {{ $deposit->trx }} </small>
+                                    </td>
+                                    <td>
+                                        {{ showDateTime($deposit->created_at) }}
+                                    </td>
+                                    <td>
+                                        @php
+                                            $details = $deposit->detail;
+                                            $planId = $details->plan_id ?? null;
+                                            $planName = null;
+                                            if($planId){
+                                                $plan = \App\Models\Plan::find($planId);
+                                                $planName = $plan ? $plan->name : null;
+                                            }
+                                        @endphp
+                                        
+                                        @if($planName)
+                                            <span class="fw-bold text-primary">{{ $planName }}</span>
+                                        @else
+                                            <span class="fw-bold">{{ $deposit->pay_for_month }} {{ Str::plural('month', $deposit->pay_for_month) }}</span>
+                                        @endif
+                                    </td>
+                                    <td>
+                                        {{ showAmount($deposit->amount) }} + <span class="text-danger" data-bs-toggle="tooltip" title="@lang('Charge')">{{ showAmount($deposit->charge) }} </span>
+                                        <br>
+                                        <strong data-bs-toggle="tooltip" title="@lang('Amount with charge')">
+                                            {{ showAmount($deposit->amount + $deposit->charge) }}
+                                        </strong>
+                                    </td>
+                                    <td>
+                                        1 {{ __(gs()->cur_text) }} = {{ showAmount($deposit->rate, currencyFormat:false) }} {{ __($deposit->method_currency) }}
+                                        <br>
+                                        <strong>{{ showAmount($deposit->final_amount, currencyFormat:false) }} {{ __($deposit->method_currency) }}</strong>
+                                    </td>
+                                    <td>
+                                        @php echo $deposit->statusBadge @endphp
+                                    </td>
+                                    @php
+                                        $details = $deposit->detail != null ? json_encode($deposit->detail) : null;
+                                    @endphp
+                                    <td>
+                                        <button @if ($deposit->method_code >= 1000) data-info="{{ $details }}" @endif @if ($deposit->status == Status::PAYMENT_REJECT) data-admin_feedback="{{ $deposit->admin_feedback }}" @endif class="btn btn-sm btn-outline--primary @if ($deposit->method_code >= 1000) detailBtn @else disabled @endif" title="@lang('Detail')"
+                                            type="button"><i class="la la-desktop"></i>@lang('Detail')</button>
+                                    </td>
+                                    <td>
+                                        <a href="{{ route('owner.payment.print', $deposit->id) }}" class="btn btn-sm btn-outline--info" target="_blank" title="@lang('Print Receipt')">
+                                            <i class="las la-print"></i> @lang('Print')
+                                        </a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td class="text-center" colspan="100%">@lang('No subscription payment invoices found')</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @if ($deposits->hasPages())
+                <div class="card-footer py-4">
+                    {{ paginateLinks($deposits) }}
+                </div>
+            @endif
+        </div>
+    </div> <!-- /#pills-history -->
+
+    <div class="tab-pane fade" id="pills-wallet" role="tabpanel" aria-labelledby="pills-wallet-tab">
+        <div class="row justify-content-center">
+            <div class="col-xl-8 col-lg-10">
+                <div class="card b-radius--10 shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white p-3 border-bottom">
+                        <h5 class="mb-0 font-weight-bold text-dark"><i class="las la-sync text-success me-2"></i>@lang('Auto-Payment Configuration')</h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <form action="{{ route('owner.update.auto.payment.status') }}" class="autoPaymentForm" method="POST">
+                            @csrf
+                            <div class="d-flex flex-wrap flex-sm-nowrap gap-3 justify-content-between align-items-center">
+                                <div>
+                                    <p class="fw-bold mb-1 text-dark fs-6">@lang('Automatic Renewal Billing')</p>
+                                    <p class="mb-0 text-muted small">
+                                        @lang('If auto-payment is enabled, your monthly subscription renewal fee is handled automatically from your available wallet balance.')
+                                    </p>
+                                </div>
+                                <div class="form-group mb-0">
+                                    <input @if (authOwner()->auto_payment) checked @endif data-bs-toggle="toggle" data-height="35" data-off="@lang('Off')" data-offstyle="-danger" data-on="@lang('On')" data-onstyle="-success" data-size="large" data-width="100%" name="auto_payment" type="checkbox" onchange="this.form.submit()">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card b-radius--10 shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white p-3 border-bottom d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 font-weight-bold text-dark"><i class="las la-wallet text-primary me-2"></i>@lang('Manual Wallet Top-Up & Payment Gateways')</h5>
+                        <span class="badge badge--success py-2 px-3">@lang('Advance Top-Up')</span>
+                    </div>
+                    <div class="card-body p-4">
+                        @if ($pendingPayment)
+                            <div class="alert alert-info p-3 mb-4 b-radius--5">
+                                <i class="las la-info-circle fs-5 me-1"></i>
+                                @lang('You have a pending manual payment of') <strong>{{ showAmount($pendingPayment->amount) }}</strong> @lang('for') {{ $pendingPayment->pay_for_month }} @lang('months. Please wait for super admin verification.')
+                            </div>
+                        @endif
+
+                        <form action="{{ route('owner.deposit.insert') }}" method="post">
+                            @csrf
+                            <input name="currency" type="hidden">
+                            <input type="hidden" name="plan_id" id="plan_id" value="{{ authOwner()->plan_id ?? '' }}">
+                            <input type="hidden" name="pay_for_month" id="pay_for_month" value="1">
+
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label font-weight-bold text-dark">@lang('Select Payment Gateway')</label>
+                                        <select class="form-select form--control" name="method_code" required id="gatewaySelect">
+                                            <option value="">@lang('Select One')</option>
+                                            @foreach ($gatewayCurrency as $data)
+                                                <option data-currency="{{ $data->currency }}"
+                                                    data-max_amount="{{ showAmount($data->max_amount, currencyFormat:false) }}"
+                                                    data-min_amount="{{ showAmount($data->min_amount, currencyFormat:false) }}"
+                                                    data-percent_charge="{{ showAmount($data->percent_charge, currencyFormat:false) }}"
+                                                    data-fixed_charge="{{ showAmount($data->fixed_charge, currencyFormat:false) }}"
+                                                    value="{{ $data->method_code }}">
+                                                    {{ __($data->name) }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label class="form-label font-weight-bold text-dark">@lang('Deposit Amount') ({{ __(gs()->cur_text) }})</label>
+                                        <div class="input-group">
+                                            <input type="number" step="any" name="amount" class="form-control form--control" placeholder="0.00" required id="depositAmount">
+                                            <span class="input-group-text bg--primary text-white">{{ __(gs()->cur_text) }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="deposit-summary-box p-3 rounded border bg-light my-3 d-none" id="depositSummary">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted">@lang('Limit'):</span>
+                                    <span class="fw-bold" id="limitText">0 - 0</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-1">
+                                    <span class="text-muted">@lang('Processing Charge'):</span>
+                                    <span class="fw-bold text-danger" id="chargeText">0</span>
+                                </div>
+                                <div class="d-flex justify-content-between border-top pt-2 mt-2">
+                                    <span class="text-dark fw-bold">@lang('Payable Total'):</span>
+                                    <span class="text-primary fw-bold fs-5" id="payableText">0</span>
+                                </div>
+                            </div>
+
+                            <div class="text-end mt-4">
+                                <button type="submit" class="btn btn--primary px-5 py-2 b-radius--5 font-weight-bold shadow-sm">
+                                    <i class="las la-check-circle fs-5 me-1"></i> @lang('Proceed to Payment')
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> <!-- /#pills-wallet -->
+    </div> <!-- /#subBillingTabsContent -->
+
+    {{-- APPROVE MODAL FOR HISTORY --}}
+    <div class="modal fade" id="detailModal" role="dialog" tabindex="-1">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@lang('Details')</h5>
+                    <span aria-label="Close" class="close" data-bs-dismiss="modal" type="button">
+                        <i class="las la-times"></i>
+                    </span>
+                </div>
+                <div class="modal-body">
+                    <ul class="list-group list-group-flush userData mb-2 p-0">
+                    </ul>
+                    <div class="feedback"></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn--dark btn-sm" data-bs-dismiss="modal" type="button">@lang('Close')</button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('style')
@@ -944,6 +1174,72 @@
             $('#base_price_display').text(currentBasePrice.toFixed(2));
             $('#additional_price_display').text(additionalCost.toFixed(2));
             $('#total_price_display').text(total.toFixed(2));
+        }
+
+        // History Detail Modal Handler
+        $('.detailBtn').on('click', function() {
+            var modal = $('#detailModal');
+            var userData = $(this).data('info');
+            var html = '';
+            if (userData && Array.isArray(userData)) {
+                userData.forEach(element => {
+                    if (element.type != 'file') {
+                        html += `
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>${element.name}</span>
+                            <span>${element.value}</span>
+                        </li>`;
+                    }
+                });
+            }
+            modal.find('.userData').html(html);
+
+            if ($(this).data('admin_feedback') != undefined) {
+                var ownerFeedback = `
+                    <div class="my-3">
+                        <strong>@lang('Admin Feedback')</strong>
+                        <p>${$(this).data('admin_feedback')}</p>
+                    </div>
+                `;
+            } else {
+                var ownerFeedback = '';
+            }
+            modal.find('.feedback').html(ownerFeedback);
+            modal.modal('show');
+        });
+
+        // Manual Gateway Deposit Calculation
+        $('#depositAmount, #gatewaySelect').on('input change', function() {
+            let amount = parseFloat($('#depositAmount').val()) || 0;
+            let gateway = $('#gatewaySelect option:selected');
+            
+            if (!gateway.val() || amount <= 0) {
+                $('#depositSummary').addClass('d-none');
+                return;
+            }
+
+            $('#depositSummary').removeClass('d-none');
+            let min = parseFloat(gateway.data('min_amount')) || 0;
+            let max = parseFloat(gateway.data('max_amount')) || 0;
+            let fixed_charge = parseFloat(gateway.data('fixed_charge')) || 0;
+            let percent_charge = parseFloat(gateway.data('percent_charge')) || 0;
+            let currency = gateway.data('currency') || '';
+
+            let charge = fixed_charge + (amount * percent_charge / 100);
+            let payable = amount + charge;
+
+            $('#limitText').text(`${min.toFixed(2)} - ${max.toFixed(2)} {{ __(gs()->cur_text) }}`);
+            $('#chargeText').text(`${charge.toFixed(2)} {{ __(gs()->cur_text) }}`);
+            $('#payableText').text(`${payable.toFixed(2)} {{ __(gs()->cur_text) }}`);
+        });
+
+        // Deep link tab activation
+        if (window.location.hash) {
+            let tabBtn = document.querySelector(`button[data-bs-target="${window.location.hash}"]`);
+            if (tabBtn) {
+                let tab = new bootstrap.Tab(tabBtn);
+                tab.show();
+            }
         }
 
     })(jQuery);

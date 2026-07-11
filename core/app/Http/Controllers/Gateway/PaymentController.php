@@ -85,6 +85,10 @@ class PaymentController extends Controller
 
     public function deposit()
     {
+        if (currentAuth()['type'] == 'owner') {
+            return redirect()->to(route('owner.subscriptions.index') . '#pills-wallet');
+        }
+
         $gatewayCurrency = GatewayCurrency::whereHas('method', function ($gate) {
             $gate->where('status', Status::ENABLE);
         })->with('method')->orderby('name')->get();

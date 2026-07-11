@@ -633,10 +633,7 @@ class OwnerController extends Controller
 
     public function paymentHistory()
     {
-        $pageTitle = 'Subscription History';
-        $deposits  = Deposit::where('status', '!=', Status::PAYMENT_INITIATE)->where('booking_id', 0)->where('owner_id', getOwnerParentId())->searchable(['trx'])->dateFilter()->with('gateway')->latest()->paginate(getPaginate());
-
-        return view('owner.payment_history', compact('pageTitle', 'deposits'));
+        return redirect()->to(route('owner.subscriptions.index') . '#pills-history');
     }
 
     public function paymentPrint($id)
