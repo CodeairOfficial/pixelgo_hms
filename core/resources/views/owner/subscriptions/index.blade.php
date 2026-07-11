@@ -2,7 +2,6 @@
 @section('panel')
     <div class="row mb-5">
         <div class="col-lg-12">
-            <h4 class="mb-3 font-weight-bold text-dark">@lang('My Active Subscriptions')</h4>
             <div class="card b-radius--10 shadow-sm border-0">
                 <div class="card-body p-0">
                     <div class="table-responsive--md table-responsive">
@@ -39,7 +38,7 @@
                                 <td><span class="fw-bold text--primary">{{ $planName }}</span></td>
                                 <td>
                                     @foreach($planModes as $mode)
-                                        <span class="badge badge--info px-2 py-1 me-1">{{ ucfirst($mode) }}</span>
+                                        <span class="mode-badge">{{ ucfirst($mode) }}</span>
                                     @endforeach
                                 </td>
                                 <td><span class="fw-bold">{{ $subscription->outlets }} @lang('Outlet(s)')</span></td>
@@ -201,7 +200,7 @@
                                         <div class="form-check custom--radio d-flex align-items-center">
                                             <input class="form-check-input" type="radio" name="payment_method" id="calc_pay_wallet" value="wallet">
                                             <label class="form-check-label font-weight-bold cursor-pointer ms-2 calc-radio-label" for="calc_pay_wallet">
-                                                <i class="las la-wallet text--success display-6 me-1 align-middle"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()->balance) }} {{ gs('cur_text') }})
+                                                <i class="las la-wallet text--success display-6 me-1 align-middle"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()?->balance ?? 0) }} {{ gs('cur_text') }})
                                             </label>
                                         </div>
                                     </div>
@@ -322,6 +321,18 @@
 
 @push('style')
 <style>
+    .mode-badge {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(99, 102, 241, 0.12)) !important;
+        border: 1px solid rgba(99, 102, 241, 0.35) !important;
+        color: #2563eb !important;
+        font-weight: 700 !important;
+        font-size: 0.82rem !important;
+        padding: 5px 12px !important;
+        border-radius: 20px !important;
+        display: inline-block !important;
+        margin-right: 6px !important;
+        margin-bottom: 4px !important;
+    }
     /* ClickUp-Style Cost Calculator Custom Styles */
     .calc-main-title {
         font-size: 2.3rem;
