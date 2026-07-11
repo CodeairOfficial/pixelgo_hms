@@ -68,13 +68,13 @@
                     <!-- Left Panel: Interactive App/Module Selection Grid -->
                     <div class="calc-left-panel flex-grow-1 bg-white p-4 p-md-5 d-flex flex-column justify-content-between">
                         <div>
-                            <div class="d-flex justify-content-between items-center mb-4 border-bottom pb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
                                 <h4 class="font-weight-bold text-dark mb-0">@lang('Which operating modules do you need?')</h4>
                                 <span class="badge bg-light text-primary border px-3 py-2">@lang('Click cards to select/deselect')</span>
                             </div>
 
-                            <div class="calc-apps-grid grid-wrapper mb-4">
-                                @foreach($availablePlans as $plan)
+                            <div class="calc-apps-grid mb-4">
+                                @foreach($availablePlans->unique('name') as $plan)
                                     @php
                                         $modes = is_array($plan->modes) ? $plan->modes : (json_decode($plan->modes, true) ?? ['hotel']);
                                         $primaryMode = $modes[0] ?? 'hotel';
@@ -120,7 +120,7 @@
                                     <i class="las la-minus"></i>
                                 </button>
                                 <div class="position-relative">
-                                    <input type="number" id="calcOutletsInput" value="1" min="1" max="500" class="form-control calc-outlets-input text-center fw-bold rounded-3 shadow-sm border-2">
+                                    <input type="number" id="calcOutletsInput" value="1" min="1" max="500" class="form-control calc-outlets-input text-center fw-bold rounded-3 shadow-sm border-2 text-dark">
                                 </div>
                                 <button type="button" id="btnPlusOutlet" class="btn btn-light border calc-stepper-btn rounded-3 text-dark fw-bold shadow-sm d-flex align-items-center justify-content-center">
                                     <i class="las la-plus"></i>
@@ -177,19 +177,19 @@
                                 <input type="hidden" name="plan_id" id="calc_plan_id" value="">
                                 <input type="hidden" name="outlets" id="calc_outlets" value="1">
                                 
-                                <div class="mb-4 bg-light p-3 rounded-3 border">
-                                    <label class="d-block text-dark font-weight-bold mb-2 small text-uppercase">@lang('Select Payment Method')</label>
+                                <div class="calc-payment-box mb-4 p-3 rounded-3 border">
+                                    <label class="d-block font-weight-bold mb-2 small text-uppercase calc-payment-label">@lang('Select Payment Method')</label>
                                     <div class="d-flex flex-wrap gap-3">
-                                        <div class="form-check custom--radio me-3">
+                                        <div class="form-check custom--radio me-3 d-flex align-items-center">
                                             <input class="form-check-input" type="radio" name="payment_method" id="calc_pay_razorpay" value="razorpay" checked>
-                                            <label class="form-check-label font-weight-bold cursor-pointer" for="calc_pay_razorpay">
-                                                <i class="las la-credit-card text--primary"></i> @lang('Razorpay (Online / UPI)')
+                                            <label class="form-check-label font-weight-bold cursor-pointer ms-2 calc-radio-label" for="calc_pay_razorpay">
+                                                <i class="las la-credit-card text--primary display-6 me-1 align-middle"></i> @lang('Razorpay (Online / UPI)')
                                             </label>
                                         </div>
-                                        <div class="form-check custom--radio">
+                                        <div class="form-check custom--radio d-flex align-items-center">
                                             <input class="form-check-input" type="radio" name="payment_method" id="calc_pay_wallet" value="wallet">
-                                            <label class="form-check-label font-weight-bold cursor-pointer" for="calc_pay_wallet">
-                                                <i class="las la-wallet text--success"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()->balance) }} {{ gs('cur_text') }})
+                                            <label class="form-check-label font-weight-bold cursor-pointer ms-2 calc-radio-label" for="calc_pay_wallet">
+                                                <i class="las la-wallet text--success display-6 me-1 align-middle"></i> @lang('Wallet Balance') ({{ showAmount(authOwner()->balance) }} {{ gs('cur_text') }})
                                             </label>
                                         </div>
                                     </div>
@@ -230,15 +230,15 @@
                     <div class="modal-body p-4">
                         <h5 id="plan_name" class="font-weight-bold text-dark mb-3"></h5>
                         <div class="form-group mb-3">
-                            <label class="font-weight-bold">@lang('Number of Outlets / Branches')</label>
-                            <input type="number" name="outlets" id="outlets" class="form-control text-center fw-bold" value="1" min="1" required>
+                            <label class="font-weight-bold text-dark">@lang('Number of Outlets / Branches')</label>
+                            <input type="number" name="outlets" id="outlets" class="form-control text-center fw-bold text-dark" value="1" min="1" required>
                         </div>
-                        <div class="bg-light p-3 rounded mb-3 border">
-                            <div class="d-flex justify-content-between mb-1">
+                        <div class="calc-payment-box p-3 rounded mb-3 border">
+                            <div class="d-flex justify-content-between mb-1 text-dark">
                                 <span>@lang('Base Plan Fee'):</span>
                                 <span class="fw-bold"><span id="base_price_display">0</span> {{ gs('cur_text') }}</span>
                             </div>
-                            <div class="d-flex justify-content-between mb-1">
+                            <div class="d-flex justify-content-between mb-1 text-dark">
                                 <span>@lang('Additional Outlets Fee'):</span>
                                 <span class="fw-bold"><span id="additional_price_display">0</span> {{ gs('cur_text') }}</span>
                             </div>
@@ -249,19 +249,21 @@
                             </div>
                         </div>
                         <div class="form-group mb-0">
-                            <label class="form-label font-weight-bold mb-2">@lang('Payment Method')</label>
-                            <div class="d-flex flex-wrap gap-3">
-                                <div class="form-check custom--radio">
-                                    <input class="form-check-input" type="radio" name="payment_method" id="pay_razorpay" value="razorpay" checked>
-                                    <label class="form-check-label font-weight-bold cursor-pointer" for="pay_razorpay">
-                                        <i class="las la-credit-card text--primary"></i> @lang('Razorpay (Online)')
-                                    </label>
-                                </div>
-                                <div class="form-check custom--radio ms-3">
-                                    <input class="form-check-input" type="radio" name="payment_method" id="pay_wallet" value="wallet">
-                                    <label class="form-check-label font-weight-bold cursor-pointer" for="pay_wallet">
-                                        <i class="las la-wallet text--success"></i> @lang('Wallet Balance')
-                                    </label>
+                            <label class="form-label font-weight-bold mb-2 text-dark">@lang('Payment Method')</label>
+                            <div class="calc-payment-box p-3 rounded border">
+                                <div class="d-flex flex-wrap gap-3">
+                                    <div class="form-check custom--radio d-flex align-items-center">
+                                        <input class="form-check-input" type="radio" name="payment_method" id="pay_razorpay" value="razorpay" checked>
+                                        <label class="form-check-label font-weight-bold cursor-pointer ms-2 calc-radio-label" for="pay_razorpay">
+                                            <i class="las la-credit-card text--primary display-6 me-1 align-middle"></i> @lang('Razorpay (Online)')
+                                        </label>
+                                    </div>
+                                    <div class="form-check custom--radio ms-3 d-flex align-items-center">
+                                        <input class="form-check-input" type="radio" name="payment_method" id="pay_wallet" value="wallet">
+                                        <label class="form-check-label font-weight-bold cursor-pointer ms-2 calc-radio-label" for="pay_wallet">
+                                            <i class="las la-wallet text--success display-6 me-1 align-middle"></i> @lang('Wallet Balance')
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -276,7 +278,7 @@
 
     <!-- Custom Quote Modal -->
     <div class="modal fade" id="customQuoteModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog role="document">
+        <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header bg-dark">
                     <h5 class="modal-title text-white">@lang('Enterprise Multi-Outlet Quote')</h5>
@@ -286,11 +288,11 @@
                 </div>
                 <div class="modal-body p-4 text-center">
                     <i class="las la-handshake display-1 text-primary mb-3"></i>
-                    <h4>@lang('Managing 10 or more outlets across India?')</h4>
+                    <h4 class="text-dark font-weight-bold">@lang('Managing 10 or more outlets across India?')</h4>
                     <p class="text-muted">@lang('Our enterprise solutions engineering team provides custom SLAs, dedicated account managers, and volume-discounted pricing brackets tailored directly for multi-property chains.')</p>
-                    <div class="bg-light p-3 rounded text-start mb-3 border">
-                        <p class="mb-1"><i class="las la-envelope text-primary me-2"></i> <strong>Email:</strong> enterprise@pixelgo.live</p>
-                        <p class="mb-0"><i class="las la-phone text-success me-2"></i> <strong>Priority Desk:</strong> +91 (800) 123-PIXEL</p>
+                    <div class="calc-payment-box p-3 rounded text-start mb-3 border">
+                        <p class="mb-1 text-dark"><i class="las la-envelope text-primary me-2"></i> <strong>Email:</strong> enterprise@pixelgo.live</p>
+                        <p class="mb-0 text-dark"><i class="las la-phone text-success me-2"></i> <strong>Priority Desk:</strong> +91 (800) 123-PIXEL</p>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -411,6 +413,40 @@
     .selected-plan-item:hover {
         background: #f1f5f9;
     }
+
+    /* Override and Fix White-on-White Text / Radio Label Colors Absolutely */
+    .calc-outer-card .calc-payment-box,
+    .calc-payment-box {
+        background-color: #f1f5f9 !important;
+        border-color: #cbd5e1 !important;
+    }
+    .calc-outer-card .calc-payment-label,
+    .calc-payment-label {
+        color: #0f172a !important;
+    }
+    .calc-outer-card .calc-radio-label,
+    .calc-outer-card .custom--radio label,
+    .calc-outer-card .form-check-label,
+    .calc-radio-label,
+    .custom--radio label,
+    .form-check-label {
+        color: #1e293b !important;
+        font-weight: 700 !important;
+    }
+    .custom--radio input[type="radio"]:checked + label,
+    .calc-outer-card .custom--radio input[type="radio"]:checked + label {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+    }
+    .custom--radio input[type="radio"] + label::before {
+        border-color: #64748b !important;
+    }
+    .custom--radio input[type="radio"]:checked + label::before {
+        border-color: #2563eb !important;
+    }
+    .custom--radio input[type="radio"]:checked + label::after {
+        background-color: #2563eb !important;
+    }
     @media (max-width: 991px) {
         .calc-divider-badge { display: none !important; }
         .calc-left-panel, .calc-right-panel { min-height: auto; }
@@ -423,9 +459,9 @@
     (function ($) {
         "use strict";
 
-        // Store all available plans in memory
+        // Store unique available plans in memory
         const allPlans = [
-            @foreach($availablePlans as $p)
+            @foreach($availablePlans->unique('name') as $p)
             {
                 id: {{ $p->id }},
                 name: @json($p->name),
