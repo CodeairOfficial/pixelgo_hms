@@ -27,7 +27,6 @@ core/public/assets_bak/
 /develop.sh
 /docker-compose.dev.yml
 /Dockerfile.dev
-/README.md
 /VENDOR_APP_PARITY_GAPS.md
 core/.env
 core\insert_changelog.php
