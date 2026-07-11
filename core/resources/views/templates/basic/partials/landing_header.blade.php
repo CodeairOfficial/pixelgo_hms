@@ -66,6 +66,7 @@ nav#navbar .nav-links {
   display: flex;
   align-items: center;
   gap: 2rem;
+  height: 100%;
 }
 nav#navbar .nav-links > a,
 nav#navbar .nav-dropdown-trigger {
@@ -170,11 +171,13 @@ nav#navbar .btn-primary:hover {
 }
 
 /* ══════════════════════════════════════════
-   NAVBAR DROPDOWNS & MEGA MENU (FIXED GAP & BEAUTIFIED)
+   NAVBAR DROPDOWNS & MEGA MENU (ZERO GAP & STABLE HOVER)
 ══════════════════════════════════════════ */
 nav#navbar .nav-dropdown-wrap {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
 }
 
 /* Dropdown Menu (Company ▾) */
@@ -182,7 +185,7 @@ nav#navbar .dropdown-menu {
   display: none;
   position: absolute;
   left: 0;
-  top: calc(100% + 8px);
+  top: 100%;
   margin-top: 0;
   background: #0d0f1d;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -192,17 +195,17 @@ nav#navbar .dropdown-menu {
   z-index: 1000;
   padding: 10px;
   backdrop-filter: blur(12px);
-  animation: megaMenuFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: megaMenuFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 /* INVISIBLE HOVER BRIDGE TO PREVENT CLOSING WHEN CURSOR MOVES DOWN */
 nav#navbar .dropdown-menu::before,
 nav#navbar .mega-menu::before {
   content: "";
   position: absolute;
-  top: -24px;
-  left: -30px;
-  right: -30px;
-  height: 24px;
+  top: -36px;
+  left: -50px;
+  right: -50px;
+  height: 36px;
   background: transparent;
 }
 nav#navbar .dropdown-item {
@@ -235,7 +238,7 @@ nav#navbar .mega-menu {
   display: none;
   position: absolute;
   left: -220px;
-  top: calc(100% + 8px);
+  top: 100%;
   margin-top: 0;
   background: #0d0f1d;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -246,7 +249,7 @@ nav#navbar .mega-menu {
   padding: 26px;
   backdrop-filter: blur(14px);
   text-align: left;
-  animation: megaMenuFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: megaMenuFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes megaMenuFadeIn {
   0% {
@@ -332,7 +335,7 @@ nav#navbar .mega-icon {
   height: 38px;
 }
 nav#navbar .mega-item:hover .mega-icon {
-  transform: scale(1.15) rotate(5deg);
+  transform: scale(1.06);
   background: rgba(201, 168, 76, 0.12);
   border-color: rgba(201, 168, 76, 0.45);
 }
@@ -456,7 +459,7 @@ nav#navbar .nav-burger.open span:nth-child(3) {
   inset: 0;
   background: #080b18;
   z-index: 100000;
-  padding: 90px 5vw 2rem;
+  padding: 80px 5vw 3rem;
   overflow-y: auto;
 }
 .mobile-menu.open {
@@ -466,29 +469,85 @@ nav#navbar .nav-burger.open span:nth-child(3) {
 .mobile-menu-inner {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 400px;
+  gap: 12px;
+  max-width: 480px;
   margin: 0 auto;
   width: 100%;
 }
-.mobile-menu-inner a {
-  display: block;
-  padding: 12px 16px;
-  color: var(--muted, #a0a6b8);
-  text-decoration: none;
-  font-size: 1rem;
-  font-weight: 500;
+/* Mobile Accordion & Multi-Level Mega Menu Styling */
+.mobile-accordion {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  transition: color 0.2s;
 }
-.mobile-menu-inner a:hover {
+.mobile-accordion-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 4px;
   color: #ffffff;
+  font-weight: 600;
+  font-size: 1.05rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.mobile-accordion-trigger span.arrow {
+  font-size: 0.8rem;
+  transition: transform 0.3s ease;
+  color: var(--gold, #c9a84c);
+}
+.mobile-accordion.open .mobile-accordion-trigger span.arrow {
+  transform: rotate(180deg);
+}
+.mobile-accordion-content {
+  display: none;
+  padding: 8px 0 16px;
+  flex-direction: column;
+  gap: 8px;
+}
+.mobile-accordion.open .mobile-accordion-content {
+  display: flex;
+}
+.mobile-mega-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  text-decoration: none;
+  transition: all 0.2s;
+}
+.mobile-mega-item:active, .mobile-mega-item:hover {
+  background: rgba(201, 168, 76, 0.1);
+  border-color: rgba(201, 168, 76, 0.35);
+}
+.mobile-mega-icon {
+  font-size: 1.35rem;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+}
+.mobile-mega-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+.mobile-mega-desc {
+  font-size: 0.72rem;
+  color: var(--muted, #a0a6b8);
+  margin-top: 2px;
 }
 .mobile-menu-cta {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 20px;
+  gap: 12px;
+  margin-top: 16px;
 }
 .mobile-login-row {
   display: flex;
@@ -631,26 +690,116 @@ body:not(.landing-page) .page-hero-inner {
 
 <div class="mobile-menu" id="mobileMenu">
   <div class="mobile-menu-inner">
-    <div style="font-size:0.65rem;color:var(--muted, #a0a6b8);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Core Modules</div>
-    <a href="{{ route('solutions.hotels') }}" style="padding-left: 24px;">Hotel PMS</a>
-    <a href="{{ route('solutions.restaurant') }}" style="padding-left: 24px;">Restaurant POS</a>
-    <a href="{{ route('solutions.bar') }}" style="padding-left: 24px;">Bar Operations</a>
-    
-    <div style="font-size:0.65rem;color:var(--muted, #a0a6b8);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Specialty</div>
-    <a href="{{ route('solutions.banquet') }}" style="padding-left: 24px;">Banquet &amp; Events</a>
-    <a href="{{ route('solutions.resort') }}" style="padding-left: 24px;">Resort &amp; Day Use</a>
-    <a href="{{ route('marketing.show', 'mobile-app') }}" style="padding-left: 24px;">Flutter Mobile App</a>
+    <!-- Solutions Multi-Level Accordion -->
+    <div class="mobile-accordion open" id="mobileSolutionsAcc">
+      <div class="mobile-accordion-trigger" onclick="document.getElementById('mobileSolutionsAcc').classList.toggle('open')">
+        <span>Solutions</span>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="mobile-accordion-content">
+        <div style="font-size:0.68rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:4px 0 2px 4px;">Core Modules</div>
+        <a href="{{ route('solutions.hotels') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">🛎️</span>
+          <div>
+            <div class="mobile-mega-title">Hotel PMS</div>
+            <div class="mobile-mega-desc">Full hotel desk operations & daily booking engine</div>
+          </div>
+        </a>
+        <a href="{{ route('solutions.restaurant') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">🍽️</span>
+          <div>
+            <div class="mobile-mega-title">Restaurant POS</div>
+            <div class="mobile-mega-desc">Kitchen Order Tickets (KOT) & table management</div>
+          </div>
+        </a>
+        <a href="{{ route('solutions.bar') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">🍺</span>
+          <div>
+            <div class="mobile-mega-title">Bar Operations</div>
+            <div class="mobile-mega-desc">Excise stock logging & drink counter billing</div>
+          </div>
+        </a>
 
-    <div style="font-size:0.65rem;color:var(--muted, #a0a6b8);text-transform:uppercase;letter-spacing:0.08em;margin-top:10px;padding: 0 16px;">Company</div>
-    <a href="{{ route('marketing.show', 'about') }}" style="padding-left: 24px;">About Us</a>
-    <a href="{{ route('contact') }}" style="padding-left: 24px;">Contact Us</a>
+        <div style="font-size:0.68rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:10px 0 2px 4px;">Specialty Modules</div>
+        <a href="{{ route('solutions.banquet') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">🎪</span>
+          <div>
+            <div class="mobile-mega-title">Banquet &amp; Events</div>
+            <div class="mobile-mega-desc">Event booking layouts, catering details &amp; BEO logs</div>
+          </div>
+        </a>
+        <a href="{{ route('solutions.resort') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">🏞️</span>
+          <div>
+            <div class="mobile-mega-title">Resort &amp; Day Use</div>
+            <div class="mobile-mega-desc">Activities scheduler, packages &amp; zone billing</div>
+          </div>
+        </a>
+        <a href="{{ route('marketing.show', 'mobile-app') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">📱</span>
+          <div>
+            <div class="mobile-mega-title">Flutter Mobile App</div>
+            <div class="mobile-mega-desc">Manage entire hotel operations from your phone</div>
+          </div>
+        </a>
 
-    <div class="mobile-menu-cta" style="color:white">
+        <div style="font-size:0.68rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:10px 0 2px 4px;">Why PixelGo</div>
+        <a href="{{ route('marketing.show', 'analytics-dashboard') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">📊</span>
+          <div>
+            <div class="mobile-mega-title">Analytics &amp; AI</div>
+            <div class="mobile-mega-desc">Live occupancy trends &amp; profit tracking</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Company Accordion -->
+    <div class="mobile-accordion" id="mobileCompanyAcc">
+      <div class="mobile-accordion-trigger" onclick="document.getElementById('mobileCompanyAcc').classList.toggle('open')">
+        <span>Company</span>
+        <span class="arrow">▼</span>
+      </div>
+      <div class="mobile-accordion-content">
+        <a href="{{ route('marketing.show', 'about') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">🏢</span>
+          <div>
+            <div class="mobile-mega-title">About Us</div>
+            <div class="mobile-mega-desc">Our mission &amp; hospitality vision</div>
+          </div>
+        </a>
+        <a href="{{ route('marketing.show', 'careers') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">💼</span>
+          <div>
+            <div class="mobile-mega-title">Careers</div>
+            <div class="mobile-mega-desc">Join the PixelGo engineering team</div>
+          </div>
+        </a>
+        <a href="{{ route('marketing.show', 'partner-program') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">🤝</span>
+          <div>
+            <div class="mobile-mega-title">Partner Program</div>
+            <div class="mobile-mega-desc">Grow with our reseller &amp; referral network</div>
+          </div>
+        </a>
+        <a href="{{ route('contact') }}" class="mobile-mega-item">
+          <span class="mobile-mega-icon">✉️</span>
+          <div>
+            <div class="mobile-mega-title">Contact Us</div>
+            <div class="mobile-mega-desc">Get in touch with 24/7 support &amp; sales</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <a href="{{ route('home') }}#comparison" style="padding: 14px 4px; color: #ffffff; font-weight: 600; font-size: 1.05rem; border-bottom: 1px solid rgba(255,255,255,0.08); text-decoration: none; display: block;">Why PixelGo</a>
+
+    <div class="mobile-menu-cta">
       <div class="mobile-login-row">
         <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
         <a href="{{ route('reseller.login') }}" class="btn-ghost reseller-login-btn" style="border-color:rgba(0,212,168,0.25);color:#00d4a8 !important">Reseller Login</a>
       </div>
-      <a href="{{ route('vendor.request') }}" class="btn-primary" style="color: #ffffff !important;">Get Started</a>
+      <a href="{{ route('vendor.request') }}" class="btn-primary" style="color: #ffffff !important; text-align: center; padding: 12px; font-size: 0.95rem;">Register Business</a>
     </div>
   </div>
 </div>
@@ -697,7 +846,7 @@ body:not(.landing-page) .page-hero-inner {
       closeTimer = setTimeout(function() {
         wrap.classList.remove('active');
         menu.style.display = 'none';
-      }, 160); // 160ms buffer allows smooth diagonal mouse movement to items without menu closing!
+      }, 380); // 380ms buffer allows smooth diagonal mouse movement to items without menu closing!
     });
 
     menu.addEventListener('mouseenter', function() {
@@ -713,7 +862,7 @@ body:not(.landing-page) .page-hero-inner {
       closeTimer = setTimeout(function() {
         wrap.classList.remove('active');
         menu.style.display = 'none';
-      }, 160);
+      }, 380);
     });
   }
 
