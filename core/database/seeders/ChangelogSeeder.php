@@ -1609,6 +1609,112 @@ class ChangelogSeeder extends Seeder
                 'is_critical'       => true,
                 'release_date'      => '2026-06-29',
             ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v4.1.0 — Multi-Business Website Platform & Mobile App Evolution
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '4.1.0',
+                'title'        => 'Enterprise Release v4.1.0 - Multi-Business Website Platform & Mobile App Evolution',
+                'summary'      => 'Extended website builder to all 5 business models with multi-outlet support. Built location-first guest mobile app with vendor discovery, guest management dashboard, and comprehensive UX improvements.',
+                'content'      => implode("\n", [
+                    'Enterprise Release v4.1.0 - Multi-Business Website Platform & Mobile App Evolution',
+                    'Release Date: 2026-07-08',
+                    '',
+                    'Added',
+                    '- Multi-Business Website Builder, Guest Management Dashboard, Location-First Guest App, Booking Lookup, In-Stay Dashboard, Public API, Website Analytics, Admin Login-as-Guest.',
+                    '',
+                    'Improved',
+                    '- Vendor KPIs with contrast metrics, persistent navigation state, onboarding progress, smart form defaults.',
+                    '',
+                    'Fixed',
+                    '- Live server 500 error, missing config cache, Gradle corruption.',
+                ]),
+                'features_added' => [
+                    'Multi-Business Website Builder',
+                    'Guest Management Dashboard',
+                    'Guest Discovery App',
+                    'Booking Lookup',
+                    'In-Stay Dashboard',
+                    'Public API',
+                    'Website Analytics',
+                    'Admin Login-as-Guest',
+                ],
+                'features_fixed' => [
+                    'Live server 500 error',
+                    'Missing config cache',
+                    'Gradle corruption',
+                    'file_picker deprecation',
+                ],
+                'features_improved' => [
+                    'Vendor KPI contrast metrics',
+                    'Persistent app state',
+                    'Onboarding progress',
+                    'Smart form defaults',
+                    'Template system',
+                ],
+                'technical_details' => null,
+                'impact_details'    => null,
+                'type'              => 'major',
+                'is_critical'       => true,
+                'release_date'      => '2026-07-08',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v4.2.0 — Landing Page & UI/UX Perfection Suite
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '4.2.0',
+                'title'        => 'Enterprise Release v4.2.0 - Landing Page & UI/UX Perfection Suite',
+                'summary'      => 'Redesigned landing page with continuous hardware-accelerated right-to-left brand logos carousel, pixel-perfect section header alignments, centered blog layout, responsive comparison table CTA buttons, and upgraded core version to v4.2.0.',
+                'content'      => implode("\n", [
+                    'Enterprise Release v4.2.0 - Landing Page & UI/UX Perfection Suite',
+                    'Release Date: 2026-07-11',
+                    '',
+                    'Added',
+                    '- Continuous right-to-left brand logos marquee carousel with hardware-accelerated GPU animations (translate3d) and interactive hover pause.',
+                    '- Responsive Comparison Table footer CTA: Added a dedicated desktop & tablet footer row placing Get Started Free precisely underneath the PixelGo HMS column, while preserving mobile layout.',
+                    '- Upgraded core platform version and dependencies from v4.1.0 to v4.2.0.',
+                    '',
+                    'Improved',
+                    '- Section Header Alignment: Refactored global section headers from bottom-aligned (align-items: end) to top-aligned (align-items: flex-start) and calibrated description top margins so section descriptions start exactly on the top horizontal line of section headings.',
+                    '- Blog Detail Page Polish: Centered blog hero headings, breadcrumbs, tags, and social sharing bars across all screen sizes for balanced editorial aesthetics.',
+                    '- CSS rendering order in landing page templates to ensure style pushes and keyframes execute before DOM rendering.',
+                    '',
+                    'Fixed',
+                    '- Static brand logo grid rendering due to missing @stack(\'style\') directive in landing master layout.',
+                    '- Vertical misalignment between section titles and descriptions in Why Operators Switch and Platform Performance sections.',
+                    '- Left-skewed layout on blog details page.',
+                ]),
+                'features_added' => [
+                    'Right-to-Left Hardware-Accelerated Brand Logos Marquee Carousel',
+                    'Responsive Comparison Table (\'Why Operators Switch\') Footer CTA Row',
+                    'Core System Version & Configuration Upgrade to v4.2.0',
+                ],
+                'features_fixed' => [
+                    'Static brand logos grid animation failure (@stack style missing)',
+                    'Heading and description vertical line offset misalignment',
+                    'Comparison table mobile vs. desktop button placement',
+                ],
+                'features_improved' => [
+                    'Precision top-aligned section headers & descriptions across landing page',
+                    'Centered blog hero, breadcrumbs, and tags layout',
+                    'CSS keyframe injection and style block hierarchy in home & landing templates',
+                ],
+                'technical_details' => [
+                    'Upgraded systemDetails() in helpers.php, config/app.php, and composer.json to v4.2.0',
+                    'Applied GPU-optimized translate3d(-50%, 0, 0) continuous infinite scroll animation to .logos-track',
+                    'Created dedicated table tfoot button cell structure with conditional responsive display toggles',
+                ],
+                'impact_details' => [
+                    'Immersive and dynamic first impression on pixelgo.live landing page with animated brand proof',
+                    'Zero layout shift or awkward text offsets between headings and descriptive copy',
+                    'Conversion-optimized CTA button positioning directly under PixelGo column comparison features',
+                ],
+                'type'              => 'major',
+                'is_critical'       => true,
+                'release_date'      => '2026-07-11',
+            ],
         ];
     }
 }

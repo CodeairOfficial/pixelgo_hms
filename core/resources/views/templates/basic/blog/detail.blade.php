@@ -8,15 +8,19 @@
         background: radial-gradient(circle at 50% 15%, rgba(201, 168, 76, 0.16), transparent 70%), #0b0e1d;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         position: relative;
+        text-align: center;
     }
     .blog-breadcrumb {
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
         font-size: 0.88rem;
         color: #838fae;
-        margin-bottom: 25px;
+        margin: 0 auto 25px auto;
         flex-wrap: wrap;
+        text-align: center;
+        width: 100%;
     }
     .blog-breadcrumb a {
         color: #cbd5e1;
@@ -32,16 +36,22 @@
         color: #ffffff;
         line-height: 1.25;
         max-width: 960px;
-        margin-bottom: 25px;
+        margin: 0 auto 25px auto;
         letter-spacing: -0.02em;
+        text-align: center;
+        width: 100%;
     }
     .blog-detail-meta {
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 20px;
         font-size: 0.92rem;
         color: #a0a8c0;
         flex-wrap: wrap;
+        text-align: center;
+        width: 100%;
+        margin: 0 auto;
     }
     .blog-detail-meta i {
         color: #c9a84c;
@@ -193,8 +203,10 @@
     /* SHARE BAR & TAGS */
     .blog-share-bar {
         display: flex;
-        justify-content: space-between;
+        flex-direction: column;
+        justify-content: center;
         align-items: center;
+        text-align: center;
         flex-wrap: wrap;
         gap: 20px;
         padding: 30px 0;
@@ -205,6 +217,8 @@
     .blog-tags {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
         gap: 8px;
     }
     .blog-tag-pill {
@@ -225,6 +239,7 @@
     .blog-social-buttons {
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 12px;
     }
     .blog-social-btn {
