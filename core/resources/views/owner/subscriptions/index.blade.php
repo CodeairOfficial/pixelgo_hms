@@ -654,21 +654,31 @@
         });
 
         // Extend / Add Outlets button in top active subscription table
-        $(document).on('click', '.extendPlanBtn', function () {
-            let data = $(this).data();
+        $(document).on('click', '.extendPlanBtn', function (e) {
+            e.preventDefault();
+            let $btn = $(this);
             isExtensionMode = true;
-            activeSubscriptionId = data.id;
-            extPlanName = data.name;
-            extBasePrice = parseFloat(data.base) || 0;
-            extOutletPrice = parseFloat(data.outletPrice) || 0;
-            extCurrentOutlets = parseInt(data.outlets) || 1;
-            extCycle = data.cycle || 'Yearly';
-            extExpires = data.expires || 'Lifetime';
+            activeSubscriptionId = $btn.data('id') || $btn.attr('data-id');
+            extPlanName = String($btn.data('name') || $btn.attr('data-name') || 'Subscription');
+            extBasePrice = parseFloat($btn.data('base') || $btn.attr('data-base')) || 0;
+            extOutletPrice = parseFloat($btn.data('outlet-price') || $btn.data('outletPrice') || $btn.attr('data-outlet-price')) || 0;
+            extCurrentOutlets = parseInt($btn.data('outlets') || $btn.attr('data-outlets')) || 1;
+            extCycle = String($btn.data('cycle') || $btn.attr('data-cycle') || 'Yearly');
+            extExpires = String($btn.data('expires') || $btn.attr('data-expires') || 'Lifetime');
 
+            // 1. Immediately animate scroll to the calculator section so user instantly sees action
+            let targetOffset = $('#calc-section').offset();
+            if (targetOffset) {
+                $('html, body').stop().animate({
+                    scrollTop: targetOffset.top - 20
+                }, 400);
+            }
+
+            // 2. Populate extension controls
             $('#calc-ext-plan-title').text(extPlanName);
             $('#calc-ext-meta').text('Current Expiry: ' + extExpires + ' | Active Outlets: ' + extCurrentOutlets + ' | Cycle: ' + extCycle);
             
-            $('#calc-extension-controls').slideDown(250);
+            $('#calc-extension-controls').hide().slideDown(250);
             $('#calc-normal-header').hide();
             $('#calc-standalone-row').hide();
             $('#calc-savings-box').hide();
@@ -677,11 +687,17 @@
             $('#cext_outlets_wrapper').hide();
             $('#cext_extra_outlets').val(1);
 
-            // Highlight matching plan card in the left grid
+            // 3. Safely highlight matching plan card in left grid
             selectedPlanIds = [];
-            const matchingPlan = allPlans.find(p => p.name.toLowerCase() === extPlanName.toLowerCase()) || allPlans.find(p => extPlanName.toLowerCase().includes(p.name.toLowerCase()) || p.name.toLowerCase().includes(extPlanName.toLowerCase()));
-            if (matchingPlan) {
-                selectedPlanIds.push(matchingPlan.id);
+            try {
+                const searchName = extPlanName.toLowerCase();
+                const matchingPlan = allPlans.find(p => String(p.name || '').toLowerCase() === searchName) || 
+                                     allPlans.find(p => searchName.includes(String(p.name || '').toLowerCase()) || String(p.name || '').toLowerCase().includes(searchName));
+                if (matchingPlan) {
+                    selectedPlanIds.push(matchingPlan.id);
+                }
+            } catch (err) {
+                console.error("Plan match error:", err);
             }
 
             $('#calcPurchaseForm').attr('action', `{{ route('owner.subscriptions.extend', '') }}/${activeSubscriptionId}`);
@@ -689,12 +705,11 @@
             $('#calc_action_type').prop('disabled', false).val('duration');
             $('#calc_extra_outlets').prop('disabled', false).val(0);
 
-            updateCalculatorUI();
-
-            // Smooth scroll down to the ClickUp modular calculator section
-            $('html, body').animate({
-                scrollTop: $('#calc-section').offset().top - 30
-            }, 550);
+            try {
+                updateCalculatorUI();
+            } catch (err) {
+                console.error("UI update error:", err);
+            }
         });
 
         $(document).on('change', '.calc-ext-radio', function () {
