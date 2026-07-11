@@ -112,7 +112,7 @@
       <div class="bento-icon-wrap">🖥️</div>
       <h3 class="bento-title">Smart Kitchen Display System (KDS) & Course Management</h3>
       <p class="bento-desc">Replace messy paper ticket printers with sleek touch-screen Kitchen Displays. Orders fired from the waiter terminal or table QR codes instantly appear categorized by appetizer, main course, and dessert with color-coded preparation timers.</p>
-      <div class="bento-visual-box" style="display:flex; justify-content:space-between; color:#ffffff;">
+      <div class="bento-visual-box" style="display:flex; justify-content:space-between; color:#ffffff; flex-wrap: wrap; justify-content: center; text-align: center; max-width: 100%; word-break: break-word;">
         <span>🔥 Course 1: Fired (Appetizers)</span>
         <span style="color:var(--sol-mint);">✔ Course 2: Ready to Serve</span>
       </div>

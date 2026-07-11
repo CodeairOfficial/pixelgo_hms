@@ -136,12 +136,12 @@
       <div class="bento-icon-wrap">🌐</div>
       <h3 class="bento-title">Two-Way AI Channel Manager & Direct Booking Engine</h3>
       <p class="bento-desc">Connect directly to Booking.com, Expedia, Agoda, Airbnb, and your direct website. When a room is booked on any channel, inventory is universally deducted across all channels in under 800 milliseconds, completely eradicating overbooking nightmares.</p>
-      <div class="bento-visual-box" style="display: flex; gap: 15px; align-items: center; justify-content: space-around;">
-        <div style="text-align: center;"><b>Booking.com</b><br><span style="color:var(--sol-mint);">● Synced</span></div>
+      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; text-align: center;">
+        <div><b>Booking.com</b><br><span style="color:var(--sol-mint);">● Synced</span></div>
         <div style="color:var(--sol-muted);">⇄ 0.8s ⇄</div>
-        <div style="text-align: center;"><b>Expedia</b><br><span style="color:var(--sol-mint);">● Synced</span></div>
+        <div><b>Expedia</b><br><span style="color:var(--sol-mint);">● Synced</span></div>
         <div style="color:var(--sol-muted);">⇄ 0.8s ⇄</div>
-        <div style="text-align: center;"><b>Direct Web</b><br><span style="color:var(--sol-gold-bright);">★ 0% Commission</span></div>
+        <div><b>Direct Web</b><br><span style="color:var(--sol-gold-bright);">★ 0% Commission</span></div>
       </div>
     </div>
     
@@ -164,8 +164,8 @@
       <div class="bento-icon-wrap">💳</div>
       <h3 class="bento-title">Unified Room Folio & Cross-Outlet Billing</h3>
       <p class="bento-desc">Whether a guest orders food at your restaurant, drinks at the bar, or books a spa session, every transaction is instantly charged to their master room folio with single-click express checkout and automated GST/tax split billing.</p>
-      <div class="bento-visual-box" style="background: rgba(201,168,76,0.08); border-color: rgba(201,168,76,0.25); color: #ffffff;">
-        ✔ Room 402 Master Folio: $320 Room + $48 Restaurant KOT + $22 Pool Bar = $390 Total (Pre-authorized)
+      <div class="bento-visual-box" style="background: rgba(201,168,76,0.08); border-color: rgba(201,168,76,0.25); color: #ffffff; display: flex; flex-wrap: wrap; justify-content: center; text-align: center; line-height: 1.6;">
+        <span>✔ Room 402 Master Folio: $320 Room + $48 Restaurant KOT + $22 Pool Bar = $390 Total (Pre-authorized)</span>
       </div>
     </div>
   </div>

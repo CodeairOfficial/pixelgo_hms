@@ -2,6 +2,8 @@
      UNIVERSAL 2026 OBSIDIAN & GOLD SOLUTION THEME ENGINE
      Parallax, Motion Design, Bento Grids & Interactive Tabs
 ══════════════════════════════════════════════════════════════ -->
+<link rel="stylesheet" href="{{ asset('assets/global/css/all.min.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/global/css/line-awesome.min.css') }}">
 <style id="pixelgo-solution-universal-css">
 :root {
   --sol-bg: #080b18;
@@ -285,7 +287,7 @@ body {
   flex-direction: column !important;
   height: 100% !important;
   grid-column: span 1 !important;
-  justify-content: space-between !important;
+  justify-content: flex-start !important;
 }
 .bento-card:hover {
   background: var(--sol-card-hover);
@@ -293,8 +295,18 @@ body {
   transform: translateY(-6px);
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(201, 168, 76, 0.05);
 }
-.bento-card.col-span-2 {
-  grid-column: span 1 !important;
+@media (min-width: 1200px) {
+  .bento-card.col-span-2 {
+    grid-column: span 2 !important;
+  }
+}
+@media (min-width: 861px) and (max-width: 1199px) {
+  .bento-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .bento-card.col-span-2 {
+    grid-column: span 2 !important;
+  }
 }
 .bento-icon-wrap {
   width: 54px;
@@ -308,6 +320,7 @@ body {
   font-size: 1.6rem;
   margin-bottom: 22px;
   transition: transform 0.3s;
+  flex-shrink: 0;
 }
 .bento-card:hover .bento-icon-wrap {
   transform: scale(1.1) rotate(6deg);
@@ -323,16 +336,33 @@ body {
   font-size: 0.94rem;
   color: var(--sol-muted);
   line-height: 1.6;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 .bento-visual-box {
-  margin-top: auto;
-  background: rgba(8, 11, 24, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
-  padding: 16px;
-  font-size: 0.82rem;
-  color: #cbd5e1;
+  margin-top: auto !important;
+  background: rgba(8, 11, 24, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+  padding: 16px !important;
+  font-size: 0.82rem !important;
+  color: #cbd5e1 !important;
+  line-height: 1.5 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  text-align: center !important;
+}
+.bento-visual-box > div, .bento-visual-box > span {
+  max-width: 100% !important;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
 }
 
 /* ── 3. INTERACTIVE TABbed SHOWCASE SECTION ── */
