@@ -20,7 +20,7 @@ class RazorpayController extends Controller
             ->firstOrFail();
 
         $pageTitle = 'Razorpay Payment';
-        $successUrl = route('owner.deposit.index');
+        $successUrl = route('owner.subscriptions.index');
         return view('owner.payment.razorpay', compact('deposit', 'pageTitle', 'successUrl'));
     }
 
@@ -50,56 +50,90 @@ class RazorpayController extends Controller
 
             $api->utility->verifyPaymentSignature($attributes);
 
-            // Payment successful - update deposit and owner
+            // Payment successful - update deposit
             $deposit->status = Status::PAYMENT_SUCCESS;
             $deposit->save();
 
             $owner = Owner::find($deposit->owner_id);
-            $owner->expire_at = $owner->expire_at->addMonths($deposit->pay_for_month);
-            $owner->save();
+            
+            $isWalletTopUp = ($deposit->pay_for_month == 0 || $deposit->pay_for_month === null);
 
-            // Create transaction record
-            $transaction = new Transaction();
-            $transaction->owner_id = $owner->id;
-            $transaction->amount = $deposit->amount;
-            $transaction->post_balance = $owner->balance;
-            $transaction->charge = $deposit->charge;
-            $transaction->trx_type = '-';
-            $transaction->details = 'Subscription payment via Razorpay';
-            $transaction->trx = $deposit->trx;
-            $transaction->remark = 'subscription_payment';
-            $transaction->save();
+            if ($isWalletTopUp) {
+                // Wallet Top-up: Add amount to owner's wallet balance
+                $owner->balance += $deposit->amount;
+                $owner->save();
+
+                // Create transaction record
+                $transaction = new Transaction();
+                $transaction->owner_id = $owner->id;
+                $transaction->amount = $deposit->amount;
+                $transaction->post_balance = $owner->balance;
+                $transaction->charge = 0;
+                $transaction->trx_type = '+';
+                $transaction->details = 'Wallet top-up via Razorpay';
+                $transaction->trx = $deposit->trx;
+                $transaction->remark = 'wallet_topup';
+                $transaction->save();
+            } else {
+                // Subscription Payment: Extend subscription
+                $owner->expire_at = $owner->expire_at->addMonths($deposit->pay_for_month);
+                $owner->save();
+
+                // Create transaction record
+                $transaction = new Transaction();
+                $transaction->owner_id = $owner->id;
+                $transaction->amount = $deposit->amount;
+                $transaction->post_balance = $owner->balance;
+                $transaction->charge = $deposit->charge;
+                $transaction->trx_type = '-';
+                $transaction->details = 'Subscription payment via Razorpay';
+                $transaction->trx = $deposit->trx;
+                $transaction->remark = 'subscription_payment';
+                $transaction->save();
+
+                // Send notification
+                try {
+                    notify($owner, 'BILL_PAYMENT_COMPLETED', [
+                        'amount_per_month' => showAmount($deposit->amount / max($deposit->pay_for_month, 1), currencyFormat: false),
+                        'total_month' => $deposit->pay_for_month,
+                        'amount' => showAmount($deposit->amount, currencyFormat: false),
+                        'charge' => showAmount($transaction->charge, currencyFormat: false),
+                        'final_amount' => showAmount($deposit->final_amount, currencyFormat: false),
+                        'expire_at' => showDateTime($owner->expire_at, 'd M, Y'),
+                        'trx' => $transaction->trx
+                    ]);
+                } catch (\Exception $e) {
+                    // Notification failure should not block payment success
+                }
+            }
 
             // Credit Reseller Commission
-            \App\Models\Reseller::creditCommission($owner, $deposit->amount, $deposit->trx);
+            try {
+                \App\Models\Reseller::creditCommission($owner, $deposit->amount, $deposit->trx);
+            } catch (\Exception $e) {
+                // Commission failure should not block payment success
+            }
 
             // Enable autopay if requested
             if ($request->has('enable_autopay')) {
                 $owner->auto_payment = 1;
-                $owner->razorpay_customer_id = $request->razorpay_payment_id; // Store for future autopay
+                $owner->razorpay_customer_id = $request->razorpay_payment_id;
                 $owner->save();
             }
 
-            // Send notification
-            notify($owner, 'BILL_PAYMENT_COMPLETED', [
-                'amount_per_month' => showAmount($deposit->amount / $deposit->pay_for_month, currencyFormat: false),
-                'total_month' => $deposit->pay_for_month,
-                'amount' => showAmount($deposit->amount, currencyFormat: false),
-                'charge' => showAmount($transaction->charge, currencyFormat: false),
-                'final_amount' => showAmount($deposit->final_amount, currencyFormat: false),
-                'expire_at' => showDateTime($owner->expire_at, 'd M, Y'),
-                'trx' => $transaction->trx
-            ]);
+            $successMessage = $isWalletTopUp 
+                ? 'Wallet top-up of ' . showAmount($deposit->amount) . ' completed successfully!' 
+                : 'Subscription payment completed successfully! Your subscription has been extended.';
 
-            $notify[] = ['success', 'Subscription payment completed successfully! Your subscription has been extended.'];
-            return to_route('owner.deposit')->withNotify($notify);
+            $notify[] = ['success', $successMessage];
+            return to_route('owner.subscriptions.index')->withNotify($notify);
 
         } catch (\Exception $e) {
             $deposit->status = Status::PAYMENT_REJECT;
             $deposit->save();
 
             $notify[] = ['error', 'Payment verification failed: ' . $e->getMessage()];
-            return to_route('owner.deposit')->withNotify($notify);
+            return to_route('owner.subscriptions.index')->withNotify($notify);
         }
     }
 

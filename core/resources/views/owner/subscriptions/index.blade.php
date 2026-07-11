@@ -564,8 +564,8 @@
 
                         <form action="{{ route('owner.deposit.insert') }}" method="post">
                             @csrf
-                            <input name="currency" type="hidden">
-                            <input type="hidden" name="plan_id" id="plan_id" value="{{ authOwner()->plan_id ?? '' }}">
+                            <input name="currency" type="hidden" value="{{ gs()->cur_text }}">
+                            <input type="hidden" name="plan_id" id="plan_id" value="">
                             <input type="hidden" name="pay_for_month" id="pay_for_month" value="1">
 
                             <div class="row g-4">

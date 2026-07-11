@@ -118,6 +118,10 @@ class PaymentController extends Controller
             if ($request->plan_id) {
                 $payFor = 'nullable';
                 $amountValidation = 'nullable';
+            } elseif ($request->gateway == 'razorpay' && $request->amount > 0) {
+                // Direct wallet top-up via Razorpay - use user-typed amount
+                $payFor = 'nullable';
+                $amountValidation = 'required|numeric|gt:0';
             } else {
                 $payFor = 'required|integer|gt:0|lte:' . gs('maximum_payment_month');
                 $amountValidation = 'nullable|numeric|gt:0';
@@ -144,6 +148,9 @@ class PaymentController extends Controller
             if ($request->plan_id) {
                 $plan = Plan::findOrFail($request->plan_id);
                 $amount = $plan->price;
+            } elseif ($request->gateway == 'razorpay' && $request->amount > 0) {
+                // Direct wallet top-up via Razorpay - use the user-typed amount as-is
+                $amount = $request->amount;
             } else {
                 $amount = $request->pay_for_month * gs('bill_per_month');
             }
@@ -372,21 +379,7 @@ class PaymentController extends Controller
 
     protected function processRazorpayPayment($request, $amount, $owner)
     {
-        if (!$this->razorpay) {
-            $key = trim((string) (config('razorpay.key') ?: env('RAZORPAY_KEY', '')));
-            $secret = trim((string) (config('razorpay.secret') ?: env('RAZORPAY_SECRET', '')));
-            $this->razorpay = new Api($key, $secret);
-        }
-
-        // Create Razorpay order
-        $order = $this->razorpay->order->create([
-            'receipt' => 'deposit_' . $owner->id . '_' . time(),
-            'amount' => $amount * 100, // Convert to paise
-            'currency' => gs('cur_text'), // e.g., INR
-            'notes' => ['owner_id' => $owner->id, 'pay_for_month' => $request->pay_for_month ?? 0],
-        ]);
-
-        // Save to deposits table
+        // Save to deposits table - Razorpay order will be created on the confirm page via AJAX
         $deposit = new Deposit();
         $deposit->owner_id = $owner->id;
         $deposit->method_code = 0; // Razorpay
@@ -396,7 +389,8 @@ class PaymentController extends Controller
         $deposit->rate = 1;
         $deposit->final_amount = $amount;
         $deposit->btc_amount = 0;
-        $deposit->btc_wallet = $order->id; // Using btc_wallet field to store order_id
+        $deposit->btc_wallet = '';
+        $deposit->trx = getTrx();
         $deposit->pay_for_month = $request->pay_for_month ?? 0;
         if ($request->plan_id) {
             $deposit->detail = ['plan_id' => $request->plan_id];
@@ -406,7 +400,7 @@ class PaymentController extends Controller
 
         session()->put('Track', $deposit->trx);
 
-        // Redirect to confirmation page where Razorpay checkout form will be shown
+        // Redirect to Razorpay confirmation page where checkout form will be shown
         return to_route('owner.deposit.razorpay.confirm', ['trx' => $deposit->trx]);
     }
 
