@@ -1289,6 +1289,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   };
 
+  let autoFeatureTimer = null;
+
   function initFeaturesRedesign() {
     if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
       gsap.registerPlugin(ScrollTrigger);
@@ -1343,7 +1345,8 @@ document.addEventListener('DOMContentLoaded', function() {
     track.addEventListener('pointerdown', () => { isTouching = true; }, { passive: true });
     track.addEventListener('pointerup', () => { isTouching = false; }, { passive: true });
 
-    let autoTimer = setInterval(() => {
+    if (autoFeatureTimer) clearInterval(autoFeatureTimer);
+    autoFeatureTimer = setInterval(() => {
       if (window.innerWidth > 767 || isTouching) return;
       currentCardIdx = (currentCardIdx + 1) % cards.length;
       goToFeatureCard(currentCardIdx);
