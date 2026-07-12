@@ -250,6 +250,11 @@
                         <span class="dropdown-menu__caption"> @lang('2FA Security')</span>
                     </a>
 
+                    <a class="dropdown-menu__item d-flex align-items-center px-3 py-2 text-warning font-weight-bold" href="{{ route('owner.pwa.dashboard') }}">
+                        <i class="dropdown-menu__icon las la-mobile-alt"></i>
+                        <span class="dropdown-menu__caption">@lang('Ground Staff App (PWA)')</span>
+                    </a>
+
                     <a class="dropdown-menu__item d-flex align-items-center px-3 py-2" href="{{ route('owner.logout') }}">
                         <i class="dropdown-menu__icon las la-sign-out-alt"></i>
                         <span class="dropdown-menu__caption">@lang('Logout')</span>

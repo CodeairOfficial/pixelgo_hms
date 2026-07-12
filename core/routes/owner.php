@@ -57,6 +57,9 @@ use App\Http\Controllers\Owner\Restaurant\ReportController as RestoReportControl
 
 
 
+Route::get('pwa/manifest.json', [\App\Http\Controllers\Owner\PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('pwa/service-worker.js', [\App\Http\Controllers\Owner\PwaController::class, 'serviceWorker'])->name('pwa.sw');
+
 Route::middleware('owner.guest')->group(function () {
     Route::controller(LoginController::class)->group(function () {
         Route::get('/', 'showLoginForm')->name('login');
@@ -103,6 +106,24 @@ Route::middleware('owner')->group(function () {
         Route::controller(\App\Http\Controllers\Owner\ShiftController::class)->group(function () {
             Route::get('shift/select', 'selectMode')->withoutMiddleware(\App\Http\Middleware\CheckShiftSelection::class)->name('shift.select');
             Route::post('shift/start', 'startShift')->withoutMiddleware(\App\Http\Middleware\CheckShiftSelection::class)->name('shift.start');
+        });
+
+        // Ground Staff Mobile PWA Routes
+        Route::controller(\App\Http\Controllers\Owner\PwaController::class)->prefix('pwa')->name('pwa.')->group(function () {
+            Route::get('/dashboard', 'dashboard')->name('dashboard');
+            Route::get('/change-language/{lang}', 'changeLanguage')->name('language');
+            
+            // Housekeeping
+            Route::get('/housekeeping', 'housekeeping')->name('housekeeping');
+            Route::post('/housekeeping/room-status/{id}', 'updateRoomStatus')->name('housekeeping.room-status');
+            Route::post('/housekeeping/task-status/{id}', 'updateTaskStatus')->name('housekeeping.task-status');
+            Route::post('/housekeeping/checklist-toggle/{taskId}/{itemId}', 'toggleChecklistItem')->name('housekeeping.checklist-toggle');
+            
+            // Waiter
+            Route::get('/waiter', 'waiter')->name('waiter');
+            Route::get('/waiter/items/{categoryId}', 'getRestaurantItems')->name('waiter.items');
+            Route::post('/waiter/place-order', 'placeOrder')->name('waiter.place-order');
+            Route::post('/waiter/order-status/{id}', 'updateOrderStatus')->name('waiter.order-status');
         });
 
         Route::controller(OwnerController::class)->group(function () {

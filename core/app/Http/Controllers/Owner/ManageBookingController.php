@@ -250,6 +250,16 @@ class ManageBookingController extends Controller
         $booking->checked_out_at = now();
         $booking->save();
 
+        // Mark checked out rooms as dirty for housekeeping
+        try {
+            $roomIds = $booking->activeBookedRooms()->pluck('room_id')->filter()->toArray();
+            if (!empty($roomIds)) {
+                \App\Models\Room::whereIn('id', $roomIds)->update(['cleanliness_status' => 'dirty']);
+            }
+        } catch (\Exception $e) {
+            \Log::error("Failed to mark rooms dirty on checkout: " . $e->getMessage());
+        }
+
         // Send Guest Checkout & Invoice Notification
         try {
             $recipient = $booking->user ?? $booking->guest;
