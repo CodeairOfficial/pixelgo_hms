@@ -167,7 +167,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->validateCsrfTokens(
-            except: ['user/deposit', 'ipn*', 'subscription/checkout/*/verify']
+            except: ['user/deposit', 'ipn*', 'subscription/checkout/*/verify', 'webhook/razorpay/*']
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {
