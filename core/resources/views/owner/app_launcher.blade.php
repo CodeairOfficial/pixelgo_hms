@@ -12,9 +12,9 @@
                     <h1 class="fw-bold tracking-tight text-white mb-2" style="font-size: 2.8rem; text-shadow: 0 10px 30px rgba(0,0,0,0.5);">Welcome to Your Business OS</h1>
                     <p class="text-white-50 fs-5">Select an application to start working</p>
                     
-                    <div class="mx-auto mt-4" style="max-width: 500px; position: relative;">
-                        <input type="text" id="appSearchInput" class="form-control form-control-lg rounded-pill search-input" placeholder="Search apps, settings, or guests... (Ctrl+K)" style="padding-left: 50px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); color: #fff;">
-                        <i class="las la-search" style="position: absolute; left: 20px; top: 16px; font-size: 1.3rem; color: rgba(255,255,255,0.4);"></i>
+                    <div class="mx-auto mt-4 px-3" style="max-width: 500px; position: relative;">
+                        <input type="text" id="appSearchInput" class="form-control form-control-lg rounded-pill search-input" placeholder="Search" style="padding-left: 50px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); color: #fff;">
+                        <i class="las la-search" style="position: absolute; left: 35px; top: 16px; font-size: 1.3rem; color: rgba(255,255,255,0.4);"></i>
                     </div>
                 </div>
 
@@ -271,42 +271,52 @@
     /* Mobile Responsiveness */
     @media (max-width: 768px) {
         .dock-panel {
-            flex-wrap: wrap;
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
             border-radius: 24px;
-            padding: 1.2rem;
-            gap: 1.5rem;
+            padding: 1.5rem 1rem !important;
+            gap: 2rem 0.8rem !important;
             width: 100%;
-            max-width: 450px;
+            max-width: 420px;
             justify-content: center;
+            justify-items: center;
             background: rgba(18, 15, 23, 0.4);
         }
         .dock-item {
-            width: 65px !important;
-            height: 85px !important; /* extra space for static label */
-            flex-direction: column;
-            justify-content: flex-start;
+            width: 100% !important;
+            max-width: 90px !important;
+            height: auto !important;
+            flex-direction: column !important;
+            justify-content: flex-start !important;
+            align-items: center !important;
+            padding-bottom: 5px !important;
         }
         .dock-icon {
             width: 60px !important;
             height: 60px !important;
             border-radius: 16px !important;
+            margin-bottom: 8px !important;
         }
         .dock-icon i {
             font-size: 2rem !important;
         }
         .dock-label {
-            position: static;
+            position: static !important;
             transform: none !important;
             opacity: 1 !important;
             background: none !important;
             border: none !important;
             box-shadow: none !important;
             padding: 0 !important;
-            margin-top: 6px;
-            font-size: 0.7rem !important;
-            color: rgba(255, 255, 255, 0.7) !important;
-            text-align: center;
-            width: 100%;
+            margin-top: 0px !important;
+            font-size: 0.72rem !important;
+            font-weight: 500 !important;
+            line-height: 1.2 !important;
+            color: rgba(255, 255, 255, 0.85) !important;
+            text-align: center !important;
+            width: 100% !important;
+            white-space: normal !important;
+            word-break: break-word !important;
         }
     }
 </style>
