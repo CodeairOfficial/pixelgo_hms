@@ -734,7 +734,7 @@
       gap: 0.5rem;
     }
     .mock-metric {
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: 0.75rem;
       padding: 0.75rem 0.5rem;
@@ -769,7 +769,7 @@
       }
     }
     .mock-bookings {
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: 0.75rem;
       padding: 0.75rem;
@@ -819,7 +819,7 @@
     }
 
     .mock-chart-box {
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: 0.75rem;
       padding: 0.75rem;
@@ -861,7 +861,7 @@
     }
     .mock-status {
       flex: 1;
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: 0.5rem;
       padding: 0.5rem 0.75rem;
@@ -1058,7 +1058,7 @@
       gap: 8px;
       padding: 0.75rem 1.5rem;
       border-radius: 0.75rem;
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       color: #ffffff;
       font-weight: 600;
@@ -1113,7 +1113,7 @@
       border-bottom: 1px solid var(--hairline);
     }
     .module-row:hover {
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
     }
     .module-idx {
       width: 2.5rem;
@@ -1205,7 +1205,7 @@
     .problem-stat {
       display: flex;
       gap: 1rem;
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: var(--radius-card);
       padding: 1.25rem;
@@ -1371,7 +1371,7 @@
 
     .feature-visual {
       width: 100%;
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: var(--radius-card);
       padding: 1.5rem;
@@ -1399,7 +1399,7 @@
       font-weight: 600;
       color: var(--ink-soft);
       text-align: center;
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       transition: all 0.25s;
     }
@@ -1456,7 +1456,7 @@
       position: relative;
     }
     .sync-node {
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: 0.75rem;
       padding: 0.75rem;
@@ -1542,7 +1542,7 @@
       align-items: center;
       gap: 1rem;
       padding: 0.75rem 1rem;
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border: 1px solid var(--hairline);
       border-radius: 0.75rem;
       transition: all 0.3s;
@@ -1615,7 +1615,7 @@
     .comp-table th {
       font-weight: 600;
       color: var(--ink-soft);
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
     }
     .comp-table th.th-pixelgo {
       background: rgba(76, 111, 255, 0.04);
@@ -1806,7 +1806,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       padding: 0.375rem 0.5rem;
       border-radius: 0.5rem;
       font-size: 0.5625rem;
@@ -1931,7 +1931,7 @@
       border: 1px solid var(--hairline);
     }
     .blog-card:hover {
-      background: rgba(255, 255, 255, 0.02);
+      background: var(--surface-card); box-shadow: 0 4px 12px rgba(0,0,0,0.02);
       border-color: var(--brand-light);
       transform: translateY(-5px);
     }
@@ -3472,7 +3472,7 @@
     <!-- 5) Business Modules Section -->
     <section class="modules-section" id="modules">
       <div>
-        <div class="eyebrow tone-light">Business Modules</div>
+        <div class="eyebrow tone-dark">Business Modules</div>
         <h2 class="modules-title" id="modulesTitle">One Platform.<br>Five Worlds.</h2>
       </div>
 
