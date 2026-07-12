@@ -123,6 +123,18 @@
 
                             <li class="list-group-item d-flex flex-wrap flex-sm-nowrap gap-2 justify-content-between align-items-center">
                                 <div>
+                                    <p class="fw-bold mb-0">@lang('WhatsApp Notification')</p>
+                                    <p class="mb-0">
+                                        <small>@lang('If you enable this module, the system will send WhatsApp messages to users where needed. Otherwise, no WhatsApp message will be sent.') <code>@lang('So be sure before disabling this module that, the system doesn\'t need to send any WhatsApp messages.')</code></small>
+                                    </p>
+                                </div>
+                                <div class="form-group">
+                                    <input type="checkbox" data-width="100%" data-size="large" data-onstyle="-success" data-offstyle="-danger" data-bs-toggle="toggle" data-height="35" data-on="@lang('Enable')" data-off="@lang('Disable')" name="wn" @if (gs('wn')) checked @endif>
+                                </div>
+                            </li>
+
+                            <li class="list-group-item d-flex flex-wrap flex-sm-nowrap gap-2 justify-content-between align-items-center">
+                                <div>
                                     <p class="fw-bold mb-0">@lang('Push Notification')</p>
                                     <p class="mb-0">
                                         <small>

@@ -34,6 +34,9 @@
                         <a href="{{ route('owner.gst.report.gstr1', array_merge(request()->query(), ['format' => 'csv'])) }}" class="btn btn-sm btn--warning">
                             <i class="las la-file-csv"></i> @lang('CSV')
                         </a>
+                        <a href="{{ route('owner.gst.report.gstr1', array_merge(request()->query(), ['format' => 'json'])) }}" class="btn btn-sm btn--info">
+                            <i class="las la-file-code"></i> @lang('GSTR-1 JSON')
+                        </a>
                     </div>
                 </div>
                 <div class="card-body p-0">
@@ -95,7 +98,7 @@
                 <div class="card-footer">
                     <small class="text-muted">
                         <strong>@lang('Note'):</strong>
-                        @lang('Customer GSTIN is not stored per booking — all rows are aggregated as B2C. HSN 996311 (accommodation) and 996331 (food & beverage) are assumed. Intra-state supply is assumed, so CGST/SGST are split 50/50 from total tax and IGST is reported as zero. Review with your accountant before filing.')
+                        @lang('This report aggregates transactions from rooms, resort packages, event/banquet bookings, restaurant POS, and bar POS. Real-time CGST, SGST, IGST, and state Excise VAT are calculated and reported based on configured home state vs. guest Place of Supply. For B2B sales, guest GSTIN is recorded and exported in the GSTR-1 Offline JSON tool format. HSN/SAC codes are applied: 996311 (Accommodation/Resort/Events), 996331 (F&B/Restaurant), and 996321 (Bar/Beverages). Review with your accountant before final filing.')
                     </small>
                 </div>
             </div>

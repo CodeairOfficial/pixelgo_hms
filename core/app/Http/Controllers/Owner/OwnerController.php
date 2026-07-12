@@ -133,10 +133,11 @@ class OwnerController extends Controller
                                 ->whereNull('clock_out')
                                 ->latest()
                                 ->first();
-                          if ($activeShift) {
-                              $activeShift->clock_out = \Carbon\Carbon::now();
-                              $activeShift->save();
-                          }
+                           if ($activeShift) {
+                               $activeShift->clock_out = \Carbon\Carbon::now();
+                               $activeShift->save();
+                               \App\Lib\ShiftSummaryHelper::sendShiftSummary($activeShift);
+                           }
                       }
                  }
             }
@@ -686,6 +687,7 @@ class OwnerController extends Controller
                 // Clock out of old shift
                 $activeShift->clock_out = \Carbon\Carbon::now();
                 $activeShift->save();
+                \App\Lib\ShiftSummaryHelper::sendShiftSummary($activeShift);
 
                 // Clock in to new property
                 $attendance = new \App\Models\HrmAttendance();

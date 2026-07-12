@@ -130,19 +130,74 @@
                     </div>
                 </div>
 
-                <div class="row mt-5">
-                    <div class="col-md-6 text-center">
-                        <p>_______________________</p>
-                        <p class="fw-bold">Client Signature</p>
+                {{-- Payment Recording Section --}}
+                @php $eventDue = $booking->total_amount - $booking->paid_amount; @endphp
+                <hr class="mt-5 no-print">
+                <div class="row mt-4 no-print">
+                    <div class="col-md-6">
+                        <h5 class="mb-2">@lang('Payment Summary')</h5>
+                        <table class="table table-sm table-borderless">
+                            <tr><th>@lang('Total Amount'):</th><td class="text-right">{{ getAmount($booking->total_amount) }}</td></tr>
+                            <tr><th>@lang('Paid Amount'):</th><td class="text-right text--success">{{ getAmount($booking->paid_amount) }}</td></tr>
+                            <tr><th>@lang('Due Amount'):</th><td class="text-right text--danger">{{ getAmount($eventDue) }}</td></tr>
+                        </table>
                     </div>
-                    <div class="col-md-6 text-center">
-                        <p>_______________________</p>
-                        <p class="fw-bold">Authorized Signatory</p>
+                    <div class="col-md-6">
+                        @if($eventDue > 0)
+                        <h5 class="mb-2">@lang('Record Payment')</h5>
+                        <form action="{{ route('owner.features.events.bookings.payment', $booking->id) }}" method="POST" id="eventPaymentForm">
+                            @csrf
+                            <div class="form-group mb-2">
+                                <input type="number" name="amount" class="form-control form-control-sm" value="{{ $eventDue }}" min="0.01" step="0.01" required id="eventPaymentAmount">
+                            </div>
+                            <div class="form-group mb-2">
+                                <select name="payment_method" class="form-control form-control-sm" id="eventPaymentMethod">
+                                    <option value="cash">@lang('Cash')</option>
+                                    <option value="upi">@lang('UPI (Dynamic QR)')</option>
+                                    <option value="bank_transfer">@lang('Bank Transfer')</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn--success w-100">
+                                <i class="las la-money-bill"></i> @lang('Record Payment')
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline--success w-100 mt-1" id="eventUpiBtn" style="display:none;">
+                                <i class="las la-qrcode"></i> @lang('Show UPI QR Code')
+                            </button>
+                        </form>
+                        @else
+                        <div class="alert alert-success mt-3"><i class="las la-check-circle"></i> @lang('Fully Paid')</div>
+                        @endif
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
+</div>
+
+{{-- UPI Dynamic QR Payment Modal --}}
+<div class="modal fade" id="eventUpiModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg--success text-white">
+        <h5 class="modal-title text-white"><i class="las la-qrcode"></i> @lang('UPI Dynamic QR Payment')</h5>
+        <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body text-center p-4">
+        <h4 class="mb-3 text--success" style="font-weight:600;">@lang('Amount'): ₹<span id="eventUpiAmount">0.00</span></h4>
+        <p class="text-muted mb-4" style="font-size:0.9rem;">@lang('Scan the QR code below using any UPI App (GPay, PhonePe, Paytm, BHIM) to pay.')</p>
+        <div class="qr-container mb-4 p-3 bg-light rounded d-inline-block shadow-sm">
+          <img id="eventUpiQrImg" src="" alt="UPI QR" style="max-width:220px;height:220px;">
+        </div>
+        <div class="mb-3"><a id="eventUpiDeepLink" href="#" class="btn btn-outline--success btn-sm d-md-none w-100"><i class="las la-mobile"></i> @lang('Open in UPI App')</a></div>
+        <div class="alert alert-info py-2" style="font-size:0.85rem;"><i class="las la-info-circle"></i> @lang('Ask guest to scan and pay, then confirm below.')</div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn--dark" data-bs-dismiss="modal">@lang('Cancel')</button>
+        <button type="button" class="btn btn--success" id="eventUpiConfirmBtn"><i class="las la-check-circle"></i> @lang('Confirm Payment Received')</button>
+      </div>
+    </div>
+  </div>
 </div>
 @endsection
 
@@ -170,5 +225,53 @@
         document.body.innerHTML = originalContents;
         location.reload();
     }
+
+    (function($){
+        "use strict";
+        var upiVpa = @json(authOwner()->upi_id ?? 'pixelgo@upi');
+        var upiName = @json(authOwner()->upi_name ?? (trim((authOwner()->firstname ?? '') . ' ' . (authOwner()->lastname ?? '')) ?: 'PixelGo HMS'));
+        var bookingId = {{ $booking->id }};
+
+        // Toggle UPI button visibility
+        $('#eventPaymentMethod').on('change', function(){
+            if ($(this).val() === 'upi') {
+                $('#eventUpiBtn').show();
+            } else {
+                $('#eventUpiBtn').hide();
+            }
+        });
+
+        // Show UPI QR modal
+        $('#eventUpiBtn').on('click', function(){
+            var amount = parseFloat($('#eventPaymentAmount').val());
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount first.');
+                return;
+            }
+            var upiString = 'upi://pay?pa=' + encodeURIComponent(upiVpa)
+                + '&pn=' + encodeURIComponent(upiName)
+                + '&am=' + amount.toFixed(2)
+                + '&tr=EVENT' + bookingId
+                + '&tn=EventBooking' + bookingId
+                + '&cu=INR';
+            var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(upiString);
+            $('#eventUpiAmount').text(amount.toFixed(2));
+            $('#eventUpiQrImg').attr('src', qrUrl);
+            $('#eventUpiDeepLink').attr('href', upiString);
+            $('#eventUpiModal').modal('show');
+        });
+
+        // Confirm and submit form
+        $('#eventUpiConfirmBtn').on('click', function(){
+            $('#eventUpiModal').modal('hide');
+            $('#eventPaymentForm').submit();
+        });
+    })(jQuery);
 </script>
+@endpush
+
+@push('style')
+<style>
+    @media print { .no-print { display: none !important; } }
+</style>
 @endpush

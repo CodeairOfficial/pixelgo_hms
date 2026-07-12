@@ -82,7 +82,8 @@
                         <div class="od-section mb-3 guest-new-fields">
                             <label class="d-block mb-1">@lang('Payment Method')</label>
                             <div>
-                                <label class="me-3"><input type="radio" name="payment_method" value="cash"> @lang('Cash')</label>
+                                <label class="me-3"><input type="radio" name="payment_method" value="cash" checked> @lang('Cash')</label>
+                                <label class="me-3"><input type="radio" name="payment_method" value="upi"> @lang('UPI (Dynamic QR)')</label>
                                 <label><input type="radio" name="payment_method" value="online"> @lang('Online')</label>
                             </div>
                         </div>
@@ -202,6 +203,44 @@
     </div>
   </div>
  </div>
+
+<!-- UPI Payment Modal -->
+<div class="modal fade" id="upiPaymentModal" tabindex="-1" role="dialog" aria-hidden="true" data-bs-backdrop="static" data-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg--success text-white">
+        <h5 class="modal-title text-white"><i class="las la-qrcode"></i> @lang('UPI Dynamic QR Payment')</h5>
+        <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body text-center p-4">
+        <h4 class="mb-3 text--success" style="font-weight: 600;">@lang('Amount Due'): {{ $general->cur_sym }}<span id="upiModalAmount">0.00</span></h4>
+        <p class="text-muted mb-4" style="font-size: 0.9rem;">@lang('Scan the QR code below using any UPI App (GPay, PhonePe, Paytm, BHIM) to pay.')</p>
+        
+        <div class="qr-container mb-4 p-3 bg-light rounded d-inline-block shadow-sm">
+          <img id="upiModalQrImg" src="" alt="UPI QR Code" style="max-width: 220px; height: 220px;">
+        </div>
+
+        <div class="mb-3">
+          <a id="upiModalDeepLink" href="#" class="btn btn-outline--success btn-sm d-md-none w-100 mb-2">
+            <i class="las la-mobile"></i> @lang('Open in UPI App')
+          </a>
+        </div>
+        
+        <div class="alert alert-info py-2" role="alert" style="font-size: 0.85rem;">
+          <i class="las la-info-circle"></i> @lang('Ask guest to scan, complete the payment on their device, then verify the payment below.')
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" class="btn btn--dark" data-dismiss="modal" data-bs-dismiss="modal">@lang('Cancel')</button>
+        <button type="button" class="btn btn--success" id="upiModalConfirmBtn">
+          <i class="las la-check-circle"></i> @lang('Confirm Payment Received')
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
 @push('script')
     <script>
@@ -477,7 +516,15 @@
                                 }
                             });
                         });
-                        $('#orderSuccessModal').modal('show');
+                        if (response.payment_method === 'upi') {
+                            $('#upiModalAmount').text(parseFloat(response.amount).toFixed(2));
+                            $('#upiModalQrImg').attr('src', response.qr_code_url);
+                            $('#upiModalDeepLink').attr('href', response.upi_string);
+                            $('#upiModalConfirmBtn').data('order-id', orderId).data('amount', response.amount);
+                            $('#upiPaymentModal').modal('show');
+                        } else {
+                            $('#orderSuccessModal').modal('show');
+                        }
 
                         notify('success', response.success);
                         cart = {};
@@ -489,6 +536,37 @@
                     }
                 });
             });
+            $('#upiModalConfirmBtn').on('click', function(){
+                const orderId = $(this).data('order-id');
+                const amount = $(this).data('amount');
+                $(this).prop('disabled', true).html('<i class="las la-spinner la-spin"></i> Processing...');
+
+                $.ajax({
+                    url: `{{ url('vendor/restaurant/order') }}/${orderId}/payments`,
+                    method: 'POST',
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        method: 'upi',
+                        amount: amount,
+                        reference: 'UPI Dynamic QR'
+                    },
+                    success: function() {
+                        notify('success', "@lang('Payment verified and recorded successfully!')");
+                        $('#upiPaymentModal').modal('hide');
+                        $('#upiModalConfirmBtn').prop('disabled', false).html('<i class="las la-check-circle"></i> Confirm Payment Received');
+                        
+                        // Set status to paid in success modal
+                        $('#orderStatusSelect').val('paid');
+                        $('#orderSuccessModal').modal('show');
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON?.message || '@lang('Failed to record payment.')';
+                        notify('error', msg);
+                        $('#upiModalConfirmBtn').prop('disabled', false).html('<i class="las la-check-circle"></i> Confirm Payment Received');
+                    }
+                });
+            });
+
         })(jQuery);
     </script>
 @endpush

@@ -282,19 +282,30 @@
                     {{-- Financials Tab --}}
                     <div class="tab-pane fade" id="financials" role="tabpanel" aria-labelledby="financials-tab">
                         <div class="row gy-3">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="form-group">
                                     <label>@lang('Tax Name')</label>
                                     <input class="form-control" name="tax_name" required type="text" value="{{ old('tax_name', $setting->tax_name) }}">
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="form-group">
                                     <label>@lang('GSTIN')</label>
                                     <input class="form-control" name="gstin" type="text" value="{{ old('gstin', $setting->gstin ?? '') }}" placeholder="@lang('Optional')">
                                 </div>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>@lang('State / Union Territory')</label>
+                                    <select class="form-control" name="state_code">
+                                        <option value="">@lang('-- Select State --')</option>
+                                        @foreach(\App\Lib\TaxHelper::getStateList() as $code => $state)
+                                            <option value="{{ $code }}" {{ old('state_code', $setting->state_code ?? '') == $code ? 'selected' : '' }}>{{ $state }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
                                 <div class="form-group">
                                     <label>@lang('Tax Percentage')</label>
                                     <div class="input-group">

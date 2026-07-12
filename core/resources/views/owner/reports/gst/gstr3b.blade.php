@@ -118,7 +118,7 @@
                 </div>
                 <div class="card-footer">
                     <small class="text-muted">
-                        @lang('Tax is split 50/50 as CGST/SGST under intra-state assumption. ITC, reverse charge, and adjustments must be entered manually on the GST portal.')
+                        @lang('This summary is aggregated in real-time from bookings, resort packages, event bookings, restaurant POS, and bar POS transactions. Outward supplies include CGST, SGST, IGST, and state Excise VAT calculated based on Place of Supply. ITC and reverse charge details must be filed manually.')
                     </small>
                 </div>
             </div>

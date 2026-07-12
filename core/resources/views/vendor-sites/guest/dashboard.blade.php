@@ -78,7 +78,7 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <a href="{{ route('guest.booking.detail', $booking->id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                                        <a href="{{ url('guest/booking/' . $booking->id) }}" class="btn btn-sm btn-outline-primary">View</a>
                                     </td>
                                 </tr>
                                 @empty

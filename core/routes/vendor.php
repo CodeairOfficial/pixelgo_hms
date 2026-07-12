@@ -45,6 +45,7 @@ $vendorRoutes = function () {
     Route::middleware('auth:guest')->prefix('guest')->name('vendor.guest.')->group(function () {
         Route::get('/dashboard', [GuestDashboardController::class, 'dashboard'])->name('dashboard');
         Route::get('/bookings', [GuestDashboardController::class, 'bookings'])->name('bookings');
+        Route::get('/booking/{id}', [GuestDashboardController::class, 'bookingDetail'])->name('booking.detail');
         Route::get('/profile', [GuestDashboardController::class, 'profile'])->name('profile');
         Route::post('/profile', [GuestDashboardController::class, 'updateProfile'])->name('profile.update');
     });

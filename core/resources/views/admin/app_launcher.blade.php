@@ -4,17 +4,17 @@
 <div class="page-wrapper default-version">
     @include('admin.partials.topnav', ['is_launcher' => true])
     
-    <div class="body-wrapper" style="padding-left: 0; background-color: #f8f9fa; min-height: 100vh;">
-        <div class="bodywrapper__inner" style="padding-top: 80px; display: flex; flex-direction: column; align-items: center;">
+    <div class="body-wrapper" style="padding-left: 0; background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 50%, #0d1b2a 100%); min-height: 100vh; overflow-x: hidden;">
+        <div class="bodywrapper__inner" style="padding-top: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 80px);">
             
-            <div class="container mt-5">
+            <div class="container py-5">
                 <div class="text-center mb-5">
-                    <h2 class="fw-bold" style="color: #2c3e50;">Super Admin Workspace</h2>
-                    <p class="text-muted">Select an administrative module to manage the system</p>
+                    <h1 class="fw-bold tracking-tight text-white mb-2" style="font-size: 2.8rem; text-shadow: 0 10px 30px rgba(0,0,0,0.5);">Super Admin Workspace</h1>
+                    <p class="text-white-50 fs-5">Select an administrative module to manage the system</p>
                     
                     <div class="mx-auto mt-4" style="max-width: 500px; position: relative;">
-                        <input type="text" id="appSearchInput" class="form-control form-control-lg rounded-pill shadow-sm" placeholder="Search modules or settings... (Ctrl+K)" style="padding-left: 45px; border: 1px solid #e0e0e0;">
-                        <i class="las la-search" style="position: absolute; left: 20px; top: 15px; font-size: 1.2rem; color: #a0a0a0;"></i>
+                        <input type="text" id="appSearchInput" class="form-control form-control-lg rounded-pill search-input" placeholder="Search modules or settings... (Ctrl+K)" style="padding-left: 50px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); color: #fff;">
+                        <i class="las la-search" style="position: absolute; left: 20px; top: 16px; font-size: 1.3rem; color: rgba(255,255,255,0.4);"></i>
                     </div>
                 </div>
 
@@ -28,59 +28,50 @@
                     ];
                 @endphp
 
-                <h5 class="text-center mb-4 text-muted fw-bold">Main Modules</h5>
-                <div class="row justify-content-center g-3 g-md-4 mb-5">
-                    @foreach($appIcons as $mode => $app)
-                        <div class="col-6 col-md-4 col-lg-2">
-                            <a href="{{ route('admin.switch.mode', ['app' => $mode]) }}" class="app-card-link text-decoration-none">
-                                <div class="app-card text-center p-3 p-md-4 transition-all h-100" style="border-radius: 20px; background: #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s;">
-                                    <div class="app-icon-wrapper mx-auto mb-2 mb-md-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px; border-radius: 25%; background: {{ $app['color'] }}15; color: {{ $app['color'] }};">
-                                        <i class="las {{ $app['icon'] }}" style="font-size: 2.5rem;"></i>
+                <!-- Admin Modules Section -->
+                <div>
+                    <h5 class="text-center mb-4 text-white-50 fw-bold uppercase tracking-wider text-xs">Main Modules</h5>
+                    <div class="dock-outer">
+                        <div class="dock-panel">
+                            @foreach($appIcons as $mode => $app)
+                                <a href="{{ route('admin.switch.mode', ['app' => $mode]) }}" class="dock-item" data-label="{{ $app['title'] }}" data-desc="{{ $app['desc'] }}">
+                                    <div class="dock-icon" style="color: {{ $app['color'] }}; background: {{ $app['color'] }}15;">
+                                        <i class="las {{ $app['icon'] }}"></i>
                                     </div>
-                                    <h6 class="fw-bold text-dark mb-1" style="font-size: 0.9rem;">{{ $app['title'] }}</h6>
-                                    <span class="text-muted small d-none d-md-block" style="font-size: 0.75rem;">{{ $app['desc'] }}</span>
-                                </div>
-                            </a>
+                                    <div class="dock-label">{{ $app['title'] }}</div>
+                                </a>
+                            @endforeach
                         </div>
-                    @endforeach
+                    </div>
                 </div>
 
             </div>
-
         </div>
     </div>
 </div>
 
 @push('style')
 <style>
-    /* App Launcher specific header styling to blend seamlessly */
+    /* Topnav integration styling */
     .app-launcher-header {
-        background-color: #f8f9fa !important; /* Match the body wrapper */
+        background-color: rgba(13, 27, 42, 0.8) !important;
         box-shadow: none !important;
-        border-bottom: none !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+        backdrop-filter: blur(10px) !important;
         position: fixed;
-        width: 100vw !important;
-        max-width: 100vw !important;
+        width: 100% !important;
         left: 0 !important;
-        right: 0 !important;
         margin-left: 0 !important;
-        margin-right: 0 !important;
-        padding: 8px 12px !important;
+        padding: 15px 30px !important;
         z-index: 1000;
     }
-    @media (min-width: 576px) {
-        .app-launcher-header {
-            padding: 15px 30px !important;
-        }
-    }
     
-    /* Animated divider below the header */
     .app-launcher-header::after {
         content: '';
         position: absolute;
         bottom: 0;
         left: 0;
-        height: 3px;
+        height: 2px;
         width: 100%;
         background: linear-gradient(90deg, #3498db, #e67e22, #27ae60, #8e44ad, #e74c3c, #3498db);
         background-size: 200% 100%;
@@ -92,7 +83,6 @@
         100% { background-position: -100% 0; }
     }
 
-    /* Adjust text and icon colors for the light header */
     .app-launcher-header .navbar-user__name,
     .app-launcher-header .icon i,
     .app-launcher-header .notification-bell i,
@@ -100,28 +90,23 @@
     .app-launcher-header .navbar-search-field::placeholder,
     .app-launcher-header .navbar-search-field,
     .app-launcher-header .las.la-ellipsis-v {
-        color: #2c3e50 !important;
+        color: rgba(255, 255, 255, 0.85) !important;
     }
 
     .app-launcher-header .navbar-search-field {
-        background-color: rgba(0, 0, 0, 0.05) !important;
-        border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        background-color: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
     }
 
     .app-launcher-header .btn-outline-dark {
-        color: #2c3e50 !important;
-        border-color: #2c3e50 !important;
+        color: rgba(255, 255, 255, 0.8) !important;
+        border-color: rgba(255, 255, 255, 0.2) !important;
     }
     .app-launcher-header .btn-outline-dark:hover {
-        background-color: #2c3e50 !important;
-        color: #fff !important;
+        background-color: #fff !important;
+        color: #0d1b2a !important;
     }
 
-    .app-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 30px rgba(0,0,0,0.1) !important;
-    }
-    /* Hide sidebar and toggle button on launcher page for a clean view */
     .sidebar {
         display: none !important;
     }
@@ -131,28 +116,174 @@
     .body-wrapper {
         margin-left: 0 !important;
     }
+
+    /* Search Input styling */
+    .search-input:focus {
+        background: rgba(255,255,255,0.06) !important;
+        border-color: #3498db !important;
+        box-shadow: 0 0 25px rgba(52, 152, 219, 0.3) !important;
+    }
+
+    /* Dock styling - Desktop (default) */
+    .dock-outer {
+        margin: 0 auto;
+        display: flex;
+        max-width: 100%;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem;
+    }
+
+    .dock-panel {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        width: fit-content;
+        gap: 2.2rem;
+        border-radius: 36px;
+        background: rgba(18, 15, 23, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 1.2rem 2.8rem;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(25px);
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .dock-item {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 26px;
+        cursor: pointer;
+        outline: none;
+        width: 100px;
+        height: 100px;
+        transition: width 0.15s cubic-bezier(0.25, 1, 0.5, 1), height 0.15s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .dock-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        border-radius: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        transition: transform 0.2s ease, border-color 0.2s;
+    }
+
+    .dock-item:hover .dock-icon {
+        border-color: rgba(255, 255, 255, 0.25);
+        transform: scale(1.05);
+    }
+
+    .dock-icon i {
+        font-size: 3.4rem;
+    }
+
+    .dock-label {
+        position: absolute;
+        bottom: -2.8rem;
+        left: 50%;
+        transform: translateX(-50%) translateY(-5px);
+        width: max-content;
+        white-space: nowrap;
+        border-radius: 0.375rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background-color: rgba(18, 15, 23, 0.95);
+        padding: 0.25rem 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #fff;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(8px);
+        z-index: 100;
+    }
+
+    .dock-item:hover .dock-label {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+
+    /* Tablet Responsiveness */
+    @media (min-width: 769px) and (max-width: 1024px) {
+        .dock-panel {
+            gap: 1.6rem;
+            padding: 1rem 2.2rem;
+            border-radius: 30px;
+        }
+        .dock-item {
+            width: 85px;
+            height: 85px;
+            border-radius: 20px;
+        }
+        .dock-icon {
+            border-radius: 20px;
+        }
+        .dock-icon i {
+            font-size: 2.8rem;
+        }
+        .dock-label {
+            bottom: -2.5rem;
+        }
+    }
+
+    /* Mobile Responsiveness */
+    @media (max-width: 768px) {
+        .dock-panel {
+            flex-wrap: wrap;
+            border-radius: 24px;
+            padding: 1.2rem;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 450px;
+            justify-content: center;
+            background: rgba(18, 15, 23, 0.4);
+        }
+        .dock-item {
+            width: 65px !important;
+            height: 85px !important; /* extra space for static label */
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+        .dock-icon {
+            width: 60px !important;
+            height: 60px !important;
+            border-radius: 16px !important;
+        }
+        .dock-icon i {
+            font-size: 2rem !important;
+        }
+        .dock-label {
+            position: static;
+            transform: none !important;
+            opacity: 1 !important;
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            margin-top: 6px;
+            font-size: 0.7rem !important;
+            color: rgba(255, 255, 255, 0.7) !important;
+            text-align: center;
+            width: 100%;
+        }
+    }
 </style>
 @endpush
 
 @push('script')
 <script>
-    function switchAdminModeLauncher(mode) {
-        $.post("{{ route('admin.switch.mode') }}", {
-            _token: "{{ csrf_token() }}",
-            app: mode
-        }, function(response) {
-            if (response.status === 'success') {
-                window.location.href = "{{ route('admin.dashboard') }}?app=1";
-            }
-        });
-    }
-
-    // Global command palette (Ctrl+K) and Search filtering
     $(document).ready(function() {
         const searchInput = $('#appSearchInput');
-        const appCards = $('.app-card-link');
+        const dockItems = $('.dock-item');
 
-        // Ctrl+K to focus search
+        // Ctrl+K command palette
         $(document).keydown(function(e) {
             if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
                 e.preventDefault();
@@ -160,22 +291,74 @@
             }
         });
 
-        // Filter apps based on input
+        // Search Filter logic
         searchInput.on('input', function() {
             const searchTerm = $(this).val().toLowerCase();
 
-            appCards.each(function() {
-                const card = $(this);
-                const title = card.find('h6').text().toLowerCase();
-                const desc = card.find('span').text().toLowerCase();
+            dockItems.each(function() {
+                const item = $(this);
+                const label = item.data('label').toLowerCase();
+                const desc = item.data('desc').toLowerCase();
 
-                if (title.includes(searchTerm) || desc.includes(searchTerm)) {
-                    card.parent().fadeIn(200); // .col element
+                if (label.includes(searchTerm) || desc.includes(searchTerm)) {
+                    item.css('display', 'inline-flex').fadeIn(200);
                 } else {
-                    card.parent().fadeOut(200);
+                    item.fadeOut(200);
                 }
             });
         });
+
+        // Dock Hover Proximity Effect for Desktop
+        if (!window.matchMedia('(max-width: 768px)').matches) {
+            $('.dock-panel').each(function() {
+                const panel = $(this);
+                const items = panel.find('.dock-item');
+
+                panel.on('mousemove', function(e) {
+                    const mouseX = e.clientX;
+                    
+                    // Determine parameters based on screen size
+                    let baseItemSize = 100;
+                    let magnification = 145;
+                    let distance = 160;
+
+                    if (window.matchMedia('(max-width: 1024px)').matches) {
+                        baseItemSize = 85;
+                        magnification = 120;
+                        distance = 135;
+                    }
+
+                    items.each(function() {
+                        const item = $(this);
+                        const rect = this.getBoundingClientRect();
+                        const itemCenterX = rect.left + rect.width / 2;
+                        const dist = Math.abs(mouseX - itemCenterX);
+
+                        let size = baseItemSize;
+                        if (dist < distance) {
+                            const factor = 1 - (dist / distance);
+                            size = baseItemSize + (magnification - baseItemSize) * Math.sin(factor * Math.PI / 2);
+                        }
+
+                        item.css({
+                            width: `${size}px`,
+                            height: `${size}px`
+                        });
+                    });
+                });
+
+                panel.on('mouseleave', function() {
+                    let baseItemSize = 100;
+                    if (window.matchMedia('(max-width: 1024px)').matches) {
+                        baseItemSize = 85;
+                    }
+                    items.css({
+                        width: `${baseItemSize}px`,
+                        height: `${baseItemSize}px`
+                    });
+                });
+            });
+        }
     });
 </script>
 @endpush

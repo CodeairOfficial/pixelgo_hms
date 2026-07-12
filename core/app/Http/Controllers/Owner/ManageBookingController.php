@@ -248,8 +248,31 @@ class ManageBookingController extends Controller
         $booking->activeBookedRooms()->update(['status' => Status::BOOKING_CHECKOUT]);
         $booking->status = Status::BOOKING_CHECKOUT;
         $booking->checked_out_at = now();
-
         $booking->save();
+
+        // Send Guest Checkout & Invoice Notification
+        try {
+            $recipient = $booking->user ?? $booking->guest;
+            if ($recipient) {
+                $hash = md5($booking->id . $booking->created_at);
+                $invoiceUrl = route('guest.invoice.download', [$booking->booking_number, $hash]);
+                
+                // Get rooms list
+                $roomNumbers = $booking->bookedRooms->pluck('room.room_number')->filter()->unique()->join(', ');
+                if (empty($roomNumbers)) {
+                    $roomNumbers = $booking->bookedRooms->pluck('room_number')->filter()->unique()->join(', ');
+                }
+                
+                notify($recipient, 'BOOKING_CHECKOUT', [
+                    'fullname' => $recipient->fullname,
+                    'room_numbers' => $roomNumbers,
+                    'booking_number' => $booking->booking_number,
+                    'invoice_url' => $invoiceUrl
+                ]);
+            }
+        } catch (\Exception $e) {
+            \Log::error("Failed to send guest checkout notification: " . $e->getMessage());
+        }
 
         try {
             $notificationService = new \App\Services\NotificationService();

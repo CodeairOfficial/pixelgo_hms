@@ -40,6 +40,8 @@ class BusinessOutlet extends Model
         'is_default',
         'is_active',
         'settings',
+        'state_code',
+        'vat_percent',
     ];
 
     /**

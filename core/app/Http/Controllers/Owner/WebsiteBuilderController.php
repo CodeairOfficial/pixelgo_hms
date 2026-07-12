@@ -480,6 +480,58 @@ class WebsiteBuilderController extends Controller
         return view('owner.website.testimonials.index', compact('pageTitle', 'testimonials'));
     }
 
+    public function storeTestimonial(Request $request)
+    {
+        $owner = authOwner();
+        $request->validate([
+            'guest_name' => 'required|string|max:255',
+            'guest_email' => 'nullable|email|max:255',
+            'title' => 'required|string|max:255',
+            'rating' => 'required|integer|min:1|max:5',
+            'review_text' => 'required|string',
+        ]);
+
+        $testimonial = new Testimonial();
+        $testimonial->owner_id = $owner->id;
+        $testimonial->hotel_id = $this->getHotelIdForOwner($owner) ?: 0;
+        $testimonial->outlet_id = getCurrentOutletId() ?: 0;
+        $testimonial->guest_name = $request->guest_name;
+        $testimonial->guest_email = $request->guest_email;
+        $testimonial->title = $request->title;
+        $testimonial->rating = $request->rating;
+        $testimonial->review_text = $request->review_text;
+        $testimonial->is_approved = $request->has('is_approved') ? true : false;
+        $testimonial->save();
+
+        $notify[] = ['success', 'Testimonial created successfully!'];
+        return back()->withNotify($notify);
+    }
+
+    public function updateTestimonial(Request $request, $id)
+    {
+        $owner = authOwner();
+        $testimonial = Testimonial::where('owner_id', $owner->id)->findOrFail($id);
+        
+        $request->validate([
+            'guest_name' => 'required|string|max:255',
+            'guest_email' => 'nullable|email|max:255',
+            'title' => 'required|string|max:255',
+            'rating' => 'required|integer|min:1|max:5',
+            'review_text' => 'required|string',
+        ]);
+
+        $testimonial->guest_name = $request->guest_name;
+        $testimonial->guest_email = $request->guest_email;
+        $testimonial->title = $request->title;
+        $testimonial->rating = $request->rating;
+        $testimonial->review_text = $request->review_text;
+        $testimonial->is_approved = $request->has('is_approved') ? true : false;
+        $testimonial->save();
+
+        $notify[] = ['success', 'Testimonial updated successfully!'];
+        return back()->withNotify($notify);
+    }
+
     public function approveTestimonial($id)
     {
         $owner = authOwner();
@@ -764,7 +816,9 @@ class WebsiteBuilderController extends Controller
             'faqs' => WebsiteFaq::where('owner_id', $owner->id)->count(),
             'brands' => WebsiteBrand::where('owner_id', $owner->id)->count(),
             'modules' => $website->activeModules()->count(),
-            'total_visitors' => \App\Models\WebsiteAnalytic::where('website_id', $website->id)->distinct('visitor_ip')->count(),
+            'total_visitors' => \Illuminate\Support\Facades\Schema::hasColumn('website_analytics', 'visitor_ip')
+                ? \App\Models\WebsiteAnalytic::where('website_id', $website->id)->distinct('visitor_ip')->count()
+                : (int) \App\Models\WebsiteAnalytic::where('hotel_id', $website->hotel_id ?? 0)->sum('unique_visitors'),
         ];
     }
 

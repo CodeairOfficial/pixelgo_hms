@@ -89,7 +89,7 @@
                 </div>
                 <div class="card-footer">
                     <small class="text-muted">
-                        @lang('GSTR-9 is the annual return consolidating GSTR-1/3B for the financial year. Reconcile against monthly GSTR-3B filings and books before filing on the GST portal.')
+                        @lang('GSTR-9 is the annual return consolidating GSTR-1/3B for the financial year. This is aggregated in real-time from bookings, resort packages, event bookings, restaurant POS, and bar POS transactions. Reconcile against monthly GSTR-3B filings and books before filing on the GST portal.')
                     </small>
                 </div>
             </div>

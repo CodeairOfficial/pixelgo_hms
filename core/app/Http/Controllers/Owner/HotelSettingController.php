@@ -105,6 +105,7 @@ class HotelSettingController extends Controller
         }
         $hotelSetting->tax_name                = $request->tax_name;
         $hotelSetting->gstin                   = $request->gstin;
+        $hotelSetting->state_code              = $request->state_code;
         $hotelSetting->tax_percentage          = $request->tax_percentage;
         $hotelSetting->checkin_time            = $request->checkin_time;
         $hotelSetting->checkout_time           = $request->checkout_time;
@@ -188,6 +189,7 @@ class HotelSettingController extends Controller
             'google_place_id'           => 'nullable|string',
             'tax_name'                  => 'required',
             'gstin'                     => 'nullable|string|max:15',
+            'state_code'                => 'nullable|string|max:2',
             'tax_percentage'            => 'required|numeric|gte:0',
             'checkin_time'              => 'required|date_format:H:i',
             'checkout_time'             => 'required|date_format:H:i',

@@ -1,6 +1,6 @@
 <div class="col-12">
     <div class="row">
-        <div class="col-xxl-3 col-xl-4 col-md-4 col-sm-6">
+        <div class="col-xxl-3 col-xl-3 col-md-3 col-sm-6">
             <a href="{{ route('admin.setting.notification.global.email') }}" class="notification-via mb-4 {{ menuActive('admin.setting.notification.global.email') }} d-block">
                 <span class="active-badge"> <i class="las la-check"></i> </span>
                 <div class="send-via-method">
@@ -9,7 +9,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-xxl-3 col-xl-4 col-md-4 col-sm-6">
+        <div class="col-xxl-3 col-xl-3 col-md-3 col-sm-6">
             <a href="{{ route('admin.setting.notification.global.sms') }}" class="notification-via {{ menuActive('admin.setting.notification.global.sms') }} d-block mb-4">
                 <span class="active-badge"> <i class="las la-check"></i> </span>
                 <div class="send-via-method">
@@ -18,7 +18,16 @@
                 </div>
             </a>
         </div>
-        <div class="col-xxl-3 col-xl-4 col-md-4 col-sm-12">
+        <div class="col-xxl-3 col-xl-3 col-md-3 col-sm-6">
+            <a href="{{ route('admin.setting.notification.global.whatsapp') }}" class="notification-via {{ menuActive('admin.setting.notification.global.whatsapp') }} d-block mb-4">
+                <span class="active-badge"> <i class="las la-check"></i> </span>
+                <div class="send-via-method">
+                    <i class="lab la-whatsapp"></i>
+                    <h5>@lang('WhatsApp Template')</h5>
+                </div>
+            </a>
+        </div>
+        <div class="col-xxl-3 col-xl-3 col-md-3 col-sm-6">
             <a href="{{ route('admin.setting.notification.global.push') }}" class="notification-via {{ menuActive('admin.setting.notification.global.push') }} d-block mb-4">
                 <span class="active-badge"> <i class="las la-check"></i> </span>
                 <div class="send-via-method">

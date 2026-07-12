@@ -50,7 +50,7 @@ class WithdrawController extends Controller
 
         $withdraw = new Withdrawal();
         $withdraw->method_id = $method->id;
-        $withdraw->reseller_id = $reseller->id;
+        $withdraw->owner_id = $reseller->id;
         $withdraw->amount = $request->amount;
         $withdraw->currency = $method->currency;
         $withdraw->rate = $method->rate;
@@ -145,7 +145,7 @@ class WithdrawController extends Controller
     public function withdrawLog()
     {
         $pageTitle = 'Withdraw History';
-        $withdraws = Withdrawal::where('reseller_id', auth()->guard('reseller')->user()->id)
+        $withdraws = Withdrawal::where('owner_id', auth()->guard('reseller')->user()->id)
             ->where('status', '!=', Status::PAYMENT_INITIATE)
             ->with('method')
             ->orderBy('id', 'desc')

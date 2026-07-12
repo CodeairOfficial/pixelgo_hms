@@ -156,5 +156,34 @@ class BookingController extends Controller
         }
         return response()->json(['success' => true, 'data' => $data]);
     }
+
+    public function downloadInvoice($booking_number, $hash)
+    {
+        $booking = \App\Models\Booking::where('booking_number', $booking_number)->with([
+            'activeBookedRooms' => function ($query) {
+                $query->select('id','booking_id', 'room_id', 'fare', 'status', 'booked_for');
+            },
+            'activeBookedRooms.room:id,room_type_id,room_number',
+            'activeBookedRooms.room.roomType:id,name',
+            'usedExtraService.room',
+            'usedExtraService.extraService',
+            'user:id,firstname,lastname,username,email,mobile',
+            'guest',
+            'owner.hotelSetting:id,owner_id,name,hotel_address,image,gstin'
+        ])->firstOrFail();
+
+        $expectedHash = md5($booking->id . $booking->created_at);
+        if ($hash !== $expectedHash) {
+            abort(403, 'Unauthorized access to invoice');
+        }
+
+        $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $booking->owner_id)->where('hotel_id', $booking->hotel_id)->where('module', 'hotel')->first();
+
+        $data = ['booking' => $booking, 'moduleSetting' => $moduleSetting];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('partials.invoice', $data);
+
+        return $pdf->download('Invoice-' . $booking->booking_number . '.pdf');
+    }
 }
 

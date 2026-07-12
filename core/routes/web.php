@@ -127,8 +127,9 @@ Route::group([
     Route::get('/restaurant/orders/by-identity', [GuestRestaurantController::class, 'ordersByIdentity'])->name('guest.restaurant.orders.by_identity');
     Route::get('/booking/availability', [GuestBookingController::class, 'availability'])->name('guest.booking.availability');
     Route::post('/booking/selection', [GuestBookingController::class, 'saveSelection'])->name('guest.booking.selection');
+    Route::get('/booking/invoice/download/{booking_number}/{hash}', [GuestBookingController::class, 'downloadInvoice'])->name('guest.invoice.download');
     Route::get('/guest/bookings', [GuestDashboardController::class, 'bookings'])->middleware('auth:guest')->name('guest.bookings');
-    Route::get('/guest/booking/{id}', [GuestDashboardController::class, 'bookingDetails'])->middleware('auth:guest')->name('guest.booking.details');
+    Route::get('/guest/booking/{id}', [GuestDashboardController::class, 'bookingDetail'])->middleware('auth:guest')->name('guest.booking.details');
     Route::post('/guest/booking/check-in/{id}', [GuestDashboardController::class, 'checkIn'])->middleware('auth:guest')->name('guest.booking.checkin');
     Route::post('/guest/booking/check-out/{id}', [GuestDashboardController::class, 'checkOut'])->middleware('auth:guest')->name('guest.booking.checkout');
     Route::get('/guest/payments', [GuestDashboardController::class, 'paymentHistory'])->middleware('auth:guest')->name('guest.payments');
@@ -149,6 +150,9 @@ Route::group([
 
 // Vendor Payment Webhooks
 Route::post('webhook/payment/{gateway}/{owner_id}', [\App\Http\Controllers\Gateway\PaymentController::class, 'vendorWebhook'])->name('webhook.payment');
+
+// Unified Razorpay Webhook
+Route::post('webhook/razorpay/global', [\App\Http\Controllers\Webhook\RazorpayWebhookController::class, 'handle'])->name('webhook.razorpay.global');
 
 // Signed public KYC file download — used by the mobile app via launchUrl.
 // The API endpoint mints a temporarySignedRoute pointing here.

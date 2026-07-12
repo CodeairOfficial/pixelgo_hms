@@ -152,6 +152,15 @@
         @if($guestName)
             <div class="sm">Guest: {{ $guestName }}</div>
         @endif
+        @if(!empty($custGstin))
+            <div class="sm">Guest GSTIN: {{ $custGstin }}</div>
+        @endif
+        @if(!empty($order->place_of_supply))
+            <div class="sm">Place of Supply: {{ \App\Lib\TaxHelper::getStateList()[$order->place_of_supply] ?? $order->place_of_supply }}</div>
+        @endif
+        @if(!empty($hsn))
+            <div class="sm">HSN/SAC: {{ $hsn }}</div>
+        @endif
         @if(isset($order->mode) && $order->mode)
             <div class="sm">Mode: {{ ucwords(str_replace('_',' ', $order->mode)) }}</div>
         @endif
@@ -209,7 +218,39 @@
                 <td class="right">- {{ $sym }}{{ number_format($discount, 2) }}</td>
             </tr>
         @endif
-        @if($tax > 0)
+        @php
+            $cgst = (float) ($order->cgst_amount ?? 0);
+            $sgst = (float) ($order->sgst_amount ?? 0);
+            $igst = (float) ($order->igst_amount ?? 0);
+            $vat = (float) ($order->vat_amount ?? 0);
+            $custGstin = $order->customer_gstin ?? null;
+            $hsn = $order->hsn_code ?? null;
+        @endphp
+        @if($cgst > 0)
+            <tr>
+                <td class="left">CGST ({{ ($order->tax_percent ?? 0) / 2 }}%)</td>
+                <td class="right">{{ $sym }}{{ number_format($cgst, 2) }}</td>
+            </tr>
+        @endif
+        @if($sgst > 0)
+            <tr>
+                <td class="left">SGST ({{ ($order->tax_percent ?? 0) / 2 }}%)</td>
+                <td class="right">{{ $sym }}{{ number_format($sgst, 2) }}</td>
+            </tr>
+        @endif
+        @if($igst > 0)
+            <tr>
+                <td class="left">IGST ({{ $order->tax_percent ?? 0 }}%)</td>
+                <td class="right">{{ $sym }}{{ number_format($igst, 2) }}</td>
+            </tr>
+        @endif
+        @if($vat > 0)
+            <tr>
+                <td class="left">Excise VAT ({{ $order->vat_percent ?? 0 }}%)</td>
+                <td class="right">{{ $sym }}{{ number_format($vat, 2) }}</td>
+            </tr>
+        @endif
+        @if($cgst <= 0 && $sgst <= 0 && $igst <= 0 && $vat <= 0 && $tax > 0)
             <tr>
                 <td class="left">Tax / GST</td>
                 <td class="right">{{ $sym }}{{ number_format($tax, 2) }}</td>

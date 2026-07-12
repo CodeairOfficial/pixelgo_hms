@@ -267,7 +267,8 @@
                 <div class="invoice-title">
                     <h1>INVOICE</h1>
                     <div class="invoice-meta">
-                        <p><strong>Invoice ID:</strong> {{ $booking->booking_number }}</p>
+                        <p><strong>Invoice ID:</strong> {{ $booking->gst_invoice_number ?: $booking->booking_number }}</p>
+                        <p><strong>Booking ID:</strong> {{ $booking->booking_number }}</p>
                         <p><strong>Date:</strong> {{ showDateTime($booking->created_at, 'd M Y') }}</p>
                         <p><strong>Status:</strong> {{ $booking->status == 1 ? 'Active' : 'Canceled' }}</p>
                     </div>
@@ -301,6 +302,12 @@
                             <p><span class="label">Email:</span> {{ $booking->guest->email }}</p>
                             <p><span class="label">Phone:</span> {{ $booking->guest->mobile }}</p>
                             <p><span class="label">Address:</span> {{ $booking->guest->address }}</p>
+                        @endif
+                        @if(!empty($booking->customer_gstin))
+                            <p><span class="label">GSTIN:</span> {{ $booking->customer_gstin }}</p>
+                        @endif
+                        @if(!empty($booking->place_of_supply))
+                            <p><span class="label">Place of Supply:</span> {{ \App\Lib\TaxHelper::getStateList()[$booking->place_of_supply] ?? $booking->place_of_supply }}</p>
                         @endif
                     </div>
                 </td>
@@ -541,7 +548,25 @@
                 </tr>
                 @endif
                 
-                @if($taxCharge > 0)
+                @if($booking->cgst_amount > 0)
+                <tr>
+                    <td class="summary-label">CGST:</td>
+                    <td class="summary-value">₹{{ number_format($booking->cgst_amount, 2) }}</td>
+                </tr>
+                @endif
+                @if($booking->sgst_amount > 0)
+                <tr>
+                    <td class="summary-label">SGST:</td>
+                    <td class="summary-value">₹{{ number_format($booking->sgst_amount, 2) }}</td>
+                </tr>
+                @endif
+                @if($booking->igst_amount > 0)
+                <tr>
+                    <td class="summary-label">IGST:</td>
+                    <td class="summary-value">₹{{ number_format($booking->igst_amount, 2) }}</td>
+                </tr>
+                @endif
+                @if($booking->cgst_amount <= 0 && $booking->sgst_amount <= 0 && $taxCharge > 0)
                 <tr>
                     <td class="summary-label">Tax:</td>
                     <td class="summary-value">₹{{ number_format($taxCharge, 2) }}</td>

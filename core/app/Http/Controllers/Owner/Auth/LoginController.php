@@ -110,6 +110,7 @@ class LoginController extends Controller
             if ($activeShift) {
                 $activeShift->clock_out = \Carbon\Carbon::now();
                 $activeShift->save();
+                \App\Lib\ShiftSummaryHelper::sendShiftSummary($activeShift);
             }
         }
 
@@ -126,6 +127,9 @@ class LoginController extends Controller
             $notify[] = ['error', 'Your account deactivated.'];
             return to_route('user.login')->withNotify($notify);
         }
+
+        // Force App Launcher to load on fresh login
+        $request->session()->forget('app_selected');
 
         $owner->tv = $owner->ts == Status::VERIFIED ? Status::UNVERIFIED : Status::VERIFIED;
         $owner->save();

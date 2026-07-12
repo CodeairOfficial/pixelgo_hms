@@ -630,6 +630,8 @@ Route::middleware('owner')->group(function () {
 
                 // Testimonials
                 Route::get('testimonials', 'testimonialsIndex')->name('testimonials.index');
+                Route::post('testimonials', 'storeTestimonial')->name('testimonials.store');
+                Route::post('testimonials/update/{id}', 'updateTestimonial')->name('testimonials.update');
                 Route::post('testimonials/{id}/approve', 'approveTestimonial')->name('testimonials.approve');
                 Route::post('testimonials/delete/{id}', 'deleteTestimonial')->name('testimonials.delete');
 
@@ -1151,6 +1153,7 @@ Route::middleware('owner')->group(function () {
                     Route::get('/create', 'create')->name('create');
                     Route::post('/store', 'store')->name('store');
                     Route::get('/beo/{id}', 'beo')->name('beo');
+                    Route::post('/payment/{id}', 'recordPayment')->name('payment');
                 });
             });
 

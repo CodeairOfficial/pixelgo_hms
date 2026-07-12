@@ -51,6 +51,8 @@ class EventBookingController extends Controller
             'catering_price' => 'nullable|numeric|min:0',
             'decoration_price' => 'nullable|numeric|min:0',
             'discount' => 'nullable|numeric|min:0',
+            'customer_gstin' => 'nullable|string|max:15',
+            'place_of_supply' => 'nullable|string|max:2',
         ]);
 
         $owner_id = getOwnerParentId();
@@ -80,13 +82,21 @@ class EventBookingController extends Controller
 
         $subtotal = $hallPrice + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
         $discount = $request->discount ?? 0;
-        $tax = ($subtotal - $discount) * 0.18; // 18% GST default
-        $total = ($subtotal - $discount) + $tax;
+        
+        $taxPercentage = 18.0; // 18% GST standard for event organization services
+        $taxable = $subtotal - $discount;
+        $tax = $taxable * ($taxPercentage / 100);
+        
+        $splits = \App\Lib\TaxHelper::computeGstSplit($taxable, $taxPercentage, 'intra');
+        $cgstAmount = $splits['cgst'];
+        $sgstAmount = $splits['sgst'];
+        $total = $taxable + $tax;
 
         $booking = new EventBooking();
         $booking->owner_id = $owner_id;
         $booking->booking_number = 'BEO-' . strtoupper(uniqid());
         $booking->invoice_number = 'INV-E-' . strtoupper(uniqid());
+        $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(EventBooking::class, $owner_id, 'GST');
         $booking->venue_id = $request->venue_id;
         $booking->package_id = $request->package_id;
         $booking->event_name = $request->event_name;
@@ -102,6 +112,13 @@ class EventBookingController extends Controller
         $booking->subtotal = $subtotal;
         $booking->discount = $discount;
         $booking->tax = $tax;
+        $booking->cgst_amount = $cgstAmount;
+        $booking->sgst_amount = $sgstAmount;
+        $booking->igst_amount = 0;
+        $booking->customer_gstin = $request->customer_gstin;
+        $booking->place_of_supply = $request->place_of_supply;
+        $booking->tax_percent = $taxPercentage;
+        $booking->hsn_code = '996311';
         $booking->total_amount = $total;
         $booking->paid_amount = 0;
         $booking->status = 'pending';
@@ -118,5 +135,37 @@ class EventBookingController extends Controller
         $booking = EventBooking::where('owner_id', $owner_id)->with('venue', 'package')->findOrFail($id);
         $moduleSetting = \App\Models\OwnerBusinessSetting::where('owner_id', $owner_id)->where('hotel_id', $booking->hotel_id)->where('module', 'events')->first();
         return view('owner.events.bookings.beo', compact('pageTitle', 'booking', 'moduleSetting'));
+    }
+
+    /**
+     * Record a payment against an event/banquet booking.
+     */
+    public function recordPayment(Request $request, $id)
+    {
+        $request->validate([
+            'amount'         => 'required|numeric|min:0.01',
+            'payment_method' => 'required|in:cash,upi,bank_transfer',
+        ]);
+
+        $owner_id = getOwnerParentId();
+        if (!$owner_id && authOwner()) {
+            $owner_id = authOwner()->id;
+        }
+        $booking = EventBooking::where('owner_id', $owner_id)->findOrFail($id);
+
+        $newTotal = $booking->paid_amount + $request->amount;
+        $booking->paid_amount = min($newTotal, $booking->total_amount);
+        $booking->payment_method = $request->payment_method;
+
+        if ($booking->paid_amount >= $booking->total_amount) {
+            $booking->payment_status = 'paid';
+        } else {
+            $booking->payment_status = 'partial';
+        }
+
+        $booking->save();
+
+        $notify[] = ['success', 'Payment of ' . getAmount($request->amount) . ' recorded successfully'];
+        return back()->withNotify($notify);
     }
 }

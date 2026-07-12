@@ -8,7 +8,12 @@
                     <div class="d-flex justify-content-between align-items-start mb-4">
                         <div>
                             <h4>@lang('INVOICE')</h4>
-                            <p class="text-muted mb-0">#{{ $booking->booking_number }}</p>
+                            @if($booking->gst_invoice_number)
+                                <p class="text-muted mb-0"><strong>Invoice ID:</strong> {{ $booking->gst_invoice_number }}</p>
+                                <p class="text-muted mb-0"><strong>Booking ID:</strong> {{ $booking->booking_number }}</p>
+                            @else
+                                <p class="text-muted mb-0">#{{ $booking->booking_number }}</p>
+                            @endif
                             <p class="text-muted mb-0">{{ showDateTime($booking->created_at, 'd M, Y') }}</p>
                         </div>
                         <div class="text-end">
@@ -41,6 +46,12 @@
                             @endif
                             @if($booking->guest_display_email)
                                 <p class="mb-0">{{ $booking->guest_display_email }}</p>
+                            @endif
+                            @if($booking->customer_gstin)
+                                <p class="mb-0"><strong>GSTIN:</strong> {{ $booking->customer_gstin }}</p>
+                            @endif
+                            @if($booking->place_of_supply)
+                                <p class="mb-0"><strong>Place of Supply:</strong> {{ \App\Lib\TaxHelper::getStateList()[$booking->place_of_supply] ?? $booking->place_of_supply }}</p>
                             @endif
                         </div>
                         <div class="col-md-6 text-end">
@@ -82,17 +93,39 @@
                             @endforeach
                         </tbody>
                         <tfoot>
-                            @if($resortSetting && $resortSetting->tax_percentage > 0)
+                            @php
+                                $cgst = (float) ($booking->cgst_amount ?? 0);
+                                $sgst = (float) ($booking->sgst_amount ?? 0);
+                                $igst = (float) ($booking->igst_amount ?? 0);
+                                $tax = (float) ($booking->tax_amount ?? 0);
+                                $subtotal = $booking->total_amount - $tax;
+                            @endphp
+                            <tr>
+                                <td colspan="3" class="text-end">@lang('Subtotal')</td>
+                                <td class="text-end">{{ showAmount($subtotal) }}</td>
+                            </tr>
+                            @if($cgst > 0)
                                 <tr>
-                                    <td colspan="3" class="text-end">@lang('Subtotal')</td>
-                                    @php
-                                        $subtotal = $booking->total_amount / (1 + $resortSetting->tax_percentage / 100);
-                                    @endphp
-                                    <td class="text-end">{{ showAmount($subtotal) }}</td>
+                                    <td colspan="3" class="text-end">CGST ({{ ($resortSetting->tax_percentage ?? 0) / 2 }}%)</td>
+                                    <td class="text-end">{{ showAmount($cgst) }}</td>
                                 </tr>
+                            @endif
+                            @if($sgst > 0)
                                 <tr>
-                                    <td colspan="3" class="text-end">{{ $resortSetting->tax_name ?? 'Tax' }} ({{ $resortSetting->tax_percentage }}%)</td>
-                                    <td class="text-end">{{ showAmount($booking->total_amount - $subtotal) }}</td>
+                                    <td colspan="3" class="text-end">SGST ({{ ($resortSetting->tax_percentage ?? 0) / 2 }}%)</td>
+                                    <td class="text-end">{{ showAmount($sgst) }}</td>
+                                </tr>
+                            @endif
+                            @if($igst > 0)
+                                <tr>
+                                    <td colspan="3" class="text-end">IGST ({{ $resortSetting->tax_percentage ?? 0 }}%)</td>
+                                    <td class="text-end">{{ showAmount($igst) }}</td>
+                                </tr>
+                            @endif
+                            @if($cgst <= 0 && $sgst <= 0 && $igst <= 0 && $tax > 0)
+                                <tr>
+                                    <td colspan="3" class="text-end">{{ $resortSetting->tax_name ?? 'Tax' }} ({{ $resortSetting->tax_percentage ?? 0 }}%)</td>
+                                    <td class="text-end">{{ showAmount($tax) }}</td>
                                 </tr>
                             @endif
                             <tr>

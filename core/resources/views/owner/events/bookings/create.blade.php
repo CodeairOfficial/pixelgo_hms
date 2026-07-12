@@ -52,6 +52,35 @@
                         </div>
                     </div>
 
+                    <h5 class="mb-3 mt-4">Guest Details</h5>
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>Guest Name</label>
+                            <input type="text" class="form-control" name="guest_name" value="{{ old('guest_name') }}" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>Guest Phone</label>
+                            <input type="text" class="form-control" name="guest_phone" value="{{ old('guest_phone') }}" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>Guest Email</label>
+                            <input type="email" class="form-control" name="guest_email" value="{{ old('guest_email') }}">
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>GSTIN (Optional)</label>
+                            <input type="text" class="form-control" name="customer_gstin" value="{{ old('customer_gstin') }}" placeholder="e.g. 22AAAAA0000A1Z5" maxlength="15">
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>State / Union Territory</label>
+                            <select class="form-control" name="place_of_supply">
+                                <option value="">Select State</option>
+                                @foreach(\App\Lib\TaxHelper::getStateList() as $code => $state)
+                                    <option value="{{ $code }}">{{ $state }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
                     <h5 class="mb-3 mt-4">Pricing & Billing</h5>
                     <div class="row">
                         <div class="col-md-3 form-group">

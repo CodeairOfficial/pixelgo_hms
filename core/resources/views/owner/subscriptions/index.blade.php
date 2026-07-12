@@ -837,11 +837,11 @@
         const allPlans = [
             @foreach($availablePlans->unique('name') as $p)
             {
-                id: {{ $p->id }},
-                name: @json($p->name),
-                base_price: parseFloat({{ $p->base_price }}),
-                additional_price: parseFloat({{ $p->additional_outlet_price }}),
-                billing_cycle: @json($p->billing_cycle)
+                id: {{ $p->id ?? 0 }},
+                name: @json($p->name ?? ''),
+                base_price: parseFloat("{{ $p->base_price ?? 0 }}"),
+                additional_price: parseFloat("{{ $p->additional_outlet_price ?? 0 }}"),
+                billing_cycle: @json($p->billing_cycle ?? 'yearly')
             },
             @endforeach
         ];

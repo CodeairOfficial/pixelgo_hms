@@ -26,12 +26,37 @@ class CancelBookingController extends Controller
         $booking     = Booking::currentOwner()->active()->findOrFail($id);
         $bookedRooms = BookedRoom::active()->where('booking_id', $booking->id);
 
+        $cancelledCgst = (clone $bookedRooms)->sum('cgst_amount');
+        $cancelledSgst = (clone $bookedRooms)->sum('sgst_amount');
+        
         $booking->cancellation_fee += (clone $bookedRooms)->sum('cancellation_fee');
         $booking->booking_daily_price  -= (clone $bookedRooms)->sum('daily_price');
         $booking->tax_charge -= (clone $bookedRooms)->sum('tax_charge');
+        $booking->cgst_amount -= $cancelledCgst;
+        $booking->sgst_amount -= $cancelledSgst;
 
         $booking->status = Status::BOOKING_CANCELED;
         $booking->save();
+
+        // Generate Credit Note
+        $subtotal = (clone $bookedRooms)->sum('daily_price');
+        $taxAmount = (clone $bookedRooms)->sum('tax_charge');
+        if ($subtotal > 0) {
+            $creditNote = new \App\Models\GstCreditNote();
+            $creditNote->owner_id = $booking->owner_id;
+            $creditNote->credit_note_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(\App\Models\GstCreditNote::class, $booking->owner_id, 'CN');
+            $creditNote->original_invoice_number = $booking->gst_invoice_number;
+            $creditNote->booking_id = $booking->id;
+            $creditNote->booking_type = 'App\Models\Booking';
+            $creditNote->subtotal = $subtotal;
+            $creditNote->tax_amount = $taxAmount;
+            $creditNote->cgst_amount = $cancelledCgst;
+            $creditNote->sgst_amount = $cancelledSgst;
+            $creditNote->igst_amount = 0;
+            $creditNote->total_amount = $subtotal + $taxAmount;
+            $creditNote->reason = 'Full Booking Cancellation';
+            $creditNote->save();
+        }
 
         $roomIds =  $booking->bookedRooms()->pluck('room_id')->toArray();
         $rooms   = Room::currentOwner()->whereIn('id', $roomIds)->get()->pluck('room_number')->toArray();
@@ -68,15 +93,40 @@ class CancelBookingController extends Controller
         $bookedForOtherDates = (clone $bookedRooms)->where('booked_for', '!=', $request->booked_for)->count();
         $bookedRooms         = (clone $bookedRooms)->whereDate('booked_for', $request->booked_for);
 
+        $cancelledCgst = (clone $bookedRooms)->sum('cgst_amount');
+        $cancelledSgst = (clone $bookedRooms)->sum('sgst_amount');
+
         $booking->cancellation_fee += (clone $bookedRooms)->sum('cancellation_fee');
         $booking->booking_daily_price  -= (clone $bookedRooms)->sum('daily_price');
         $booking->tax_charge -= (clone $bookedRooms)->sum('tax_charge');
+        $booking->cgst_amount -= $cancelledCgst;
+        $booking->sgst_amount -= $cancelledSgst;
 
         if (!$bookedForOtherDates) {
             $booking->status = Status::BOOKING_CANCELED;
         }
 
         $booking->save();
+
+        // Generate Credit Note
+        $subtotal = (clone $bookedRooms)->sum('daily_price');
+        $taxAmount = (clone $bookedRooms)->sum('tax_charge');
+        if ($subtotal > 0) {
+            $creditNote = new \App\Models\GstCreditNote();
+            $creditNote->owner_id = $booking->owner_id;
+            $creditNote->credit_note_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(\App\Models\GstCreditNote::class, $booking->owner_id, 'CN');
+            $creditNote->original_invoice_number = $booking->gst_invoice_number;
+            $creditNote->booking_id = $booking->id;
+            $creditNote->booking_type = 'App\Models\Booking';
+            $creditNote->subtotal = $subtotal;
+            $creditNote->tax_amount = $taxAmount;
+            $creditNote->cgst_amount = $cancelledCgst;
+            $creditNote->sgst_amount = $cancelledSgst;
+            $creditNote->igst_amount = 0;
+            $creditNote->total_amount = $subtotal + $taxAmount;
+            $creditNote->reason = 'Booking Cancellation for date ' . $request->booked_for;
+            $creditNote->save();
+        }
 
         $dateWiseBooked = (clone $bookedRooms)->get()->pluck('room_id')->toArray();
         $bookedRooms->update(['status' => Status::ROOM_CANCELED]);
@@ -120,12 +170,32 @@ class CancelBookingController extends Controller
         $booking->cancellation_fee += $bookedRoom->cancellation_fee;
         $booking->booking_daily_price -= $bookedRoom->fare;
         $booking->tax_charge -= $bookedRoom->tax_charge;
+        $booking->cgst_amount -= $bookedRoom->cgst_amount;
+        $booking->sgst_amount -= $bookedRoom->sgst_amount;
 
         if (!$anotherBookedRooms) {
             $booking->status = Status::BOOKING_CANCELED;
         }
 
         $booking->save();
+
+        // Generate Credit Note
+        if ($bookedRoom->fare > 0) {
+            $creditNote = new \App\Models\GstCreditNote();
+            $creditNote->owner_id = $booking->owner_id;
+            $creditNote->credit_note_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(\App\Models\GstCreditNote::class, $booking->owner_id, 'CN');
+            $creditNote->original_invoice_number = $booking->gst_invoice_number;
+            $creditNote->booking_id = $booking->id;
+            $creditNote->booking_type = 'App\Models\Booking';
+            $creditNote->subtotal = $bookedRoom->fare;
+            $creditNote->tax_amount = $bookedRoom->tax_charge;
+            $creditNote->cgst_amount = $bookedRoom->cgst_amount;
+            $creditNote->sgst_amount = $bookedRoom->sgst_amount;
+            $creditNote->igst_amount = 0;
+            $creditNote->total_amount = $bookedRoom->fare + $bookedRoom->tax_charge;
+            $creditNote->reason = 'Cancellation of Room ' . @$bookedRoom->room->room_number . ' for date ' . $bookedRoom->booked_for;
+            $creditNote->save();
+        }
 
         $bookedRoom->status = Status::ROOM_CANCELED;
         $bookedRoom->save();

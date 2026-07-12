@@ -1,13 +1,18 @@
+@php
+    if(!isset($vendorWebsite)) {
+        $vendorWebsite = null;
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $vendorWebsite->seo_title ?? ($vendorWebsite->hotel->name ?? 'Hotel Website') }}</title>
-    <meta name="description" content="{{ $vendorWebsite->seo_description ?? '' }}">
-    <meta name="keywords" content="{{ $vendorWebsite->seo_keywords ?? '' }}">
+    <title>{{ $vendorWebsite?->seo_title ?? ($vendorWebsite?->hotel?->name ?? 'Hotel Website') }}</title>
+    <meta name="description" content="{{ $vendorWebsite?->seo_description ?? '' }}">
+    <meta name="keywords" content="{{ $vendorWebsite?->seo_keywords ?? '' }}">
     
-    @if($vendorWebsite->favicon)
+    @if($vendorWebsite?->favicon)
     <link rel="icon" type="image/png" href="{{ asset('storage/' . $vendorWebsite->favicon) }}">
     @endif
 
@@ -19,11 +24,11 @@
     <!-- Dynamic Colors -->
     <style>
         :root {
-            --primary-color: {{ $vendorWebsite->primary_color ?? '#007bff' }};
-            --secondary-color: {{ $vendorWebsite->secondary_color ?? '#6c757d' }};
-            --accent-color: {{ $vendorWebsite->accent_color ?? '#28a745' }};
-            --text-color: {{ $vendorWebsite->text_color ?? '#333333' }};
-            --bg-color: {{ $vendorWebsite->background_color ?? '#ffffff' }};
+            --primary-color: {{ $vendorWebsite?->primary_color ?? '#007bff' }};
+            --secondary-color: {{ $vendorWebsite?->secondary_color ?? '#6c757d' }};
+            --accent-color: {{ $vendorWebsite?->accent_color ?? '#28a745' }};
+            --text-color: {{ $vendorWebsite?->text_color ?? '#333333' }};
+            --bg-color: {{ $vendorWebsite?->background_color ?? '#ffffff' }};
         }
         body {
             color: var(--text-color);
@@ -49,7 +54,7 @@
             color: #fff;
         }
         
-        {!! $vendorWebsite->custom_css !!}
+        {!! $vendorWebsite?->custom_css !!}
     </style>
     
     @stack('styles')
@@ -85,7 +90,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
     <script>
-        {!! $vendorWebsite->custom_js !!}
+        {!! $vendorWebsite?->custom_js !!}
     </script>
     
     @stack('scripts')

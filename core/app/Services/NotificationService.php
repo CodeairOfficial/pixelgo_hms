@@ -92,9 +92,6 @@ class NotificationService
         }
     }
 
-    /**
-     * Notify all staff with specific roles belonging to an owner (hotel)       
-     */
     public function notifyByRole($ownerParentId, array $roles, $title, $message)
     {
         $staff = Owner::where('parent_id', $ownerParentId)
@@ -104,6 +101,25 @@ class NotificationService
 
         foreach ($staff as $user) {
             $this->notifyUser($user->id, $title, $message);
+
+            // Send WhatsApp message to staff if they have a mobile number
+            if ($user->mobile && gs('wn')) {
+                try {
+                    $recipient = (object) [
+                        'fullname' => $user->firstname . ' ' . $user->lastname,
+                        'mobileNumber' => $user->dial_code . $user->mobile,
+                        'email' => $user->email,
+                        'username' => $user->username,
+                        'owner_id' => $ownerParentId
+                    ];
+                    notify($recipient, 'DEFAULT', [
+                        'subject' => $title,
+                        'message' => "[$title] $message"
+                    ], ['whatsapp'], false);
+                } catch (\Exception $e) {
+                    \Log::error("Failed to send staff WhatsApp notification: " . $e->getMessage());
+                }
+            }
         }
     }
 

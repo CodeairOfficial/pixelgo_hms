@@ -119,6 +119,7 @@ class ShiftController extends Controller
         if ($activeShift) {
             $activeShift->clock_out = Carbon::now();
             $activeShift->save();
+            \App\Lib\ShiftSummaryHelper::sendShiftSummary($activeShift);
         }
 
         // Clock in new

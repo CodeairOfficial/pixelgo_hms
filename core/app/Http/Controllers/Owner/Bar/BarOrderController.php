@@ -51,6 +51,7 @@ class BarOrderController extends Controller
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|exists:bar_items,id',
             'items.*.quantity' => 'required|integer|min:1',
+            'customer_gstin' => 'nullable|string|max:15',
         ]);
 
         try {
@@ -73,6 +74,8 @@ class BarOrderController extends Controller
             $order->save();
 
             $subtotal = 0;
+            $gstTaxableAmount = 0;
+            $vatTaxableAmount = 0;
 
             foreach ($request->items as $cartItem) {
                 $item = \App\Models\BarItem::find($cartItem['id']);
@@ -90,6 +93,12 @@ class BarOrderController extends Controller
                     $lineTotal = $itemPrice * $cartItem['quantity'];
                     $subtotal += $lineTotal;
 
+                    if ($item->is_alcohol) {
+                        $vatTaxableAmount += $lineTotal;
+                    } else {
+                        $gstTaxableAmount += $lineTotal;
+                    }
+
                     \App\Models\BarOrderItem::create([
                         'bar_order_id' => $order->id,
                         'bar_item_id' => $item->id,
@@ -105,11 +114,70 @@ class BarOrderController extends Controller
                 }
             }
 
-            $order->subtotal = $subtotal;
-            $order->total_amount = $subtotal; // Add tax logic if needed
+            // Indian GST and VAT compliance logic
+            $outletId = getCurrentOutletId();
+            $outlet = $outletId ? \App\Models\BusinessOutlet::find($outletId) : null;
+            
+            $vatPercent = $outlet ? (float) $outlet->vat_percent : 0.0;
+            if ($vatPercent <= 0) {
+                $vatPercent = 20.0; // standard fallback VAT for liquor
+            }
+
+            // GST Rate for non-alcohol items: 18% standard
+            $gstRate = 18.0;
+            $gstAmount = ($gstTaxableAmount * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($gstTaxableAmount, $gstRate, 'intra');
+            $cgstAmount = $splits['cgst'];
+            $sgstAmount = $splits['sgst'];
+
+            $vatAmount = ($vatTaxableAmount * $vatPercent) / 100;
+            $totalTax = $gstAmount;
+
+            $order->subtotal     = $subtotal;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'tax')) {
+                $order->tax = $totalTax;
+            }
+            $order->tax_amount   = $totalTax;
+            $order->cgst_amount  = $cgstAmount;
+            $order->sgst_amount  = $sgstAmount;
+            $order->igst_amount  = 0;
+            $order->tax_percent  = $gstRate;
+            $order->vat_amount   = $vatAmount;
+            $order->vat_percent  = $vatPercent;
+            $order->total_amount = $subtotal + $totalTax + $vatAmount;
+            $order->customer_gstin = $request->customer_gstin;
+            $order->hsn_code     = '996331';
             $order->save();
 
             \Illuminate\Support\Facades\DB::commit();
+
+            // Notify Kitchen/Bar staff of new Bar KOT
+            try {
+                $notificationService = new \App\Services\NotificationService();
+                $notificationService->notifyRestaurant(
+                    $order->owner_id,
+                    'New Bar Order Ticket (KOT)',
+                    "Order #" . $order->order_number . " has been placed. Please prepare the items."
+                );
+            } catch (\Exception $e) {
+                \Log::error("Failed to send Bar KOT notification: " . $e->getMessage());
+            }
+
+            // Notify Guest of new Bar order if it belongs to a hotel guest booking
+            if ($order->booking_id) {
+                try {
+                    $booking = \App\Models\Booking::with('user', 'guest')->find($order->booking_id);
+                    $recipient = $booking ? ($booking->user ?? $booking->guest) : null;
+                    if ($recipient) {
+                        notify($recipient, 'DEFAULT', [
+                            'subject' => 'New Bar Order Placed',
+                            'message' => 'Your bar order #' . $order->order_number . ' has been placed successfully for a total of ' . showAmount($order->total_amount) . '.'
+                        ], ['whatsapp'], false);
+                    }
+                } catch (\Exception $e) {
+                    \Log::error("Failed to send guest bar order notification: " . $e->getMessage());
+                }
+            }
 
             return response()->json([
                 'success' => 'Order placed successfully',

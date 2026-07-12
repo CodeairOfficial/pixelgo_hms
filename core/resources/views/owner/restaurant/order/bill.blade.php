@@ -38,6 +38,15 @@
                         
                         <div class="mt-2">@lang('Table'): {{ optional($order->table)->name ?: 'N/A' }}</div>
                         <div>@lang('Customer'): {{ $order->guest_name_snapshot ?: 'N/A' }}</div>
+                        @if(!empty($order->customer_gstin))
+                            <div>@lang('Customer GSTIN'): {{ $order->customer_gstin }}</div>
+                        @endif
+                        @if(!empty($order->place_of_supply))
+                            <div>@lang('Place of Supply'): {{ \App\Lib\TaxHelper::getStateList()[$order->place_of_supply] ?? $order->place_of_supply }}</div>
+                        @endif
+                        @if(!empty($order->hsn_code))
+                            <div>@lang('HSN/SAC'): {{ $order->hsn_code }}</div>
+                        @endif
                     </div>
                     <div class="col-md-6 text-end">
                         <div>@lang('Created'): {{ showDateTime($order->created_at) }}</div>
@@ -86,9 +95,26 @@
                     </div>
                     <div class="col-md-6">
                         <div class="text-end">
-                            <div>@lang('Subtotal'): {{ $general->cur_sym }}{{ showAmount($order->subtotal) }}</div>
-                            <div>@lang('Tax'): {{ $general->cur_sym }}{{ showAmount($order->tax_total) }}</div>
-                            <div>@lang('Discount'): {{ $general->cur_sym }}{{ showAmount($order->discount_total) }}</div>
+                             <div>@lang('Subtotal'): {{ $general->cur_sym }}{{ showAmount($order->subtotal) }}</div>
+                             @php
+                                 $cgst = (float) ($order->cgst_amount ?? 0);
+                                 $sgst = (float) ($order->sgst_amount ?? 0);
+                                 $igst = (float) ($order->igst_amount ?? 0);
+                                 $tax = (float) ($order->tax_total ?? $order->tax ?? 0);
+                             @endphp
+                             @if($cgst > 0)
+                                 <div>CGST ({{ ($order->tax_percent ?? 5.0) / 2 }}%): {{ $general->cur_sym }}{{ showAmount($cgst) }}</div>
+                             @endif
+                             @if($sgst > 0)
+                                 <div>SGST ({{ ($order->tax_percent ?? 5.0) / 2 }}%): {{ $general->cur_sym }}{{ showAmount($sgst) }}</div>
+                             @endif
+                             @if($igst > 0)
+                                 <div>IGST ({{ $order->tax_percent ?? 5.0 }}%): {{ $general->cur_sym }}{{ showAmount($igst) }}</div>
+                             @endif
+                             @if($cgst <= 0 && $sgst <= 0 && $igst <= 0 && $tax > 0)
+                                 <div>@lang('Tax'): {{ $general->cur_sym }}{{ showAmount($tax) }}</div>
+                             @endif
+                             <div>@lang('Discount'): {{ $general->cur_sym }}{{ showAmount($order->discount_total) }}</div>
                             <div>@lang('Tip'): {{ $general->cur_sym }}{{ showAmount($order->tip_amount) }}</div>
                             <div>@lang('Service Charge'): {{ $general->cur_sym }}{{ showAmount($order->service_charge_amount) }}</div>
                             <hr>

@@ -38,7 +38,9 @@ class ManageResellersController extends Controller
         $reseller = Reseller::findOrFail($id);
         $pageTitle = 'Reseller Detail - ' . $reseller->username;
         $totalReferrals = $reseller->referrals()->count();
-        $totalCommission = ResellerTransaction::where('reseller_id', $reseller->id)->where('remark', 'commission')->sum('amount');
+        $totalCommission = ResellerTransaction::where('reseller_id', $reseller->id)
+            ->where('remark', 'commission')
+            ->sum(\DB::raw('amount + COALESCE(gst_amount, 0)'));
         $totalWithdrawals = ResellerWithdrawal::where('reseller_id', $reseller->id)->where('status', 1)->sum('amount');
         
         return view('admin.resellers.detail', compact('pageTitle', 'reseller', 'totalReferrals', 'totalCommission', 'totalWithdrawals'));

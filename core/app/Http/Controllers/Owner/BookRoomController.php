@@ -476,6 +476,8 @@ public function book(Request $request)
     $totalFare      = 0;
     $totalDiscount  = 0;
     $totalTax       = 0;
+    $totalCgst      = 0;
+    $totalSgst      = 0;
     $tax            = optional($parentOwner->hotelSetting)->tax_percentage ?? 0;
 
     $totalAdultCapacity = 0;
@@ -574,11 +576,19 @@ if ($isMonthly) {
 }
 
         // === Tax and totals ===
-        $singleRoomTax = $fare * $tax / 100;
+        $nightlyRate = ($unitFare - $discount);
+        $taxRate = \App\Lib\TaxHelper::computeRoomGstRate($nightlyRate, $tax);
+        $singleRoomTax = $fare * $taxRate / 100;
+        
+        $splits = \App\Lib\TaxHelper::computeGstSplit($fare, $taxRate, 'intra');
+        $singleRoomCgst = $splits['cgst'];
+        $singleRoomSgst = $splits['sgst'];
 
         $totalFare      += $unitFare * $duration;
         $totalDiscount  += $discount * $duration;
         $totalTax       += $singleRoomTax;
+        $totalCgst      += $singleRoomCgst;
+        $totalSgst      += $singleRoomSgst;
 
         $totalAdultCapacity += $room->roomType->total_adult;
         $totalChildCapacity += $room->roomType->total_child;
@@ -591,6 +601,10 @@ if ($isMonthly) {
         $data['fare']             = $fare;
         $data['discount']         = $discount;
         $data['tax_charge']       = $singleRoomTax;
+        $data['cgst_amount']      = $singleRoomCgst;
+        $data['sgst_amount']      = $singleRoomSgst;
+        $data['igst_amount']      = 0;
+        $data['hsn_code']         = '996311';
         $data['cancellation_fee'] = $room->roomType->cancellation_fee;
         $data['status']           = Status::ROOM_ACTIVE;
         $data['created_at']       = Carbon::now($indianTimezone);
@@ -625,7 +639,13 @@ if ($isMonthly) {
     $booking->total_child    = $request->total_child ?? 0;
     $booking->total_discount = $totalDiscount;
     $booking->tax_charge     = $totalTax;
-                $booking->booking_daily_price = $totalFare; // Subtotal before tax/discount
+    $booking->cgst_amount    = $totalCgst;
+    $booking->sgst_amount    = $totalSgst;
+    $booking->igst_amount    = 0;
+    $booking->customer_gstin = $request->customer_gstin;
+    $booking->place_of_supply = $request->place_of_supply;
+    $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(Booking::class, $parentOwner->id, 'GST');
+    $booking->booking_daily_price = $totalFare; // Subtotal before tax/discount
     $booking->paid_amount    = $request->paid_amount ?? 0;
     $booking->status         = Status::BOOKING_ACTIVE;
 
@@ -694,14 +714,28 @@ if ($isMonthly) {
 
     $booking->save();
 
-    // Send WhatsApp Notification
+    // Send Check-in Welcome Notification (handles WhatsApp, SMS, Email based on settings)
     try {
-        $waService = new WhatsAppService();
-        $msg = "Dear " . ($contactInfo['name'] ?? 'Guest') . ", your booking #{$booking->booking_number} at " . ($parentOwner->hotelSetting->name ?? 'our hotel') . " is confirmed. Check-in: {$booking->check_in}. Thank you!";
-        $waService->sendTextMessage($contactInfo['phone'], $msg);
-    } catch (\Exception $e) {
-            \Log::error("Failed to send WhatsApp notification: " . $e->getMessage());
+        $recipient = $booking->user;
+        if (!$recipient) {
+            $recipient = (object) [
+                'fullname' => $contactInfo['name'] ?? 'Guest',
+                'mobileNumber' => $contactInfo['phone'] ?? '',
+                'email' => $contactInfo['email'] ?? '',
+                'username' => $contactInfo['phone'] ?? ''
+            ];
         }
+        $roomNumbers = BookedRoom::where('booking_id', $booking->id)->pluck('room_number')->unique()->join(', ');
+        $menuUrl = route('guest.restaurant.menu');
+        notify($recipient, 'CHECKIN_WELCOME', [
+            'fullname' => $recipient->fullname,
+            'room_numbers' => $roomNumbers,
+            'booking_number' => $booking->booking_number,
+            'menu_url' => $menuUrl
+        ]);
+    } catch (\Exception $e) {
+        \Log::error("Failed to send check-in welcome notification: " . $e->getMessage());
+    }
 
         try {
             $notificationService = new \App\Services\NotificationService();
@@ -745,6 +779,12 @@ if ($isMonthly) {
     $guest->email = $request->email;
     $guest->mobile = $request->mobile;
     $guest->address = $request->address;
+    if ($request->filled('customer_gstin')) {
+        $guest->gstin = $request->customer_gstin;
+    }
+    if ($request->filled('place_of_supply')) {
+        $guest->billing_state_code = $request->place_of_supply;
+    }
 
     if ($request->filled('id_proof_type')) {
         $guest->id_proof_type = $request->id_proof_type;

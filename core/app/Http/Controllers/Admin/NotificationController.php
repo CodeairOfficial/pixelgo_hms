@@ -104,6 +104,11 @@ class NotificationController extends Controller
                 'push_body' => 'required',
             ];
         }
+        if ($type == 'whatsapp') {
+            $validationRule = [
+                'whatsapp_body' => 'required',
+            ];
+        }
         $request->validate($validationRule);
         $template = NotificationTemplate::findOrFail($id);
         if ($type == 'email') {
@@ -122,6 +127,10 @@ class NotificationController extends Controller
             $template->push_title = $request->push_title;
             $template->push_body = $request->push_body;
             $template->push_status = $request->push_status ? Status::ENABLE : Status::DISABLE;
+        }
+        if ($type == 'whatsapp') {
+            $template->whatsapp_body = $request->whatsapp_body;
+            $template->whatsapp_status = $request->whatsapp_status ? Status::ENABLE : Status::DISABLE;
         }
         $template->save();
 
@@ -376,4 +385,108 @@ class NotificationController extends Controller
         return response()->download($filePath);
     }
 
+    public function globalWhatsapp()
+    {
+        $pageTitle = 'Global WhatsApp Template';
+        return view('admin.notification.global_whatsapp_template', compact('pageTitle'));
+    }
+
+    public function globalWhatsappUpdate(Request $request)
+    {
+        $request->validate([
+            'whatsapp_template' => 'required',
+        ]);
+
+        $general = gs();
+        $general->whatsapp_template = $request->whatsapp_template;
+        $general->save();
+
+        $notify[] = ['success', 'Global WhatsApp template updated successfully'];
+        return back()->withNotify($notify);
+    }
+
+    public function whatsappSetting()
+    {
+        $pageTitle = 'WhatsApp Notification Settings';
+        return view('admin.notification.whatsapp_setting', compact('pageTitle'));
+    }
+
+    public function whatsappSettingUpdate(Request $request)
+    {
+        $request->validate([
+            'whatsapp_method' => 'required|in:twilio,wati,aisensy,custom',
+            'twilio_account_sid' => 'required_if:whatsapp_method,twilio',
+            'twilio_auth_token' => 'required_if:whatsapp_method,twilio',
+            'twilio_from' => 'required_if:whatsapp_method,twilio',
+            'wati_endpoint' => 'required_if:whatsapp_method,wati',
+            'wati_token' => 'required_if:whatsapp_method,wati',
+            'aisensy_api_key' => 'required_if:whatsapp_method,aisensy',
+            'custom_api_method' => 'required_if:whatsapp_method,custom|in:get,post',
+            'custom_api_url' => 'required_if:whatsapp_method,custom',
+        ]);
+
+        $data = [
+            'name' => $request->whatsapp_method,
+            'twilio' => [
+                'account_sid' => $request->twilio_account_sid,
+                'auth_token' => $request->twilio_auth_token,
+                'from' => $request->twilio_from,
+            ],
+            'wati' => [
+                'endpoint' => $request->wati_endpoint,
+                'token' => $request->wati_token,
+            ],
+            'aisensy' => [
+                'api_key' => $request->aisensy_api_key,
+                'campaign_name' => $request->aisensy_campaign_name,
+            ],
+            'custom' => [
+                'method' => $request->custom_api_method,
+                'url' => $request->custom_api_url,
+                'headers' => [
+                    'name' => $request->custom_header_name ?? [],
+                    'value' => $request->custom_header_value ?? [],
+                ],
+                'body' => [
+                    'name' => $request->custom_body_name ?? [],
+                    'value' => $request->custom_body_value ?? [],
+                ],
+            ],
+        ];
+
+        $general = gs();
+        $general->whatsapp_config = $data;
+        $general->save();
+
+        $notify[] = ['success', 'WhatsApp settings updated successfully'];
+        return back()->withNotify($notify);
+    }
+
+    public function whatsappTest(Request $request)
+    {
+        $request->validate(['mobile' => 'required']);
+        if (gs('wn')) {
+            $user = [
+                'username' => $request->mobile,
+                'mobileNumber' => $request->mobile,
+                'fullname' => 'WhatsApp Test User',
+            ];
+            notify($user, 'DEFAULT', [
+                'subject' => '',
+                'message' => 'Your WhatsApp notification setting is configured successfully for ' . gs('site_name'),
+            ], ['whatsapp'], false);
+        } else {
+            $notify[] = ['info', 'Please enable from general settings'];
+            $notify[] = ['error', 'Your WhatsApp notification is disabled'];
+            return back()->withNotify($notify);
+        }
+
+        if (session('whatsapp_error')) {
+            $notify[] = ['error', session('whatsapp_error')];
+        } else {
+            $notify[] = ['success', 'WhatsApp message sent to ' . $request->mobile . ' successfully'];
+        }
+
+        return back()->withNotify($notify);
+    }
 }

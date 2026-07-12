@@ -42,6 +42,7 @@ class HotelSetting extends Model
                 'fssai_licence_number',
                 'liquor_licence_number',
                 'liquor_permit_holder',
+                'state_code',
             ];
 
             protected $casts = [

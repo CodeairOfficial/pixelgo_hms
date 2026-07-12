@@ -85,6 +85,8 @@ class ResortBookingController extends Controller
             'activities.*.id'   => 'required|integer|exists:resort_activities,id',
             'activities.*.qty'  => 'required|integer|min:1',
             'paid_amount'       => 'nullable|numeric|min:0',
+            'customer_gstin'    => 'nullable|string|max:15',
+            'place_of_supply'   => 'nullable|string|max:2',
         ]);
 
         $package = ResortPackage::currentOwner()->where('id', $request->resort_package_id)->firstOrFail();
@@ -112,13 +114,23 @@ class ResortBookingController extends Controller
         // Apply tax from resort settings
         $resortSetting = ResortSetting::currentOwner()->first();
         $taxPercentage = $resortSetting ? $resortSetting->tax_percentage : 0;
-        $taxAmount = ($totalAmount * $taxPercentage) / 100;
+        
+        $packagePrice = (float) $package->price;
+        $gstRate = \App\Lib\TaxHelper::computeRoomGstRate($packagePrice, $taxPercentage);
+        $taxAmount = ($totalAmount * $gstRate) / 100;
+        
+        $splits = \App\Lib\TaxHelper::computeGstSplit($totalAmount, $gstRate, 'intra');
+        $cgstAmount = $splits['cgst'];
+        $sgstAmount = $splits['sgst'];
+        
+        $subtotal = $totalAmount;
         $totalAmount += $taxAmount;
 
         // Create booking
         $booking = new ResortBooking();
         $booking->booking_number    = 'RB-' . strtoupper(Str::random(8));
         $booking->owner_id          = getOwnerParentId();
+        $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(ResortBooking::class, getOwnerParentId(), 'GST');
         $booking->hotel_id          = getCurrentHotelId();
         $booking->resort_package_id = $package->id;
         $booking->date              = $request->date;
@@ -126,6 +138,13 @@ class ResortBookingController extends Controller
         $booking->total_adults      = $request->total_adults;
         $booking->total_kids        = $request->total_kids ?? 0;
         $booking->total_amount      = $totalAmount;
+        $booking->tax_amount        = $taxAmount;
+        $booking->cgst_amount       = $cgstAmount;
+        $booking->sgst_amount       = $sgstAmount;
+        $booking->igst_amount       = 0;
+        $booking->customer_gstin    = $request->customer_gstin;
+        $booking->place_of_supply   = $request->place_of_supply;
+        $booking->hsn_code          = '996311';
         $booking->payment_method    = $request->payment_method;
         $booking->source            = 'dashboard';
         $booking->notes             = $request->notes;

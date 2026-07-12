@@ -31,14 +31,30 @@
             </div>
             <div style="text-align: right;">
                 <h1 style="color: #333;">INVOICE</h1>
-                <p>Invoice #: {{ $eventBooking->invoice_number ?? 'INV-'.time() }}<br>Date: {{ date('Y-m-d') }}</p>
+                <p>Invoice #: {{ $eventBooking->gst_invoice_number ?: ($eventBooking->invoice_number ?? 'INV-'.time()) }}<br>
+                @if($eventBooking->gst_invoice_number)
+                    BEO #: {{ $eventBooking->booking_number }}<br>
+                @endif
+                @if(isset($vendor->hotelSetting->gstin))
+                    GSTIN: {{ $vendor->hotelSetting->gstin }}<br>
+                @endif
+                Date: {{ showDateTime($eventBooking->created_at, 'Y-m-d') }}</p>
             </div>
         </div>
 
         <div class="details">
             <div>
                 <h3>Billed To:</h3>
-                <p>{{ $eventBooking->guest->name ?? 'Guest Name' }}<br>{{ $eventBooking->guest->phone ?? 'Guest Phone' }}<br>{{ $eventBooking->guest->email ?? 'Guest Email' }}</p>
+                <p>{{ $eventBooking->guest->name ?? 'Guest Name' }}<br>
+                {{ $eventBooking->guest->phone ?? 'Guest Phone' }}<br>
+                {{ $eventBooking->guest->email ?? 'Guest Email' }}
+                @if(!empty($eventBooking->customer_gstin))
+                    <br><strong>GSTIN:</strong> {{ $eventBooking->customer_gstin }}
+                @endif
+                @if(!empty($eventBooking->place_of_supply))
+                    <br><strong>Place of Supply:</strong> {{ \App\Lib\TaxHelper::getStateList()[$eventBooking->place_of_supply] ?? $eventBooking->place_of_supply }}
+                @endif
+                </p>
             </div>
             <div style="text-align: right;">
                 <h3>Event Details:</h3>
@@ -83,10 +99,36 @@
                     <th>Subtotal:</th>
                     <td>{{ number_format($eventBooking->subtotal ?? 0, 2) }}</td>
                 </tr>
+                @php
+                    $cgst = (float) ($eventBooking->cgst_amount ?? 0);
+                    $sgst = (float) ($eventBooking->sgst_amount ?? 0);
+                    $igst = (float) ($eventBooking->igst_amount ?? 0);
+                    $tax = (float) ($eventBooking->tax ?? 0);
+                @endphp
+                @if($cgst > 0)
+                <tr>
+                    <th>CGST ({{ ($eventBooking->tax_percent ?? 18.0) / 2 }}%):</th>
+                    <td>{{ number_format($cgst, 2) }}</td>
+                </tr>
+                @endif
+                @if($sgst > 0)
+                <tr>
+                    <th>SGST ({{ ($eventBooking->tax_percent ?? 18.0) / 2 }}%):</th>
+                    <td>{{ number_format($sgst, 2) }}</td>
+                </tr>
+                @endif
+                @if($igst > 0)
+                <tr>
+                    <th>IGST ({{ $eventBooking->tax_percent ?? 18.0 }}%):</th>
+                    <td>{{ number_format($igst, 2) }}</td>
+                </tr>
+                @endif
+                @if($cgst <= 0 && $sgst <= 0 && $igst <= 0 && $tax > 0)
                 <tr>
                     <th>Tax/GST:</th>
-                    <td>{{ number_format($eventBooking->tax ?? 0, 2) }}</td>
+                    <td>{{ number_format($tax, 2) }}</td>
                 </tr>
+                @endif
                 <tr>
                     <th>Discount:</th>
                     <td>-{{ number_format($eventBooking->discount ?? 0, 2) }}</td>

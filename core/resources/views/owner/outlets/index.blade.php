@@ -120,6 +120,20 @@
                             <input type="text" class="form-control" name="gst_number" value="{{ old('gst_number') }}">
                         </div>
                         <div class="col-md-6 form-group">
+                            <label>@lang('State / Union Territory')</label>
+                            <select class="form-control" name="state_code">
+                                <option value="">@lang('-- Select State --')</option>
+                                @foreach(\App\Lib\TaxHelper::getStateList() as $code => $state)
+                                    <option value="{{ $code }}" {{ old('state_code') == $code ? 'selected' : '' }}>{{ $state }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>@lang('State Excise VAT (%)')</label>
+                            <input type="number" step="0.01" class="form-control" name="vat_percent" value="{{ old('vat_percent', 20.0) }}">
+                            <small class="form-text text-muted">@lang('Applies excise tax/VAT on liquor items (only for Bar outlets, default 20%)')</small>
+                        </div>
+                        <div class="col-md-6 form-group">
                             <label>@lang('Email')</label>
                             <input type="email" class="form-control" name="email" value="{{ old('email') }}">
                         </div>

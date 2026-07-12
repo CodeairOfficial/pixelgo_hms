@@ -11,11 +11,14 @@ use App\Constants\Status;
 use Illuminate\Http\Request;
 use Razorpay\Api\Api;
 
+use App\Models\GatewayCurrency;
+use App\Models\Plan;
+
 class SubscriptionController extends Controller
 {
     public function index()
     {
-        $pageTitle = 'My Subscriptions';
+        $pageTitle = 'My Subscriptions & Billing';
         $owner = authOwner();
         
         $subscriptions = OwnerSubscription::where('owner_id', $owner->id)
@@ -25,7 +28,20 @@ class SubscriptionController extends Controller
                             
         $availablePlans = BusinessPlan::where('status', 1)->orderBy('id', 'desc')->get();
 
-        return view('owner.subscriptions.index', compact('pageTitle', 'subscriptions', 'availablePlans'));
+        $deposits = Deposit::where('status', '!=', Status::PAYMENT_INITIATE)
+                        ->where('booking_id', 0)
+                        ->where('owner_id', getOwnerParentId())
+                        ->with('gateway')
+                        ->latest()
+                        ->paginate(getPaginate());
+
+        $gatewayCurrency = GatewayCurrency::whereHas('method', function ($gate) {
+            $gate->where('status', Status::ENABLE);
+        })->with('method')->orderby('name')->get();
+
+        $pendingPayment = Deposit::pending()->where('owner_id', getOwnerParentId())->latest()->first();
+
+        return view('owner.subscriptions.index', compact('pageTitle', 'subscriptions', 'availablePlans', 'deposits', 'gatewayCurrency', 'pendingPayment'));
     }
 
     public function purchase(Request $request)

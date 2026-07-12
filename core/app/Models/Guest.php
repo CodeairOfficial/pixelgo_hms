@@ -36,7 +36,9 @@ class Guest extends Authenticatable
         'ver_code',
         'ver_code_send_at',
         'email_verified_at',
-        'kyc_data'
+        'kyc_data',
+        'gstin',
+        'billing_state_code'
     ];
 
     protected $hidden = [

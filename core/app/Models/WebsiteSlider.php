@@ -31,7 +31,7 @@ class WebsiteSlider extends Model
 
     public function images(): HasMany
     {
-        return $this->hasMany(SliderImage::class)->orderBy('position');
+        return $this->hasMany(SliderImage::class, 'slider_id')->orderBy('position');
     }
 
     public function scopeByType($query, $type)

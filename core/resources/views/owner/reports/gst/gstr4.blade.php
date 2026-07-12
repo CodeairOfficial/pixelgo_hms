@@ -77,7 +77,7 @@
                 </div>
                 <div class="card-footer">
                     <small class="text-muted">
-                        @lang('GSTR-4 is the annual return for composition taxpayers. Reconcile against the four CMP-08 submissions for the year before filing.')
+                        @lang('GSTR-4 is the annual return for composition taxpayers. This aggregates bookings, resort packages, event bookings, restaurant POS, and bar POS transactions. Reconcile against the four CMP-08 submissions for the year before filing.')
                     </small>
                 </div>
             </div>

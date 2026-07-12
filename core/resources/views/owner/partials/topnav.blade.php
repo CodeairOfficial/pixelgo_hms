@@ -99,28 +99,27 @@
                 </ul>
             </li>
 
-            <li class="d-none d-lg-block dropdown">
-                <button type="button" class="btn btn--success h-45 px-3 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 12px;">
-                    <i class="las la-cash-register text-white"></i> 
-                    <span class="text-white fw-medium">POS</span>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end p-2 border-0 shadow" style="border-radius: 12px;">
-                    <a class="dropdown-item d-flex align-items-center rounded px-3 py-2 mb-1" href="{{ route('owner.restaurant.pos.index') }}">
-                        <i class="dropdown-menu__icon las la-utensils me-2 text-success"></i>
-                        <span class="dropdown-menu__caption">@lang('Restaurant POS')</span>
-                    </a>
-                    <a class="dropdown-item d-flex align-items-center rounded px-3 py-2" href="{{ route('owner.bar.pos.index') }}">
-                        <i class="dropdown-menu__icon las la-glass-martini me-2 text-success"></i>
-                        <span class="dropdown-menu__caption">@lang('Bar POS')</span>
-                    </a>
-                </div>
-            </li>
+            @if(in_array($activeMode, ['restaurant', 'bar']))
+                <li class="d-none d-lg-block">
+                    @if($activeMode === 'restaurant')
+                        <a href="{{ route('owner.restaurant.pos.index') }}" class="btn btn--success h-45 px-3 shadow-sm d-flex align-items-center gap-2" style="border-radius: 12px; text-decoration: none;">
+                            <i class="las la-cash-register text-white"></i> 
+                            <span class="text-white fw-medium">Restaurant POS</span>
+                        </a>
+                    @else
+                        <a href="{{ route('owner.bar.pos.index') }}" class="btn btn--success h-45 px-3 shadow-sm d-flex align-items-center gap-2" style="border-radius: 12px; text-decoration: none;">
+                            <i class="las la-cash-register text-white"></i> 
+                            <span class="text-white fw-medium">Bar POS</span>
+                        </a>
+                    @endif
+                </li>
+            @endif
 
             @if(!isset($is_launcher) || !$is_launcher)
                 @if(count($modes) > 1)
                 <li class="dropdown">
-                    <button type="button" class="d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-expanded="false" style="width: 45px; height: 45px; padding: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important;" title="Switch Business Model">
-                        <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}" style="font-size: 1.4rem; color: #2c3e50 !important;"></i>
+                    <button type="button" class="mode-switcher-btn d-flex align-items-center justify-content-center" data-bs-toggle="dropdown" aria-expanded="false" title="Switch Business Model">
+                        <i class="las {{ $modeIcons[$activeMode] ?? 'la-briefcase' }}"></i>
                     </button>
                     <div class="dropdown-menu dropdown-menu-end p-2 border-0 shadow" style="border-radius: 12px; min-width: 200px;">
                         <div class="dropdown-menu__header px-2 py-1 mb-2">
@@ -171,20 +170,25 @@
                          <a class="dropdown-item" href="#" onclick="openDayShiftModal();return false;">Day Open/Close</a>
                          <a class="dropdown-item" href="{{ route('owner.day_shift.history') }}">Day History</a>
                          <a class="dropdown-item" href="{{ route('owner.day_shift.report') }}">Day Reports</a>
-                         <div class="dropdown-divider"></div>
-                         <a class="dropdown-item fw-bold text--primary" href="{{ route('owner.restaurant.pos.index') }}">
-                            <i class="las la-utensils"></i> @lang('Restaurant POS')
-                         </a>
-                         <a class="dropdown-item fw-bold text--info" href="{{ route('owner.bar.pos.index') }}">
-                            <i class="las la-glass-martini"></i> @lang('Bar POS')
-                         </a>
+                          @if(in_array($activeMode, ['restaurant', 'bar']))
+                              <div class="dropdown-divider"></div>
+                              @if($activeMode === 'restaurant')
+                                  <a class="dropdown-item fw-bold text--primary" href="{{ route('owner.restaurant.pos.index') }}">
+                                     <i class="las la-utensils"></i> @lang('Restaurant POS')
+                                  </a>
+                              @else
+                                  <a class="dropdown-item fw-bold text--info" href="{{ route('owner.bar.pos.index') }}">
+                                     <i class="las la-glass-martini"></i> @lang('Bar POS')
+                                  </a>
+                              @endif
+                          @endif
                     </div>
                 </div>
             </li>
 
             @can(['owner.notification.read', 'owner.notifications'])
                 <li class="dropdown">
-                    <button type="button" class="primary--layer notification-bell" data-bs-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">
+                    <button type="button" class="notification-bell border-0" data-bs-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">
                         <span data-bs-toggle="tooltip" data-bs-placement="bottom" title="@lang('Unread Notifications')">
                             <i class="las la-bell @if ($ownerNotificationCount > 0) icon-left-right @endif"></i>
                         </span>
@@ -358,6 +362,61 @@ function submitDayShift(e, type){
 
 @push('style')
 <style>
+/* Custom Header Icons with Button Backgrounds */
+.navbar__action-list li .notification-bell,
+.navbar__action-list li .mode-switcher-btn {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px !important;
+    background: rgba(115, 103, 240, 0.08) !important;
+    border: 1px solid rgba(115, 103, 240, 0.15) !important;
+    color: #7367f0 !important;
+    transition: all 0.3s ease;
+    padding: 0 !important;
+    position: relative;
+    box-shadow: none !important;
+}
+
+.navbar__action-list li .notification-bell:hover,
+.navbar__action-list li .mode-switcher-btn:hover {
+    background: #7367f0 !important;
+    color: #fff !important;
+    border-color: #7367f0 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(115, 103, 240, 0.3) !important;
+}
+
+.navbar__action-list li .notification-bell i,
+.navbar__action-list li .mode-switcher-btn i {
+    font-size: 1.3rem !important;
+    color: inherit !important;
+    margin: 0 !important;
+}
+
+/* White / translucent backgrounds on app-launcher header */
+.navbar-wrapper.app-launcher-header .navbar__action-list li .notification-bell,
+.navbar-wrapper.app-launcher-header .navbar__action-list li .mode-switcher-btn {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.navbar-wrapper.app-launcher-header .navbar__action-list li .notification-bell:hover,
+.navbar-wrapper.app-launcher-header .navbar__action-list li .mode-switcher-btn:hover {
+    background: #7367f0 !important;
+    color: #ffffff !important;
+    border-color: #7367f0 !important;
+    box-shadow: 0 4px 12px rgba(115, 103, 240, 0.4) !important;
+}
+
+.navbar-wrapper.app-launcher-header .navbar__action-list li .notification-bell i,
+.navbar-wrapper.app-launcher-header .navbar__action-list li .mode-switcher-btn i {
+    color: #ffffff !important;
+}
+
 @media (max-width: 991px) {
     .navbar-wrapper {
         min-height: 60px;

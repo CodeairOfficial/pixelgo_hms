@@ -15,7 +15,6 @@ class PaymentGatewayController extends Controller
         $owner = authOwner();
         return view('owner.payment_gateways.index', compact('pageTitle', 'owner'));
     }
-
     public function update(Request $request)
     {
         $request->validate([
@@ -24,6 +23,8 @@ class PaymentGatewayController extends Controller
             'gst_number' => 'nullable|string',
             'bank_account_number' => 'required|string',
             'bank_ifsc' => 'required|string',
+            'upi_id' => 'nullable|string|max:190',
+            'upi_name' => 'nullable|string|max:190',
         ]);
 
         $owner = authOwner();
@@ -32,6 +33,8 @@ class PaymentGatewayController extends Controller
         $owner->gst_number = $request->gst_number;
         $owner->bank_account_number = $request->bank_account_number;
         $owner->bank_ifsc = $request->bank_ifsc;
+        $owner->upi_id = $request->upi_id;
+        $owner->upi_name = $request->upi_name;
 
         try {
             if (!$owner->razorpay_account_id) {

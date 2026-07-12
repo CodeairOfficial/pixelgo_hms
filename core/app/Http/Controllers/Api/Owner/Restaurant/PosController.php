@@ -59,6 +59,8 @@ class PosController extends Controller
             'items.*.id' => 'required|exists:restaurant_items,id',
             'items.*.quantity' => 'required|integer|min:1',
             'items.*.variant_id' => 'nullable|exists:restaurant_item_variants,id',
+            'customer_gstin' => 'nullable|string|max:15',
+            'place_of_supply' => 'nullable|string|max:2',
         ]);
 
         try {
@@ -172,8 +174,23 @@ class PosController extends Controller
                 $totalAmount += $lineTotal;
             }
 
+            $parentOwnerId = getOwnerParentId();
+            $parentOwner = \App\Models\Owner::where('id', $parentOwnerId)->with('hotelSetting')->first();
+            $hotelSetting = $parentOwner ? $parentOwner->hotelSetting : null;
+            
+            $gstRate = \App\Lib\TaxHelper::computeFnbGstRate($hotelSetting, 5.0);
+            $taxAmount = ($totalAmount * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($totalAmount, $gstRate, 'intra');
+
             $order->subtotal = $totalAmount;
-            $order->grand_total = $totalAmount;
+            $order->tax_total = $taxAmount;
+            $order->cgst_amount = $splits['cgst'];
+            $order->sgst_amount = $splits['sgst'];
+            $order->igst_amount = 0;
+            $order->grand_total = $totalAmount + $taxAmount;
+            $order->customer_gstin = $request->customer_gstin;
+            $order->place_of_supply = $request->place_of_supply;
+            $order->hsn_code = '996331';
             $order->save();
 
             if ($order->charge_to_room && $order->booking_id && \Illuminate\Support\Facades\Schema::hasTable('booking_restaurant_charges')) {
@@ -205,8 +222,23 @@ class PosController extends Controller
                 }
             }
 
+            $owner = authOwner();
+            $outlet = \App\Models\BusinessOutlet::find(getCurrentOutletId());
+            $upiId = ($outlet && $outlet->upi_id) ? $outlet->upi_id : ($owner->upi_id ?: 'pixelgo@upi');
+            $upiName = ($outlet && $outlet->upi_name) ? $outlet->upi_name : ($owner->upi_name ?: (($owner->firstname || $owner->lastname) ? trim($owner->firstname . ' ' . $owner->lastname) : 'PixelGo HMS'));
+            
+            $upiString = "upi://pay?pa=" . $upiId . "&pn=" . urlencode($upiName) . "&am=" . number_format($order->grand_total, 2, '.', '') . "&tr=RESTO" . $order->id . "&tn=RestoOrder" . $order->id . "&cu=INR";
+            $qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($upiString);
+
             DB::commit();
-            return response()->json(['success' => 'Order placed successfully.', 'order_id' => $order->id]);
+            return response()->json([
+                'success' => 'Order placed successfully.', 
+                'order_id' => $order->id,
+                'upi_string' => $upiString,
+                'qr_code_url' => $qrCodeUrl,
+                'amount' => $order->grand_total,
+                'payment_method' => $order->payment_method
+            ]);
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('POS order failed', ['error' => $e->getMessage()]);

@@ -84,16 +84,38 @@ class Reseller extends Authenticatable
             return;
         }
 
-        $reseller->balance += $commissionAmount;
-        $reseller->total_earned += $commissionAmount;
+        $taxPercent = 18.0;
+        $resellerState = $reseller->state_code ?: '22';
+        $propertyState = optional(optional($owner)->hotelSetting)->state_code ?: '22';
+
+        $gstAmount = round($commissionAmount * 0.18, 2);
+        if ($resellerState == $propertyState) {
+            $cgstAmount = round($commissionAmount * 0.09, 2);
+            $sgstAmount = round($commissionAmount * 0.09, 2);
+            $igstAmount = 0.0;
+        } else {
+            $cgstAmount = 0.0;
+            $sgstAmount = 0.0;
+            $igstAmount = $gstAmount;
+        }
+
+        $totalCredit = $commissionAmount + $gstAmount;
+
+        $reseller->balance += $totalCredit;
+        $reseller->total_earned += $totalCredit;
         $reseller->save();
 
         $transaction = new ResellerTransaction();
         $transaction->reseller_id = $reseller->id;
         $transaction->amount = $commissionAmount;
+        $transaction->cgst_amount = $cgstAmount;
+        $transaction->sgst_amount = $sgstAmount;
+        $transaction->igst_amount = $igstAmount;
+        $transaction->gst_amount = $gstAmount;
+        $transaction->tax_percent = $taxPercent;
         $transaction->post_balance = $reseller->balance;
         $transaction->trx_type = '+';
-        $transaction->details = 'Commission from ' . $owner->firstname . ' ' . $owner->lastname . ' (Vendor ID: ' . $owner->id . ')';
+        $transaction->details = 'Commission from ' . $owner->firstname . ' ' . $owner->lastname . ' (Vendor ID: ' . $owner->id . ') - GST 18% added';
         $transaction->trx = $trx;
         $transaction->remark = 'commission';
         $transaction->save();

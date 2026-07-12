@@ -47,7 +47,7 @@ class BarOrderController extends Controller
             'table_no'           => 'nullable|string',
             'guest_type'         => 'required|in:new,hotel_guest',
             'booking_id'         => 'nullable|exists:bookings,id',
-            'payment_method'     => 'required_if:guest_type,new|nullable|in:cash,online,razorpay',
+            'payment_method'     => 'required_if:guest_type,new|nullable|in:cash,online,razorpay,upi',
             'items'              => 'required|array|min:1',
             'items.*.id'         => 'required|exists:bar_items,id',
             'items.*.quantity'   => 'required|integer|min:1',
@@ -103,12 +103,20 @@ class BarOrderController extends Controller
             $order->save();
 
             $subtotal = 0;
+            $gstTaxableAmount = 0;
+            $vatTaxableAmount = 0;
 
             foreach ($request->items as $cartItem) {
                 $item = $itemsById->get($cartItem['id']);
                 $qty = (int) $cartItem['quantity'];
                 $lineTotal = (float) $item->price * $qty;
                 $subtotal += $lineTotal;
+
+                if ($item->is_alcohol) {
+                    $vatTaxableAmount += $lineTotal;
+                } else {
+                    $gstTaxableAmount += $lineTotal;
+                }
 
                 // Sprint 6.1 — record peg pour size when provided. pour_total_ml
                 // is qty × pour_ml so reports can sum ml served per brand for
@@ -140,16 +148,39 @@ class BarOrderController extends Controller
                 }
             }
 
-            // Tax: 18% standard on liquor / served F&B inside specified premises.
-            // For default behaviour assume 18% if the hotel general setting has
-            // bar_tax_percentage; else 0 — keeps old POS behaviour intact for
-            // venues without a tax config.
-            $taxPct = (float) (gs('bar_tax_percentage') ?? 0);
-            $taxAmount = ($subtotal * $taxPct) / 100;
+            // Indian GST and VAT compliance logic
+            $outletId = getCurrentOutletId();
+            $outlet = $outletId ? \App\Models\BusinessOutlet::find($outletId) : null;
+            
+            $vatPercent = $outlet ? (float) $outlet->vat_percent : 0.0;
+            if ($vatPercent <= 0) {
+                $vatPercent = 20.0; // standard fallback VAT for liquor
+            }
+
+            // GST Rate for non-alcohol items: 18% standard
+            $gstRate = 18.0;
+            $gstAmount = ($gstTaxableAmount * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($gstTaxableAmount, $gstRate, 'intra');
+            $cgstAmount = $splits['cgst'];
+            $sgstAmount = $splits['sgst'];
+
+            $vatAmount = ($vatTaxableAmount * $vatPercent) / 100;
+            $totalTax = $gstAmount;
 
             $order->subtotal     = $subtotal;
-            $order->tax_amount   = $taxAmount;
-            $order->total_amount = $subtotal + $taxAmount;
+            if (\Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'tax')) {
+                $order->tax = $totalTax;
+            }
+            $order->tax_amount   = $totalTax;
+            $order->cgst_amount  = $cgstAmount;
+            $order->sgst_amount  = $sgstAmount;
+            $order->igst_amount  = 0;
+            $order->tax_percent  = $gstRate;
+            $order->vat_amount   = $vatAmount;
+            $order->vat_percent  = $vatPercent;
+            $order->total_amount = $subtotal + $totalTax + $vatAmount;
+            $order->customer_gstin = $request->customer_gstin;
+            $order->hsn_code     = '996331';
             $order->save();
 
             $payload = [
@@ -169,6 +200,18 @@ class BarOrderController extends Controller
                     $payload['razorpay_error'] = $e->getMessage();
                 }
             }
+
+            $owner = authOwner() ?: \App\Models\Owner::find(getOwnerParentId());
+            $outlet = \App\Models\BusinessOutlet::find(getCurrentOutletId());
+            $upiId = ($outlet && $outlet->upi_id) ? $outlet->upi_id : ($owner?->upi_id ?: 'pixelgo@upi');
+            $upiName = ($outlet && $outlet->upi_name) ? $outlet->upi_name : ($owner?->upi_name ?: (($owner && ($owner->firstname || $owner->lastname)) ? trim($owner->firstname . ' ' . $owner->lastname) : 'PixelGo HMS'));
+            
+            $upiString = "upi://pay?pa=" . $upiId . "&pn=" . urlencode($upiName) . "&am=" . number_format($order->total_amount, 2, '.', '') . "&tr=BAR" . $order->id . "&tn=BarOrder" . $order->id . "&cu=INR";
+            $qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($upiString);
+
+            $payload['upi_string'] = $upiString;
+            $payload['qr_code_url'] = $qrCodeUrl;
+            $payload['payment_method'] = $request->payment_method;
 
             DB::commit();
 

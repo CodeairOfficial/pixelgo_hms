@@ -153,6 +153,14 @@ class ManageBookingRequestController extends Controller
             'check_out'      => showDateTime($booking->check_out, 'd M, Y')
         ]);
 
+        $menuUrl = route('guest.restaurant.menu');
+        notify($user, 'CHECKIN_WELCOME', [
+            'fullname' => $user->fullname,
+            'room_numbers' => $rooms,
+            'booking_number' => $booking->booking_number,
+            'menu_url' => $menuUrl
+        ]);
+
         $notify[] = ['success', 'Booking Request approved successfully'];
         return to_route('owner.request.booking.all')->withNotify($notify);
     }

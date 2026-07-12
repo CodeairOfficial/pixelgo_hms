@@ -41,6 +41,9 @@
                                 </div>
                                 @can('owner.booking.payment')
                                     <button @disabled(abs($due) == 0) class="btn btn--primary w-100 h-45" type="submit">@lang('Submit')</button>
+                                    @if($due > 0)
+                                        <button type="button" class="btn btn--success w-100 h-45 mt-2" id="upiPayBtn"><i class="las la-qrcode"></i> @lang('Pay via UPI QR')</button>
+                                    @endif
                                 @endcan
                             </form>
                         </div>
@@ -213,6 +216,31 @@
                 </div>
             </div>
         @endcan
+
+        {{-- UPI Dynamic QR Payment Modal --}}
+        <div class="modal fade" id="upiPaymentModal" tabindex="-1" data-bs-backdrop="static">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg--success text-white">
+                        <h5 class="modal-title text-white"><i class="las la-qrcode"></i> @lang('UPI Dynamic QR Payment')</h5>
+                        <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
+                    </div>
+                    <div class="modal-body text-center p-4">
+                        <h4 class="mb-3 text--success" style="font-weight:600;">@lang('Amount'): {{ gs()->cur_sym }}<span id="upiModalAmount">0.00</span></h4>
+                        <p class="text-muted mb-4" style="font-size:0.9rem;">@lang('Scan the QR code below using any UPI App (GPay, PhonePe, Paytm, BHIM) to pay.')</p>
+                        <div class="qr-container mb-4 p-3 bg-light rounded d-inline-block shadow-sm">
+                            <img id="upiModalQrImg" src="" alt="UPI QR" style="max-width:220px;height:220px;">
+                        </div>
+                        <div class="mb-3"><a id="upiModalDeepLink" href="#" class="btn btn-outline--success btn-sm d-md-none w-100 mb-2"><i class="las la-mobile"></i> @lang('Open in UPI App')</a></div>
+                        <div class="alert alert-info py-2" style="font-size:0.85rem;"><i class="las la-info-circle"></i> @lang('Ask guest to scan and pay, then confirm below.')</div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn--dark" data-bs-dismiss="modal">@lang('Cancel')</button>
+                        <button type="button" class="btn btn--success" id="upiModalConfirmBtn"><i class="las la-check-circle"></i> @lang('Confirm Payment Received')</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     @endsection
 
     @push('breadcrumb-plugins')
@@ -243,6 +271,36 @@
                         modal.find('[name=type]').val('subtract');
                     }
                     modal.modal('show');
+                });
+
+                // UPI Dynamic QR Payment
+                var upiVpa = @json(authOwner()->upi_id ?? 'pixelgo@upi');
+                var upiName = @json(authOwner()->upi_name ?? authOwner()->name);
+                var bookingId = {{ $booking->id }};
+
+                $('#upiPayBtn').on('click', function() {
+                    var amountInput = $('form [name="amount"]').first();
+                    var amount = parseFloat(amountInput.val());
+                    if (!amount || amount <= 0) {
+                        notify('error', 'Please enter a valid amount first.');
+                        return;
+                    }
+                    var upiString = 'upi://pay?pa=' + encodeURIComponent(upiVpa)
+                        + '&pn=' + encodeURIComponent(upiName)
+                        + '&am=' + amount.toFixed(2)
+                        + '&tr=HOTEL' + bookingId
+                        + '&tn=HotelBooking' + bookingId
+                        + '&cu=INR';
+                    var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' + encodeURIComponent(upiString);
+                    $('#upiModalAmount').text(amount.toFixed(2));
+                    $('#upiModalQrImg').attr('src', qrUrl);
+                    $('#upiModalDeepLink').attr('href', upiString);
+                    $('#upiPaymentModal').modal('show');
+                });
+
+                $('#upiModalConfirmBtn').on('click', function() {
+                    $('#upiPaymentModal').modal('hide');
+                    $('form [name="amount"]').first().closest('form').submit();
                 });
             })(jQuery);
         </script>

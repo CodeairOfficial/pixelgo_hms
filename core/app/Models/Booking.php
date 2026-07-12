@@ -15,7 +15,8 @@ class Booking extends Model
 
     protected $fillable = [
         'booking_type', 'duration_hours', 'duration_days', 'duration_months',
-        'grace_period_minutes', 'late_checkout_type', 'waived_off_amount', 'loyalty_notes'
+        'grace_period_minutes', 'late_checkout_type', 'waived_off_amount', 'loyalty_notes',
+        'cgst_amount', 'sgst_amount', 'igst_amount', 'customer_gstin', 'place_of_supply', 'gst_invoice_number'
     ];
 
     protected $casts = [
@@ -38,6 +39,11 @@ class Booking extends Model
     public function owner()
     {
         return $this->belongsTo(Owner::class);
+    }
+
+    public function hotel()
+    {
+        return $this->belongsTo(Hotel::class);
     }
 
     public function bookingRequest()

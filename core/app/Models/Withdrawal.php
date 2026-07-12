@@ -21,6 +21,11 @@ class Withdrawal extends Model
         return $this->belongsTo(Owner::class);
     }
 
+    public function reseller()
+    {
+        return $this->belongsTo(Reseller::class, 'owner_id');
+    }
+
     public function method()
     {
         return $this->belongsTo(WithdrawMethod::class, 'method_id');

@@ -140,6 +140,33 @@ class RestaurantController extends Controller
             $order->save();
 
             DB::commit();
+
+            // Notify Chef/Kitchen of new restaurant KOT
+            try {
+                $notificationService = new \App\Services\NotificationService();
+                $notificationService->notifyRestaurant(
+                    $order->vendor_id ?? $order->owner_id,
+                    'New Kitchen Order Ticket (KOT)',
+                    "Order #" . $order->order_number . " has been placed. Please prepare the items."
+                );
+            } catch (\Exception $e) {
+                \Log::error("Failed to send KOT notification: " . $e->getMessage());
+            }
+
+            // Notify Guest of new restaurant order
+            try {
+                $booking = \App\Models\Booking::with('user', 'guest')->find(session()->get('guest_active_booking_id'));
+                $recipient = $booking ? ($booking->user ?? $booking->guest) : null;
+                if ($recipient) {
+                    notify($recipient, 'DEFAULT', [
+                        'subject' => 'New Restaurant Order Placed',
+                        'message' => 'Your restaurant order #' . $order->order_number . ' has been placed successfully for a total of ' . showAmount($order->grand_total) . '.'
+                    ], ['whatsapp'], false);
+                }
+            } catch (\Exception $e) {
+                \Log::error("Failed to send guest restaurant order notification: " . $e->getMessage());
+            }
+
             session()->push('guest_restaurant_orders', $order->id);
             session()->forget('guest_restaurant_cart');
             return response()->json(['success' => true, 'order_id' => $order->id]);

@@ -10,8 +10,10 @@
                             <tr>
                                 <th>@lang('Date')</th>
                                 <th>@lang('Trx')</th>
-                                <th>@lang('Amount')</th>
-                                <th>@lang('Post Balance')</th>
+                                <th class="text-end">@lang('Taxable Amt')</th>
+                                <th class="text-end">@lang('GST (18%)')</th>
+                                <th class="text-end">@lang('Net Credited')</th>
+                                <th class="text-end">@lang('Post Balance')</th>
                                 <th>@lang('Detail')</th>
                             </tr>
                             </thead>
@@ -24,12 +26,30 @@
                                     <td>
                                         <strong>{{ $trx->trx }}</strong>
                                     </td>
-                                    <td>
+                                    <td class="text-end">
+                                        {{ gs('cur_sym') }}{{ showAmount($trx->amount) }}
+                                    </td>
+                                    <td class="text-end">
+                                        <span class="text--warning">
+                                            + {{ gs('cur_sym') }}{{ showAmount($trx->gst_amount ?? 0) }}
+                                        </span>
+                                        @if(($trx->gst_amount ?? 0) > 0)
+                                            <br>
+                                            <small class="text-muted">
+                                                @if(($trx->igst_amount ?? 0) > 0)
+                                                    IGST: {{ gs('cur_sym') }}{{ showAmount($trx->igst_amount) }}
+                                                @else
+                                                    CGST: {{ gs('cur_sym') }}{{ showAmount($trx->cgst_amount) }} | SGST: {{ gs('cur_sym') }}{{ showAmount($trx->sgst_amount) }}
+                                                @endif
+                                            </small>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">
                                         <span class="fw-bold @if($trx->trx_type == '+') text--success @else text--danger @endif">
-                                            {{ $trx->trx_type }} {{ gs('cur_sym') }}{{ showAmount($trx->amount) }}
+                                            {{ $trx->trx_type }} {{ gs('cur_sym') }}{{ showAmount($trx->amount + ($trx->gst_amount ?? 0)) }}
                                         </span>
                                     </td>
-                                    <td>
+                                    <td class="text-end">
                                         {{ gs('cur_sym') }}{{ showAmount($trx->post_balance) }}
                                     </td>
                                     <td>{{ __($trx->details) }}</td>

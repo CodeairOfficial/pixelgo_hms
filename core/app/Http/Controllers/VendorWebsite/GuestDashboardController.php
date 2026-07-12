@@ -17,6 +17,11 @@ class GuestDashboardController extends Controller
         $this->middleware('auth:guest');
     }
 
+    public function dashboard(): View
+    {
+        return $this->index();
+    }
+
     public function index(): View
     {
         $guest = Auth::guard('guest')->user();
@@ -34,7 +39,7 @@ class GuestDashboardController extends Controller
                 ->where('status', 'confirmed')
                 ->where('check_in', '>=', now()->toDateString())
                 ->count(),
-            'loyalty_points' => $guest->bookings()->sum('loyalty_points') ?? 0,
+            'loyalty_points' => 0,
         ];
 
         return view('vendor-sites.guest.dashboard', compact('guest', 'bookings', 'stats'));

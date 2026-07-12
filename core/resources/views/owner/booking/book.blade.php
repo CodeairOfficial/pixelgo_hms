@@ -199,6 +199,25 @@
                                 <input type="text" name="address" class="form-control forGuest address-autocomplete" placeholder="@lang('Start typing address...')" required>
                                 <small class="text-muted">@lang('Type to search and select your address')</small>
                             </div>
+                            <div class="row full-mode-field">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>@lang('GSTIN (Optional)')</label>
+                                        <input type="text" name="customer_gstin" class="form-control forGuest" placeholder="@lang('e.g. 22AAAAA0000A1Z5')" maxlength="15">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label>@lang('State / Union Territory')</label>
+                                        <select class="form-control forGuest" name="place_of_supply">
+                                            <option value="">@lang('Select State')</option>
+                                            @foreach(\App\Lib\TaxHelper::getStateList() as $code => $state)
+                                                <option value="{{ $code }}">{{ $state }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <ul class="list-group list-group-flush order-list d-none">

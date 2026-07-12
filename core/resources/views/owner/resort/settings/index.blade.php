@@ -83,6 +83,17 @@
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
+                                    <label class="form-label">@lang('State / Union Territory')</label>
+                                    <select class="form-control" name="state_code">
+                                        <option value="">@lang('-- Select State --')</option>
+                                        @foreach(\App\Lib\TaxHelper::getStateList() as $code => $state)
+                                            <option value="{{ $code }}" {{ old('state_code', $setting->state_code ?? '') == $code ? 'selected' : '' }}>{{ $state }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-group">
                                     <label class="form-label">@lang('Tax Percentage') (%)</label>
                                     <input type="number" name="tax_percentage" class="form-control" value="{{ old('tax_percentage', $setting->tax_percentage) }}" min="0" max="100" step="0.01">
                                 </div>

@@ -45,6 +45,18 @@
                                 <label>@lang('GST Number (Optional)')</label>
                                 <input type="text" class="form-control" name="gst_number" value="{{ $owner->gst_number }}">
                             </div>
+                            
+                            <h5 class="mb-3">UPI Direct Payments Setup (For POS & Frontdesk QR Codes)</h5>
+                            <div class="col-md-6 form-group">
+                                <label>@lang('UPI ID (VPA)')</label>
+                                <input type="text" class="form-control" name="upi_id" value="{{ $owner->upi_id }}" placeholder="e.g. merchant@upi">
+                                <small class="text-muted">Direct scanning is supported for all major Indian banking/UPI apps.</small>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>@lang('UPI Payee Name')</label>
+                                <input type="text" class="form-control" name="upi_name" value="{{ $owner->upi_name }}" placeholder="e.g. Hotel Grand PixelGo">
+                            </div>
+
                             <hr class="w-100 my-4">
                             
                             <h5 class="mb-3">Bank Details (For Payouts)</h5>

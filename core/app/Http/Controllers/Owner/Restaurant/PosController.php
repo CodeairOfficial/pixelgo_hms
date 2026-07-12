@@ -59,6 +59,7 @@ class PosController extends Controller
             'items.*.id' => 'required|exists:restaurant_items,id',
             'items.*.quantity' => 'required|integer|min:1',
             'items.*.variant_id' => 'nullable|exists:restaurant_item_variants,id',
+            'customer_gstin' => 'nullable|string|max:15',
         ]);
 
         try {
@@ -160,8 +161,22 @@ class PosController extends Controller
                 $totalAmount += $lineTotal;
             }
 
+            $parentOwnerId = getOwnerParentId();
+            $parentOwner = \App\Models\Owner::where('id', $parentOwnerId)->with('hotelSetting')->first();
+            $hotelSetting = $parentOwner ? $parentOwner->hotelSetting : null;
+            
+            $gstRate = \App\Lib\TaxHelper::computeFnbGstRate($hotelSetting, 5.0);
+            $taxAmount = ($totalAmount * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($totalAmount, $gstRate, 'intra');
+
             $order->subtotal = $totalAmount;
-            $order->grand_total = $totalAmount;
+            $order->tax_total = $taxAmount;
+            $order->cgst_amount = $splits['cgst'];
+            $order->sgst_amount = $splits['sgst'];
+            $order->igst_amount = 0;
+            $order->grand_total = $totalAmount + $taxAmount;
+            $order->customer_gstin = $request->customer_gstin;
+            $order->hsn_code = '996331';
             $order->save();
 
             if ($order->charge_to_room && $order->booking_id && \Illuminate\Support\Facades\Schema::hasTable('booking_restaurant_charges')) {
@@ -194,6 +209,35 @@ class PosController extends Controller
             }
 
             DB::commit();
+
+            // Notify Chef/Kitchen of new restaurant KOT
+            try {
+                $notificationService = new \App\Services\NotificationService();
+                $notificationService->notifyRestaurant(
+                    $order->vendor_id ?? $order->owner_id,
+                    'New Kitchen Order Ticket (KOT)',
+                    "Order #" . $order->order_number . " has been placed. Please prepare the items."
+                );
+            } catch (\Exception $e) {
+                \Log::error("Failed to send KOT notification: " . $e->getMessage());
+            }
+
+            // Notify Guest of new restaurant order if it belongs to a hotel guest booking
+            if ($order->booking_id) {
+                try {
+                    $booking = \App\Models\Booking::with('user', 'guest')->find($order->booking_id);
+                    $recipient = $booking ? ($booking->user ?? $booking->guest) : null;
+                    if ($recipient) {
+                        notify($recipient, 'DEFAULT', [
+                            'subject' => 'New Restaurant Order Placed',
+                            'message' => 'Your restaurant order #' . $order->order_number . ' has been placed successfully for a total of ' . showAmount($order->grand_total) . '.'
+                        ], ['whatsapp'], false);
+                    }
+                } catch (\Exception $e) {
+                    \Log::error("Failed to send guest restaurant order notification: " . $e->getMessage());
+                }
+            }
+
             return response()->json(['success' => 'Order placed successfully.', 'order_id' => $order->id]);
         } catch (\Throwable $e) {
             DB::rollBack();

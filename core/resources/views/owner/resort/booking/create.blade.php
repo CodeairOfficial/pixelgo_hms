@@ -127,6 +127,27 @@
                                             <input type="email" name="guest_email" class="form-control" value="{{ old('guest_email') }}">
                                         </div>
                                     </div>
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label">@lang('GSTIN (Optional)')</label>
+                                            <input type="text" name="customer_gstin" class="form-control" value="{{ old('customer_gstin') }}" placeholder="@lang('e.g. 22AAAAA0000A1Z5')" maxlength="15">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="form-group">
+                                            <label class="form-label">@lang('State / Union Territory')</label>
+                                            <select name="place_of_supply" class="form-control">
+                                                <option value="">@lang('-- Choose State --')</option>
+                                                @foreach(\App\Lib\TaxHelper::getStateList() as $code => $state)
+                                                    <option value="{{ $code }}" {{ old('place_of_supply') == $code ? 'selected' : '' }}>
+                                                        {{ $state }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

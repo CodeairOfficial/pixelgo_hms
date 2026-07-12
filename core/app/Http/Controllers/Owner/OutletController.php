@@ -39,6 +39,8 @@ class OutletController extends Controller
             'address' => 'nullable|string',
             'is_active' => 'boolean',
             'is_default' => 'boolean',
+            'state_code' => 'nullable|string|max:2',
+            'vat_percent' => 'nullable|numeric|min:0|max:100',
         ]);
 
         $vendor = authOwner();
@@ -63,6 +65,8 @@ class OutletController extends Controller
         $outlet->address = $request->address;
         $outlet->is_active = $request->boolean('is_active');
         $outlet->is_default = $request->boolean('is_default');
+        $outlet->state_code = $request->state_code;
+        $outlet->vat_percent = $request->vat_percent ?? 0;
         $outlet->save();
 
         // If this is the first outlet for this module, set it as default
@@ -100,6 +104,8 @@ class OutletController extends Controller
             'address' => 'nullable|string',
             'is_active' => 'boolean',
             'is_default' => 'boolean',
+            'state_code' => 'nullable|string|max:2',
+            'vat_percent' => 'nullable|numeric|min:0|max:100',
         ]);
 
         $vendor = authOwner();
@@ -125,6 +131,8 @@ class OutletController extends Controller
         $outlet->address = $request->address;
         $outlet->is_active = $request->boolean('is_active');
         $outlet->is_default = $request->boolean('is_default');
+        $outlet->state_code = $request->state_code;
+        $outlet->vat_percent = $request->vat_percent ?? 0;
         $outlet->save();
 
         $notify[] = ['success', 'Business outlet updated successfully'];
@@ -212,13 +220,16 @@ class OutletController extends Controller
         
         // For hotel module, also set active hotel if there's a hotel for this outlet
         if ($outlet->module === 'hotel') {
-            $hotel = DB::table('hotels')
-                ->where('owner_id', $vendor->id)
-                ->where('outlet_id', $outlet->id)
-                ->first();
-            
-            if ($hotel) {
-                session()->put('active_hotel_id', $hotel->id);
+            if ($outlet->hotel_id) {
+                session()->put('active_hotel_id', $outlet->hotel_id);
+            } else {
+                $hotel = DB::table('hotels')
+                    ->where('owner_id', $vendor->id)
+                    ->first();
+                
+                if ($hotel) {
+                    session()->put('active_hotel_id', $hotel->id);
+                }
             }
         }
         

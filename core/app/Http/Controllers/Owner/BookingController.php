@@ -366,22 +366,21 @@ class BookingController extends Controller
         $booking->check_out = $newCheckOut;
         $booking->booking_daily_price += $totalExtensionAmount;
         
-        // Calculate and update tax charge for extension
-        $taxCharge = gs('tax_charge') ?? 0;
-        if ($taxCharge > 0) {
-            $extensionTaxAmount = ($totalExtensionAmount * $taxCharge) / 100;
-            $booking->tax_charge += $extensionTaxAmount;
-            $booking->total_amount += $totalExtensionAmount + $extensionTaxAmount;
-        } else {
-            $booking->total_amount += $totalExtensionAmount;
-        }
+        $hotelSetting = optional(authOwner())->hotelSetting;
+        $taxCharge = $hotelSetting ? $hotelSetting->tax_percentage : (gs('tax_charge') ?? 0);
         
-        $booking->save();
-
+        $extensionTaxAmount = 0;
+        $extensionCgst = 0;
+        $extensionSgst = 0;
+        
         // Update booked rooms based on extension type
         if ($extensionType == 'hourly') {
-            // For hourly bookings, we don't need to create new booked room entries
-            // Just update the existing ones if needed
+            // For hourly, we just apply the rate to the total amount
+            $gstRate = \App\Lib\TaxHelper::computeRoomGstRate($totalExtensionAmount, $taxCharge);
+            $extensionTaxAmount = ($totalExtensionAmount * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($totalExtensionAmount, $gstRate, 'intra');
+            $extensionCgst = $splits['cgst'];
+            $extensionSgst = $splits['sgst'];
         } elseif ($extensionType == 'monthly') {
             // For monthly bookings, create entries for additional days in the extended months
             $extensionMonths = $request->extension_months;
@@ -404,10 +403,22 @@ class BookingController extends Controller
                         $dailyRate = $bookedRoom->fare;
                     }
                     
+                    $gstRate = \App\Lib\TaxHelper::computeRoomGstRate($dailyRate, $taxCharge);
+                    $roomTax = $dailyRate * $gstRate / 100;
+                    $splits = \App\Lib\TaxHelper::computeGstSplit($dailyRate, $gstRate, 'intra');
+                    
                     $newBookedRoom->fare = $dailyRate;
-                    $newBookedRoom->tax_charge = ($dailyRate * ($taxCharge ?? 0)) / 100;
+                    $newBookedRoom->tax_charge = $roomTax;
+                    $newBookedRoom->cgst_amount = $splits['cgst'];
+                    $newBookedRoom->sgst_amount = $splits['sgst'];
+                    $newBookedRoom->igst_amount = 0;
+                    $newBookedRoom->hsn_code = '996311';
                     $newBookedRoom->cancellation_fee = $bookedRoom->cancellation_fee;
                     $newBookedRoom->save();
+                    
+                    $extensionTaxAmount += $roomTax;
+                    $extensionCgst += $splits['cgst'];
+                    $extensionSgst += $splits['sgst'];
                     
                     $currentDate->addDay();
                 }
@@ -434,13 +445,31 @@ class BookingController extends Controller
                         $dailyRate = $bookedRoom->fare;
                     }
                     
+                    $gstRate = \App\Lib\TaxHelper::computeRoomGstRate($dailyRate, $taxCharge);
+                    $roomTax = $dailyRate * $gstRate / 100;
+                    $splits = \App\Lib\TaxHelper::computeGstSplit($dailyRate, $gstRate, 'intra');
+                    
                     $newBookedRoom->fare = $dailyRate;
-                    $newBookedRoom->tax_charge = ($dailyRate * ($taxCharge ?? 0)) / 100;
+                    $newBookedRoom->tax_charge = $roomTax;
+                    $newBookedRoom->cgst_amount = $splits['cgst'];
+                    $newBookedRoom->sgst_amount = $splits['sgst'];
+                    $newBookedRoom->igst_amount = 0;
+                    $newBookedRoom->hsn_code = '996311';
                     $newBookedRoom->cancellation_fee = $bookedRoom->cancellation_fee;
                     $newBookedRoom->save();
+                    
+                    $extensionTaxAmount += $roomTax;
+                    $extensionCgst += $splits['cgst'];
+                    $extensionSgst += $splits['sgst'];
                 }
             }
         }
+        
+        $booking->tax_charge += $extensionTaxAmount;
+        $booking->cgst_amount += $extensionCgst;
+        $booking->sgst_amount += $extensionSgst;
+        $booking->total_amount += $totalExtensionAmount + $extensionTaxAmount;
+        $booking->save();
 
         // Log the extension action
         $actionHistory = new BookingActionHistory();

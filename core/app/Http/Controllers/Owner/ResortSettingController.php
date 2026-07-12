@@ -44,6 +44,7 @@ class ResortSettingController extends Controller
             'overnight_checkout_time'  => 'nullable|date_format:H:i',
             'tax_name'                 => 'nullable|string|max:50',
             'gstin'                    => 'nullable|string|max:20',
+            'state_code'               => 'nullable|string|max:2',
             'tax_percentage'           => 'nullable|numeric|min:0|max:100',
             'cancellation_policy'      => 'nullable|string|max:2000',
             'cancellation_hours_before'=> 'nullable|integer|min:0',
@@ -73,6 +74,7 @@ class ResortSettingController extends Controller
         $setting->overnight_checkout_time  = $request->overnight_checkout_time;
         $setting->tax_name                 = $request->tax_name;
         $setting->gstin                    = $request->gstin;
+        $setting->state_code               = $request->state_code;
         $setting->tax_percentage           = $request->tax_percentage ?? 0;
         $setting->cancellation_policy      = $request->cancellation_policy;
         $setting->cancellation_hours_before= $request->cancellation_hours_before ?? 24;
