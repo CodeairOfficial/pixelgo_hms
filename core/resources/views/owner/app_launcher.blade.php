@@ -280,6 +280,7 @@
             max-width: 420px;
             justify-content: center;
             justify-items: center;
+            align-items: start !important;
             background: rgba(18, 15, 23, 0.4);
         }
         .dock-item {
@@ -304,7 +305,8 @@
             position: static !important;
             transform: none !important;
             opacity: 1 !important;
-            background: none !important;
+            background: transparent !important;
+            background-color: transparent !important;
             border: none !important;
             box-shadow: none !important;
             padding: 0 !important;
@@ -317,6 +319,19 @@
             width: 100% !important;
             white-space: normal !important;
             word-break: break-word !important;
+            display: block !important;
+            pointer-events: none !important;
+        }
+        .dock-item:hover .dock-label,
+        .dock-item:active .dock-label,
+        .dock-item:focus .dock-label {
+            opacity: 1 !important;
+            transform: none !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+            display: block !important;
         }
     }
 </style>
