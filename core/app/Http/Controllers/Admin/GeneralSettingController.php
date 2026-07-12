@@ -345,4 +345,28 @@ class GeneralSettingController extends Controller
         $notify[] = ['success', ucfirst($key) . ' credential updated successfully'];
         return back()->withNotify($notify);
     }
+
+    public function channexSetting()
+    {
+        $pageTitle = 'Channex Channel Manager Settings';
+        return view('admin.setting.channex', compact('pageTitle'));
+    }
+
+    public function channexSettingUpdate(Request $request)
+    {
+        $request->validate([
+            'api_key' => 'required|string|max:255',
+            'status'  => 'nullable|in:0,1'
+        ]);
+
+        $general = gs();
+        $general->channex_config = json_encode([
+            'api_key' => $request->api_key
+        ]);
+        $general->channex_status = $request->status ? 1 : 0;
+        $general->save();
+
+        $notify[] = ['success', 'Channex settings updated successfully'];
+        return back()->withNotify($notify);
+    }
 }

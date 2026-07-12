@@ -391,6 +391,10 @@ Route::middleware('admin')->group(function () {
         // General Setting
         Route::get('general-setting', 'general')->name('setting.general');
         Route::post('general-setting', 'generalUpdate');
+
+        // Channex Setting
+        Route::get('setting/channel-manager', 'channexSetting')->name('setting.channex');
+        Route::post('setting/channel-manager', 'channexSettingUpdate');
         
         // Printer detection route
         Route::post('printer/detect', 'PrinterController@detectPrinters')->name('printer.detect');

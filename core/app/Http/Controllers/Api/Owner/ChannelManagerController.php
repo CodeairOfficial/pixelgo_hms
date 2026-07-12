@@ -90,6 +90,71 @@ class ChannelManagerController extends Controller
     }
 
     /**
+     * Public Webhook endpoint for Channex booking notifications.
+     */
+    public function webhook(Request $request)
+    {
+        Log::info('Channex Webhook received payload', $request->all());
+
+        $payload = $request->all();
+        $event   = $payload['event'] ?? '';
+        $data    = $payload['data'] ?? [];
+        $attrs   = $data['attributes'] ?? [];
+        $propertyId = $attrs['property_id'] ?? null;
+
+        if (!$propertyId) {
+            return response()->json(['ok' => false, 'error' => 'No property_id in payload'], 400);
+        }
+
+        $hotel = \App\Models\Hotel::where('channex_property_id', $propertyId)->first();
+        if (!$hotel) {
+            return response()->json(['ok' => false, 'error' => 'Property mapping not found'], 404);
+        }
+
+        // Handle cancellations
+        if ($event === 'booking.cancelled') {
+            $externalId = $data['id'] ?? null;
+            if ($externalId) {
+                $booking = \App\Models\Booking::where('owner_id', $hotel->owner_id)
+                    ->where('contact_info', 'LIKE', '%"external_id":"' . $externalId . '"%')
+                    ->first();
+                if ($booking) {
+                    $booking->status = 9; // BOOKING_CANCELED
+                    $booking->save();
+                    return response()->json(['ok' => true, 'message' => 'Booking cancelled.']);
+                }
+            }
+            return response()->json(['ok' => true, 'message' => 'Cancellation processed (no booking found).']);
+        }
+
+        // Normalize details for creation/modification
+        $guestName = $attrs['customer']['name'] ?? $attrs['customer']['first_name'] ?? 'OTA Guest';
+        if (isset($attrs['customer']['last_name'])) {
+            $guestName .= ' ' . $attrs['customer']['last_name'];
+        }
+
+        $reservation = [
+            'external_id' => $data['id'] ?? null,
+            'channel'     => $attrs['ota_name'] ?? 'ota',
+            'guest_name'  => $guestName,
+            'guest_email' => $attrs['customer']['email'] ?? null,
+            'guest_phone' => $attrs['customer']['phone'] ?? null,
+            'check_in'    => $attrs['checkin_date'] ?? null,
+            'check_out'   => $attrs['checkout_date'] ?? null,
+            'total_rooms' => count($attrs['rooms'] ?? [1]),
+            'total_amount'=> (float) ($attrs['amount'] ?? 0),
+        ];
+
+        $res = $this->sync->importReservation($hotel->id, $reservation);
+
+        if ($res['ok']) {
+            return response()->json(['ok' => true, 'message' => 'Booking synchronized successfully']);
+        }
+
+        return response()->json(['ok' => false, 'error' => $res['error'] ?? 'Import failed'], 500);
+    }
+
+    /**
      * Tight ownership check — the route is in the owner-auth group so
      * `auth()->user()` is already the vendor; we just verify the hotel
      * belongs to them (or to their parent vendor for child-staff users).

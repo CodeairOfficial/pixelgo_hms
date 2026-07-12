@@ -315,6 +315,27 @@
                                 </div>
                             </div>
                         </div>
+                        
+                        <hr class="border-secondary my-4">
+                        <div class="row">
+                            <h5 class="fw-bold mb-3 text-warning"><i class="las la-exchange-alt"></i> @lang('Channel Manager Integration (Channex)')</h5>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Channex Property ID')</label>
+                                    <input class="form-control" name="channex_property_id" type="text" value="{{ old('channex_property_id', $setting->hotel->channex_property_id ?? '') }}" placeholder="@lang('Enter Channex Property ID')">
+                                    <small class="text-muted"><i class="las la-info-circle"></i> @lang('Mapping ID of this property inside the Channex portal.')</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('OTA Real-time Sync')</label>
+                                    <div class="form-check form-switch mt-2">
+                                        <input class="form-check-input" type="checkbox" name="channex_sync_enabled" id="channexSyncToggle" value="1" {{ (old('channex_sync_enabled') || ($setting->hotel->channex_sync_enabled ?? 0)) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="channexSyncToggle">@lang('Enable real-time inventory and rate sync to OTAs')</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                 </div>

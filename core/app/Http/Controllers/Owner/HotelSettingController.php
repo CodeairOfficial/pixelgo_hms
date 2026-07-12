@@ -149,6 +149,12 @@ class HotelSettingController extends Controller
         $this->uploadCoverPhoto($request);
         $hotelSetting->save();
 
+        if ($hotel) {
+            $hotel->channex_property_id = $request->channex_property_id;
+            $hotel->channex_sync_enabled = $request->has('channex_sync_enabled') ? 1 : 0;
+            $hotel->save();
+        }
+
         // Update grace period settings in general_settings table
         $generalSetting = GeneralSetting::first();
         if ($generalSetting) {
@@ -198,6 +204,8 @@ class HotelSettingController extends Controller
             'room_extension_time_limit' => 'required|numeric|min:1|max:168',
             'default_grace_period_minutes' => 'nullable|numeric|min:0|max:1440',
             'late_checkout_hourly_limit' => 'nullable|numeric|min:1|max:24',
+            'channex_property_id'       => 'nullable|string|max:50',
+            'channex_sync_enabled'      => 'nullable|in:1',
             'description'               => 'required|string',
             'image'                     => ['nullable', 'image', new FileTypeValidate(['jpg', 'jpeg', 'png'])],
             'cover_photos'              => 'nullable|array',

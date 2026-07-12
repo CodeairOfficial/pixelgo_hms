@@ -71,6 +71,11 @@ Route::name('api.')->group(function () {
         Route::post('webhooks/orders/{channel}/{ownerId}',
             [\App\Http\Controllers\Api\Webhooks\AggregatorOrderController::class, 'ingest']
         );
+
+        // Channex Channel Manager Webhook for OTA Reservations
+        Route::post('webhooks/channex',
+            [\App\Http\Controllers\Api\Owner\ChannelManagerController::class, 'webhook']
+        );
     });
 
     Route::middleware('auth:sanctum')->group(function () {

@@ -386,5 +386,19 @@
         "subtitle": "Set up and verify your vendor details using the vendor form.",
         "icon": "la la-user-check",
         "route_name": "admin.owner.form.setting"
+    },
+    "channex_settings": {
+        "keyword": [
+            "Channex",
+            "Channel Manager",
+            "OTA",
+            "Booking sync",
+            "rates",
+            "inventory"
+        ],
+        "title": "Channex Settings",
+        "subtitle": "Configure Channex API key and status for Indian OTA booking & inventory distribution.",
+        "icon": "las la-exchange-alt",
+        "route_name": "admin.setting.channex"
     }
 }

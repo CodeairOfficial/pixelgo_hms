@@ -113,6 +113,25 @@
                                 </div>
                             </div>
                         </div>
+
+                        <hr class="border-secondary my-4">
+                        <div class="row">
+                            <div class="col-12">
+                                <h6 class="mb-3 text-warning"><i class="las la-exchange-alt"></i> @lang('Channel Manager Mapping (Channex)')</h6>
+                            </div>
+                            <div class="col-xl-6 col-lg-6 col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Channex Room Type ID')</label>
+                                    <input class="form-control" name="channex_room_type_id" type="text" value="{{ old('channex_room_type_id', @$roomType->channex_room_type_id) }}" placeholder="@lang('Enter Channex Room Type ID')">
+                                </div>
+                            </div>
+                            <div class="col-xl-6 col-lg-6 col-md-6">
+                                <div class="form-group">
+                                    <label>@lang('Channex Rate Plan ID')</label>
+                                    <input class="form-control" name="channex_rate_plan_id" type="text" value="{{ old('channex_rate_plan_id', @$roomType->channex_rate_plan_id) }}" placeholder="@lang('Enter Channex Rate Plan ID')">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

@@ -17,6 +17,8 @@ class RoomType extends Model
         'slug',
         'total_room',
         'daily_price',
+        'channex_room_type_id',
+        'channex_rate_plan_id',
         'hourly_price',
         'monthly_price',
         'discount',

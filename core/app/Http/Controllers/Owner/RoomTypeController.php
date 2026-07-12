@@ -74,6 +74,8 @@ class RoomTypeController extends Controller
         $roomType->total_adult         = $request->total_adult;
         $roomType->total_child         = $request->total_child;
         $roomType->daily_price         = $request->daily_price;
+        $roomType->channex_room_type_id = $request->channex_room_type_id;
+        $roomType->channex_rate_plan_id = $request->channex_rate_plan_id;
         $roomType->hourly_price        = $request->hourly_price ?? 0;
         $roomType->monthly_price       = $request->monthly_price ?? 0;
         $roomType->is_hourly_enabled   = $request->has('is_hourly_enabled') ? 1 : 0;
@@ -116,7 +118,9 @@ class RoomTypeController extends Controller
             'bed'                  => 'required|array',
             'bed.*'                => 'exists:bed_types,name',
             'cancellation_policy'  => 'nullable|string',
-            'cancellation_fee'     => 'nullable|numeric|gte:0|lt:daily_price'
+            'cancellation_fee'     => 'nullable|numeric|gte:0|lt:daily_price',
+            'channex_room_type_id'  => 'nullable|string|max:50',
+            'channex_rate_plan_id'  => 'nullable|string|max:50'
         ];
 
         // If daily is enabled (default behavior), require daily_price to be greater than 0

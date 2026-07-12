@@ -224,48 +224,10 @@ class ChannelManagerSyncService
         $skipped  = 0;
 
         foreach ($resp['reservations'] as $r) {
-            $externalId = $r['external_id'] ?? $r['id'] ?? null;
-            if (!$externalId) {
-                $skipped++;
-                continue;
-            }
-
-            // Idempotency: search bookings by external_id stored in contact_info JSON.
-            $exists = Booking::where('owner_id', $owner->id)
-                ->where('contact_info', 'LIKE', '%"external_id":"' . $externalId . '"%')
-                ->exists();
-            if ($exists) {
-                $skipped++;
-                continue;
-            }
-
-            try {
-                DB::transaction(function () use ($r, $owner, $externalId, &$imported) {
-                    $booking = new Booking();
-                    $booking->booking_number   = 'OTA-' . strtoupper(substr((string) $externalId, 0, 16)) . '-' . now()->format('His');
-                    $booking->owner_id         = $owner->id;
-                    $booking->check_in         = $r['check_in'] ?? now()->toDateString();
-                    $booking->check_out        = $r['check_out'] ?? Carbon::parse($booking->check_in)->addDay()->toDateString();
-                    $booking->total_room       = (int) ($r['total_rooms'] ?? 1);
-                    $booking->booking_daily_price = (float) ($r['total_amount'] ?? 0);
-                    $booking->status           = 1; // BOOKING_ACTIVE
-                    $booking->contact_info     = json_encode([
-                        'external_id'   => (string) $externalId,
-                        'source'        => $r['channel'] ?? 'ota',
-                        'guest_name'    => $r['guest_name'] ?? null,
-                        'guest_email'   => $r['guest_email'] ?? null,
-                        'guest_phone'   => $r['guest_phone'] ?? null,
-                    ]);
-                    $booking->booking_type     = 'daily';
-                    $booking->save();
-
-                    $imported++;
-                });
-            } catch (\Throwable $e) {
-                Log::error('Channel manager reservation import failed', [
-                    'external_id' => $externalId,
-                    'error'       => $e->getMessage(),
-                ]);
+            $res = $this->importReservation($hotelId, $r);
+            if ($res['ok'] && isset($res['imported'])) {
+                $imported++;
+            } else {
                 $skipped++;
             }
         }
@@ -275,5 +237,59 @@ class ChannelManagerSyncService
             'imported' => $imported,
             'skipped'  => $skipped,
         ];
+    }
+
+    /**
+     * Import a normalized reservation into the system database.
+     * Handles B2C and B2B mappings.
+     */
+    public function importReservation(int $hotelId, array $r): array
+    {
+        $owner = Owner::whereHas('hotels', fn($q) => $q->where('id', $hotelId))->first();
+        if (!$owner) {
+            return ['ok' => false, 'error' => 'Hotel not owned by any vendor.'];
+        }
+
+        $externalId = $r['external_id'] ?? $r['id'] ?? null;
+        if (!$externalId) {
+            return ['ok' => false, 'error' => 'No external ID provided.'];
+        }
+
+        // Idempotency: search bookings by external_id stored in contact_info JSON.
+        $exists = Booking::where('owner_id', $owner->id)
+            ->where('contact_info', 'LIKE', '%"external_id":"' . $externalId . '"%')
+            ->exists();
+        if ($exists) {
+            return ['ok' => true, 'skipped' => true, 'message' => 'Already imported.'];
+        }
+
+        try {
+            DB::transaction(function () use ($r, $owner, $externalId) {
+                $booking = new Booking();
+                $booking->booking_number   = 'OTA-' . strtoupper(substr((string) $externalId, 0, 16)) . '-' . now()->format('His');
+                $booking->owner_id         = $owner->id;
+                $booking->check_in         = $r['check_in'] ?? now()->toDateString();
+                $booking->check_out        = $r['check_out'] ?? Carbon::parse($booking->check_in)->addDay()->toDateString();
+                $booking->total_room       = (int) ($r['total_rooms'] ?? 1);
+                $booking->booking_daily_price = (float) ($r['total_amount'] ?? 0);
+                $booking->status           = 1; // BOOKING_ACTIVE
+                $booking->contact_info     = json_encode([
+                    'external_id'   => (string) $externalId,
+                    'source'        => $r['channel'] ?? 'ota',
+                    'guest_name'    => $r['guest_name'] ?? null,
+                    'guest_email'   => $r['guest_email'] ?? null,
+                    'guest_phone'   => $r['guest_phone'] ?? null,
+                ]);
+                $booking->booking_type     = 'daily';
+                $booking->save();
+            });
+            return ['ok' => true, 'imported' => true];
+        } catch (\Throwable $e) {
+            Log::error('Channel manager reservation import failed', [
+                'external_id' => $externalId,
+                'error'       => $e->getMessage(),
+            ]);
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
     }
 }
