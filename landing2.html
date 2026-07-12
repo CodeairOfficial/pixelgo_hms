@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baseline — Tennis Club & Academy</title>
+  
+  <!-- Font Onest -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Palette & CSS Variables */
+    :root {
+      --background: #ffffff;
+      --foreground: #0a0a0a;
+      --brand: #2563c9;       /* primary royal blue */
+      --brand-deep: #0f2f63;  /* deep navy */
+      --brand-light: #5790e6; /* light blue accent / focus ring */
+      --accent-teal: #0b6e97; /* blue court caption tint */
+      --surface: #f4f4f4;     /* off-white section bg */
+      --surface-card: #ffffff;
+      --ink: #0a0a0a;         /* near-black headings */
+      --ink-soft: #717784;    /* muted body */
+      --ghost: #d7dae1;       /* oversized ghost text */
+      --hairline: #e6e8ec;    /* subtle borders */
+      --on-brand: #ffffff;    /* text on navy */
+      
+      /* radii */
+      --radius-card: 1.5rem;
+      --radius-card-lg: 2rem;
+      --radius-pill: 62.5rem;
+    }
+
+    /* CSS Reset */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    html {
+      font-size: 16px;
+      scroll-behavior: auto; /* Handled by Lenis */
+    }
+
+    /* Adaptive Scale Down Media Queries */
+    @media (max-width: 1920px) { html { font-size: 0.833333vw; } }
+    @media (max-width: 1440px) { html { font-size: 1.111111vw; } }
+    @media (max-width: 1024px) { html { font-size: 1.5625vw; } }
+    @media (max-width: 640px)  { html { font-size: 4.444444vw; } }
+
+    body {
+      font-family: "Onest", system-ui, sans-serif;
+      background: var(--background);
+      color: var(--foreground);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Scroll Lock Styles */
+    html.scroll-locked {
+      position: relative;
+      overflow: hidden;
+      height: 100%;
+    }
+    html.scroll-locked body {
+      overflow: hidden;
+      height: 100%;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      border: none;
+      background: none;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brand-light);
+      outline-offset: 2px;
+    }
+
+    /* Main Container & Page Framing Insets */
+    main {
+      width: 100%;
+      overflow-x: clip;
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem; /* Gap between sections */
+    }
+
+    @media (min-width: 640px) {
+      main {
+        padding: 0.75rem;
+      }
+    }
+
+    /* Reusable UI Components */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 0.375rem;
+      height: 0.375rem;
+      border-radius: var(--radius-pill);
+      display: block;
+    }
+    .eyebrow.tone-dark {
+      color: var(--ink-soft);
+    }
+    .eyebrow.tone-dark::before {
+      background: var(--brand);
+    }
+    .eyebrow.tone-light {
+      color: rgba(255, 255, 255, 0.7);
+    }
+    .eyebrow.tone-light::before {
+      background: var(--brand-light);
+    }
+
+    /* Buttons */
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-radius: var(--radius-pill);
+      padding: 0.875rem 1.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: background 0.3s, color 0.3s, border-color 0.3s;
+    }
+    .btn-pill svg {
+      width: 1rem;
+      height: 1rem;
+      transition: transform 0.1s ease;
+    }
+    
+    .btn-pill.variant-light {
+      background: #ffffff;
+      color: var(--brand-deep);
+    }
+    .btn-pill.variant-light:hover {
+      background: var(--brand-light);
+      color: #ffffff;
+    }
+    
+    .btn-pill.variant-solid {
+      background: var(--ink);
+      color: #ffffff;
+    }
+    .btn-pill.variant-solid:hover {
+      background: var(--brand-deep);
+    }
+    
+    .btn-pill.variant-outline {
+      border: 1px solid currentColor;
+      color: var(--ink);
+      background: transparent;
+    }
+    .btn-pill.variant-outline:hover {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .btn-arrow {
+      width: 3rem;
+      height: 3rem;
+      border-radius: var(--radius-pill);
+      display: grid;
+      place-items: center;
+      transition: background 0.3s, border-color 0.3s, color 0.3s;
+    }
+    @media (min-width: 640px) {
+      .btn-arrow {
+        width: 3.5rem;
+        height: 3.5rem;
+      }
+    }
+    .btn-arrow svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      transition: transform 0.1s ease;
+    }
+    .btn-arrow.variant-outline {
+      border: 1px solid var(--hairline);
+      color: var(--ink);
+      background: transparent;
+    }
+    .btn-arrow.variant-outline:hover {
+      border-color: var(--ink);
+    }
+    .btn-arrow.variant-solid {
+      background: var(--ink);
+      border: 1px solid var(--ink);
+      color: #ffffff;
+    }
+    .btn-arrow.variant-solid:hover {
+      background: var(--brand-deep);
+      border-color: var(--brand-deep);
+    }
+
+    /* Carousel Dots */
+    .carousel-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .carousel-dots button {
+      padding: 0.375rem;
+    }
+    .carousel-dots .dot-pill {
+      height: 0.375rem;
+      border-radius: var(--radius-pill);
+      transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s;
+    }
+    .carousel-dots button[aria-current="true"] .dot-pill {
+      width: 1.25rem;
+    }
+    .carousel-dots button[aria-current="false"] .dot-pill {
+      width: 0.375rem;
+    }
+    .carousel-dots.tone-light .dot-pill {
+      background: rgba(255, 255, 255, 0.4);
+    }
+    .carousel-dots.tone-light button[aria-current="true"] .dot-pill {
+      background: #ffffff;
+    }
+    .carousel-dots.tone-dark .dot-pill {
+      background: var(--ghost);
+    }
+    .carousel-dots.tone-dark button[aria-current="true"] .dot-pill {
+      background: var(--ink);
+    }
+
+    /* Reveal Primitives Classes */
+    .clip-mask-wrapper {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: bottom;
+      padding-bottom: 0.12em; /* Prevent descender cut-off */
+    }
+    .clip-mask-inner {
+      display: inline-block;
+      transform: translateY(115%);
+      opacity: 0;
+      transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .clip-mask-inner.revealed {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .reveal-inview {
+      opacity: 0;
+      transform: translateY(1.75rem);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal-inview.revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Preloader Curtain */
+    .loader-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--brand-deep);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      transition: transform 0.85s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    .loader-wordmark {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.5rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+    .loader-track {
+      width: 10rem;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      position: relative;
+    }
+    .loader-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 100%;
+      background: #ffffff;
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+
+    /* Header Styling */
+    header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 1.5rem 0;
+      font-size: 0.75rem;
+      color: #ffffff;
+      z-index: 10;
+    }
+    @media (min-width: 640px) {
+      header {
+        padding: 2rem 2.5rem 0;
+      }
+    }
+    .header-nav {
+      flex: 1;
+      display: flex;
+      gap: 2rem;
+    }
+    @media (max-width: 1024px) {
+      .header-nav {
+        display: none;
+      }
+    }
+    .header-nav a {
+      color: rgba(255, 255, 255, 0.9);
+      transition: color 0.2s;
+    }
+    .header-nav a:hover {
+      color: #ffffff;
+    }
+    
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+    @media (min-width: 1024px) {
+      .header-logo {
+        justify-content: center;
+        flex: 1;
+      }
+    }
+    .logo-mark {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .header-actions {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .btn-visit {
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid transparent;
+      padding-bottom: 2px;
+      transition: border-color 0.2s;
+    }
+    .btn-visit:hover {
+      border-color: #ffffff;
+    }
+    @media (max-width: 640px) {
+      .btn-visit {
+        display: none;
+      }
+    }
+
+    .burger-btn {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      gap: 5px;
+      transition: background 0.3s;
+    }
+    .burger-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .burger-line {
+      width: 1rem;
+      height: 1px;
+      background: #ffffff;
+    }
+
+    /* Hero Section */
+    .hero-section {
+      background: var(--brand-deep);
+      color: #ffffff;
+      position: relative;
+      border-radius: var(--radius-card-lg);
+      height: calc(100svh - 1rem);
+      min-height: 36rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      z-index: 1;
+    }
+    @media (min-width: 640px) {
+      .hero-section {
+        height: calc(100svh - 1.5rem);
+      }
+    }
+
+    .hero-bg {
+      position: absolute;
+      left: 0;
+      top: -16%;
+      height: 132%;
+      width: 100%;
+      z-index: -10;
+    }
+    .hero-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .hero-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(15, 47, 99, 0.65), rgba(15, 47, 99, 0.35), rgba(15, 47, 99, 0.75));
+    }
+
+    .hero-title-wrap {
+      padding: 2rem 1.5rem 0;
+      margin-top: 2rem;
+    }
+    @media (min-width: 640px) {
+      .hero-title-wrap {
+        padding: 4rem 2.5rem 0;
+        margin-top: 0;
+      }
+    }
+    .hero-title {
+      font-size: 12.5vw;
+      font-weight: 500;
+      text-transform: uppercase;
+      line-height: 0.85;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .hero-bottom-row {
+      margin-top: auto;
+      padding: 0 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    @media (min-width: 640px) {
+      .hero-bottom-row {
+        padding: 0 2.5rem 2.5rem;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+    }
+
+    .hero-tagline {
+      font-size: 2.4rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      line-height: 0.95;
+      letter-spacing: -0.01em;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .hero-right-cluster {
+      display: flex;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+    @media (max-width: 640px) {
+      .hero-right-cluster {
+        width: 100%;
+      }
+    }
+
+    /* Collection Slider (Hero Card 1) */
+    .hero-slider-wrap {
+      width: 16rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    @media (max-width: 768px) {
+      .hero-slider-wrap {
+        display: none;
+      }
+    }
+    
+    .glass-card {
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      border-radius: var(--radius-card);
+      padding: 0.75rem;
+      box-shadow: 0 20px 40px rgba(15, 47, 99, 0.2);
+    }
+
+    .collection-slider {
+      position: relative;
+      height: 5rem;
+      overflow: hidden;
+      width: 100%;
+    }
+    .collection-slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      gap: 0.75rem;
+      opacity: 0;
+      transform: scale(0.96) translateY(0.5rem);
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .collection-slide.active {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+    .slide-thumb {
+      width: 3.5rem;
+      height: 3.5rem;
+      border-radius: 0.75rem;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .slide-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      flex-grow: 1;
+    }
+    .slide-brand {
+      font-size: 0.7rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 4px;
+    }
+    .slide-cta {
+      font-size: 0.65rem;
+      text-decoration: underline;
+      display: inline-block;
+    }
+
+    /* Membership Card */
+    .membership-card {
+      width: 100%;
+      max-width: 20rem;
+      display: flex;
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+    @media (min-width: 640px) {
+      .membership-card {
+        width: 15rem;
+      }
+    }
+    .member-info {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-grow: 1;
+    }
+    .member-count {
+      font-size: 1.875rem;
+      font-weight: 500;
+      line-height: 1;
+    }
+    .member-avatars {
+      display: flex;
+      margin-left: 0.25rem;
+    }
+    .member-dot {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(15, 47, 99, 0.4);
+      margin-left: -0.25rem;
+      flex-shrink: 0;
+    }
+    .member-dot:nth-child(1) { background: #5790e6; }
+    .member-dot:nth-child(2) { background: #c2e029; }
+    .member-dot:nth-child(3) { background: #0b6e97; }
+    .member-dot:nth-child(4) { background: #ffffff; }
+    
+    .member-lbl {
+      font-size: 0.65rem;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .member-img {
+      width: 4rem;
+      aspect-ratio: 3/4;
+      border-radius: 0.75rem;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    /* Trust Section */
+    .trust-section {
+      background: var(--background);
+      position: relative;
+      overflow: hidden;
+      padding: 4rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      z-index: 1;
+    }
+    @media (min-width: 640px) {
+      .trust-section {
+        padding: 5rem 2.5rem;
+      }
+    }
+
+    .trust-badges-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      z-index: 20;
+    }
+    @media (min-width: 640px) {
+      .trust-badges-row {
+        flex-direction: row;
+        justify-content: space-between;
+      }
+    }
+
+    .percent-badge {
+      width: 7rem;
+      height: 7rem;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      .percent-badge {
+        width: 8rem;
+        height: 8rem;
+      }
+    }
+    .percent-num {
+      font-size: 1.5rem;
+      font-weight: 500;
+    }
+    .percent-lbl {
+      font-size: 0.6rem;
+      color: var(--ink-soft);
+      max-width: 7em;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+
+    .badge-card {
+      max-width: 28rem;
+      border-radius: var(--radius-card);
+      background: var(--surface);
+      padding: 1.25rem;
+      display: flex;
+      gap: 1rem;
+    }
+    @media (min-width: 640px) {
+      .badge-card {
+        padding: 1.5rem;
+        gap: 1.25rem;
+      }
+    }
+    .badge-chip {
+      background: var(--background);
+      border-radius: 0.75rem;
+      padding: 0.5rem 1rem;
+      font-size: 1.25rem;
+      font-weight: 500;
+      height: fit-content;
+    }
+    .badge-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .badge-title {
+      font-size: 1.125rem;
+      font-weight: 500;
+    }
+    .badge-desc {
+      font-size: 0.75rem;
+      color: var(--ink-soft);
+      line-height: 1.6;
+    }
+
+    /* Oversized Ghost Heading */
+    .ghost-heading {
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      max-width: 88rem;
+      margin: 3rem auto 0;
+      width: 100%;
+      text-align: center;
+      font-size: 8.2vw;
+      font-weight: 500;
+      text-transform: uppercase;
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+    }
+    .ghost-row {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .ghost-word {
+      transition: transform 0.1s ease-out;
+      display: inline-block;
+    }
+    .ghost-word.color-ghost {
+      color: var(--ghost);
+    }
+    .ghost-word.color-ink {
+      color: var(--ink);
+    }
+
+    /* Center Coach Card */
+    .coach-card-wrap {
+      z-index: 10;
+      align-self: center;
+      margin-top: 3rem;
+    }
+    @media (min-width: 768px) {
+      .coach-card-wrap {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -40%);
+        margin-top: 0;
+      }
+    }
+    
+    .coach-card {
+      width: 13rem;
+      aspect-ratio: 3/4;
+      border-radius: var(--radius-card);
+      background: var(--brand);
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 30px 60px rgba(15, 47, 99, 0.25);
+    }
+    @media (min-width: 640px) {
+      .coach-card {
+        width: 16rem;
+      }
+    }
+    .coach-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .coach-card img.active {
+      opacity: 1;
+    }
+    .coach-caption {
+      position: absolute;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      border-radius: 0.75rem;
+      background: rgba(15, 47, 99, 0.4);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+      padding: 0.5rem 0.75rem;
+    }
+    .coach-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .coach-role {
+      font-size: 0.65rem;
+      opacity: 0.8;
+    }
+
+    .trust-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      z-index: 20;
+    }
+    @media (min-width: 640px) {
+      .trust-controls {
+        margin-top: 6rem;
+      }
+    }
+
+    /* Programs Section */
+    .programs-section {
+      background: var(--surface);
+      padding: 6rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      z-index: 1;
+    }
+    @media (min-width: 640px) {
+      .programs-section {
+        padding: 6rem 2.5rem;
+      }
+    }
+
+    .programs-title {
+      font-size: 3rem;
+      font-weight: 500;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      margin-top: 1rem;
+    }
+
+    .programs-list {
+      margin-top: 3.5rem;
+      list-style: none;
+    }
+    .program-row {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 1.75rem 0;
+      border-top: 1px solid var(--hairline);
+      transition: background-color 0.3s;
+    }
+    .program-row:last-child {
+      border-bottom: 1px solid var(--hairline);
+    }
+    .program-row:focus-visible {
+      background: var(--background);
+    }
+    .program-idx {
+      width: 2.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+    .program-main {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    @media (min-width: 640px) {
+      .program-main {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 2rem;
+      }
+    }
+    .program-name {
+      font-size: 1.5rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+    @media (min-width: 640px) {
+      .program-name {
+        font-size: 1.875rem;
+        width: 18rem;
+        flex-shrink: 0;
+      }
+    }
+    .program-desc {
+      font-size: 0.875rem;
+      color: var(--ink-soft);
+    }
+    .program-arrow {
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--hairline);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--ink);
+    }
+    .program-arrow svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      opacity: 0.55;
+      transition: transform 0.1s ease, opacity 0.1s ease;
+    }
+
+    /* Facilities Section */
+    .facilities-section {
+      background: var(--background);
+      border-radius: var(--radius-card-lg);
+      margin-top: -2.5rem;
+      padding: 4rem 1.5rem 5rem;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+    @media (min-width: 768px) {
+      .facilities-section {
+        grid-template-columns: 1fr 1.6fr;
+        align-items: flex-end;
+        padding-left: 2.5rem;
+        padding-right: 2.5rem;
+      }
+    }
+    @media (min-width: 640px) {
+      .facilities-section {
+        padding-top: 4rem;
+        padding-bottom: 5rem;
+      }
+    }
+
+    .facilities-intro {
+      max-width: 24rem;
+      display: flex;
+      flex-direction: column;
+    }
+    .facilities-icon {
+      width: 4rem;
+      height: 4rem;
+      border-radius: var(--radius-card);
+      object-fit: cover;
+      margin-bottom: 1.5rem;
+    }
+    .facilities-title {
+      font-size: 3rem;
+      font-weight: 500;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+    }
+    .facilities-desc {
+      font-size: 0.875rem;
+      color: var(--ink-soft);
+      line-height: 1.6;
+      margin-top: 1.5rem;
+      max-width: 20rem;
+    }
+
+    .court-cards {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-end;
+      width: 100%;
+    }
+    .court-card {
+      flex: 1;
+      aspect-ratio: 3/4;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: var(--surface);
+      position: relative;
+      cursor: pointer;
+    }
+    .court-card:nth-child(2) {
+      margin-bottom: 2rem;
+    }
+    .court-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.1s ease;
+    }
+    
+    .court-caption {
+      position: absolute;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      border-radius: 0.75rem;
+      backdrop-filter: blur(8px);
+      padding: 0.75rem 1rem;
+      color: #ffffff;
+    }
+    .court-card.tone-clay .court-caption {
+      background: rgba(15, 47, 99, 0.4);
+    }
+    .court-card.tone-blue .court-caption {
+      background: rgba(11, 110, 151, 0.55);
+    }
+    .court-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+    .court-desc {
+      font-size: 0.65rem;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    /* Stats Section */
+    .stats-section {
+      background: var(--brand-deep);
+      color: #ffffff;
+      border-radius: var(--radius-card-lg);
+      margin-top: 0.75rem;
+      padding: 5rem 1.5rem;
+      z-index: 1;
+    }
+    @media (min-width: 640px) {
+      .stats-section {
+        padding: 5rem 2.5rem;
+      }
+    }
+    .stats-title {
+      font-size: 3rem;
+      font-weight: 500;
+      margin-top: 1rem;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3rem 2rem;
+      margin-top: 4rem;
+    }
+    @media (min-width: 1024px) {
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+    .stat-cell {
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      padding-top: 1.25rem;
+      display: flex;
+      flex-direction: column;
+    }
+    .stat-val {
+      font-size: 3.75rem;
+      font-weight: 500;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+    @media (min-width: 640px) {
+      .stat-val {
+        font-size: 4.5rem;
+      }
+    }
+    .stat-lbl {
+      font-size: 0.875rem;
+      color: rgba(255, 255, 255, 0.65);
+      margin-top: 0.75rem;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* Testimonials Section */
+    .testimonials-section {
+      background: var(--background);
+      padding: 5rem 1.5rem;
+      z-index: 1;
+    }
+    @media (min-width: 640px) {
+      .testimonials-section {
+        padding: 6rem 2.5rem;
+      }
+    }
+    .testimonials-title {
+      font-size: 3rem;
+      font-weight: 500;
+      margin-top: 1rem;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+    }
+    .testimonials-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      margin-top: 3.5rem;
+      list-style: none;
+    }
+    @media (min-width: 768px) {
+      .testimonials-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    .testimonial-card {
+      background: var(--surface);
+      border-radius: var(--radius-card);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      transition: transform 0.1s ease;
+    }
+    .testimonial-quote-icon {
+      font-size: 2.25rem;
+      font-weight: 500;
+      color: var(--brand);
+      line-height: 1;
+    }
+    .testimonial-text {
+      font-size: 1.125rem;
+      line-height: 1.5;
+      color: var(--ink);
+      margin-top: 1rem;
+      flex-grow: 1;
+    }
+    .testimonial-author {
+      border-top: 1px solid var(--hairline);
+      padding-top: 1rem;
+      margin-top: 1.5rem;
+    }
+    .author-name {
+      font-weight: 500;
+    }
+    .author-role {
+      font-size: 0.875rem;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--brand-deep);
+      color: #ffffff;
+      border-radius: var(--radius-card-lg);
+      margin-top: 0.75rem;
+      padding: 3.5rem 1.5rem;
+      z-index: 1;
+    }
+    @media (min-width: 640px) {
+      footer {
+        padding: 4rem 2.5rem;
+      }
+    }
+
+    .footer-cta-band {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 3.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+    @media (min-width: 640px) {
+      .footer-cta-band {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-end;
+      }
+    }
+    .footer-cta-title {
+      font-size: 3.75rem;
+      font-weight: 500;
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+      margin-top: 1rem;
+    }
+
+    .footer-grid {
+      padding: 3.5rem 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+    @media (min-width: 768px) {
+      .footer-grid {
+        grid-template-columns: 1.4fr repeat(3, 1fr);
+      }
+    }
+
+    .footer-brand-col {
+      max-width: 20rem;
+    }
+    .footer-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.125rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+    .footer-blurb {
+      font-size: 0.875rem;
+      color: rgba(255, 255, 255, 0.65);
+      line-height: 1.6;
+      margin-top: 1rem;
+    }
+    .footer-address {
+      font-style: normal;
+      margin-top: 1.5rem;
+      font-size: 0.875rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .footer-address a {
+      color: rgba(255, 255, 255, 0.8);
+      transition: color 0.2s;
+    }
+    .footer-address a:hover {
+      color: #ffffff;
+    }
+    .address-muted {
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .footer-nav-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .footer-nav-title {
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: rgba(255, 255, 255, 0.5);
+    }
+    .footer-nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      font-size: 0.875rem;
+    }
+    .footer-nav-list a {
+      color: rgba(255, 255, 255, 0.8);
+      transition: color 0.2s;
+    }
+    .footer-nav-list a:hover {
+      color: #ffffff;
+    }
+
+    .footer-bottom {
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      padding-top: 2rem;
+      font-size: 0.875rem;
+      color: rgba(255, 255, 255, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    @media (min-width: 640px) {
+      .footer-bottom {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+    .footer-bottom-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+    }
+    .footer-bottom-nav a {
+      color: rgba(255, 255, 255, 0.7);
+      transition: color 0.2s;
+    }
+    .footer-bottom-nav a:hover {
+      color: #ffffff;
+    }
+
+    /* Modal Backdrop */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: flex-end;
+      padding: 0.75rem;
+      pointer-events: none;
+    }
+    @media (min-width: 640px) {
+      .modal-overlay {
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+      }
+    }
+    
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 47, 99, 0.4);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    
+    .modal-panel {
+      position: relative;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface-card);
+      border-radius: var(--radius-card-lg);
+      padding: 1.5rem;
+      box-shadow: 0 30px 60px rgba(15, 47, 99, 0.3);
+      color: var(--ink);
+      z-index: 95;
+      transform: translateY(2rem) scale(0.96);
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @media (min-width: 640px) {
+      .modal-panel {
+        max-width: 32rem;
+        padding: 2rem;
+      }
+    }
+
+    .modal-overlay.active {
+      pointer-events: auto;
+    }
+    .modal-overlay.active .modal-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-overlay.active .modal-panel {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1.5rem;
+    }
+    .modal-title {
+      font-size: 2.25rem;
+      font-weight: 500;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      margin-top: 0.75rem;
+    }
+    @media (min-width: 640px) {
+      .modal-title {
+        font-size: 3rem;
+      }
+    }
+    .modal-close {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      transition: background-color 0.2s;
+    }
+    .modal-close:hover {
+      background: var(--hairline);
+    }
+    .modal-close svg {
+      width: 1rem;
+      height: 1rem;
+      color: var(--ink);
+      transition: transform 0.1s ease;
+    }
+
+    .modal-form {
+      margin-top: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .form-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--ink-soft);
+    }
+    .form-input {
+      width: 100%;
+      border-radius: 0.75rem;
+      border: 1px solid var(--hairline);
+      background: var(--background);
+      padding: 0.75rem 1rem;
+      font-size: 0.875rem;
+      color: var(--ink);
+      font-family: inherit;
+    }
+    .form-input::placeholder {
+      color: rgba(10, 10, 10, 0.3);
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--brand-light);
+    }
+    
+    .btn-submit {
+      border-radius: var(--radius-pill);
+      background: var(--ink);
+      color: #ffffff;
+      padding: 0.875rem 1.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: background-color 0.3s;
+      width: fit-content;
+      margin-top: 0.5rem;
+    }
+    .btn-submit:hover {
+      background: var(--brand-deep);
+    }
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Success Panel */
+    .success-panel {
+      margin-top: 2rem;
+      border-radius: var(--radius-card);
+      background: var(--surface);
+      padding: 1.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    .success-check {
+      width: 3rem;
+      height: 3rem;
+      border-radius: var(--radius-pill);
+      background: var(--brand);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+    }
+    .success-check svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+    .success-title {
+      font-size: 1.125rem;
+      font-weight: 500;
+    }
+    .success-desc {
+      font-size: 0.875rem;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    /* Fullscreen Menu Overlay */
+    .menu-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+    }
+    .menu-backdrop {
+      position: absolute;
+      inset: 0;
+      background: var(--brand-deep);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .menu-panel {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      padding: 0.5rem;
+      z-index: 75;
+      opacity: 0;
+      transform: translateY(-2rem);
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @media (min-width: 640px) {
+      .menu-panel {
+        padding: 0.75rem;
+      }
+    }
+    
+    .menu-overlay.active {
+      pointer-events: auto;
+    }
+    .menu-overlay.active .menu-backdrop {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .menu-overlay.active .menu-panel {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .menu-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-card-lg);
+      background: var(--brand-deep);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      color: #ffffff;
+    }
+    @media (min-width: 640px) {
+      .menu-inner {
+        padding: 2.5rem;
+      }
+    }
+
+    .menu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .menu-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+    .menu-close {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.15);
+      display: grid;
+      place-items: center;
+      transition: background-color 0.2s;
+    }
+    .menu-close:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .menu-close svg {
+      width: 1rem;
+      height: 1rem;
+      color: #ffffff;
+      transition: transform 0.1s ease;
+    }
+
+    .menu-nav {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .menu-link {
+      font-size: 3rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      transition: color 0.3s;
+      width: fit-content;
+    }
+    @media (min-width: 640px) {
+      .menu-link {
+        font-size: 4.5rem;
+      }
+    }
+    .menu-link:hover {
+      color: var(--brand-light);
+    }
+
+    .menu-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      padding-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    @media (min-width: 640px) {
+      .menu-footer {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+    .menu-socials {
+      display: flex;
+      gap: 1.25rem;
+      font-size: 0.875rem;
+      color: rgba(255, 255, 255, 0.7);
+    }
+    .menu-socials a {
+      transition: color 0.2s;
+    }
+    .menu-socials a:hover {
+      color: #ffffff;
+    }
+  </style>
+
+  <!-- Lenis importmap -->
+  <script type="importmap">
+  { "imports": { "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.18/+esm" } }
+  </script>
+</head>
+<body>
+
+  <!-- Curtain Preloader -->
+  <div class="loader-curtain" id="preloader">
+    <div class="loader-wordmark" id="loaderWordmark">
+      <svg class="logo-mark" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M4.8 5.6A9 9 0 0 0 4.8 18.4"/>
+        <path d="M19.2 5.6a9 9 0 0 1 0 12.8"/>
+      </svg>
+      <span>Baseline</span>
+    </div>
+    <div class="loader-track">
+      <div class="loader-fill" id="loaderFill"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Menu Overlay -->
+  <div class="menu-overlay" id="menuOverlay" aria-hidden="true">
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+    <div class="menu-panel" id="menuPanel">
+      <div class="menu-inner">
+        <div class="menu-header">
+          <div class="menu-logo">
+            <svg class="logo-mark" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M4.8 5.6A9 9 0 0 0 4.8 18.4"/>
+              <path d="M19.2 5.6a9 9 0 0 1 0 12.8"/>
+            </svg>
+            <span>Baseline</span>
+          </div>
+          <button class="menu-close" id="menuCloseBtn" aria-label="Close menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+          </button>
+        </div>
+        
+        <nav class="menu-nav">
+          <a href="#programs" class="menu-link js-menu-link">Programs</a>
+          <a href="#facilities" class="menu-link js-menu-link">Facilities</a>
+          <a href="#testimonials" class="menu-link js-menu-link">Reviews</a>
+          <a href="#contact" class="menu-link js-menu-link">Contact</a>
+        </nav>
+
+        <div class="menu-footer">
+          <button class="btn-pill variant-light js-book-visit-btn">
+            <span>Book a Visit</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+          <div class="menu-socials">
+            <a href="#instagram">Instagram</a>
+            <a href="#x">X</a>
+            <a href="#youtube">YouTube</a>
+            <a href="#linkedin">LinkedIn</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact Modal -->
+  <div class="modal-overlay" id="contactModal" aria-hidden="true">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-panel" id="modalPanel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div id="modalFormContainer">
+        <div class="modal-header">
+          <div>
+            <div class="eyebrow tone-dark">Book a visit</div>
+            <h2 class="modal-title" id="modalTitle">Come see<br>the courts</h2>
+          </div>
+          <button class="modal-close" id="modalCloseBtn" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+          </button>
+        </div>
+        
+        <form class="modal-form" id="visitForm" novalidate>
+          <div class="form-field">
+            <label class="form-label" for="userName">Full name</label>
+            <input class="form-input" type="text" id="userName" placeholder="Alex Rivera" required>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="userEmail">Email</label>
+            <input class="form-input" type="email" id="userEmail" placeholder="you@email.com" required>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="userMessage">What would you like to play?</label>
+            <textarea class="form-input" id="userMessage" rows="3" placeholder="I'd love to try a private lesson on the clay courts…"></textarea>
+          </div>
+          <button class="btn-submit" type="submit" id="submitBtn">Request a visit</button>
+        </form>
+      </div>
+
+      <!-- Success panel template (hidden initially) -->
+      <div id="modalSuccessContainer" style="display: none;">
+        <div class="success-panel">
+          <div class="success-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M5 13l4 4L19 7"/>
+            </svg>
+          </div>
+          <h3 class="success-title">Request received</h3>
+          <p class="success-desc">Thanks, <span id="successName">there</span> — our team will be in touch to lock in your visit.</p>
+          <button class="btn-pill variant-solid" id="successDoneBtn">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Website Shell -->
+  <main>
+    
+    <!-- 1) Hero Section -->
+    <section class="hero-section">
+      <!-- Parallax Background -->
+      <div class="hero-bg" id="heroBg">
+        <img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/hero/hero-court.webp" fetchpriority="high" alt="Player lunging for a shot on a hard court">
+      </div>
+
+      <!-- Site Header -->
+      <header>
+        <nav class="header-nav">
+          <a href="#programs">Programs & Coaches</a>
+          <a href="#facilities">Club & Events</a>
+        </nav>
+
+        <div class="header-logo">
+          <svg class="logo-mark" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M4.8 5.6A9 9 0 0 0 4.8 18.4"/>
+            <path d="M19.2 5.6a9 9 0 0 1 0 12.8"/>
+          </svg>
+          <span>Baseline</span>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn-visit js-book-visit-btn">Book a Visit</button>
+          <button class="burger-btn" id="burgerBtn" aria-label="Open menu">
+            <span class="burger-line"></span>
+            <span class="burger-line"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Giant Title -->
+      <div class="hero-title-wrap">
+        <h1 class="hero-title" id="heroTitle">Own The Court</h1>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="hero-bottom-row">
+        <!-- Tagline -->
+        <p class="hero-tagline" id="heroTagline">Show Up,<br>Level Up</p>
+        
+        <!-- Right Cluster -->
+        <div class="hero-right-cluster">
+          <!-- Collection Slider -->
+          <div class="hero-slider-wrap reveal-inview" style="transition-delay: 650ms;">
+            <div class="glass-card">
+              <div class="collection-slider" id="collectionSlider">
+                <!-- Slide 1 -->
+                <div class="collection-slide active" data-idx="0">
+                  <img class="slide-thumb" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/2.webp" alt="Player driving a backhand on a hard court">
+                  <div class="slide-info">
+                    <span class="slide-brand">Baseline Pro</span>
+                    <span class="slide-title">Featured Gear</span>
+                    <a href="#shop" class="slide-cta">Shop the kit →</a>
+                  </div>
+                </div>
+                <!-- Slide 2 -->
+                <div class="collection-slide" data-idx="1">
+                  <img class="slide-thumb" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/3.webp" alt="Player stretching for a forehand on clay">
+                  <div class="slide-info">
+                    <span class="slide-brand">Court Series</span>
+                    <span class="slide-title">Summer Drop</span>
+                    <a href="#shop" class="slide-cta">View the line →</a>
+                  </div>
+                </div>
+                <!-- Slide 3 -->
+                <div class="collection-slide" data-idx="2">
+                  <img class="slide-thumb" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/5.webp" alt="Player set in a ready stance on clay">
+                  <div class="slide-info">
+                    <span class="slide-brand">Academy Kit</span>
+                    <span class="slide-title">Junior Range</span>
+                    <a href="#shop" class="slide-cta">Browse juniors →</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Collection Carousel Dots -->
+            <div class="carousel-dots tone-light" id="collectionDots">
+              <button aria-current="true" data-idx="0"><div class="dot-pill"></div></button>
+              <button aria-current="false" data-idx="1"><div class="dot-pill"></div></button>
+              <button aria-current="false" data-idx="2"><div class="dot-pill"></div></button>
+            </div>
+          </div>
+
+          <!-- Membership Card -->
+          <div class="glass-card membership-card reveal-inview" style="transition-delay: 780ms;">
+            <div class="member-info">
+              <div class="member-count">9K+</div>
+              <div class="member-avatars">
+                <div class="member-dot"></div>
+                <div class="member-dot"></div>
+                <div class="member-dot"></div>
+                <div class="member-dot"></div>
+              </div>
+              <div class="member-lbl">Members on court</div>
+            </div>
+            <img class="member-img" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/1.webp" alt="Player waiting to return on a clay court">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2) Trust Section -->
+    <section class="trust-section">
+      <div class="trust-badges-row">
+        <!-- Percentage Badge -->
+        <div class="percent-badge reveal-inview">
+          <span class="percent-num">100%</span>
+          <span class="percent-lbl">Coaching built around your game</span>
+        </div>
+
+        <!-- Badge Card -->
+        <article class="badge-card reveal-inview" style="transition-delay: 120ms;">
+          <div class="badge-chip">#01</div>
+          <div class="badge-info">
+            <h3 class="badge-title">Trusted by serious players</h3>
+            <p class="badge-desc">From first-timers to nationally ranked juniors, players train here because the progress shows up on the scoreboard.</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Oversized Ghost Heading -->
+      <h2 class="ghost-heading" id="trustGhostHeading">
+        <div class="ghost-row">
+          <span class="ghost-word color-ghost" data-row="0" data-col="0">Expert</span>
+          <span class="ghost-word color-ghost" data-row="0" data-col="1">Result-</span>
+        </div>
+        <div class="ghost-row">
+          <span class="ghost-word color-ink" data-row="1" data-col="0">Driven</span>
+          <span class="ghost-word color-ghost" data-row="1" data-col="1">Coaching</span>
+        </div>
+      </h2>
+
+      <!-- Center Coach Card -->
+      <div class="coach-card-wrap reveal-inview" style="transition-delay: 200ms;">
+        <figure class="coach-card js-hover-card" style="transform: rotate(6deg);">
+          <!-- Coach Images -->
+          <img class="active" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/5.webp" alt="Head coach set in a ready stance on clay" data-idx="0">
+          <img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/4.webp" alt="Performance coach following through on a serve" data-idx="1">
+          <img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/1.webp" alt="Juniors lead waiting to return on clay" data-idx="2">
+          
+          <figcaption class="coach-caption">
+            <div class="coach-name" id="coachName">Marco Vidal</div>
+            <div class="coach-role" id="coachRole">Head Coach</div>
+          </figcaption>
+        </figure>
+      </div>
+
+      <!-- Carousel Controls -->
+      <div class="trust-controls">
+        <button class="btn-arrow variant-outline js-hover-arrow" id="trustPrevBtn" aria-label="Previous coach">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="transform: scaleX(-1);">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+        <div class="carousel-dots tone-dark" id="trustDots">
+          <button aria-current="true" data-idx="0"><div class="dot-pill"></div></button>
+          <button aria-current="false" data-idx="1"><div class="dot-pill"></div></button>
+          <button aria-current="false" data-idx="2"><div class="dot-pill"></div></button>
+        </div>
+        <button class="btn-arrow variant-solid js-hover-arrow" id="trustNextBtn" aria-label="Next coach">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3) Programs Section -->
+    <section class="programs-section" id="programs">
+      <div>
+        <div class="eyebrow tone-dark">Training programs</div>
+        <h2 class="programs-title" id="programsTitle">Built for<br>every level</h2>
+      </div>
+
+      <ul class="programs-list">
+        <!-- Program 1 -->
+        <li>
+          <a href="#junior" class="program-row reveal-inview js-program-hover">
+            <span class="program-idx">01</span>
+            <div class="program-main">
+              <span class="program-name">Junior Development</span>
+              <p class="program-desc">Fundamentals, footwork, and match play for ages 6–14.</p>
+            </div>
+            <div class="program-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </div>
+          </a>
+        </li>
+        <!-- Program 2 -->
+        <li>
+          <a href="#performance" class="program-row reveal-inview js-program-hover" style="transition-delay: 90ms;">
+            <span class="program-idx">02</span>
+            <div class="program-main">
+              <span class="program-name">Performance Squad</span>
+              <p class="program-desc">High-volume training for competitive and ranked players.</p>
+            </div>
+            <div class="program-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </div>
+          </a>
+        </li>
+        <!-- Program 3 -->
+        <li>
+          <a href="#adult" class="program-row reveal-inview js-program-hover" style="transition-delay: 180ms;">
+            <span class="program-idx">03</span>
+            <div class="program-main">
+              <span class="program-name">Adult Clinics</span>
+              <p class="program-desc">Small-group sessions to sharpen technique and fitness.</p>
+            </div>
+            <div class="program-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </div>
+          </a>
+        </li>
+        <!-- Program 4 -->
+        <li>
+          <a href="#private" class="program-row reveal-inview js-program-hover" style="transition-delay: 270ms;">
+            <span class="program-idx">04</span>
+            <div class="program-main">
+              <span class="program-name">Private Coaching</span>
+              <p class="program-desc">One-to-one sessions tailored to your goals and schedule.</p>
+            </div>
+            <div class="program-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </div>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 4) Facilities Section -->
+    <section class="facilities-section" id="facilities">
+      <div class="facilities-intro">
+        <img class="facilities-icon reveal-inview" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/3.webp" alt="Player stretching for a forehand on clay">
+        <h2 class="facilities-title" id="facilitiesTitle">Tour Our<br>World-Class<br>Courts</h2>
+        <p class="facilities-desc" id="facilitiesDesc">Reserve a court for focused practice, squad drills, or private sessions — and train in the same conditions you'll compete in.</p>
+      </div>
+
+      <div class="court-cards">
+        <!-- Clay court -->
+        <figure class="court-card tone-clay reveal-inview js-hover-scale">
+          <img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/1.webp" alt="Player on the baseline of an outdoor clay court">
+          <figcaption class="court-caption">
+            <div class="court-name">Redline Clay</div>
+            <div class="court-desc">A fast outdoor clay court tuned for long, physical rallies.</div>
+          </figcaption>
+        </figure>
+        
+        <!-- Blue court -->
+        <figure class="court-card tone-blue reveal-inview js-hover-scale" style="transition-delay: 140ms;">
+          <img src="https://api.getlayers.ai/storage/v1/object/public/public/assets/baseline-88535e4000/4.webp" alt="Player following through on a blue hard court">
+          <figcaption class="court-caption">
+            <div class="court-name">Harbor Court</div>
+            <div class="court-desc">A sheltered hard court built for precision and night play.</div>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5) Stats Section -->
+    <section class="stats-section">
+      <div>
+        <div class="eyebrow tone-light">By the numbers</div>
+        <h2 class="stats-title" id="statsTitle">A club that<br>keeps score</h2>
+      </div>
+
+      <dl class="stats-grid">
+        <!-- Stat 1 -->
+        <div class="stat-cell reveal-inview">
+          <dt class="sr-only">Certified coaches</dt>
+          <dd class="stat-val">24</dd>
+          <dd class="stat-lbl">Certified coaches</dd>
+        </div>
+        <!-- Stat 2 -->
+        <div class="stat-cell reveal-inview" style="transition-delay: 110ms;">
+          <dt class="sr-only">Championship courts</dt>
+          <dd class="stat-val">12</dd>
+          <dd class="stat-lbl">Championship courts</dd>
+        </div>
+        <!-- Stat 3 -->
+        <div class="stat-cell reveal-inview" style="transition-delay: 220ms;">
+          <dt class="sr-only">Members training</dt>
+          <dd class="stat-val">9K+</dd>
+          <dd class="stat-lbl">Members training</dd>
+        </div>
+        <!-- Stat 4 -->
+        <div class="stat-cell reveal-inview" style="transition-delay: 330ms;">
+          <dt class="sr-only">Years on the baseline</dt>
+          <dd class="stat-val">15</dd>
+          <dd class="stat-lbl">Years on the baseline</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- 6) Testimonials Section -->
+    <section class="testimonials-section" id="testimonials">
+      <div>
+        <div class="eyebrow tone-dark">What players say</div>
+        <h2 class="testimonials-title" id="testimonialsTitle">Loved by<br>the locker room</h2>
+      </div>
+
+      <ul class="testimonials-grid">
+        <!-- Testimonial 1 -->
+        <li class="reveal-inview">
+          <figure class="testimonial-card js-hover-lift">
+            <span class="testimonial-quote-icon">"</span>
+            <blockquote class="testimonial-text">I added a level to my serve in one season. The coaching is detailed and it actually sticks.</blockquote>
+            <figcaption class="testimonial-author">
+              <div class="author-name">Priya Anand</div>
+              <div class="author-role">Performance Squad</div>
+            </figcaption>
+          </figure>
+        </li>
+        
+        <!-- Testimonial 2 -->
+        <li class="reveal-inview" style="transition-delay: 120ms;">
+          <figure class="testimonial-card js-hover-lift">
+            <span class="testimonial-quote-icon">"</span>
+            <blockquote class="testimonial-text">Best courts in the city and a team that treats every member like a competitor.</blockquote>
+            <figcaption class="testimonial-author">
+              <div class="author-name">Lukas Brenner</div>
+              <div class="author-role">Adult Clinics</div>
+            </figcaption>
+          </figure>
+        </li>
+
+        <!-- Testimonial 3 -->
+        <li class="reveal-inview" style="transition-delay: 240ms;">
+          <figure class="testimonial-card js-hover-lift">
+            <span class="testimonial-quote-icon">"</span>
+            <blockquote class="testimonial-text">My daughter went from shy beginner to club champion. Worth every minute.</blockquote>
+            <figcaption class="testimonial-author">
+              <div class="author-name">Dana Okafor</div>
+              <div class="author-role">Parent, Junior Development</div>
+            </figcaption>
+          </figure>
+        </li>
+      </ul>
+    </section>
+
+    <!-- 7) Footer -->
+    <footer id="contact">
+      <div class="footer-cta-band">
+        <div>
+          <div class="eyebrow tone-light">Get started</div>
+          <p class="footer-cta-title" id="footerCtaTitle">Ready to<br>play?</p>
+        </div>
+        <button class="btn-pill variant-light js-book-visit-btn reveal-inview" style="transition-delay: 150ms;">
+          <span>Book a Visit</span>
+          <svg class="js-hover-svg-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="footer-grid">
+        <!-- Brand column -->
+        <div class="footer-brand-col">
+          <div class="footer-logo">
+            <svg class="logo-mark" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M4.8 5.6A9 9 0 0 0 4.8 18.4"/>
+              <path d="M19.2 5.6a9 9 0 0 1 0 12.8"/>
+            </svg>
+            <span>Baseline</span>
+          </div>
+          <p class="footer-blurb">A members' tennis club and academy where focused coaching meets championship courts.</p>
+          <address class="footer-address">
+            <a href="mailto:play@baseline.club">play@baseline.club</a>
+            <a href="tel:+12125550148">+1 (212) 555-0148</a>
+            <span class="address-muted">120 Court Lane, New York</span>
+          </address>
+        </div>
+
+        <!-- Links column 1 -->
+        <div class="footer-nav-col">
+          <span class="footer-nav-title">Programs</span>
+          <ul class="footer-nav-list">
+            <li><a href="#junior">Junior Development</a></li>
+            <li><a href="#performance">Performance Squad</a></li>
+            <li><a href="#adult">Adult Clinics</a></li>
+            <li><a href="#private">Private Coaching</a></li>
+          </ul>
+        </div>
+
+        <!-- Links column 2 -->
+        <div class="footer-nav-col">
+          <span class="footer-nav-title">Club</span>
+          <ul class="footer-nav-list">
+            <li><a href="#membership">Membership</a></li>
+            <li><a href="#facilities">Facilities</a></li>
+            <li><a href="#club">Events</a></li>
+            <li><a href="#shop">Pro Shop</a></li>
+          </ul>
+        </div>
+
+        <!-- Links column 3 -->
+        <div class="footer-nav-col">
+          <span class="footer-nav-title">Company</span>
+          <ul class="footer-nav-list">
+            <li><a href="#about">About</a></li>
+            <li><a href="#programs">Coaches</a></li>
+            <li><a href="#careers">Careers</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="footer-bottom">
+        <span>© 2026 Baseline Tennis Club. All rights reserved.</span>
+        <div class="footer-bottom-nav">
+          <a href="#instagram">Instagram</a>
+          <a href="#x">X</a>
+          <a href="#youtube">YouTube</a>
+          <a href="#linkedin">LinkedIn</a>
+        </div>
+        <div class="footer-bottom-nav">
+          <a href="#privacy">Privacy</a>
+          <a href="#terms">Terms</a>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- Interactive Logic script using Lenis modules -->
+  <script type="module">
+    import Lenis from 'lenis';
+
+    const html = document.documentElement;
+    const preloader = document.getElementById('preloader');
+    const loaderWordmark = document.getElementById('loaderWordmark');
+    const loaderFill = document.getElementById('loaderFill');
+
+    // ── ROOT SCALE UP ──
+    const FONT_BASE = 16, BASE_W = 1920, COEF = 0.6666;
+    function updateScale() {
+      const innerWidth = window.innerWidth;
+      const reduction = ((BASE_W - innerWidth) / BASE_W) * 100 * COEF;
+      const size = FONT_BASE - (FONT_BASE * reduction) / 100;
+      if (size > FONT_BASE) {
+        html.style.fontSize = size + "px";
+      } else {
+        html.style.removeProperty("font-size");
+      }
+    }
+    window.addEventListener("resize", updateScale);
+    updateScale();
+
+    // ── SMOOTH SCROLL INIT ──
+    const lenis = new Lenis({
+      smoothWheel: true
+    });
+    
+    function raf(t) {
+      lenis.raf(t);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+    window.scrollTo(0,0);
+
+    // Lock & Unlock scrolling helper
+    function lockScroll() {
+      lenis.stop();
+      html.classList.add('scroll-locked');
+    }
+    function unlockScroll() {
+      lenis.start();
+      html.classList.remove('scroll-locked');
+    }
+    lockScroll(); // Locked for preloader initially
+
+    // ── SIMPLE SPRING ENGINE ──
+    class SpringSolver {
+      constructor() {
+        this.springs = [];
+        this.lastTime = performance.now();
+        this.tick = this.tick.bind(this);
+        requestAnimationFrame(this.tick);
+      }
+      
+      animate(id, target, tension = 170, friction = 26, onUpdate) {
+        let s = this.springs.find(item => item.id === id);
+        if (!s) {
+          s = { id, x: 0, v: 0, target, tension, friction, onUpdate };
+          this.springs.push(s);
+        } else {
+          s.target = target;
+          s.tension = tension;
+          s.friction = friction;
+          s.onUpdate = onUpdate;
+        }
+      }
+
+      setStart(id, val) {
+        let s = this.springs.find(item => item.id === id);
+        if (s) {
+          s.x = val;
+        } else {
+          this.springs.push({ id, x: val, v: 0, target: val, tension: 170, friction: 26, onUpdate: () => {} });
+        }
+      }
+
+      tick(time) {
+        const dt = Math.min((time - this.lastTime) / 1000, 0.1);
+        this.lastTime = time;
+
+        for (let i = this.springs.length - 1; i >= 0; i--) {
+          const s = this.springs[i];
+          const force = -s.tension * (s.x - s.target) - s.friction * s.v;
+          s.v += force * dt;
+          s.x += s.v * dt;
+
+          if (s.onUpdate) s.onUpdate(s.x);
+
+          if (Math.abs(s.x - s.target) < 0.001 && Math.abs(s.v) < 0.001) {
+            s.x = s.target;
+            s.v = 0;
+            if (s.onUpdate) s.onUpdate(s.x);
+            this.springs.splice(i, 1);
+          }
+        }
+        requestAnimationFrame(this.tick);
+      }
+    }
+    const springs = new SpringSolver();
+
+    // ── TEXT REVEAL HELPER (CLIP MASK & STAGGER) ──
+    function revealWords(container, wordsText, duration = 1100, delayBase = 0, staggerOffset = 140) {
+      container.innerHTML = '';
+      const words = wordsText.split(' ');
+      words.forEach((word, idx) => {
+        const wrapper = document.createElement('span');
+        wrapper.className = 'clip-mask-wrapper';
+        
+        const inner = document.createElement('span');
+        inner.className = 'clip-mask-inner';
+        inner.textContent = word + (idx === words.length - 1 ? '' : ' ');
+        inner.style.transitionDuration = `${duration}ms`;
+        inner.style.transitionTimingFunction = 'cubic-bezier(0.16, 1, 0.3, 1)';
+        
+        wrapper.appendChild(inner);
+        container.appendChild(wrapper);
+
+        setTimeout(() => {
+          inner.classList.add('revealed');
+        }, delayBase + (idx * staggerOffset));
+      });
+    }
+
+    function revealLines(container, linesArray, duration = 900, delayBase = 350, staggerOffset = 110) {
+      container.innerHTML = '';
+      linesArray.forEach((lineText, idx) => {
+        const wrapper = document.createElement('span');
+        wrapper.className = 'clip-mask-wrapper';
+        wrapper.style.display = 'block';
+        
+        const inner = document.createElement('span');
+        inner.className = 'clip-mask-inner';
+        inner.textContent = lineText;
+        inner.style.transitionDuration = `${duration}ms`;
+        inner.style.transitionTimingFunction = 'cubic-bezier(0.16, 1, 0.3, 1)';
+        
+        wrapper.appendChild(inner);
+        container.appendChild(wrapper);
+
+        setTimeout(() => {
+          inner.classList.add('revealed');
+        }, delayBase + (idx * staggerOffset));
+      });
+    }
+
+    // ── INVIEW OBSERVER ──
+    const inviewObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('revealed');
+          inviewObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.reveal-inview').forEach(el => {
+      inviewObserver.observe(el);
+    });
+
+    // Special Trigger for Title Reveals on sections
+    const titleObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          if (id === 'programsTitle') {
+            revealLines(entry.target, ["Built for", "every level"], 950, 0, 120);
+          } else if (id === 'facilitiesTitle') {
+            revealLines(entry.target, ["Tour Our", "World-Class", "Courts"], 950, 0, 120);
+          } else if (id === 'statsTitle') {
+            revealLines(entry.target, ["A club that", "keeps score"], 950, 0, 120);
+          } else if (id === 'testimonialsTitle') {
+            revealLines(entry.target, ["Loved by", "the locker room"], 950, 0, 120);
+          } else if (id === 'footerCtaTitle') {
+            revealLines(entry.target, ["Ready to", "play?"], 950, 0, 120);
+          }
+          titleObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    ['programsTitle', 'facilitiesTitle', 'statsTitle', 'testimonialsTitle', 'footerCtaTitle'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) titleObserver.observe(el);
+    });
+
+    // Facilities section word-by-word fade description
+    const descObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          revealWords(entry.target, "Reserve a court for focused practice, squad drills, or private sessions — and train in the same conditions you'll compete in.", 700, 250, 28);
+          descObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    const facilitiesDesc = document.getElementById('facilitiesDesc');
+    if (facilitiesDesc) descObserver.observe(facilitiesDesc);
+
+    // ── PARALLAX LOGIC ──
+    const heroBg = document.getElementById('heroBg');
+    lenis.on('scroll', (e) => {
+      // Hero Parallax background plate (0% -> 12% shift)
+      const scrollY = window.scrollY;
+      const windowHeight = window.innerHeight;
+      const progress = Math.min(scrollY / windowHeight, 1);
+      if (heroBg) {
+        heroBg.style.transform = `translateY(${progress * 12}%)`;
+      }
+
+      // Ghost heading parallax X shifts
+      const trustSection = document.querySelector('.trust-section');
+      if (trustSection) {
+        const rect = trustSection.getBoundingClientRect();
+        const startOffset = windowHeight;
+        const totalDist = rect.height + windowHeight;
+        const currentDist = windowHeight - rect.top;
+        const scrollProg = Math.max(0, Math.min(currentDist / totalDist, 1));
+        
+        // Map scrollProg to ghost words
+        const w1 = document.querySelector('[data-row="0"][data-col="0"]');
+        const w2 = document.querySelector('[data-row="0"][data-col="1"]');
+        const w3 = document.querySelector('[data-row="1"][data-col="0"]');
+        const w4 = document.querySelector('[data-row="1"][data-col="1"]');
+        
+        // top-left x:-3%→3%, top-right x:3%→-3%, bottom-left x:-2%→4%, bottom-right x:4%→-3%
+        if (w1) w1.style.transform = `translateX(${(-3 + (scrollProg * 6)).toFixed(2)}%)`;
+        if (w2) w2.style.transform = `translateX(${(3 - (scrollProg * 6)).toFixed(2)}%)`;
+        if (w3) w3.style.transform = `translateX(${(-2 + (scrollProg * 6)).toFixed(2)}%)`;
+        if (w4) w4.style.transform = `translateX(${(4 - (scrollProg * 7)).toFixed(2)}%)`;
+      }
+    });
+
+    // ── LOADER ANIMATION TIMER ──
+    const MIN_VISIBLE_MS = 1400;
+    const MAX_VISIBLE_MS = 2600;
+    const EXIT_MS = 850;
+    const startLoaderTime = performance.now();
+
+    // Stagger wordmark text
+    setTimeout(() => {
+      loaderWordmark.style.transition = 'opacity 0.7s, transform 0.7s';
+      loaderWordmark.style.opacity = '1';
+      loaderWordmark.style.transform = 'translateY(0)';
+    }, 100);
+
+    // Progress bar fill (0 to 1)
+    setTimeout(() => {
+      loaderFill.style.transition = 'transform 1.28s cubic-bezier(0.645, 0.045, 0.355, 1)';
+      loaderFill.style.transform = 'scaleX(1)';
+    }, 120);
+
+    function startReveal() {
+      // Exit curtain preloader
+      preloader.style.transition = 'transform 0.85s cubic-bezier(0.76, 0, 0.24, 1)';
+      preloader.style.transform = 'translateY(-105%)';
+      
+      unlockScroll();
+      
+      // Animate Hero text elements in
+      setTimeout(() => {
+        revealWords(document.getElementById('heroTitle'), "Own The Court", 1100, 0, 140);
+        revealLines(document.getElementById('heroTagline'), ["Show Up,", "Level Up"], 900, 350, 110);
+      }, 300);
+
+      // Remove curtain from DOM after transition completes
+      setTimeout(() => {
+        preloader.remove();
+      }, EXIT_MS + 200);
+    }
+
+    // Force loader finish if window loaded or timeout hit
+    window.addEventListener('load', () => {
+      const elapsed = performance.now() - startLoaderTime;
+      const delay = Math.max(MIN_VISIBLE_MS - elapsed, 0);
+      setTimeout(startReveal, delay);
+    });
+
+    // Safety fallback
+    setTimeout(() => {
+      if (document.getElementById('preloader')) {
+        startReveal();
+      }
+    }, MAX_VISIBLE_MS);
+
+
+    // ── HERO COLLECTION SLIDER ──
+    const collectionSlider = document.getElementById('collectionSlider');
+    const collectionSlides = collectionSlider.querySelectorAll('.collection-slide');
+    const collectionDotBtns = document.getElementById('collectionDots').querySelectorAll('button');
+    let collectionActiveIdx = 0;
+    let collectionInterval;
+
+    function setCollectionActive(idx) {
+      collectionSlides.forEach((slide, i) => {
+        slide.classList.toggle('active', i === idx);
+      });
+      collectionDotBtns.forEach((btn, i) => {
+        btn.setAttribute('aria-current', i === idx ? 'true' : 'false');
+      });
+      collectionActiveIdx = idx;
+    }
+
+    function rotateCollection() {
+      const nextIdx = (collectionActiveIdx + 1) % collectionSlides.length;
+      setCollectionActive(nextIdx);
+    }
+
+    // Start auto advance
+    collectionInterval = setInterval(rotateCollection, 3800);
+
+    collectionDotBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearInterval(collectionInterval);
+        const idx = parseInt(btn.getAttribute('data-idx'));
+        setCollectionActive(idx);
+        collectionInterval = setInterval(rotateCollection, 3800);
+      });
+    });
+
+
+    // ── TRUST COACH CAROUSEL ──
+    const coachSlides = [
+      {
+        headline: ["Expert", "Result-", "Driven", "Coaching"],
+        name: "Marco Vidal",
+        role: "Head Coach"
+      },
+      {
+        headline: ["Sharper", "Faster", "Stronger", "Player"],
+        name: "Elena Sokolova",
+        role: "Performance Coach"
+      },
+      {
+        headline: ["Future", "Champions", "Start", "Here"],
+        name: "James Okoro",
+        role: "Juniors Lead"
+      }
+    ];
+
+    const ghostHeading = document.getElementById('trustGhostHeading');
+    const coachImages = document.querySelectorAll('.coach-card img');
+    const trustDotBtns = document.getElementById('trustDots').querySelectorAll('button');
+    const coachNameEl = document.getElementById('coachName');
+    const coachRoleEl = document.getElementById('coachRole');
+    let trustActiveIdx = 0;
+
+    function renderGhostWords(headlineArray) {
+      const w1 = document.querySelector('[data-row="0"][data-col="0"]');
+      const w2 = document.querySelector('[data-row="0"][data-col="1"]');
+      const w3 = document.querySelector('[data-row="1"][data-col="0"]');
+      const w4 = document.querySelector('[data-row="1"][data-col="1"]');
+
+      // Clear contents and wrap
+      const words = [w1, w2, w3, w4];
+      words.forEach((el, idx) => {
+        el.innerHTML = '';
+        const wrapper = document.createElement('span');
+        wrapper.className = 'clip-mask-wrapper';
+        
+        const inner = document.createElement('span');
+        inner.className = 'clip-mask-inner';
+        inner.textContent = headlineArray[idx];
+        inner.style.transitionDuration = '700ms';
+        inner.style.transitionTimingFunction = 'cubic-bezier(0.16, 1, 0.3, 1)';
+        
+        wrapper.appendChild(inner);
+        el.appendChild(wrapper);
+
+        setTimeout(() => {
+          inner.classList.add('revealed');
+        }, idx * 50); // slight stagger
+      });
+    }
+
+    function setTrustActive(idx) {
+      // Photo cross-fade
+      coachImages.forEach((img, i) => {
+        img.classList.toggle('active', i === idx);
+      });
+      // Dots
+      trustDotBtns.forEach((btn, i) => {
+        btn.setAttribute('aria-current', i === idx ? 'true' : 'false');
+      });
+      // Name & role
+      coachNameEl.textContent = coachSlides[idx].name;
+      coachRoleEl.textContent = coachSlides[idx].role;
+      // Ghost words re-reveal
+      renderGhostWords(coachSlides[idx].headline);
+      
+      trustActiveIdx = idx;
+    }
+
+    // Trigger initial ghost words reveal
+    const trustSectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          renderGhostWords(coachSlides[0].headline);
+          trustSectionObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    trustSectionObserver.observe(document.querySelector('.trust-section'));
+
+    document.getElementById('trustPrevBtn').addEventListener('click', () => {
+      const prevIdx = (trustActiveIdx - 1 + coachSlides.length) % coachSlides.length;
+      setTrustActive(prevIdx);
+    });
+
+    document.getElementById('trustNextBtn').addEventListener('click', () => {
+      const nextIdx = (trustActiveIdx + 1) % coachSlides.length;
+      setTrustActive(nextIdx);
+    });
+
+    trustDotBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-idx'));
+        setTrustActive(idx);
+      });
+    });
+
+
+    // ── MICROMOTION HOVERS (SPRING ENGINE) ──
+    const isMobile = window.innerWidth <= 768;
+
+    if (!isMobile) {
+      // 1. Program Row hovers (Nudges arrow to x=8, opacity=1)
+      document.querySelectorAll('.js-program-hover').forEach((row, i) => {
+        const arrowSvg = row.querySelector('.program-arrow svg');
+        row.addEventListener('mouseenter', () => {
+          springs.animate(`prog-arrow-x-${i}`, 8, 300, 20, (x) => {
+            arrowSvg.style.transform = `translateX(${x}px)`;
+          });
+          springs.animate(`prog-arrow-op-${i}`, 1, 300, 20, (op) => {
+            arrowSvg.style.opacity = op;
+          });
+        });
+        row.addEventListener('mouseleave', () => {
+          springs.animate(`prog-arrow-x-${i}`, 0, 300, 20, (x) => {
+            arrowSvg.style.transform = `translateX(${x}px)`;
+          });
+          springs.animate(`prog-arrow-op-${i}`, 0.55, 300, 20, (op) => {
+            arrowSvg.style.opacity = op;
+          });
+        });
+      });
+
+      // 2. Button Arrow hovers (nudge x=5)
+      document.querySelectorAll('.btn-pill').forEach((btn, i) => {
+        const arrowSvg = btn.querySelector('.js-hover-svg-arrow');
+        if (arrowSvg) {
+          btn.addEventListener('mouseenter', () => {
+            springs.animate(`btn-arrow-${i}`, 5, 320, 20, (x) => {
+              arrowSvg.style.transform = `translateX(${x}px)`;
+            });
+          });
+          btn.addEventListener('mouseleave', () => {
+            springs.animate(`btn-arrow-${i}`, 0, 320, 20, (x) => {
+              arrowSvg.style.transform = `translateX(${x}px)`;
+            });
+          });
+        }
+      });
+
+      // 3. Carousel Button arrows (scale 1 -> 1.15)
+      document.querySelectorAll('.js-hover-arrow').forEach((btn, i) => {
+        const arrowSvg = btn.querySelector('svg');
+        btn.addEventListener('mouseenter', () => {
+          const isFlipped = arrowSvg.style.transform.includes('scaleX(-1)');
+          springs.animate(`car-arrow-${i}`, 1.15, 320, 18, (scale) => {
+            arrowSvg.style.transform = `${isFlipped ? 'scaleX(-1)' : ''} scale(${scale})`;
+          });
+        });
+        btn.addEventListener('mouseleave', () => {
+          const isFlipped = arrowSvg.style.transform.includes('scaleX(-1)');
+          springs.animate(`car-arrow-${i}`, 1, 320, 18, (scale) => {
+            arrowSvg.style.transform = `${isFlipped ? 'scaleX(-1)' : ''} scale(${scale})`;
+          });
+        });
+      });
+
+      // 4. Coach Card Tilted card hover (lifts slightly, preserves rotation)
+      const coachCard = document.querySelector('.js-hover-card');
+      if (coachCard) {
+        coachCard.addEventListener('mouseenter', () => {
+          springs.animate('coach-card-lift', -12, 300, 22, (y) => {
+            coachCard.style.transform = `rotate(6deg) translateY(${y}px)`;
+          });
+        });
+        coachCard.style.transformOrigin = 'center';
+        coachCard.addEventListener('mouseleave', () => {
+          springs.animate('coach-card-lift', 0, 300, 22, (y) => {
+            coachCard.style.transform = `rotate(6deg) translateY(${y}px)`;
+          });
+        });
+      }
+
+      // 5. Facilities Court cards hover (scale 1 -> 1.03)
+      document.querySelectorAll('.js-hover-scale').forEach((card, i) => {
+        const img = card.querySelector('img');
+        card.addEventListener('mouseenter', () => {
+          springs.animate(`court-img-${i}`, 1.03, 300, 22, (scale) => {
+            img.style.transform = `scale(${scale})`;
+          });
+        });
+        card.addEventListener('mouseleave', () => {
+          springs.animate(`court-img-${i}`, 1, 300, 22, (scale) => {
+            img.style.transform = `scale(${scale})`;
+          });
+        });
+      });
+
+      // 6. Testimonial Card lifts (lifts y=0 -> -8)
+      document.querySelectorAll('.js-hover-lift').forEach((card, i) => {
+        card.addEventListener('mouseenter', () => {
+          springs.animate(`test-lift-${i}`, -8, 300, 22, (y) => {
+            card.style.transform = `translateY(${y}px)`;
+          });
+        });
+        card.addEventListener('mouseleave', () => {
+          springs.animate(`test-lift-${i}`, 0, 300, 22, (y) => {
+            card.style.transform = `translateY(${y}px)`;
+          });
+        });
+      });
+    }
+
+
+    // ── FULLSCREEN BURGER MENU ──
+    const burgerBtn = document.getElementById('burgerBtn');
+    const menuOverlay = document.getElementById('menuOverlay');
+    const menuCloseBtn = document.getElementById('menuCloseBtn');
+    const menuPanel = document.getElementById('menuPanel');
+    const menuBackdrop = document.getElementById('menuBackdrop');
+    const menuLinks = document.querySelectorAll('.js-menu-link');
+
+    function openMenu() {
+      menuOverlay.classList.add('active');
+      menuOverlay.setAttribute('aria-hidden', 'false');
+      lockScroll();
+      
+      // Animate panel spring from top
+      springs.setStart('menu-panel-y', -24);
+      springs.animate('menu-panel-y', 0, 220, 28, (y) => {
+        menuPanel.style.transform = `translateY(${y}px)`;
+      });
+
+      // Stagger menu links
+      menuLinks.forEach((link, idx) => {
+        link.style.opacity = 0;
+        link.style.transform = 'translateY(28px)';
+        setTimeout(() => {
+          link.style.transition = 'opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
+          link.style.opacity = 1;
+          link.style.transform = 'translateY(0)';
+        }, 120 + (idx * 70));
+      });
+    }
+
+    function closeMenu() {
+      menuOverlay.classList.remove('active');
+      menuOverlay.setAttribute('aria-hidden', 'true');
+      unlockScroll();
+    }
+
+    burgerBtn.addEventListener('click', openMenu);
+    menuCloseBtn.addEventListener('click', closeMenu);
+    menuBackdrop.addEventListener('click', closeMenu);
+
+    menuLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        closeMenu();
+        const targetId = link.getAttribute('href');
+        const targetEl = document.querySelector(targetId);
+        if (targetEl) {
+          lenis.scrollTo(targetEl);
+        }
+      });
+    });
+
+
+    // ── CONTACT MODAL LOGIC ──
+    const modalOverlay = document.getElementById('contactModal');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalPanel = document.getElementById('modalPanel');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+    const visitForm = document.getElementById('visitForm');
+    const userNameInput = document.getElementById('userName');
+    const submitBtn = document.getElementById('submitBtn');
+    const formContainer = document.getElementById('modalFormContainer');
+    const successContainer = document.getElementById('modalSuccessContainer');
+    const successNameSpan = document.getElementById('successName');
+    const successDoneBtn = document.getElementById('successDoneBtn');
+
+    // Trigger Book a Visit Modal on buttons
+    document.querySelectorAll('.js-book-visit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // If coming from menu, close menu first
+        if (menuOverlay.classList.contains('active')) {
+          closeMenu();
+        }
+        openModal();
+      });
+    });
+
+    function openModal() {
+      modalOverlay.classList.add('active');
+      modalOverlay.setAttribute('aria-hidden', 'false');
+      lockScroll();
+      
+      // Reset visual form states
+      formContainer.style.display = 'block';
+      successContainer.style.display = 'none';
+      visitForm.reset();
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Request a visit";
+
+      // Focus name field after short delay
+      setTimeout(() => {
+        userNameInput.focus();
+      }, 120);
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove('active');
+      modalOverlay.setAttribute('aria-hidden', 'true');
+      unlockScroll();
+    }
+
+    modalCloseBtn.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', closeModal);
+    successDoneBtn.addEventListener('click', closeModal);
+
+    // Escape Key listener
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (modalOverlay.classList.contains('active')) closeModal();
+        if (menuOverlay.classList.contains('active')) closeMenu();
+      }
+    });
+
+    // Handle Form Submit Stub
+    visitForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!visitForm.checkValidity()) {
+        visitForm.reportValidity();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Sending...";
+
+      // Simulate network request duration
+      setTimeout(() => {
+        const firstName = userNameInput.value.split(' ')[0] || "there";
+        successNameSpan.textContent = firstName;
+        
+        // Switch views
+        formContainer.style.display = 'none';
+        successContainer.style.display = 'block';
+      }, 800);
+    });
+
+    // Close Modal Close hover animation (rotate X)
+    const closeSvgs = [document.querySelector('#modalCloseBtn svg'), document.querySelector('#menuCloseBtn svg')];
+    closeSvgs.forEach((svg, idx) => {
+      if (svg) {
+        const parent = svg.parentElement;
+        parent.addEventListener('mouseenter', () => {
+          springs.animate(`close-rot-${idx}`, 90, 300, 18, (rot) => {
+            svg.style.transform = `rotate(${rot}deg)`;
+          });
+        });
+        parent.addEventListener('mouseleave', () => {
+          springs.animate(`close-rot-${idx}`, 0, 300, 18, (rot) => {
+            svg.style.transform = `rotate(${rot}deg)`;
+          });
+        });
+      }
+    });
+
+    // Clean anchor scrolls inside landing page
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        const targetId = this.getAttribute('href');
+        if (targetId.startsWith('#') && targetId.length > 1) {
+          e.preventDefault();
+          const targetEl = document.querySelector(targetId);
+          if (targetEl) {
+            lenis.scrollTo(targetEl);
+          }
+        }
+      });
+    });
+
+  </script>
+</body>
+</html>
