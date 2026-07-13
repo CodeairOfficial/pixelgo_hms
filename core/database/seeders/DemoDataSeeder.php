@@ -431,13 +431,13 @@ class DemoDataSeeder extends Seeder
 
         foreach (['Whisky', 'Vodka', 'Rum', 'Beer', 'Cocktails'] as $c) {
             DB::table('bar_categories')->insert([
-                'owner_id' => $this->oid, 'name' => $c, 'status' => 1,
+                'owner_id' => $this->oid, 'outlet_id' => $oid, 'name' => $c, 'status' => 1,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
         foreach (['Bar-01', 'Bar-02', 'Bar-03', 'Lounge-01', 'VIP-01'] as $bt) {
             DB::table('bar_tables')->insert([
-                'owner_id' => $this->oid, 'name' => $bt,
+                'owner_id' => $this->oid, 'outlet_id' => $oid, 'name' => $bt,
                 'capacity' => str_contains($bt, 'VIP') ? 8 : 4, 'status' => 1,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
@@ -449,7 +449,7 @@ class DemoDataSeeder extends Seeder
         ];
         foreach ($items as $x) {
             DB::table('bar_items')->insert([
-                'owner_id' => $this->oid, 'name' => $x[0], 'category' => $x[1],
+                'owner_id' => $this->oid, 'outlet_id' => $oid, 'name' => $x[0], 'category' => $x[1],
                 'price' => $x[2], 'stock_qty' => 50, 'status' => 1,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
@@ -732,10 +732,11 @@ class DemoDataSeeder extends Seeder
     private function createBarExtras()
     {
         try {
+            $oid = $this->oids['bar'][0] ?? null;
             $itemId = DB::table('bar_items')->where('owner_id', $this->oid)->value('id');
             if ($itemId) {
-                DB::table('bar_variants')->insert(['item_id' => $itemId, 'name' => '60ml Peg', 'price' => 300, 'status' => 1, 'created_at' => now(), 'updated_at' => now()]);
-                DB::table('bar_stock_logs')->insert(['item_id' => $itemId, 'qty' => -1, 'type' => 'sale', 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('bar_variants')->insert(['item_id' => $itemId, 'name' => '60ml Peg', 'price' => 300, 'status' => 1, 'created_at' => now(), 'updated_at' => now(), 'outlet_id' => $oid]);
+                DB::table('bar_stock_logs')->insert(['item_id' => $itemId, 'qty' => -1, 'type' => 'sale', 'created_at' => now(), 'updated_at' => now(), 'outlet_id' => $oid]);
             }
         } catch (\Exception $e) {}
     }

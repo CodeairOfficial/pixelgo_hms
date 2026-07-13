@@ -48,6 +48,11 @@
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(115, 103, 240, 0.3);
     }
+    .navbar__action-list li .btn-header-icon:hover i,
+    .navbar__action-list li button.btn-header-icon:hover i,
+    .navbar__action-list li .notification-bell:hover i {
+        color: #ffffff !important;
+    }
     .navbar__action-list li .btn-header-icon i {
         font-size: 1.3rem;
         margin: 0;

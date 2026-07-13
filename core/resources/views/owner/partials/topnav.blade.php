@@ -394,6 +394,11 @@ function submitDayShift(e, type){
     box-shadow: 0 4px 12px rgba(115, 103, 240, 0.3) !important;
 }
 
+.navbar__action-list li .notification-bell:hover i,
+.navbar__action-list li .mode-switcher-btn:hover i {
+    color: #ffffff !important;
+}
+
 .navbar__action-list li .notification-bell i,
 .navbar__action-list li .mode-switcher-btn i {
     font-size: 1.3rem !important;

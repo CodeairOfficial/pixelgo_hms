@@ -31,7 +31,14 @@ class RestaurantDataSeeder extends Seeder
         $vendorId = $owner->id;
         $hotelId = $hotel->id;
 
-        $this->command->info("Seeding restaurant data for Owner ID: $vendorId, Hotel ID: $hotelId");
+        // Find the restaurant outlet for this owner
+        $outlet = DB::table('business_outlets')
+            ->where('owner_id', $vendorId)
+            ->where('module', 'restaurant')
+            ->first();
+        $outletId = $outlet ? $outlet->id : $hotelId;
+
+        $this->command->info("Seeding restaurant data for Owner ID: $vendorId, Hotel ID: $hotelId, Outlet ID: $outletId");
 
         // Helper to get next ID
         $getNextId = function ($table) {
@@ -46,7 +53,7 @@ class RestaurantDataSeeder extends Seeder
             // Check if exists
             $existing = DB::table('restaurant_areas')
                 ->where('vendor_id', $vendorId)
-                ->where('hotel_id', $hotelId)
+                ->where('outlet_id', $outletId)
                 ->where('name', $areaName)
                 ->first();
 
@@ -58,6 +65,7 @@ class RestaurantDataSeeder extends Seeder
                     'id' => $newId,
                     'vendor_id' => $vendorId,
                     'hotel_id' => $hotelId,
+                    'outlet_id' => $outletId,
                     'name' => $areaName,
                     'is_active' => 1,
                     'created_at' => Carbon::now(),
@@ -75,7 +83,7 @@ class RestaurantDataSeeder extends Seeder
             
             $existing = DB::table('restaurant_tables')
                 ->where('vendor_id', $vendorId)
-                ->where('hotel_id', $hotelId)
+                ->where('outlet_id', $outletId)
                 ->where('name', $tableName)
                 ->first();
 
@@ -84,6 +92,7 @@ class RestaurantDataSeeder extends Seeder
                     'id' => $getNextId('restaurant_tables'),
                     'vendor_id' => $vendorId,
                     'hotel_id' => $hotelId,
+                    'outlet_id' => $outletId,
                     'area_id' => $areaIds[$areaName],
                     'name' => $tableName,
                     'capacity' => rand(2, 6),
@@ -101,7 +110,7 @@ class RestaurantDataSeeder extends Seeder
         foreach ($groups as $groupName) {
             $existing = DB::table('restaurant_groups')
                 ->where('vendor_id', $vendorId)
-                ->where('hotel_id', $hotelId)
+                ->where('outlet_id', $outletId)
                 ->where('name', $groupName)
                 ->first();
 
@@ -113,6 +122,7 @@ class RestaurantDataSeeder extends Seeder
                     'id' => $newId,
                     'vendor_id' => $vendorId,
                     'hotel_id' => $hotelId,
+                    'outlet_id' => $outletId,
                     'name' => $groupName,
                     'is_active' => 1,
                     'created_at' => Carbon::now(),
@@ -172,7 +182,7 @@ class RestaurantDataSeeder extends Seeder
         foreach ($menu as $categoryName => $items) {
             $existingCat = DB::table('restaurant_categories')
                 ->where('vendor_id', $vendorId)
-                ->where('hotel_id', $hotelId)
+                ->where('outlet_id', $outletId)
                 ->where('name', $categoryName)
                 ->first();
 
@@ -183,7 +193,9 @@ class RestaurantDataSeeder extends Seeder
                 DB::table('restaurant_categories')->insert([
                     'id' => $categoryId,
                     'vendor_id' => $vendorId,
+                    'owner_id' => $vendorId,
                     'hotel_id' => $hotelId,
+                    'outlet_id' => $outletId,
                     'name' => $categoryName,
                     'is_active' => 1,
                     'created_at' => Carbon::now(),
@@ -196,7 +208,7 @@ class RestaurantDataSeeder extends Seeder
 
                 $existingItem = DB::table('restaurant_items')
                     ->where('vendor_id', $vendorId)
-                    ->where('hotel_id', $hotelId)
+                    ->where('outlet_id', $outletId)
                     ->where('name', $itemName)
                     ->first();
 
@@ -207,7 +219,9 @@ class RestaurantDataSeeder extends Seeder
                     DB::table('restaurant_items')->insert([
                         'id' => $itemId,
                         'vendor_id' => $vendorId,
+                        'owner_id' => $vendorId,
                         'hotel_id' => $hotelId,
+                        'outlet_id' => $outletId,
                         'group_id' => $groupId,
                         'category_id' => $categoryId,
                         'name' => $itemName,
@@ -229,7 +243,7 @@ class RestaurantDataSeeder extends Seeder
                     foreach ($variants as $variant) {
                         $existingVariant = DB::table('restaurant_item_variants')
                             ->where('vendor_id', $vendorId)
-                            ->where('hotel_id', $hotelId)
+                            ->where('outlet_id', $outletId)
                             ->where('item_id', $itemId)
                             ->where('name', $variant['name'])
                             ->first();
@@ -238,7 +252,9 @@ class RestaurantDataSeeder extends Seeder
                             DB::table('restaurant_item_variants')->insert([
                                 'id' => $getNextId('restaurant_item_variants'),
                                 'vendor_id' => $vendorId,
+                                'owner_id' => $vendorId,
                                 'hotel_id' => $hotelId,
+                                'outlet_id' => $outletId,
                                 'item_id' => $itemId,
                                 'name' => $variant['name'],
                                 'price' => $variant['price'],
