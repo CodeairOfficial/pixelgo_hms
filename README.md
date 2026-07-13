@@ -1,6 +1,6 @@
 # PixelGo HMS - Enterprise Multi-Vendor Hospitality Platform
 
-[![Version](https://img.shields.io/badge/Version-4.2.0--Enterprise-blue.svg)](https://pixelgo.live)
+[![Version](https://img.shields.io/badge/Version-4.3.0--Enterprise-blue.svg)](https://pixelgo.live)
 [![Framework](https://img.shields.io/badge/Laravel-11.x-FF2D20.svg?logo=laravel&logoColor=white)](https://laravel.com)
 [![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4.svg?logo=php&logoColor=white)](https://php.net)
 [![Mobile](https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter&logoColor=white)](https://flutter.dev)
@@ -38,7 +38,7 @@
 
 Legacy property management systems (e.g., eZee, Hotelogix, Little Hotelier) were architected 15+ years ago exclusively for daily room bookings, forcing operators to bolt on separate software for restaurants, bar tabs, and Indian GST reporting. 
 
-| Feature | Legacy Tools (eZee / Hotelogix) | Little Hotelier | PixelGo HMS v4.2.0 (India's #1) |
+| Feature | Legacy Tools (eZee / Hotelogix) | Little Hotelier | PixelGo HMS v4.3.0 (India's #1) |
 | :--- | :---: | :---: | :---: |
 | **Unified Daily / Hourly / Monthly Booking** | 🟡 Partial | ❌ No | ✅ **Native in One Engine** |
 | **Native Restaurant POS + KOT Sync** | ❌ No | ❌ No | ✅ **Real-time Room Folio Sync** |
@@ -50,6 +50,10 @@ Legacy property management systems (e.g., eZee, Hotelogix, Little Hotelier) were
 | **Full Operations on Smartphone App** | ❌ No | 🟡 Dashboard Only | ✅ **100% API Parity Flutter App** |
 | **White-Label Guest Website Builder** | ❌ No | ❌ No | ✅ **Custom Domains + Cloudflare** |
 | **India-Specific (GST, UPI, Aadhaar KYC)** | 🟡 Add-on required | ❌ No | ✅ **Native GST Slabs + GSTR Reports** |
+| **OTA Channel Manager (Booking.com/MMT)** | 🟡 Add-on required | 🟡 Limited | ✅ **Channex.io API-First Integration** |
+| **WhatsApp Business Notifications** | ❌ No | ❌ No | ✅ **AiSensy + Booking Lifecycle Events** |
+| **PWA Mobile App for Ground Staff** | ❌ No | ❌ No | ✅ **Multi-Language Big-Button Interface** |
+| **API Key Security (Zero Client Exposure)** | ❌ No | ❌ No | ✅ **Server-Side Secure Delivery** |
 
 ---
 
@@ -325,7 +329,54 @@ flutter run
 
 ## 📜 Release History & Changelog
 
-### **v4.2.0 (July 11, 2026) — Landing Page & UI/UX Perfection Suite** *(Current Release)*
+### **v4.3.0 (July 13, 2026) — Enterprise Operations Suite: GST, WhatsApp, PWA, Channel Manager & Security Hardening** *(Current Release)*
+
+#### 🇮🇳 Step 1: India GST Engine
+- **Added**: Auto-calculated GST tax slabs (5%, 12%, 18%, 28%) with real-time split into CGST/SGST (intra-state) and IGST (inter-state) across all booking, restaurant, bar, and banquet invoices.
+- **Added**: GSTIN validation and storage per outlet with automatic tax jurisdiction detection based on guest state vs. property state.
+- **Added**: Dedicated GST report exports (`GSTR-1`, `GSTR-3B` summary) with date-range filtering from the owner accounting dashboard.
+- **Added**: Database migration `add_gst_fields_to_general_settings` for global GST configuration and `add_gst_fields_to_hotels_table` for per-outlet GSTIN and tax slab overrides.
+
+#### 💬 Step 2: WhatsApp Business API Integration
+- **Added**: Multi-provider WhatsApp notification system (`AiSensy`, `Twilio`, `Meta Cloud API`) with superadmin provider selection in notification settings.
+- **Added**: Automated WhatsApp message triggers for booking confirmations, check-in welcome, check-out receipts, payment received, and booking cancellations — across all 5 business models.
+- **Added**: Template message management with dynamic variable injection (`{{guest_name}}`, `{{booking_id}}`, `{{amount}}`, `{{check_in_date}}`, etc.).
+- **Added**: Delivery status tracking (`sent`, `delivered`, `read`, `failed`) with retry logic for failed messages.
+- **Added**: Per-outlet WhatsApp toggle — owners can independently enable/disable WhatsApp notifications per business unit.
+
+#### 📱 Step 3: Progressive Web App (PWA) for Ground Staff
+- **Added**: Simplified mobile-first PWA interface for housekeepers, waiters, and ground staff on entry-level Android devices.
+- **Added**: Housekeeper dashboard with big-button room status toggling (`Mark Clean`, `Mark Dirty`, `Under Maintenance`) — no complex navigation required.
+- **Added**: Waiter dashboard with table grid, quick order placement, KOT dispatch, and bill generation in 3 taps.
+- **Added**: Multi-language support with 8 Indian languages: Hindi (हिन्दी), Kannada (ಕನ್ನಡ), Tamil (தமிழ்), Telugu (తెలుగు), Malayalam (മലയാളം), Marathi (मराठी), Bengali (বাংলা), and Gujarati (ગુજરાતી).
+- **Added**: Offline-capable service worker with manifest.json for Add-to-Home-Screen installation on staff phones.
+- **Added**: Role-based access — staff see only their assigned duties (housekeeping OR waiter), not the full owner dashboard.
+
+#### 🔗 Step 4: Channex.io Channel Manager Integration
+- **Added**: Developer-first Channex.io API integration for real-time OTA distribution to Booking.com, MakeMyTrip, Agoda, Expedia, Goibibo, and Airbnb.
+- **Added**: Superadmin-level global Channex API key configuration with masked password input and enable/disable toggle in system settings.
+- **Added**: Owner-level property mapping — each outlet stores its `channex_property_id` with per-room-type `channex_room_type_id` and `channex_rate_plan_id` mapping.
+- **Added**: Inbound webhook handler (`POST /api/webhooks/channex`) for real-time booking ingestion with idempotency checks (`external_booking_id`).
+- **Added**: `ChannelManagerSyncService` with `pushAvailability()`, `pushRates()`, and `pullReservations()` methods for bidirectional OTA sync.
+- **Added**: Database migrations for `channex_config` in `general_settings`, `channex_property_id` and `channex_sync_enabled` in `hotels`, and `channex_room_type_id` / `channex_rate_plan_id` in `room_types`.
+
+#### 🔒 Step 5: Security Hardening — API Key Protection
+- **Added**: `SecureConfigController` with `auth` middleware to serve Google Maps and Firebase API keys via authenticated AJAX endpoints (`/secure-config/gmaps`, `/secure-config/firebase`) instead of exposing them in HTML source code.
+- **Removed**: `<meta name="google-maps-api-key">` tag from all 4 layout master files (admin, owner, frontend, marketing) — API key no longer visible in View Source.
+- **Removed**: Hardcoded Firebase API key from `configs.js` and inline `@json(gs('firebase_config'))` from `push_script.blade.php` — Firebase config now fetched via secure server-side endpoint.
+- **Removed**: All `console.log`, `console.warn`, and `console.error` statements from public JavaScript files (`google-maps.js`, `firebase-messaging-sw.js`) to prevent internal system information leaking in browser console.
+- **Added**: `loading=async` attribute to Google Maps script tag per Google's best-practice loading guidelines.
+- **Added**: HTTP referrer validation and `no-cache` headers on secure config endpoints to prevent key caching and cross-origin theft.
+
+#### 🎨 UI/UX Improvements
+- **Fixed**: Mobile App Launcher icon alignment — all icons now sit in a straight horizontal grid line regardless of label text length (1-line vs 2-line labels).
+- **Fixed**: Eliminated black pill background containers from mobile app launcher labels by separating desktop (`.dock-label`) and mobile (`.dock-mobile-label`) elements entirely.
+- **Improved**: Search bar padding and placeholder text on mobile app launcher views.
+- **Upgraded**: Core system version to `v4.3.0` across `helpers.php`, `config/app.php`, and `composer.json`.
+
+---
+
+### **v4.2.0 (July 11, 2026) — Landing Page & UI/UX Perfection Suite**
 - **Added**: Continuous right-to-left brand logos marquee carousel with hardware-accelerated GPU animations (`translate3d`) and interactive hover pause on the primary landing page.
 - **Added**: Responsive Comparison Table (`"Why Operators Switch"`) footer CTA placement. Added a dedicated desktop & tablet table footer row (`<tfoot>`) placing `Get Started Free` precisely underneath the **PixelGo HMS** column, while preserving zero-regression mobile button positioning.
 - **Added**: Core system upgrade to `v4.2.0` across `helpers.php`, `config/app.php`, and `composer.json`.
@@ -376,6 +427,10 @@ flutter run
    All web forms and AJAX requests strictly validate `@csrf` / `X-CSRF-TOKEN` headers.
 4. **Input Sanitization**:
    HTML Purifier (`ezyang/htmlpurifier`) scrubs all rich-text inputs across website builder pages and BEO terms to block XSS attacks.
+5. **API Key Zero-Exposure Architecture** *(v4.3.0)*:
+   Google Maps API keys and Firebase configurations are never embedded in HTML source, meta tags, or inline scripts. All sensitive keys are served exclusively via authenticated server-side endpoints (`/secure-config/*`) with HTTP referrer validation, session authentication guards, and strict `no-cache` response headers. Public JavaScript files contain zero `console.log` statements to prevent internal system information leakage.
+6. **Channex Webhook Security**:
+   Inbound OTA booking webhooks validate payload structure and enforce idempotency via `external_booking_id` deduplication before inserting reservation records.
 
 ---
 
@@ -388,5 +443,5 @@ flutter run
 ---
 
 <div align="center">
-  <b>PixelGo HMS v4.2.0</b> — <i>Crafted with precision for Indian Hospitality by the PixelGo Engineering Team</i>
+  <b>PixelGo HMS v4.3.0</b> — <i>Crafted with precision for Indian Hospitality by the PixelGo Engineering Team</i>
 </div>
