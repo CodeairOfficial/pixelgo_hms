@@ -38,7 +38,8 @@
                                     <div class="dock-icon" style="color: {{ $app['color'] }}; background: {{ $app['color'] }}15;">
                                         <i class="las {{ $app['icon'] }}"></i>
                                     </div>
-                                    <div class="dock-label">{{ $app['title'] }}</div>
+                                    <div class="dock-label d-none d-md-block">{{ $app['title'] }}</div>
+                                    <div class="dock-mobile-label d-md-none">{{ $app['title'] }}</div>
                                 </a>
                             @endforeach
                         </div>
@@ -266,37 +267,22 @@
         .dock-icon i {
             font-size: 2rem !important;
         }
-        .dock-label {
-            position: static !important;
-            transform: none !important;
-            opacity: 1 !important;
-            background: transparent !important;
-            background-color: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-            margin-top: 0px !important;
+        .dock-mobile-label {
             font-size: 0.72rem !important;
             font-weight: 500 !important;
             line-height: 1.2 !important;
             color: rgba(255, 255, 255, 0.85) !important;
             text-align: center !important;
             width: 100% !important;
+            margin-top: 0px !important;
             white-space: normal !important;
             word-break: break-word !important;
             display: block !important;
-            pointer-events: none !important;
-        }
-        .dock-item:hover .dock-label,
-        .dock-item:active .dock-label,
-        .dock-item:focus .dock-label {
-            opacity: 1 !important;
-            transform: none !important;
             background: transparent !important;
             background-color: transparent !important;
-            box-shadow: none !important;
             border: none !important;
-            display: block !important;
+            box-shadow: none !important;
+            padding: 0 !important;
         }
     }
 </style>

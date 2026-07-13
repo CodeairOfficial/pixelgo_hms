@@ -43,7 +43,8 @@
                                         <div class="dock-icon" style="color: {{ $app['color'] }}; background: {{ $app['color'] }}15;">
                                             <i class="las {{ $app['icon'] }}"></i>
                                         </div>
-                                        <div class="dock-label">{{ $app['title'] }}</div>
+                                        <div class="dock-label d-none d-md-block">{{ $app['title'] }}</div>
+                                        <div class="dock-mobile-label d-md-none">{{ $app['title'] }}</div>
                                     </a>
                                 @endif
                             @endforeach
@@ -56,26 +57,29 @@
                     <h5 class="text-center mb-4 text-white-50 fw-bold uppercase tracking-wider text-xs">Management & Settings</h5>
                     <div class="dock-outer">
                         <div class="dock-panel">
-                            <a href="{{ route('owner.staff.hub') }}" class="dock-item" data-label="HR & Staff" data-desc="Employees & Roles">
-                                <div class="dock-icon" style="color: #e74c3c; background: #e74c3c15;">
-                                    <i class="las la-users"></i>
-                                </div>
-                                <div class="dock-label">HR & Staff</div>
-                            </a>
+                             <a href="{{ route('owner.staff.hub') }}" class="dock-item" data-label="HR & Staff" data-desc="Employees & Roles">
+                                 <div class="dock-icon" style="color: #e74c3c; background: #e74c3c15;">
+                                     <i class="las la-users"></i>
+                                 </div>
+                                 <div class="dock-label d-none d-md-block">HR & Staff</div>
+                                 <div class="dock-mobile-label d-md-none">HR & Staff</div>
+                             </a>
 
-                            <a href="{{ route('owner.accounting.hub') }}" class="dock-item" data-label="Accounting" data-desc="Reports & GST">
-                                <div class="dock-icon" style="color: #2ecc71; background: #2ecc7115;">
-                                    <i class="las la-chart-bar"></i>
-                                </div>
-                                <div class="dock-label">Accounting</div>
-                            </a>
+                             <a href="{{ route('owner.accounting.hub') }}" class="dock-item" data-label="Accounting" data-desc="Reports & GST">
+                                 <div class="dock-icon" style="color: #2ecc71; background: #2ecc7115;">
+                                     <i class="las la-chart-bar"></i>
+                                 </div>
+                                 <div class="dock-label d-none d-md-block">Accounting</div>
+                                 <div class="dock-mobile-label d-md-none">Accounting</div>
+                             </a>
 
-                            <a href="{{ route('owner.business.settings.index') }}" class="dock-item" data-label="Settings" data-desc="System config">
-                                <div class="dock-icon" style="color: #a29bfe; background: #a29bfe15;">
-                                    <i class="las la-cog"></i>
-                                </div>
-                                <div class="dock-label">Settings</div>
-                            </a>
+                             <a href="{{ route('owner.business.settings.index') }}" class="dock-item" data-label="Settings" data-desc="System config">
+                                 <div class="dock-icon" style="color: #a29bfe; background: #a29bfe15;">
+                                     <i class="las la-cog"></i>
+                                 </div>
+                                 <div class="dock-label d-none d-md-block">Settings</div>
+                                 <div class="dock-mobile-label d-md-none">Settings</div>
+                             </a>
                         </div>
                     </div>
                 </div>
@@ -301,37 +305,22 @@
         .dock-icon i {
             font-size: 2rem !important;
         }
-        .dock-label {
-            position: static !important;
-            transform: none !important;
-            opacity: 1 !important;
-            background: transparent !important;
-            background-color: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-            margin-top: 0px !important;
+        .dock-mobile-label {
             font-size: 0.72rem !important;
             font-weight: 500 !important;
             line-height: 1.2 !important;
             color: rgba(255, 255, 255, 0.85) !important;
             text-align: center !important;
             width: 100% !important;
+            margin-top: 0px !important;
             white-space: normal !important;
             word-break: break-word !important;
             display: block !important;
-            pointer-events: none !important;
-        }
-        .dock-item:hover .dock-label,
-        .dock-item:active .dock-label,
-        .dock-item:focus .dock-label {
-            opacity: 1 !important;
-            transform: none !important;
             background: transparent !important;
             background-color: transparent !important;
-            box-shadow: none !important;
             border: none !important;
-            display: block !important;
+            box-shadow: none !important;
+            padding: 0 !important;
         }
     }
 </style>
