@@ -5,7 +5,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title> {{ gs()->siteName(__($pageTitle)) }}</title>
-    <meta name="google-maps-api-key" content="{{ gs('google_maps_api_key') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.seo')
 

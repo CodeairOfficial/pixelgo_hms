@@ -7,7 +7,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ gs()->siteName($pageTitle ?? '') }}</title>
     @include('partials.seo')
-    <meta name="google-maps-api-key" content="{{ gs('google_maps_api_key') }}">
 
     <link href="{{ siteFavicon() }}" rel="shortcut icon" type="image/png">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">

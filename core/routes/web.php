@@ -27,6 +27,13 @@ if (app()->isLocal()) {
 
 Route::get('cron', '\App\Http\Controllers\CronController@cron')->name('cron');
 
+// Secure API key delivery — keys are fetched via AJAX by authenticated sessions only
+// This prevents API keys from appearing in View Source, meta tags, or inline scripts
+Route::middleware('auth')->prefix('secure-config')->group(function () {
+    Route::get('gmaps', [\App\Http\Controllers\Api\SecureConfigController::class, 'googleMapsKey'])->name('secure.config.gmaps');
+    Route::get('firebase', [\App\Http\Controllers\Api\SecureConfigController::class, 'firebaseConfig'])->name('secure.config.firebase');
+});
+
 // Test route for pricing system (no authentication required) — local only.
 if (app()->isLocal()) {
 }

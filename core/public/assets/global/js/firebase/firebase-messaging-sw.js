@@ -20,10 +20,6 @@ Retrieve an instance of Firebase Messaging so that it can handle background mess
 const messaging = firebase.messaging();
 
 messaging.setBackgroundMessageHandler(function(payload) {
-    console.log(
-        "[firebase-messaging-sw.js] Received background message ",
-        payload,
-    );
     /* Customize notification here */
     const notificationTitle = "Background Message Title";
     const notificationOptions = {
