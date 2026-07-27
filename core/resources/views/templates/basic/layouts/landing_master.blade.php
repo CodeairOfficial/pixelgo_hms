@@ -166,12 +166,12 @@ nav.scrolled{background:rgba(8,11,24,0.88);backdrop-filter:blur(16px);border-col
 /* ══════════════════════════════════════════
    MARQUEE
 ══════════════════════════════════════════ */
-.marquee-wrap{padding:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);overflow:hidden;background:rgba(255,255,255,0.02)}
-.marquee-track{display:flex;width:max-content;animation:marquee 28s linear infinite}
+.marquee-wrap{padding:0;border-top:1px solid rgba(255,255,255,0.08);border-bottom:1px solid rgba(255,255,255,0.08);overflow:hidden;background:rgba(255,255,255,0.04)}
+.marquee-track{display:flex;width:max-content;animation:marquee 60s linear infinite}
 .marquee-track:hover{animation-play-state:paused}
-.marquee-item{display:flex;align-items:center;gap:12px;padding:14px 36px;white-space:nowrap;font-size:0.82rem;color:var(--muted);font-weight:500}
-.marquee-item strong{color:var(--white)}
-.marq-dot{width:4px;height:4px;background:var(--gold);border-radius:50%;flex-shrink:0}
+.marquee-item{display:flex;align-items:center;gap:14px;padding:16px 40px;white-space:nowrap;font-size:0.84rem;color:rgba(255,255,255,0.65);font-weight:400;letter-spacing:0.01em}
+.marquee-item strong{color:rgba(255,255,255,0.92);font-weight:600}
+.marq-dot{width:5px;height:5px;background:var(--gold);border-radius:50%;flex-shrink:0;opacity:0.85}
 @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
 /* ══════════════════════════════════════════
