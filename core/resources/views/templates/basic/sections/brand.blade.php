@@ -11,7 +11,7 @@
         </p>
     </div>
     <div class="marquee-container reveal">
-        <div class="marquee-track" style="animation-duration:30s;">
+        <div class="marquee-track" style="animation-duration:55s;">
             @for($i = 0; $i < 3; $i++)
                 @foreach ($brandElements as $brandElement)
                     <div class="brand-logo-item">
