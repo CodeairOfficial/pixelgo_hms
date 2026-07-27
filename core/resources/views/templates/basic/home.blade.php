@@ -48,34 +48,32 @@
 .brand-logo-card {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 12px 24px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
-  color: #fff;
-  font-weight: 600;
-  font-size: 1rem;
+  padding: 14px 28px;
+  background: rgba(255,255,255,0.92);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 14px;
   transition: all 0.3s ease;
   white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .brand-logo-card:hover {
-  background: rgba(201,168,76,0.12);
-  border-color: rgba(201,168,76,0.4);
+  background: rgba(255,255,255,1);
+  border-color: rgba(201,168,76,0.6);
   transform: translateY(-3px) scale(1.03);
-  box-shadow: 0 8px 24px rgba(201,168,76,0.15);
+  box-shadow: 0 8px 28px rgba(201,168,76,0.25);
 }
 .brand-logo-card .bl-icon {
   font-size: 1.3rem;
 }
 .brand-logo-card img {
-  filter: brightness(0) invert(1);
-  opacity: 0.75;
-  transition: opacity 0.3s ease, filter 0.3s ease;
+  opacity: 0.85;
+  transition: opacity 0.3s ease;
 }
 .brand-logo-card:hover img {
   opacity: 1;
-  filter: brightness(0) invert(1) sepia(1) saturate(3) hue-rotate(5deg);
 }
 @media (max-width: 767px) {
   .logo-carousel-track {
@@ -229,8 +227,8 @@
       @if($brandElements && $brandElements->count() > 0)
         @for($i = 0; $i < 4; $i++)
           @foreach($brandElements as $brandElement)
-            <div class="brand-logo-card" style="display:flex; align-items:center; justify-content:center; height: 58px; padding: 6px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.3s ease;">
-              <img src="{{ getImage('assets/images/frontend/brand/' . @$brandElement->data_values->image, '150x40') }}" alt="brand logo" style="max-height: 44px; width: auto; object-fit: contain; transition: transform 0.3s ease; filter: brightness(0) invert(1); opacity: 0.75;">
+            <div class="brand-logo-card">
+              <img src="{{ getImage('assets/images/frontend/brand/' . @$brandElement->data_values->image, '150x40') }}" alt="brand logo" style="max-height: 40px; width: auto; max-width: 130px; object-fit: contain;">
             </div>
           @endforeach
         @endfor
