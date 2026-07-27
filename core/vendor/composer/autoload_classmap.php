@@ -248,6 +248,7 @@ return array(
     'App\\Http\\Controllers\\Api\\Public\\VendorDiscoveryController' => $baseDir . '/app/Http/Controllers/Api/Public/VendorDiscoveryController.php',
     'App\\Http\\Controllers\\Api\\RecommendationController' => $baseDir . '/app/Http/Controllers/Api/RecommendationController.php',
     'App\\Http\\Controllers\\Api\\ResortBookingController' => $baseDir . '/app/Http/Controllers/Api/ResortBookingController.php',
+    'App\\Http\\Controllers\\Api\\SecureConfigController' => $baseDir . '/app/Http/Controllers/Api/SecureConfigController.php',
     'App\\Http\\Controllers\\Api\\SiteNewsletterController' => $baseDir . '/app/Http/Controllers/Api/SiteNewsletterController.php',
     'App\\Http\\Controllers\\Api\\Staff\\Auth\\LoginController' => $baseDir . '/app/Http/Controllers/Api/Staff/Auth/LoginController.php',
     'App\\Http\\Controllers\\Api\\Staff\\HousekeepingController' => $baseDir . '/app/Http/Controllers/Api/Staff/HousekeepingController.php',

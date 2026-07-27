@@ -1118,6 +1118,7 @@ class ComposerStaticInit79531092af3a7f54284bf9a2860eb14e
         'App\\Http\\Controllers\\Api\\Public\\VendorDiscoveryController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/Public/VendorDiscoveryController.php',
         'App\\Http\\Controllers\\Api\\RecommendationController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/RecommendationController.php',
         'App\\Http\\Controllers\\Api\\ResortBookingController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/ResortBookingController.php',
+        'App\\Http\\Controllers\\Api\\SecureConfigController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/SecureConfigController.php',
         'App\\Http\\Controllers\\Api\\SiteNewsletterController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/SiteNewsletterController.php',
         'App\\Http\\Controllers\\Api\\Staff\\Auth\\LoginController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/Staff/Auth/LoginController.php',
         'App\\Http\\Controllers\\Api\\Staff\\HousekeepingController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/Staff/HousekeepingController.php',
