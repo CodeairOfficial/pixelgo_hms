@@ -39,7 +39,7 @@
   gap: 3rem !important;
   align-items: center !important;
   width: max-content !important;
-  animation: scrollLogosRightToLeft 30s linear infinite !important;
+  animation: scrollLogosRightToLeft 60s linear infinite !important;
   will-change: transform !important;
 }
 .logo-carousel-track:hover {
@@ -68,10 +68,19 @@
 .brand-logo-card .bl-icon {
   font-size: 1.3rem;
 }
+.brand-logo-card img {
+  filter: brightness(0) invert(1);
+  opacity: 0.75;
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+.brand-logo-card:hover img {
+  opacity: 1;
+  filter: brightness(0) invert(1) sepia(1) saturate(3) hue-rotate(5deg);
+}
 @media (max-width: 767px) {
   .logo-carousel-track {
     gap: 1.5rem !important;
-    animation-duration: 16s !important;
+    animation-duration: 55s !important;
   }
   .brand-logo-card {
     padding: 10px 18px;
@@ -216,12 +225,12 @@
     @php
       $brandElements = getContent('brand.element', orderById: true);
     @endphp
-    <div class="logo-carousel-track" style="display: flex; gap: 3rem; align-items: center; width: max-content; animation: scrollLogosRightToLeft 35s linear infinite;">
+    <div class="logo-carousel-track" style="display: flex; gap: 3rem; align-items: center; width: max-content; animation: scrollLogosRightToLeft 60s linear infinite;">
       @if($brandElements && $brandElements->count() > 0)
         @for($i = 0; $i < 4; $i++)
           @foreach($brandElements as $brandElement)
             <div class="brand-logo-card" style="display:flex; align-items:center; justify-content:center; height: 58px; padding: 6px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.3s ease;">
-              <img src="{{ getImage('assets/images/frontend/brand/' . @$brandElement->data_values->image, '150x40') }}" alt="brand logo" style="max-height: 44px; width: auto; object-fit: contain; transition: transform 0.3s ease;">
+              <img src="{{ getImage('assets/images/frontend/brand/' . @$brandElement->data_values->image, '150x40') }}" alt="brand logo" style="max-height: 44px; width: auto; object-fit: contain; transition: transform 0.3s ease; filter: brightness(0) invert(1); opacity: 0.75;">
             </div>
           @endforeach
         @endfor
