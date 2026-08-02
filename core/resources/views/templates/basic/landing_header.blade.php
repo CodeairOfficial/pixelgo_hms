@@ -827,12 +827,7 @@ body:not(.landing-page) .page-hero-inner {
     const scrolled = window.scrollY || document.documentElement.scrollTop || 0;
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const percentage = Math.min(100, Math.max(0, (scrolled / maxScroll) * 100));
-    // If near top right on load or on short pages, show at least 15% laser shimmer or full progress on scroll
-    if (scrolled > 5) {
-      progressBar.style.width = percentage + '%';
-    } else {
-      progressBar.style.width = '18%';
-    }
+    progressBar.style.width = percentage + '%';
   }
   window.addEventListener('scroll', updateScrollProgress, { passive: true });
   window.addEventListener('resize', updateScrollProgress, { passive: true });
