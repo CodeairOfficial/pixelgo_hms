@@ -409,6 +409,7 @@ nav#navbar .promo-text {
   background: rgba(255, 255, 255, 0.05);
   overflow: hidden;
   z-index: 100000;
+  pointer-events: none !important;
 }
 #progress-bar {
   height: 100%;
@@ -418,6 +419,7 @@ nav#navbar .promo-text {
   animation: gradientShift 2.5s linear infinite;
   box-shadow: 0 0 12px rgba(255, 215, 0, 0.85), 0 0 6px rgba(0, 212, 168, 0.6);
   transition: width 0.08s ease-out;
+  pointer-events: none !important;
 }
 @keyframes gradientShift {
   0% { background-position: 0% 50%; }
@@ -425,7 +427,26 @@ nav#navbar .promo-text {
 }
 
 /* ══════════════════════════════════════════
-   MOBILE NAV BURGER & MENU
+   DROPDOWN & MEGA MENU Z-INDEX FIX
+══════════════════════════════════════════ */
+nav#navbar .dropdown-menu,
+nav#navbar .mega-menu {
+  z-index: 100005 !important;
+}
+nav#navbar .dropdown-menu::before,
+nav#navbar .mega-menu::before {
+  content: "";
+  position: absolute;
+  top: -30px;
+  left: -40px;
+  right: -40px;
+  height: 35px;
+  background: transparent;
+  pointer-events: auto !important;
+}
+
+/* ══════════════════════════════════════════
+   MOBILE NAV BURGER & OPTIMIZED DRAWER MENU
 ══════════════════════════════════════════ */
 nav#navbar .nav-burger {
   display: none;
@@ -454,44 +475,102 @@ nav#navbar .nav-burger.open span:nth-child(2) {
 nav#navbar .nav-burger.open span:nth-child(3) {
   transform: rotate(-45deg) translate(5px, -5px);
 }
-.mobile-menu {
-  display: none;
+
+.mobile-menu-backdrop {
   position: fixed;
   inset: 0;
-  background: #080b18;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 100001;
-  padding: 80px 5vw 3rem;
-  overflow-y: auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.mobile-menu-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.mobile-menu {
+  display: flex !important;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(380px, 88vw);
+  background: #090c17;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  z-index: 100002;
+  flex-direction: column;
+  transform: translateX(105%);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: -10px 0 40px rgba(0,0,0,0.8);
+  padding: 0 !important;
 }
 .mobile-menu.open {
+  transform: translateX(0);
+}
+.mobile-menu-header {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(13, 15, 29, 0.95);
+}
+.mobile-close-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.mobile-close-btn:hover {
+  background: rgba(201, 168, 76, 0.15);
+  border-color: rgba(201, 168, 76, 0.3);
 }
 .mobile-menu-inner {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  max-width: 480px;
-  margin: 0 auto;
-  width: 100%;
+  gap: 8px;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
 }
-/* Mobile Accordion & Multi-Level Mega Menu Styling */
 .mobile-accordion {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
 }
 .mobile-accordion-trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 4px;
+  padding: 12px 14px;
   color: #ffffff;
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 0.96rem;
   cursor: pointer;
   text-decoration: none;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+.mobile-accordion-trigger:hover {
+  background: rgba(255, 255, 255, 0.05);
 }
 .mobile-accordion-trigger span.arrow {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   transition: transform 0.3s ease;
   color: var(--gold, #c9a84c);
 }
@@ -500,55 +579,66 @@ nav#navbar .nav-burger.open span:nth-child(3) {
 }
 .mobile-accordion-content {
   display: none;
-  padding: 8px 0 16px;
+  padding: 6px 4px 10px;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 }
 .mobile-accordion.open .mobile-accordion-content {
   display: flex;
 }
 .mobile-mega-item {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   text-decoration: none;
   transition: all 0.2s;
+  height: 40px;
 }
 .mobile-mega-item:active, .mobile-mega-item:hover {
-  background: rgba(201, 168, 76, 0.1);
-  border-color: rgba(201, 168, 76, 0.35);
+  background: rgba(201, 168, 76, 0.12);
+  border-color: rgba(201, 168, 76, 0.3);
+}
+.mobile-mega-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .mobile-mega-icon {
-  font-size: 1.35rem;
-  padding: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 8px;
-  flex-shrink: 0;
+  font-size: 1.1rem;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.05);
+  flex-shrink: 0;
 }
 .mobile-mega-title {
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: #ffffff;
 }
-.mobile-mega-desc {
-  font-size: 0.72rem;
+.mobile-mega-arrow {
   color: var(--muted, #a0a6b8);
-  margin-top: 2px;
+  font-size: 0.85rem;
+  transition: transform 0.2s;
+}
+.mobile-mega-item:hover .mobile-mega-arrow {
+  color: var(--gold, #c9a84c);
+  transform: translateX(2px);
 }
 .mobile-menu-cta {
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(13, 15, 29, 0.95);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 10px;
 }
 .mobile-login-row {
   display: flex;
@@ -694,7 +784,7 @@ body:not(.landing-page) .page-hero-inner {
     <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
     <a href="{{ route('reseller.login') }}" class="btn-ghost reseller-login-btn" style="border-color:rgba(0,212,168,0.25);color:#00d4a8 !important">Reseller Login</a>
   </div>
-  <button class="nav-burger" id="burgerBtn" aria-label="Menu" onclick="document.getElementById('mobileMenu').classList.toggle('open');this.classList.toggle('open')">
+  <button class="nav-burger" id="burgerBtn" aria-label="Menu" onclick="toggleMobileDrawer()">
     <span></span><span></span><span></span>
   </button>
   <div id="progress-bar-wrap">
@@ -702,124 +792,174 @@ body:not(.landing-page) .page-hero-inner {
   </div>
 </nav>
 
+<div class="mobile-menu-backdrop" id="mobileBackdrop" onclick="closeMobileDrawer()"></div>
+
 <div class="mobile-menu" id="mobileMenu">
+  <div class="mobile-menu-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-family:var(--font-display);font-size:1.15rem;font-weight:700;color:#fff;">PixelGo</span>
+      <span style="font-size:0.68rem;padding:2px 6px;border-radius:4px;background:rgba(201,168,76,0.18);color:var(--gold);font-weight:700;">HMS OS</span>
+    </div>
+    <button class="mobile-close-btn" onclick="closeMobileDrawer()" aria-label="Close menu">✕</button>
+  </div>
+
   <div class="mobile-menu-inner">
-    <!-- Solutions Multi-Level Accordion -->
-    <div class="mobile-accordion open" id="mobileSolutionsAcc">
-      <div class="mobile-accordion-trigger" onclick="document.getElementById('mobileSolutionsAcc').classList.toggle('open')">
+    <!-- Solutions Single-Open Accordion -->
+    <div class="mobile-accordion" id="mobileSolutionsAcc">
+      <div class="mobile-accordion-trigger" onclick="toggleMobileAccordion('mobileSolutionsAcc')">
         <span>Solutions</span>
         <span class="arrow">▼</span>
       </div>
       <div class="mobile-accordion-content">
-        <div style="font-size:0.68rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:4px 0 2px 4px;">Core Modules</div>
+        <div style="font-size:0.65rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:4px 0 2px 4px;">Core Modules</div>
         <a href="{{ route('solutions.hotels') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">🛎️</span>
-          <div>
-            <div class="mobile-mega-title">Hotel PMS</div>
-            <div class="mobile-mega-desc">Full hotel desk operations & daily booking engine</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">🛎️</span>
+            <span class="mobile-mega-title">Hotel PMS</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
         <a href="{{ route('solutions.restaurant') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">🍽️</span>
-          <div>
-            <div class="mobile-mega-title">Restaurant POS</div>
-            <div class="mobile-mega-desc">Kitchen Order Tickets (KOT) & table management</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">🍽️</span>
+            <span class="mobile-mega-title">Restaurant POS</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
         <a href="{{ route('solutions.bar') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">🍺</span>
-          <div>
-            <div class="mobile-mega-title">Bar Operations</div>
-            <div class="mobile-mega-desc">Excise stock logging & drink counter billing</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">🍺</span>
+            <span class="mobile-mega-title">Bar Operations</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
 
-        <div style="font-size:0.68rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:10px 0 2px 4px;">Specialty Modules</div>
+        <div style="font-size:0.65rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:8px 0 2px 4px;">Specialty Modules</div>
         <a href="{{ route('solutions.banquet') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">🎪</span>
-          <div>
-            <div class="mobile-mega-title">Banquet &amp; Events</div>
-            <div class="mobile-mega-desc">Event booking layouts, catering details &amp; BEO logs</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">🎪</span>
+            <span class="mobile-mega-title">Banquet &amp; Events</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
         <a href="{{ route('solutions.resort') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">🏞️</span>
-          <div>
-            <div class="mobile-mega-title">Resort &amp; Day Use</div>
-            <div class="mobile-mega-desc">Activities scheduler, packages &amp; zone billing</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">🏞️</span>
+            <span class="mobile-mega-title">Resort &amp; Day Use</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
         <a href="{{ route('marketing.show', 'mobile-app') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">📱</span>
-          <div>
-            <div class="mobile-mega-title">Flutter Mobile App</div>
-            <div class="mobile-mega-desc">Manage entire hotel operations from your phone</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">📱</span>
+            <span class="mobile-mega-title">Flutter Mobile App</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
 
-        <div style="font-size:0.68rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:10px 0 2px 4px;">Why PixelGo</div>
+        <div style="font-size:0.65rem;color:var(--gold-bright, #ffd700);font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:8px 0 2px 4px;">Why PixelGo</div>
         <a href="{{ route('marketing.show', 'analytics-dashboard') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">📊</span>
-          <div>
-            <div class="mobile-mega-title">Analytics &amp; AI</div>
-            <div class="mobile-mega-desc">Live occupancy trends &amp; profit tracking</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">📊</span>
+            <span class="mobile-mega-title">Analytics &amp; AI</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
       </div>
     </div>
 
-    <!-- Company Accordion -->
+    <!-- Company Single-Open Accordion -->
     <div class="mobile-accordion" id="mobileCompanyAcc">
-      <div class="mobile-accordion-trigger" onclick="document.getElementById('mobileCompanyAcc').classList.toggle('open')">
+      <div class="mobile-accordion-trigger" onclick="toggleMobileAccordion('mobileCompanyAcc')">
         <span>Company</span>
         <span class="arrow">▼</span>
       </div>
       <div class="mobile-accordion-content">
         <a href="{{ route('marketing.show', 'about') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">🏢</span>
-          <div>
-            <div class="mobile-mega-title">About Us</div>
-            <div class="mobile-mega-desc">Our mission &amp; hospitality vision</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">🏢</span>
+            <span class="mobile-mega-title">About Us</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
         <a href="{{ route('marketing.show', 'careers') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">💼</span>
-          <div>
-            <div class="mobile-mega-title">Careers</div>
-            <div class="mobile-mega-desc">Join the PixelGo engineering team</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">💼</span>
+            <span class="mobile-mega-title">Careers</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
         <a href="{{ route('marketing.show', 'partner-program') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">🤝</span>
-          <div>
-            <div class="mobile-mega-title">Partner Program</div>
-            <div class="mobile-mega-desc">Grow with our reseller &amp; referral network</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">🤝</span>
+            <span class="mobile-mega-title">Partner Program</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
         <a href="{{ route('contact') }}" class="mobile-mega-item">
-          <span class="mobile-mega-icon">✉️</span>
-          <div>
-            <div class="mobile-mega-title">Contact Us</div>
-            <div class="mobile-mega-desc">Get in touch with 24/7 support &amp; sales</div>
+          <div class="mobile-mega-left">
+            <span class="mobile-mega-icon">✉️</span>
+            <span class="mobile-mega-title">Contact Us</span>
           </div>
+          <span class="mobile-mega-arrow">›</span>
         </a>
       </div>
     </div>
 
-    <a href="{{ route('home') }}#comparison" style="padding: 14px 4px; color: #ffffff; font-weight: 600; font-size: 1.05rem; border-bottom: 1px solid rgba(255,255,255,0.08); text-decoration: none; display: block;">Why PixelGo</a>
+    <a href="{{ route('home') }}#comparison" class="mobile-accordion-trigger" style="text-decoration:none;">
+      <span>Why PixelGo</span>
+      <span class="mobile-mega-arrow">›</span>
+    </a>
+  </div>
 
-    <div class="mobile-menu-cta">
-      <div class="mobile-login-row">
-        <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
-        <a href="{{ route('reseller.login') }}" class="btn-ghost reseller-login-btn" style="border-color:rgba(0,212,168,0.25);color:#00d4a8 !important">Reseller Login</a>
-      </div>
-      <a href="{{ route('vendor.request') }}" class="btn-primary" style="color: #ffffff !important; text-align: center; padding: 12px; font-size: 0.95rem;">Register Business</a>
+  <div class="mobile-menu-cta">
+    <div class="mobile-login-row">
+      <a href="{{ route('owner.login') }}" class="btn-ghost">Vendor Login</a>
+      <a href="{{ route('reseller.login') }}" class="btn-ghost reseller-login-btn" style="border-color:rgba(0,212,168,0.25);color:#00d4a8 !important">Reseller Login</a>
     </div>
+    <a href="{{ route('vendor.request') }}" class="btn-primary" style="color: #ffffff !important; text-align: center; padding: 12px; font-size: 0.95rem;">Register Business</a>
   </div>
 </div>
 
 <script>
 (function() {
+  window.toggleMobileDrawer = function() {
+    const drawer = document.getElementById('mobileMenu');
+    const backdrop = document.getElementById('mobileBackdrop');
+    const burger = document.getElementById('burgerBtn');
+    if (!drawer) return;
+    const isOpen = drawer.classList.contains('open');
+    if (isOpen) {
+      closeMobileDrawer();
+    } else {
+      drawer.classList.add('open');
+      if (backdrop) backdrop.classList.add('open');
+      if (burger) burger.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+  };
+
+  window.closeMobileDrawer = function() {
+    const drawer = document.getElementById('mobileMenu');
+    const backdrop = document.getElementById('mobileBackdrop');
+    const burger = document.getElementById('burgerBtn');
+    if (drawer) drawer.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+    if (burger) burger.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+
+  window.toggleMobileAccordion = function(accId) {
+    const target = document.getElementById(accId);
+    if (!target) return;
+    const allAccs = document.querySelectorAll('.mobile-accordion');
+    allAccs.forEach(acc => {
+      if (acc !== target) {
+        acc.classList.remove('open');
+      }
+    });
+    target.classList.toggle('open');
+  };
   // ── 1. LASER SCROLL & LOADING PROGRESS BAR ──
   function updateScrollProgress() {
     const progressBar = document.getElementById('progress-bar');
