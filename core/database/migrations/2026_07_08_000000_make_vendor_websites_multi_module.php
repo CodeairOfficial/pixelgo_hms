@@ -8,22 +8,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('vendor_websites', function (Blueprint $table) {
-            $table->string('website_type')->default('unified')->after('hotel_id')->comment('unified|single-module');
-            $table->dropForeign(['hotel_id']);
-        });
+        if (Schema::hasTable('vendor_websites')) {
+            Schema::table('vendor_websites', function (Blueprint $table) {
+                if (!Schema::hasColumn('vendor_websites', 'website_type')) {
+                    $table->string('website_type')->default('unified')->after('hotel_id')->comment('unified|single-module');
+                }
+            });
 
-        Schema::table('vendor_websites', function (Blueprint $table) {
-            $table->unsignedBigInteger('hotel_id')->nullable()->change();
-        });
+            Schema::table('vendor_websites', function (Blueprint $table) {
+                $table->unsignedBigInteger('hotel_id')->nullable()->change();
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('vendor_websites', function (Blueprint $table) {
-            $table->dropColumn('website_type');
-            $table->unsignedBigInteger('hotel_id')->nullable(false)->change();
-            $table->foreign('hotel_id')->references('id')->on('hotels')->onDelete('cascade');
-        });
+        if (Schema::hasTable('vendor_websites')) {
+            Schema::table('vendor_websites', function (Blueprint $table) {
+                if (Schema::hasColumn('vendor_websites', 'website_type')) {
+                    $table->dropColumn('website_type');
+                }
+            });
+        }
     }
 };

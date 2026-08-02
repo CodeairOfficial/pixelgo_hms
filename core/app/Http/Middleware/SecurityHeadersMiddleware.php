@@ -18,7 +18,7 @@ class SecurityHeadersMiddleware
         $response = $next($request);
 
         // Add security headers to the response
-        $this->addSecurityHeaders($response);
+        $this->addSecurityHeaders($request, $response);
 
         return $response;
     }
@@ -26,19 +26,16 @@ class SecurityHeadersMiddleware
     /**
      * Add security headers to the response.
      */
-    protected function addSecurityHeaders(Response $response): void
+    protected function addSecurityHeaders(Request $request, Response $response): void
     {
         // Content Security Policy (CSP)
         $csp = $this->buildContentSecurityPolicy();
         $response->headers->set('Content-Security-Policy', $csp);
         
-        // HTTP Strict Transport Security (HSTS) - only for HTTPS
-        if ($this->isSecureRequest()) {
+        // HTTP Strict Transport Security (HSTS) - for HTTPS
+        if ($this->isSecureRequest($request)) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
         }
-        
-        // X-Frame-Options
-        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         
         // X-Content-Type-Options
         $response->headers->set('X-Content-Type-Options', 'nosniff');
@@ -49,14 +46,17 @@ class SecurityHeadersMiddleware
         // Permissions-Policy
         $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
         
-        // X-XSS-Protection (legacy but still useful)
+        // X-XSS-Protection
         $response->headers->set('X-XSS-Protection', '1; mode=block');
         
-        // Cache-Control for sensitive pages
-        if ($this->isSensitivePage()) {
+        // Sensitive pages receive DENY for X-Frame-Options and anti-caching
+        if ($this->isSensitivePage($request)) {
+            $response->headers->set('X-Frame-Options', 'DENY');
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
             $response->headers->set('Pragma', 'no-cache');
             $response->headers->set('Expires', '0');
+        } else {
+            $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         }
     }
 
@@ -86,17 +86,17 @@ class SecurityHeadersMiddleware
     /**
      * Check if the request is secure (HTTPS).
      */
-    protected function isSecureRequest(): bool
+    protected function isSecureRequest(Request $request): bool
     {
-        return request()->isSecure();
+        return $request->isSecure() || $request->header('X-Forwarded-Proto') === 'https';
     }
 
     /**
      * Check if the current page is sensitive (login, admin, payment, etc.).
      */
-    protected function isSensitivePage(): bool
+    protected function isSensitivePage(Request $request): bool
     {
-        $path = request()->path();
+        $path = $request->path();
         
         $sensitivePaths = [
             'login',
