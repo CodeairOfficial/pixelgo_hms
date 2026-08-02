@@ -8,16 +8,24 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('templates', function (Blueprint $table) {
-            $table->json('supported_modules')->nullable()->after('category')
-                ->comment('JSON array of supported business modules: hotel,restaurant,bar,banquet,resort');
-        });
+        if (Schema::hasTable('templates')) {
+            Schema::table('templates', function (Blueprint $table) {
+                if (!Schema::hasColumn('templates', 'supported_modules')) {
+                    $table->json('supported_modules')->nullable()->after('category')
+                        ->comment('JSON array of supported business modules: hotel,restaurant,bar,banquet,resort');
+                }
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('templates', function (Blueprint $table) {
-            $table->dropColumn('supported_modules');
-        });
+        if (Schema::hasTable('templates')) {
+            Schema::table('templates', function (Blueprint $table) {
+                if (Schema::hasColumn('templates', 'supported_modules')) {
+                    $table->dropColumn('supported_modules');
+                }
+            });
+        }
     }
 };

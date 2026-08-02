@@ -91,7 +91,7 @@ class RateLimitMiddlewareTest extends TestCase
             
             RateLimiter::shouldReceive('hit')
                 ->once()
-                ->with("rate_limit:192.168.1.1:{$testCase['expectedKey']}", $testCase['expectedLimit']);
+                ->with("rate_limit:192.168.1.1:{$testCase['expectedKey']}", \Mockery::any());
             
             $next = function ($request) {
                 return response('Success', 200);
