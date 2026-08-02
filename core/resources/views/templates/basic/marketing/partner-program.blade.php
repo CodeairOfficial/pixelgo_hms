@@ -200,8 +200,9 @@
     </p>
     <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
         <a href="{{ route('reseller.register') }}" class="h-auth-btn primary" style="padding: 14px 34px; font-size: 0.92rem;">Become a Certified Partner</a>
-        <a href="{{ route('reseller') }}" class="h-auth-btn" style="padding: 14px 34px; font-size: 0.92rem;">Partner Login</a>
+        <a href="{{ route('reseller.login') }}" class="h-auth-btn" style="padding: 14px 34px; font-size: 0.92rem;">Partner Login</a>
     </div>
+
 </section>
 
 <!-- SECTION 2: REVENUE SHARING & COMMISSION TIERS -->
