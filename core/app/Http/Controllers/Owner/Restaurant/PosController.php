@@ -210,6 +210,14 @@ class PosController extends Controller
 
             DB::commit();
 
+            // Automatically deduct raw inventory / ingredients via BOM recipe tracking
+            try {
+                $inventoryService = new \App\Services\InventoryDeductionService();
+                $inventoryService->deductForRestaurantOrder($order);
+            } catch (\Exception $e) {
+                \Log::error("Failed to deduct inventory for order #{$order->id}: " . $e->getMessage());
+            }
+
             // Notify Chef/Kitchen of new restaurant KOT
             try {
                 $notificationService = new \App\Services\NotificationService();

@@ -82,11 +82,17 @@ class BarOrderController extends Controller
                 if ($item) {
                     $variantName = '';
                     $itemPrice = $item->price;
+                    $variantMl = 0;
                     if (isset($cartItem['variant_id']) && $cartItem['variant_id']) {
                         $variant = \App\Models\Bar\BarVariant::find($cartItem['variant_id']);
                         if ($variant) {
                             $variantName = ' - ' . $variant->name;
                             $itemPrice = $variant->price;
+                            if (isset($variant->volume_ml) && (float)$variant->volume_ml > 0) {
+                                $variantMl = (float)$variant->volume_ml;
+                            } elseif (preg_match('/(\d+)\s*ml/i', $variant->name, $matches)) {
+                                $variantMl = (float)$matches[1];
+                            }
                         }
                     }
 
@@ -108,8 +114,57 @@ class BarOrderController extends Controller
                         'total_price' => $lineTotal
                     ]);
 
-                    if ($item->stock_qty >= $cartItem['quantity']) {
-                        $item->decrement('stock_qty', $cartItem['quantity']);
+                    // Volume & Stock Reconciliation
+                    $qtyOrdered = (int) $cartItem['quantity'];
+                    $bottleCap = (float)($item->bottle_capacity_ml ?? 0) > 0 
+                        ? (float)$item->bottle_capacity_ml 
+                        : ((float)($item->volume_ml ?? 0) > 0 ? (float)$item->volume_ml : 750.0);
+
+                    $preStock = $item->stock_qty;
+
+                    if ($variantMl > 0) {
+                        $totalDispensedNow = $variantMl * $qtyOrdered;
+                        $currentAccumulatedMl = (float)($item->total_ml_dispensed ?? 0) + $totalDispensedNow;
+
+                        if ($currentAccumulatedMl >= $bottleCap) {
+                            $bottlesConsumed = (int) floor($currentAccumulatedMl / $bottleCap);
+                            $item->stock_qty = max(0, $item->stock_qty - $bottlesConsumed);
+                            $item->total_ml_dispensed = fmod($currentAccumulatedMl, $bottleCap);
+                        } else {
+                            $item->total_ml_dispensed = $currentAccumulatedMl;
+                        }
+                        $item->save();
+
+                        if (\Illuminate\Support\Facades\Schema::hasTable('bar_stock_logs')) {
+                            DB::table('bar_stock_logs')->insert([
+                                'owner_id' => $order->owner_id,
+                                'item_id' => $item->id,
+                                'type' => 'out',
+                                'quantity' => $qtyOrdered,
+                                'pre_stock' => $preStock,
+                                'post_stock' => $item->stock_qty,
+                                'remark' => "Dispensed {$totalDispensedNow}ml ({$item->name}{$variantName}) - Order #{$order->order_number}",
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    } else {
+                        if ($item->stock_qty >= $qtyOrdered) {
+                            $item->decrement('stock_qty', $qtyOrdered);
+                        }
+                        if (\Illuminate\Support\Facades\Schema::hasTable('bar_stock_logs')) {
+                            DB::table('bar_stock_logs')->insert([
+                                'owner_id' => $order->owner_id,
+                                'item_id' => $item->id,
+                                'type' => 'out',
+                                'quantity' => $qtyOrdered,
+                                'pre_stock' => $preStock,
+                                'post_stock' => $item->stock_qty,
+                                'remark' => "Dispensed {$qtyOrdered} unit(s) ({$item->name}{$variantName}) - Order #{$order->order_number}",
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
                     }
                 }
             }

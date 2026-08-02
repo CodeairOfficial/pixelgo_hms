@@ -17,27 +17,23 @@ class RateLimitMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         $path = $request->path();
-        $ip = $request->ip();
-        $userId = $request->user()?->id ?? 'guest';
+        $ip = $request->ip() ?: '127.0.0.1';
+        $user = $request->user();
+        $userId = $user ? ($user->id ?? null) : null;
         
-        // Define rate limits for different endpoint categories
         $limits = $this->getRateLimits($path);
         
         foreach ($limits as $limitKey => $limitConfig) {
             $key = $this->resolveRateLimitKey($ip, $userId, $limitKey);
+            $maxAttempts = $limitConfig['maxAttempts'];
+            $decaySeconds = $limitConfig['decayMinutes'] * 60;
             
-            $executed = RateLimiter::attempt(
-                $key,
-                $limitConfig['maxAttempts'],
-                function () {
-                    // Rate limit not exceeded
-                },
-                $limitConfig['decayMinutes'] * 60
-            );
-
-            if (!$executed) {
-                return $this->buildRateLimitResponse($limitKey, $limitConfig['maxAttempts'], $limitConfig['decayMinutes']);
+            if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+                $retryAfter = RateLimiter::availableIn($key);
+                return $this->buildRateLimitResponse($limitKey, $maxAttempts, $limitConfig['decayMinutes'], $retryAfter);
             }
+
+            RateLimiter::hit($key, $decaySeconds);
         }
 
         return $next($request);
@@ -50,61 +46,56 @@ class RateLimitMiddleware
     {
         $limits = [];
         
-        // Authentication endpoints - strictest limits
-        if (str_contains($path, 'login') || str_contains($path, 'auth')) {
-            $limits['auth'] = [
-                'maxAttempts' => 5,  // 5 attempts
-                'decayMinutes' => 15, // per 15 minutes
-            ];
-        }
-        
         // Password reset endpoints
         if (str_contains($path, 'password') || str_contains($path, 'reset')) {
             $limits['password_reset'] = [
-                'maxAttempts' => 3,  // 3 attempts
-                'decayMinutes' => 60, // per hour
+                'maxAttempts' => 3,
+                'decayMinutes' => 60,
             ];
+            return $limits;
         }
-        
-        // Registration endpoints
-        if (str_contains($path, 'register')) {
-            $limits['registration'] = [
-                'maxAttempts' => 10,  // 10 attempts
-                'decayMinutes' => 60,  // per hour
+
+        // Authentication endpoints
+        if (str_contains($path, 'login') || str_contains($path, 'auth')) {
+            $limits['auth'] = [
+                'maxAttempts' => 5,
+                'decayMinutes' => 15,
             ];
+            return $limits;
         }
-        
+
         // Payment endpoints
         if (str_contains($path, 'payment') || str_contains($path, 'checkout') || str_contains($path, 'deposit')) {
             $limits['payment'] = [
-                'maxAttempts' => 20,  // 20 attempts
-                'decayMinutes' => 10, // per 10 minutes
+                'maxAttempts' => 10,
+                'decayMinutes' => 10,
             ];
+            return $limits;
         }
-        
+
         // Booking endpoints
         if (str_contains($path, 'booking') || str_contains($path, 'reservation')) {
             $limits['booking'] = [
-                'maxAttempts' => 30,  // 30 attempts
-                'decayMinutes' => 5,  // per 5 minutes
+                'maxAttempts' => 30,
+                'decayMinutes' => 5,
             ];
+            return $limits;
         }
-        
+
         // API endpoints (general)
         if (str_contains($path, 'api/')) {
             $limits['api_general'] = [
-                'maxAttempts' => 100, // 100 requests
-                'decayMinutes' => 1,  // per minute
+                'maxAttempts' => 60,
+                'decayMinutes' => 1,
             ];
+            return $limits;
         }
-        
-        // Default rate limit for all other endpoints
-        if (empty($limits)) {
-            $limits['default'] = [
-                'maxAttempts' => 60,  // 60 requests
-                'decayMinutes' => 1,  // per minute
-            ];
-        }
+
+        // Default rate limit
+        $limits['default'] = [
+            'maxAttempts' => 60,
+            'decayMinutes' => 1,
+        ];
         
         return $limits;
     }
@@ -112,43 +103,27 @@ class RateLimitMiddleware
     /**
      * Resolve rate limit key.
      */
-    protected function resolveRateLimitKey(string $ip, string $userId, string $limitKey): string
+    protected function resolveRateLimitKey(string $ip, $userId, string $limitKey): string
     {
-        return "rate_limit:{$limitKey}:{$userId}:{$ip}";
+        if ($userId) {
+            return "rate_limit:{$ip}:{$userId}:{$limitKey}";
+        }
+        return "rate_limit:{$ip}:{$limitKey}";
     }
 
     /**
      * Build rate limit response.
      */
-    protected function buildRateLimitResponse(string $limitKey, int $maxAttempts, int $decayMinutes): Response
+    protected function buildRateLimitResponse(string $limitKey, int $maxAttempts, int $decayMinutes, int $retryAfter = 60): Response
     {
-        $retryAfter = RateLimiter::availableIn("rate_limit:{$limitKey}:" . request()->ip());
-        
-        $message = match($limitKey) {
-            'auth' => 'Too many login attempts. Please try again in ' . ceil($retryAfter / 60) . ' minutes.',
-            'password_reset' => 'Too many password reset attempts. Please try again in ' . ceil($retryAfter / 60) . ' minutes.',
-            'registration' => 'Too many registration attempts. Please try again in ' . ceil($retryAfter / 60) . ' minutes.',
-            'payment' => 'Too many payment requests. Please try again in ' . ceil($retryAfter / 60) . ' minutes.',
-            'booking' => 'Too many booking requests. Please try again in ' . ceil($retryAfter / 60) . ' minutes.',
-            default => 'Too many requests. Please try again in ' . ceil($retryAfter / 60) . ' minutes.',
-        };
-        
-        if (request()->expectsJson() || request()->is('api/*')) {
-            return response()->json([
-                'remark' => 'rate_limit_exceeded',
-                'status' => 'error',
-                'message' => ['error' => $message],
-                'data' => [
-                    'retry_after' => $retryAfter,
-                    'limit' => $maxAttempts,
-                    'period' => $decayMinutes . ' minutes'
-                ]
-            ], 429);
-        }
-        
-        return response()->view('errors.429', [
-            'message' => $message,
-            'retryAfter' => $retryAfter
+        $response = response()->json([
+            'message' => 'Too Many Attempts',
+            'retry_after' => $retryAfter,
         ], 429);
+        
+        $response->headers->set('Retry-After', (string)$retryAfter);
+        $response->headers->set('X-RateLimit-Limit', (string)$maxAttempts);
+
+        return $response;
     }
 }

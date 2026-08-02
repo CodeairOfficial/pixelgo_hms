@@ -36,12 +36,39 @@ class NotificationService
     }
 
     /**
+     * Send notification to a guest/customer user
+     */
+    public function notifyGuestUser($userId, $title, $message, $clickUrl = null)
+    {
+        try {
+            $tokens = DeviceToken::where('user_id', $userId)->pluck('token')->toArray();
+            if (!empty($tokens)) {
+                $this->sendPushNotificationForTokens($tokens, $title, $message);
+            }
+            return true;
+        } catch (\Exception $e) {
+            \Log::error('Guest User Notification Error: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Send FCM Push Notification using HTTP v1 API
      */
     protected function sendPushNotification($userId, $title, $message)
     {
+        $tokens = DeviceToken::where('owner_id', $userId)->pluck('token')->toArray();
+        if (!empty($tokens)) {
+            $this->sendPushNotificationForTokens($tokens, $title, $message);
+        }
+    }
+
+    /**
+     * Dispatch FCM Push Notification payload to a set of device tokens
+     */
+    public function sendPushNotificationForTokens(array $tokens, string $title, string $message)
+    {
         try {
-            $tokens = DeviceToken::where('owner_id', $userId)->pluck('token')->toArray();
             if (empty($tokens)) return;
 
             $credentialsFilePath = storage_path('app/firebase_credentials.json');

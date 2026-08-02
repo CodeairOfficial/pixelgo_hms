@@ -87,23 +87,28 @@ class BanquetController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        // Hard Collision Prevention
+        // Buffer time in minutes (default 60 mins cleanup window between events)
+        $bufferMins = 60;
+        $reqStartBuffered = Carbon::parse($request->start_time)->subMinutes($bufferMins)->format('H:i:s');
+        $reqEndBuffered   = Carbon::parse($request->end_time)->addMinutes($bufferMins)->format('H:i:s');
+
+        // Hard Collision & Cleanup Buffer Lock
         $conflict = EventBooking::where('venue_id', $request->venue_id)
             ->where('event_date', $request->event_date)
-            ->whereIn('status', ['confirmed', 'paid', 'approved'])
-            ->where(function ($query) use ($request) {
-                $query->whereBetween('start_time', [$request->start_time, $request->end_time])
-                      ->orWhereBetween('end_time', [$request->start_time, $request->end_time])
-                      ->orWhere(function ($q) use ($request) {
-                          $q->where('start_time', '<=', $request->start_time)
-                            ->where('end_time', '>=', $request->end_time);
+            ->whereIn('status', ['confirmed', 'paid', 'approved', 'pending'])
+            ->where(function ($query) use ($reqStartBuffered, $reqEndBuffered) {
+                $query->whereBetween('start_time', [$reqStartBuffered, $reqEndBuffered])
+                      ->orWhereBetween('end_time', [$reqStartBuffered, $reqEndBuffered])
+                      ->orWhere(function ($q) use ($reqStartBuffered, $reqEndBuffered) {
+                          $q->where('start_time', '<=', $reqStartBuffered)
+                            ->where('end_time', '>=', $reqEndBuffered);
                       });
             })
             ->first();
 
         if ($conflict) {
-            $conflictEnd = Carbon::parse($conflict->end_time)->format('h:i A');
-            return responseError('booking_conflict', ["The selected venue is occupied up until {$conflictEnd}. Please book after this time."]);
+            $conflictEndWithBuffer = Carbon::parse($conflict->end_time)->addMinutes($bufferMins)->format('h:i A');
+            return responseError('booking_conflict', ["The selected venue is occupied or under post-event cleanup until {$conflictEndWithBuffer}. Please select a slot after this time."]);
         }
 
         $venue = EventVenue::find($request->venue_id);

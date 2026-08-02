@@ -28,6 +28,16 @@ class RestaurantItem extends Model
         return $this->hasMany(RestaurantItemVariant::class, 'item_id');
     }
 
+    public function recipes()
+    {
+        return $this->hasMany(RestaurantItemRecipe::class, 'item_id');
+    }
+
+    public function primaryInventoryItem(): BelongsTo
+    {
+        return $this->belongsTo(RestaurantInventoryItem::class, 'primary_inventory_item_id');
+    }
+
     /**
      * Scope to the current vendor's items with outlet awareness.
      * Same shape as RestaurantOrder::forCurrentVendor — restaurant_items
