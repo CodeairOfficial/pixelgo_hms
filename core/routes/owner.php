@@ -1221,9 +1221,17 @@ Route::middleware('owner')->group(function () {
                 Route::post('/status/{id}', 'status')->name('status');
             });
             
-            Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('pos')->name('pos.')->group(function () {
-                Route::get('/', 'pos')->name('index');
-                Route::post('/order', 'placeOrder')->name('order');
+            Route::controller(\App\Http\Controllers\Owner\PassController::class)->prefix('passes')->name('passes.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/store', 'store')->name('store');
+                Route::post('/redeem', 'redeem')->name('redeem');
+                Route::post('/extend/{id}', 'extend')->name('extend');
+            });
+
+            Route::controller(\App\Http\Controllers\Owner\CouponController::class)->prefix('coupons')->name('coupons.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/store', 'store')->name('store');
+                Route::post('/toggle/{id}', 'toggleActive')->name('toggle');
             });
         });
 

@@ -12,6 +12,9 @@ use App\Http\Controllers\Guest\AuthController as GuestAuthController;
 use App\Http\Controllers\Guest\DashboardController as GuestDashboardController;
 use App\Http\Controllers\Owner\DayShiftController as OwnerDayShiftController;
 use App\Http\Controllers\OwnerRequestController;
+use App\Http\Controllers\VendorWebsite\PassViewController;
+
+Route::get('/pass/{token}', [PassViewController::class, 'show'])->name('vendor.pass.view');
 
 
 // /clear was previously exposed publicly — anyone could trigger a cache flush
