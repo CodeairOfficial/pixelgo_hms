@@ -510,6 +510,14 @@ nav#navbar .nav-burger.open span:nth-child(3) {
 .mobile-menu.open {
   transform: translateX(0);
 }
+@media (min-width: 861px) {
+  .mobile-menu,
+  .mobile-menu-backdrop {
+    display: none !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+}
 .mobile-menu-header {
   display: flex;
   align-items: center;
