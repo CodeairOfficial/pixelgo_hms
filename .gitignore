@@ -30,3 +30,5 @@ core/public/assets_bak/
 /VENDOR_APP_PARITY_GAPS.md
 core/.env
 core\insert_changelog.php
+.phpunit.result.cache
+*.phpunit.result.cache
