@@ -288,28 +288,42 @@
                 </div>
 
                 <div class="feature-visual">
-                    <div class="booking-engine-vis">
-                        <div class="booking-types">
-                            <button class="booking-type-btn active" data-type="daily">Daily</button>
-                            <button class="booking-type-btn" data-type="hourly">Hourly</button>
-                            <button class="booking-type-btn" data-type="monthly">Monthly</button>
+                    <div class="booking-engine-vis live-booking-widget-container">
+                        <div class="booking-widget-header">
+                            <span class="booking-widget-badge">LIVE TRIPLE-THREAT ENGINE</span>
+                            <span class="booking-widget-status">● Real-Time Calendar</span>
                         </div>
-                        <div style="font-size:0.625rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.1em;font-weight:600">Smart Calendar View</div>
+                        
+                        <div class="booking-types">
+                            <button class="booking-type-btn active" id="btnDailyMode" type="button">Daily Stay</button>
+                            <button class="booking-type-btn" id="btnHourlyMode" type="button">Hourly Stay</button>
+                            <button class="booking-type-btn" id="btnMonthlyMode" type="button">Monthly Stay</button>
+                        </div>
+
+                        <!-- Live Mode Info Panel -->
+                        <div class="booking-mode-card" id="bookingModeCard">
+                            <div class="mode-card-title-row">
+                                <span class="mode-title-text" id="modeTitleText">Daily Stay Booking</span>
+                                <span class="mode-rate-tag" id="modeRateTag">₹2,242 / night</span>
+                            </div>
+                            <p class="mode-card-sub" id="modeCardSub">Standard check-in / checkout with auto-GST invoice generation.</p>
+                        </div>
+
                         <div class="calendar-strip" id="calendarStrip">
-                            <div class="cal-day-cell booked">
-                                <span class="cal-d">Mon</span><span class="cal-n">14</span><span class="cal-label">Daily</span>
+                            <div class="cal-day-cell booked" id="calCell1">
+                                <span class="cal-d">Mon</span><span class="cal-n">14</span><span class="cal-label" id="calLbl1">Daily</span>
                             </div>
-                            <div class="cal-day-cell booked-gold">
-                                <span class="cal-d">Tue</span><span class="cal-n">15</span><span class="cal-label">2h Hourly</span>
+                            <div class="cal-day-cell booked-gold" id="calCell2">
+                                <span class="cal-d">Tue</span><span class="cal-n">15</span><span class="cal-label" id="calLbl2">2h Transit</span>
                             </div>
-                            <div class="cal-day-cell">
-                                <span class="cal-d">Wed</span><span class="cal-n">16</span>
+                            <div class="cal-day-cell" id="calCell3">
+                                <span class="cal-d">Wed</span><span class="cal-n">16</span><span class="cal-label" id="calLbl3">Available</span>
                             </div>
-                            <div class="cal-day-cell booked">
-                                <span class="cal-d">Thu</span><span class="cal-n">17</span><span class="cal-label">Daily</span>
+                            <div class="cal-day-cell booked" id="calCell4">
+                                <span class="cal-d">Thu</span><span class="cal-n">17</span><span class="cal-label" id="calLbl4">Daily</span>
                             </div>
-                            <div class="cal-day-cell booked-mint">
-                                <span class="cal-d">Fri</span><span class="cal-n">18</span><span class="cal-label">Monthly</span>
+                            <div class="cal-day-cell booked-mint" id="calCell5">
+                                <span class="cal-d">Fri</span><span class="cal-n">18</span><span class="cal-label" id="calLbl5">Monthly</span>
                             </div>
                         </div>
                     </div>
@@ -536,109 +550,6 @@
         </div>
     </div>
 
-    <!-- 7) PixelGo Workflow Section -->
-    <section class="how-it-works-section">
-        <div class="hiw-container">
-            <div class="hiw-header reveal-inview">
-                <span class="hiw-eyebrow">PIXELGO WORKFLOW</span>
-                <h2 class="hiw-title">Simplify Your Hotel Operations</h2>
-                <p class="hiw-subtitle">Three steps to unify your property management.</p>
-            </div>
-
-            <div class="hiw-steps">
-                <div class="hiw-card reveal-inview">
-                    <div class="hiw-image-col">
-                        <span class="hiw-step-num">01</span>
-                        <img src="{{ asset('assets/templates/basic/new_landing/images/society_exterior.png') }}" alt="Setup Property" loading="lazy">
-                    </div>
-                    <div class="hiw-content-col">
-                        
-                        <h3 class="hiw-card-title">Set Up Your Property</h3>
-                        <p class="hiw-card-subtitle">Configure your hotel structure and business modules in minutes.</p>
-                        <div class="hiw-features">
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Define room categories</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Set up POS outlets</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Configure staff roles</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Customize billing &amp; taxes</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="hiw-card reverse reveal-inview" style="transition-delay: 100ms;">
-                    <div class="hiw-image-col">
-                        <span class="hiw-step-num">02</span>
-                        <img src="{{ asset('assets/templates/basic/new_landing/images/modern_interior.png') }}" alt="Automate Operations" loading="lazy">
-                    </div>
-                    <div class="hiw-content-col">
-                        
-                        <h3 class="hiw-card-title">Automate Daily Operations</h3>
-                        <p class="hiw-card-subtitle">Manage bookings, check-ins, and POS from a single unified dashboard.</p>
-                        <div class="hiw-features">
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Daily &amp; Hourly bookings</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Real-time POS to room sync</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Instant KOT printing</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Automated guest comms</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="hiw-card reveal-inview" style="transition-delay: 200ms;">
-                    <div class="hiw-image-col">
-                        <span class="hiw-step-num">03</span>
-                        <img src="{{ asset('assets/templates/basic/new_landing/images/living_room_tv.png') }}" alt="Track Revenue" loading="lazy">
-                    </div>
-                    <div class="hiw-content-col">
-                        <span class="hiw-icon">📈</span>
-                        <h3 class="hiw-card-title">Track &amp; Grow Revenue</h3>
-                        <p class="hiw-card-subtitle">Make informed decisions with real-time analytics and zero revenue leakage.</p>
-                        <div class="hiw-features">
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Live P&amp;L dashboard</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Track staff performance</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Multi-vendor data isolation</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>White-label booking engine</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <!-- 8) Comparison Section -->
     <section class="comparison-section" id="comparison">
         <div class="comparison-header">
@@ -854,6 +765,111 @@
             </li>
         </ul>
     </section>
+
+    <!-- 7) PixelGo Workflow Section -->
+    <section class="how-it-works-section">
+        <div class="hiw-container">
+            <div class="hiw-header reveal-inview">
+                <span class="hiw-eyebrow">PIXELGO WORKFLOW</span>
+                <h2 class="hiw-title">Simplify Your Hotel Operations</h2>
+                <p class="hiw-subtitle">Three steps to unify your property management.</p>
+            </div>
+
+            <div class="hiw-steps">
+                <div class="hiw-card reveal-inview">
+                    <div class="hiw-image-col">
+                        <span class="hiw-step-num">01</span>
+                        <img src="{{ asset('assets/templates/basic/new_landing/images/society_exterior.png') }}" alt="Setup Property" loading="lazy">
+                    </div>
+                    <div class="hiw-content-col">
+                        
+                        <h3 class="hiw-card-title">Set Up Your Property</h3>
+                        <p class="hiw-card-subtitle">Configure your hotel structure and business modules in minutes.</p>
+                        <div class="hiw-features">
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Define room categories</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Set up POS outlets</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Configure staff roles</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Customize billing &amp; taxes</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hiw-card reverse reveal-inview" style="transition-delay: 100ms;">
+                    <div class="hiw-image-col">
+                        <span class="hiw-step-num">02</span>
+                        <img src="{{ asset('assets/templates/basic/new_landing/images/modern_interior.png') }}" alt="Automate Operations" loading="lazy">
+                    </div>
+                    <div class="hiw-content-col">
+                        
+                        <h3 class="hiw-card-title">Automate Daily Operations</h3>
+                        <p class="hiw-card-subtitle">Manage bookings, check-ins, and POS from a single unified dashboard.</p>
+                        <div class="hiw-features">
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Daily &amp; Hourly bookings</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Real-time POS to room sync</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Instant KOT printing</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Automated guest comms</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hiw-card reveal-inview" style="transition-delay: 200ms;">
+                    <div class="hiw-image-col">
+                        <span class="hiw-step-num">03</span>
+                        <img src="{{ asset('assets/templates/basic/new_landing/images/living_room_tv.png') }}" alt="Track Revenue" loading="lazy">
+                    </div>
+                    <div class="hiw-content-col">
+                        <span class="hiw-icon">📈</span>
+                        <h3 class="hiw-card-title">Track &amp; Grow Revenue</h3>
+                        <p class="hiw-card-subtitle">Make informed decisions with real-time analytics and zero revenue leakage.</p>
+                        <div class="hiw-features">
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Live P&amp;L dashboard</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Track staff performance</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>Multi-vendor data isolation</span>
+                            </div>
+                            <div class="hiw-feature">
+                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
+                                <span>White-label booking engine</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    
 
     <!-- 11) Blog Section -->
     <section class="blog-section" id="blog">

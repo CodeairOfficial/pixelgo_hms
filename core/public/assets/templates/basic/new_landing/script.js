@@ -329,3 +329,60 @@
             }
         }, 1300);
     })();
+
+
+    // -----------------------------------------------------------
+    // Live Triple-Threat Booking Engine Interaction & Cycle Loop
+    // -----------------------------------------------------------
+    (() => {
+        const btnDaily = document.getElementById('btnDailyMode');
+        const btnHourly = document.getElementById('btnHourlyMode');
+        const btnMonthly = document.getElementById('btnMonthlyMode');
+        const titleText = document.getElementById('modeTitleText');
+        const rateTag = document.getElementById('modeRateTag');
+        const cardSub = document.getElementById('modeCardSub');
+        const cell2 = document.getElementById('calCell2');
+        const lbl2 = document.getElementById('calLbl2');
+
+        if (!btnDaily || !btnHourly || !btnMonthly) return;
+
+        function setMode(mode) {
+            btnDaily.classList.remove('active');
+            btnHourly.classList.remove('active');
+            btnMonthly.classList.remove('active');
+
+            if (mode === 'daily') {
+                btnDaily.classList.add('active');
+                if (titleText) titleText.innerHTML = 'Daily Stay Booking';
+                if (rateTag) rateTag.innerHTML = '₹2,242 / night';
+                if (cardSub) cardSub.innerHTML = 'Standard check-in / checkout with auto-GST invoice generation.';
+                if (cell2) { cell2.className = 'cal-day-cell booked'; }
+                if (lbl2) { lbl2.innerHTML = 'Daily'; }
+            } else if (mode === 'hourly') {
+                btnHourly.classList.add('active');
+                if (titleText) titleText.innerHTML = 'Hourly Micro-Stay Booking';
+                if (rateTag) rateTag.innerHTML = '₹400 / hour';
+                if (cardSub) cardSub.innerHTML = 'Grace buffers, auto-pricing & room readiness tracking for transit guests.';
+                if (cell2) { cell2.className = 'cal-day-cell booked-gold'; }
+                if (lbl2) { lbl2.innerHTML = '2h Transit'; }
+            } else if (mode === 'monthly') {
+                btnMonthly.classList.add('active');
+                if (titleText) titleText.innerHTML = 'Monthly Long-Stay Engine';
+                if (rateTag) rateTag.innerHTML = '₹18,000 / month';
+                if (cardSub) cardSub.innerHTML = 'Long-stay logic for service apartments with auto-rent billing cycles.';
+                if (cell2) { cell2.className = 'cal-day-cell booked-mint'; }
+                if (lbl2) { lbl2.innerHTML = 'Monthly'; }
+            }
+        }
+
+        btnDaily.addEventListener('click', () => setMode('daily'));
+        btnHourly.addEventListener('click', () => setMode('hourly'));
+        btnMonthly.addEventListener('click', () => setMode('monthly'));
+
+        let autoModeStep = 0;
+        const modes = ['daily', 'hourly', 'monthly'];
+        setInterval(() => {
+            autoModeStep = (autoModeStep + 1) % 3;
+            setMode(modes[autoModeStep]);
+        }, 2200);
+    })();
