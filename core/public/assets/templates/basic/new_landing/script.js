@@ -280,3 +280,52 @@
 
 })();
 
+
+
+    // -----------------------------------------------------------
+    // Real-Time Live Sync Flow Animation Loop
+    // -----------------------------------------------------------
+    (() => {
+        let syncStep = 0;
+        const node1 = document.getElementById('nodeRestaurant');
+        const node2 = document.getElementById('nodePOS');
+        const node3 = document.getElementById('nodeRoom');
+        const rFood = document.getElementById('receiptFood');
+        const rDrink = document.getElementById('receiptDrink');
+        const rTotal = document.getElementById('receiptTotal');
+
+        if (!node1 || !node2 || !node3) return;
+
+        setInterval(() => {
+            syncStep = (syncStep + 1) % 4;
+
+            node1.classList.remove('node-active');
+            node2.classList.remove('node-active');
+            node3.classList.remove('node-active');
+
+            if (rFood) rFood.classList.remove('highlight-add');
+            if (rDrink) rDrink.classList.remove('highlight-add');
+
+            if (syncStep === 0) {
+                if (rTotal) rTotal.innerHTML = '₹2,511';
+                if (rFood) rFood.style.display = 'none';
+                if (rDrink) rDrink.style.display = 'none';
+            } else if (syncStep === 1) {
+                node1.classList.add('node-active');
+            } else if (syncStep === 2) {
+                node2.classList.add('node-active');
+                if (rFood) {
+                    rFood.style.display = 'flex';
+                    rFood.classList.add('highlight-add');
+                }
+                if (rTotal) rTotal.innerHTML = '₹2,987';
+            } else if (syncStep === 3) {
+                node3.classList.add('node-active');
+                if (rDrink) {
+                    rDrink.style.display = 'flex';
+                    rDrink.classList.add('highlight-add');
+                }
+                if (rTotal) rTotal.innerHTML = '₹3,435';
+            }
+        }, 1300);
+    })();

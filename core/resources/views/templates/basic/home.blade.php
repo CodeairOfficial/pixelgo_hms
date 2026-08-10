@@ -343,40 +343,40 @@
                 <div class="feature-visual">
                     <div class="pos-sync-vis live-sync-animated-container">
                         <div class="live-sync-header">
-                            <span class="live-sync-badge"><span class="live-pulse-dot"></span> LIVE REAL-TIME SYNC</span>
-                            <span class="live-sync-speed">0.02ms latency</span>
+                            <span class="live-sync-badge"><span class="live-pulse-dot"></span> REAL-TIME DATA FLOW</span>
+                            <span class="live-sync-speed">0.02ms Instant Sync</span>
                         </div>
                         <div class="sync-nodes">
-                            <div class="sync-node active-syncing" id="nodeRestaurant">
+                            <div class="sync-node" id="nodeRestaurant">
                                 <span class="sync-node-name">🍽️ Restaurant</span>
-                                <span class="sync-node-sub">Order Placed #104</span>
+                                <span class="sync-node-sub">Order Placed</span>
                             </div>
-                            <div class="sync-connector active-pulse" id="connector1">
+                            <div class="sync-connector" id="connector1">
                                 <div class="pulse-beam"></div>
                             </div>
-                            <div class="sync-node active-syncing" id="nodePOS">
+                            <div class="sync-node" id="nodePOS">
                                 <span class="sync-node-name">⚡ POS Engine</span>
-                                <span class="sync-node-sub">Bill Auto-Fired</span>
+                                <span class="sync-node-sub">Auto-Calculated</span>
                             </div>
-                            <div class="sync-connector active-pulse" id="connector2">
+                            <div class="sync-connector" id="connector2">
                                 <div class="pulse-beam"></div>
                             </div>
-                            <div class="sync-node active-syncing" id="nodeRoom">
+                            <div class="sync-node" id="nodeRoom">
                                 <span class="sync-node-name">🏨 Room Folio</span>
-                                <span class="sync-node-sub">Guest Folio Charged</span>
+                                <span class="sync-node-sub">Charged to Room</span>
                             </div>
                         </div>
 
                         <div class="sync-receipt">
-                            <div style="font-size:0.625rem;color:var(--brand-light);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;display:flex;justify-content:space-between;">
+                            <div style="font-size:0.65rem;color:#4C6FFF;margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
                                 <span>Room Invoice — Room 201</span>
-                                <span style="color:#22c55e;">● Live Sync Active</span>
+                                <span style="color:#22c55e;font-size:0.6rem;">● SYNC ACTIVE</span>
                             </div>
-                            <div class="receipt-row"><span>Room charges (2 nights)</span><span>₹2,242</span></div>
-                            <div class="receipt-row sync-live-item" id="receiptFood"><span>Restaurant — Dinner Naan &amp; Curry</span><span>₹425</span></div>
-                            <div class="receipt-row sync-live-item" id="receiptDrink"><span>Bar — Premium Mocktails x2</span><span>₹400</span></div>
-                            <div class="receipt-row"><span>GST (12%)</span><span>₹368</span></div>
-                            <div class="receipt-row total"><span>Total Due</span><span id="receiptTotal">₹3,435</span></div>
+                            <div class="receipt-row"><span>Room Charges (2 Nights)</span><span>₹2,242</span></div>
+                            <div class="receipt-row" id="receiptFood" style="display:none;"><span>Restaurant — Dinner Naan &amp; Curry</span><span>₹425</span></div>
+                            <div class="receipt-row" id="receiptDrink" style="display:none;"><span>Bar — Premium Mocktails x2</span><span>₹400</span></div>
+                            <div class="receipt-row"><span>GST (12%)</span><span>₹269</span></div>
+                            <div class="receipt-row total"><span>Total Due</span><span id="receiptTotal">₹2,511</span></div>
                         </div>
                     </div>
                 </div>
