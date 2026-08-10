@@ -5,78 +5,62 @@
 <!-- Main Website Shell -->
 <main>
 
-                        <!-- 1) Frame-by-Frame Canvas Scrolltelling Hero Section -->
-    <section class="hero-scroll-section" id="heroScrollSection">
-        <!-- Sticky Canvas Viewport -->
-        <div class="hero-sticky-viewport">
+                            <!-- 1) Frame-by-Frame Canvas Scrolltelling Hero Section (Skiper UI Vercel Liquid Layout) -->
+    <section class="hero-scroll-section skiper-hero-wrapper" id="heroScrollSection">
+        <!-- Sticky Canvas Viewport with Skiper Rounded-3xl Card Frame -->
+        <div class="hero-sticky-viewport skiper-hero-frame">
             <!-- Pinned Background Canvas -->
-            <canvas id="heroCanvas"></canvas>
+            <canvas id="heroCanvas" class="skiper-liquid-canvas"></canvas>
 
-            <!-- Scroll Overlay Content (Phase 1: 0-18% Scroll) -->
-            <div class="hero-scroll-phase phase-1 active">
-                <h1 class="hero-title mobile-full-width">
-                    The All-in-One<br />Operating System<br />for Hotels &amp; Resorts
-                </h1>
+            <!-- Bottom Floating Overlay Container (Exact Skiper UI Vercel Liquid Desktop Layout) -->
+            <div class="skiper-liquid-overlay">
                 
-                <div class="scroll-prompt" style="margin-top: 0.85rem;">
-                    <span>Scroll to explore</span>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:16px;height:16px;"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                </div>
-            </div>
+                <!-- Main Content Row: Left Dynamic Title & Right Dynamic Phase Contexts (NO BACKGROUND CARD) -->
+                <div class="skiper-hero-main-row">
+                    <!-- Left Column: Main Hero Headline -->
+                    <div class="skiper-hero-left-col">
+                        <h1 class="skiper-hero-title" id="skiperHeroTitle">
+                            The All-in-One Operating System for Hotels &amp; Resorts
+                        </h1>
+                    </div>
 
-            <!-- Scroll Overlay Content (Phase 2: 18-36% Scroll — Clean Subcopy No AI Hyphens) -->
-            <div class="hero-scroll-phase phase-2">
-                <div class="phase-badge white-pill">UNIFIED HOSPITALITY OS</div>
-                <p class="phase-sub-clean">
-                    PixelGo runs your entire hotel operations, room check-ins, restaurant POS, automated billing and guest management in one unified platform.
-                </p>
-            </div>
-
-            <!-- Scroll Overlay Content (Phase 3: 36-54% Scroll — Clean Flow POS ➔ Room Folio ➔ Analytics) -->
-            <div class="hero-scroll-phase phase-3">
-                <div class="phase-badge white-pill">REAL-TIME OPERATIONAL SYNC</div>
-                
-                <div class="sync-flow-row">
-                    <span class="flow-step">POS</span>
-                    <span class="flow-arrow">➔</span>
-                    <span class="flow-step">Room Folio</span>
-                    <span class="flow-arrow">➔</span>
-                    <span class="flow-step">Analytics</span>
+                    <!-- Right Column: Phase Context (Displayed on the right above GET TICKETS without any background box) -->
+                    <div class="skiper-hero-right-col" id="skiperRightContext">
+                        <div class="skiper-context-badge" id="skiperContextBadge">THE ALL-IN-ONE HOTEL OS</div>
+                        <p class="skiper-context-desc" id="skiperContextDesc">
+                            PixelGo runs your entire hotel operations, room check-ins, restaurant POS, automated billing and guest management in one unified platform.
+                        </p>
+                        <div class="skiper-context-extra" id="skiperContextExtra" style="display:none;"></div>
+                    </div>
                 </div>
 
-                <p class="phase-sub">Zero delayed billing and zero revenue leakage. Every restaurant and bar charge syncs directly to the room invoice in real time.</p>
-            </div>
+                <!-- Bottom Metadata Grid & High-Contrast White CTA Row (Exact Skiper UI Layout) -->
+                <div class="skiper-liquid-bottom-bar">
+                    <!-- Left Monospace Badges -->
+                    <div class="skiper-mono-group">
+                        <div class="skiper-mono-item">
+                            <span class="mono-label">DEPLOYMENT</span>
+                            <span class="mono-val" id="skiperMeta1">PAN-INDIA &amp; CLOUD SYNC</span>
+                        </div>
+                        <div class="skiper-mono-item">
+                            <span class="mono-label">LIVE OUTLETS</span>
+                            <span class="mono-val" id="skiperMeta2">HOTELS • RESTAURANTS • BARS</span>
+                        </div>
+                    </div>
 
-            <!-- Scroll Overlay Content (Phase 4: 54-75% Scroll — Clean Inline Text List No Buttons) -->
-            <div class="hero-scroll-phase phase-4">
-                <div class="phase-badge white-pill">5 BUSINESS WORLDS. ONE OS.</div>
-                
-                <div class="outlet-inline-list">
-                    <span>Hotel</span>
-                    <span class="dot-sep">•</span>
-                    <span>Restaurant</span>
-                    <span class="dot-sep">•</span>
-                    <span>Bar</span>
-                    <span class="dot-sep">•</span>
-                    <span>Resort</span>
-                    <span class="dot-sep">•</span>
-                    <span>Banquet</span>
+                    <!-- Right Monospace Badges & White High-Contrast CTA -->
+                    <div class="skiper-mono-group right-group">
+                        <div class="skiper-mono-item">
+                            <span class="mono-label">SECURITY</span>
+                            <span class="mono-val" id="skiperMeta3">DPDP ACT 2023 COMPLIANT</span>
+                        </div>
+                        <a href="#features" class="skiper-white-cta-btn">
+                            <span>GET TICKETS TO PIXELGO</span>
+                            <svg class="cta-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </a>
+                    </div>
                 </div>
 
-                <p class="phase-sub">Eliminate fragmented software stacks. Manage multi-outlet hospitality properties under a unified operating ecosystem.</p>
-            </div>
-
-            <!-- Scroll Overlay Content (Phase 5: 75-100% Scroll — Taj, Marriott, Oberoi, Hyatt) -->
-            <div class="hero-scroll-phase phase-5">
-                <div class="phase-badge white-pill">TRUSTED HOSPITALITY CHAINS</div>
-                <p class="phase-heading-clean">
-                    Trusted by Taj Hotels, Marriott Luxury Collection, Oberoi Resorts &amp; Hyatt Properties
-                </p>
-                <div class="hero-foot" style="margin-top: 0.85rem;">
-                    <a href="#features" class="hero-cta" style="display: inline-block; text-decoration: none;">
-                        Explore More <span class="cta-arrow">&rarr;</span>
-                    </a>
-                </div>
             </div>
         </div>
     </section>
