@@ -8051,10 +8051,30 @@ main {
 }
 
 
-/* RESTORED HEADER GLASS BACKGROUND ON SCROLL */
+
+
+
+/* ============================================================
+   STRICT HEADER GLASS CONTROL:
+   - HERO SECTION: 100% TRANSPARENT (NO GLASS / NO BLUR)
+   - OTHER SECTIONS: DARK BLUE GLASS (rgba(8, 12, 25, 0.88) + blur)
+   ============================================================ */
+
+.site-sticky-header:not(.scrolled-header),
+.landing-header:not(.scrolled-header) {
+    background: transparent !important;
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+
 .site-sticky-header.scrolled-header,
 .landing-header.scrolled-header {
     background: rgba(8, 12, 25, 0.88) !important;
+    background-color: rgba(8, 12, 25, 0.88) !important;
     backdrop-filter: blur(20px) !important;
     -webkit-backdrop-filter: blur(20px) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;

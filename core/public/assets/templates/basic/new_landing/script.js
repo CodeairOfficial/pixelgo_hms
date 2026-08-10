@@ -253,9 +253,9 @@
         const footer = document.querySelector('footer#contact') || document.querySelector('footer');
         if (!header || !heroSection) return;
 
-        // 1. Hero transparent vs scrolled dark glass
+        // 1. Hero transparent vs scrolled dark glass (Past Hero = Dark Blue Glass)
         const heroBottom = heroSection.getBoundingClientRect().bottom;
-        if (heroBottom > 76) {
+        if (heroBottom > 80) {
             header.classList.remove('scrolled-header');
         } else {
             header.classList.add('scrolled-header');
