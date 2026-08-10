@@ -8102,3 +8102,71 @@ main {
         padding-right: 16px !important;
     }
 }
+
+
+/* ============================================================
+   HEADER LOGO & RIGHT ACTION ICONS 100% SYMMETRICAL ALIGNMENT
+   ============================================================ */
+
+.site-sticky-header,
+.landing-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    height: 72px !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 2147483647 !important;
+    pointer-events: auto !important;
+}
+
+@media (min-width: 1024px) {
+    .site-sticky-header,
+    .landing-header,
+    .menu-header {
+        padding-left: 40px !important;
+        padding-right: 40px !important;
+    }
+}
+
+@media (max-width: 1023px) {
+    .site-sticky-header,
+    .landing-header,
+    .menu-header {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+}
+
+.header-logo-wrap {
+    position: relative !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.header-logo-wrap img {
+    height: 38px !important;
+    width: auto !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    object-fit: contain !important;
+}
+
+.header-actions-wrap {
+    position: relative !important;
+    right: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
