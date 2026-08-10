@@ -133,7 +133,7 @@
                     skiperMeta2.innerHTML = 'HOTELS • RESTAURANTS • BARS';
                     skiperMeta3.innerHTML = 'DPDP ACT 2023 COMPLIANT';
                 } else if (rawProgress >= 0.18 && rawProgress < 0.36) {
-                    skiperTitle.innerHTML = 'Unified Hospitality — Room Bookings, POS &amp; Automated Billing';
+                    skiperTitle.innerHTML = 'Unified Hospitality';
                     // skiperBadge.innerHTML = 'UNIFIED HOSPITALITY OS';
                     skiperDesc.innerHTML = 'Zero delayed billing and zero revenue leakage. Every restaurant &amp; bar charge syncs directly to the room invoice in real time.';
                     if (skiperExtra) skiperExtra.style.display = 'none';
