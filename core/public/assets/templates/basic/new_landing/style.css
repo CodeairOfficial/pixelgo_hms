@@ -8575,3 +8575,254 @@ main {
     font-size: 1.1rem !important;
     display: inline-block !important;
 }
+
+
+/* ============================================================
+   LIGHT THEME WIDGET OVERRIDES & 100% POINTER SELECTION FIX
+   ============================================================ */
+
+/* Enable Mouse Selection & Click Interactivity */
+.features-section,
+.feature-item-row,
+.feature-visual,
+.booking-engine-vis,
+.pos-sync-vis,
+.vendor-vis,
+.booking-types,
+.booking-type-btn,
+.sync-nodes,
+.sync-node,
+.calendar-strip,
+.cal-day-cell {
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 10 !important;
+}
+
+.booking-type-btn {
+    cursor: pointer !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+/* 1. TRIPLE-THREAT BOOKING ENGINE (LIGHT THEME) */
+.booking-engine-vis.live-booking-widget-container,
+.booking-engine-vis {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+}
+
+.booking-widget-header {
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.booking-widget-badge {
+    color: #2563eb !important;
+    font-weight: 700 !important;
+}
+
+.booking-widget-status {
+    color: #16a34a !important;
+    font-weight: 600 !important;
+}
+
+.booking-types {
+    display: flex !important;
+    gap: 8px !important;
+    margin: 1rem 0 !important;
+    background: #f1f5f9 !important;
+    padding: 4px !important;
+    border-radius: 12px !important;
+}
+
+.booking-type-btn {
+    flex: 1 !important;
+    padding: 8px 12px !important;
+    border-radius: 8px !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+    background: transparent !important;
+    border: none !important;
+    transition: all 0.2s ease !important;
+}
+
+.booking-type-btn.active {
+    background: #4C6FFF !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(76, 111, 255, 0.3) !important;
+}
+
+.booking-mode-card {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 12px 14px !important;
+    margin: 1rem 0 !important;
+}
+
+.mode-title-text {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+}
+
+.mode-rate-tag {
+    color: #2563eb !important;
+    background: #eff6ff !important;
+    border: 1px solid #bfdbfe !important;
+}
+
+.mode-card-sub {
+    color: #475569 !important;
+}
+
+.calendar-strip {
+    display: flex !important;
+    gap: 8px !important;
+    margin-top: 1rem !important;
+}
+
+.cal-day-cell {
+    flex: 1 !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    padding: 8px 4px !important;
+    text-align: center !important;
+    color: #334155 !important;
+    transition: all 0.3s ease !important;
+}
+
+.cal-d {
+    font-size: 0.65rem !important;
+    color: #64748b !important;
+    display: block !important;
+}
+
+.cal-n {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    display: block !important;
+}
+
+.cal-label {
+    font-size: 0.6rem !important;
+    font-weight: 700 !important;
+    display: block !important;
+    margin-top: 2px !important;
+}
+
+.cal-day-cell.booked {
+    background: #dbeafe !important;
+    border-color: #93c5fd !important;
+    color: #1e40af !important;
+}
+
+.cal-day-cell.booked-gold {
+    background: #fef3c7 !important;
+    border-color: #fcd34d !important;
+    color: #92400e !important;
+}
+
+.cal-day-cell.booked-mint {
+    background: #dcfce7 !important;
+    border-color: #86efac !important;
+    color: #166534 !important;
+}
+
+
+/* 2. POS SYNC / LIVE SYNC FLOW (LIGHT THEME) */
+.pos-sync-vis.live-sync-animated-container,
+.pos-sync-vis {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+}
+
+.live-sync-header {
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.live-sync-badge {
+    color: #16a34a !important;
+    font-weight: 700 !important;
+}
+
+.live-sync-speed {
+    color: #64748b !important;
+}
+
+.sync-node {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+.sync-node.node-active {
+    background: #f0fdf4 !important;
+    border-color: #22c55e !important;
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.25) !important;
+}
+
+.sync-node-name {
+    color: #0f172a !important;
+}
+
+.sync-node-sub {
+    color: #64748b !important;
+}
+
+.sync-connector {
+    background: #cbd5e1 !important;
+}
+
+.sync-receipt {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+}
+
+.receipt-row {
+    color: #334155 !important;
+    border-bottom: 1px dashed #e2e8f0 !important;
+}
+
+.receipt-row.total {
+    color: #0f172a !important;
+    border-top: 1px solid #cbd5e1 !important;
+}
+
+.receipt-row.highlight-add {
+    background: #dcfce7 !important;
+    color: #15803d !important;
+}
+
+
+/* 3. MULTI-VENDOR ARCHITECTURE WIDGET (LIGHT THEME) */
+.vendor-vis {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 20px !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+}
+
+.v-layer {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+.vl-name {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+}
+
+.vl-desc {
+    color: #64748b !important;
+}

@@ -379,10 +379,24 @@
         btnHourly.addEventListener('click', () => setMode('hourly'));
         btnMonthly.addEventListener('click', () => setMode('monthly'));
 
+        let userInteracted = false;
         let autoModeStep = 0;
         const modes = ['daily', 'hourly', 'monthly'];
+
+        function handleUserClick(mode) {
+            userInteracted = true;
+            setMode(mode);
+            setTimeout(() => { userInteracted = false; }, 8000);
+        }
+
+        btnDaily.addEventListener('click', () => handleUserClick('daily'));
+        btnHourly.addEventListener('click', () => handleUserClick('hourly'));
+        btnMonthly.addEventListener('click', () => handleUserClick('monthly'));
+
         setInterval(() => {
-            autoModeStep = (autoModeStep + 1) % 3;
-            setMode(modes[autoModeStep]);
-        }, 2200);
+            if (!userInteracted) {
+                autoModeStep = (autoModeStep + 1) % 3;
+                setMode(modes[autoModeStep]);
+            }
+        }, 2500);
     })();
