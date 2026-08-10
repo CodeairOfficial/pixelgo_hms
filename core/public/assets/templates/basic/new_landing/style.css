@@ -6294,7 +6294,7 @@
 
 @media (max-width: 767px) {
     .hero-scroll-phase.phase-1 {
-        left: 24px !important;
+        left: 0 !important;
         right: 24px !important;
         top: 20% !important;
     }
@@ -6437,7 +6437,7 @@ main {
 
 @media (max-width: 767px) {
     .hero-scroll-phase.phase-1 {
-        left: 24px !important;
+        left: 0 !important;
         right: 24px !important;
         top: 20% !important;
     }
@@ -6473,7 +6473,7 @@ main {
 
 @media (min-width: 1024px) {
     .header-logo-wrap {
-        left: 60px !important; /* Exact 60px desktop padding matching sections */
+        left: 0 !important;
     }
     .header-actions-wrap {
         right: 60px !important; /* Exact 60px desktop padding matching sections */
@@ -6482,7 +6482,7 @@ main {
 
 @media (max-width: 1023px) {
     .header-logo-wrap {
-        left: 24px !important;
+        left: 0 !important;
         top: 20px !important;
     }
     .header-actions-wrap {
@@ -6516,7 +6516,7 @@ main {
     .hero-scroll-phase.phase-1,
     .hero-scroll-phase.phase-2,
     .hero-scroll-phase.phase-3 {
-        left: 24px !important;
+        left: 0 !important;
         right: 24px !important;
         max-width: calc(100vw - 48px) !important;
         top: 22% !important;
@@ -8169,4 +8169,22 @@ main {
     display: flex !important;
     align-items: center !important;
     gap: 12px !important;
+}
+
+
+/* FINAL ABSOLUTE ZERO LEFT OFFSET FIX FOR HEADER LOGO */
+.site-sticky-header,
+.landing-header {
+    padding-left: 40px !important;
+    padding-right: 40px !important;
+}
+
+.header-logo-wrap,
+#headerLogo {
+    position: relative !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    transform: none !important;
 }
