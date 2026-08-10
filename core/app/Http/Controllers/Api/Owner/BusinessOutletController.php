@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Http\Controllers\Api\Owner;
+
+use App\Http\Controllers\Controller;
+use App\Models\BusinessOutlet;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class BusinessOutletController extends Controller
+{
+    public function index(Request $request)
+    {
+        $ownerId = getOwnerParentId();
+        $query = BusinessOutlet::where('owner_id', $ownerId);
+
+        if ($module = $request->query('module')) {
+            $query->where('module', $module);
+        }
+
+        $outlets = $query->orderBy('is_default', 'desc')
+            ->orderBy('name')
+            ->get();
+
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'outlets' => $outlets,
+        ]);
+    }
+
+    public function show($id)
+    {
+        $outlet = BusinessOutlet::where('owner_id', getOwnerParentId())->findOrFail($id);
+        return responseSuccess('success', ['Data fetched successfully'], ['outlet' => $outlet]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validatedData($request);
+
+        $ownerId = getOwnerParentId();
+        $data['owner_id'] = $ownerId;
+        $data['slug'] = $this->uniqueSlug($ownerId, $data['name']);
+        $data['is_active'] = $request->boolean('is_active', true);
+
+        if ($request->boolean('is_default')) {
+            BusinessOutlet::where('owner_id', $ownerId)
+                ->where('module', $data['module'])
+                ->update(['is_default' => false]);
+            $data['is_default'] = true;
+        } else {
+            $existsDefault = BusinessOutlet::where('owner_id', $ownerId)
+                ->where('module', $data['module'])
+                ->where('is_default', true)
+                ->exists();
+            $data['is_default'] = !$existsDefault;
+        }
+
+        $outlet = BusinessOutlet::create($data);
+
+        return responseSuccess('success', ['Outlet has been created.'], ['outlet' => $outlet]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $ownerId = getOwnerParentId();
+        $outlet = BusinessOutlet::where('owner_id', $ownerId)->findOrFail($id);
+
+        $data = $this->validatedData($request, $id);
+
+        if (isset($data['name']) && $data['name'] !== $outlet->name) {
+            $data['slug'] = $this->uniqueSlug($ownerId, $data['name'], $id);
+        }
+
+        if ($request->has('is_default') && $request->boolean('is_default') && !$outlet->is_default) {
+            BusinessOutlet::where('owner_id', $ownerId)
+                ->where('module', $outlet->module)
+                ->where('id', '!=', $id)
+                ->update(['is_default' => false]);
+            $data['is_default'] = true;
+        }
+
+        $outlet->update($data);
+
+        return responseSuccess('success', ['Outlet has been updated.'], ['outlet' => $outlet->fresh()]);
+    }
+
+    public function destroy($id)
+    {
+        $ownerId = getOwnerParentId();
+        $outlet = BusinessOutlet::where('owner_id', $ownerId)->findOrFail($id);
+
+        if ($outlet->is_default) {
+            return responseError('cannot_delete_default', ['Cannot delete default outlet. Set another outlet as default first.']);
+        }
+
+        $outlet->delete();
+
+        return responseSuccess('success', ['Outlet has been deleted.']);
+    }
+
+    public function toggleStatus($id)
+    {
+        $outlet = BusinessOutlet::where('owner_id', getOwnerParentId())->findOrFail($id);
+        $outlet->is_active = !$outlet->is_active;
+        $outlet->save();
+
+        return responseSuccess('success', ['Status has been updated.'], ['outlet' => $outlet]);
+    }
+
+    private function validatedData(Request $request, $id = null): array
+    {
+        $rules = [
+            'name' => 'required|string|max:255',
+            'module' => 'required|string|in:hotel,restaurant,bar,banquet,resort',
+            'business_name' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255',
+            'phone' => 'nullable|string|max:50',
+            'gst_number' => 'nullable|string|max:50',
+            'pan_number' => 'nullable|string|max:50',
+            'address' => 'nullable|string|max:500',
+            'city' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'country' => 'nullable|string|max:100',
+            'postal_code' => 'nullable|string|max:20',
+            'currency' => 'nullable|string|max:10',
+            'timezone' => 'nullable|string|max:100',
+            'website' => 'nullable|url|max:255',
+            'description' => 'nullable|string|max:1000',
+            'hotel_id' => 'nullable|integer|exists:hotels,id',
+        ];
+
+        return $request->validate($rules);
+    }
+
+    private function uniqueSlug(int $ownerId, string $name, $excludeId = null): string
+    {
+        $base = Str::slug($name) ?: 'outlet';
+        $slug = $base;
+        $i = 1;
+
+        while (BusinessOutlet::where('owner_id', $ownerId)
+            ->where('slug', $slug)
+            ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId))
+            ->exists()
+        ) {
+            $slug = $base . '-' . (++$i);
+        }
+
+        return $slug;
+    }
+}

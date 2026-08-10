@@ -1,0 +1,38 @@
+@extends($activeTemplate . 'layouts.frontend')
+
+@section('content')
+<section class="pt-120 pb-120">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="section-header text-center mb-5">
+                    <h2 class="section-title">@lang('Book Your Stay')</h2>
+                    <p class="mt-3">@lang('Find the perfect room for your needs.')</p>
+                </div>
+                
+                <div class="booking-widget p-5 border rounded shadow-sm bg-white">
+                    <form action="{{ route('guest.booking.search') }}" method="GET">
+                        <div class="row gy-3">
+                            <div class="col-md-6">
+                                <label class="form-label">@lang('Check-In Date')</label>
+                                <input type="date" name="checkin" class="form-control" required min="{{ date('Y-m-d') }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">@lang('Check-Out Date')</label>
+                                <input type="date" name="checkout" class="form-control" required min="{{ date('Y-m-d', strtotime('+1 day')) }}">
+                            </div>
+                            <div class="col-md-12">
+                                <label class="form-label">@lang('Guests')</label>
+                                <input type="number" name="total_adult" class="form-control" min="1" value="1" required>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn--base w-100 mt-3">@lang('Search Rooms')</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@endsection

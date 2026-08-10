@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Controllers\Api\Owner;
+
+use App\Http\Controllers\Controller;
+use App\Models\Permission;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+class PermissionController extends Controller
+{
+
+    public function index()
+    {
+        
+        $permissions = Permission::all()->groupBy('group');
+        $routes = $this->getPermissions();
+        return responseSuccess('success', ['Data fetched successfully'], ['permissions' => $permissions, 'routes' => $routes]);
+    }
+
+    public function updatePermissions(Request $request)
+    {
+
+        $request->validate([
+            'permission' => 'nullable|array',
+            'permission.*.id' => 'required|integer|gt:0',
+            'permission.*.name' => 'required|string'
+        ]);
+
+        foreach ($request->permission as $permission) {
+            $permission = Permission::where('id', $permission['id'])->update(['name' => $permission['name']]);
+        }
+
+        return responseSuccess('success', ['Updated successfully']);
+    }
+
+    public function getPermissions()
+    {
+        $excludedControllers = ['LoginController', 'ForgotPasswordController', 'ResetPasswordController', 'PermissionController', 'AdminController@profile', 'AdminController@profileUpdate', 'AdminController@password', 'AdminController@passwordUpdate'];
+
+        return collect(collect(Route::getRoutes())
+            ->filter(function ($route) use ($excludedControllers) {
+                return str_starts_with($route->getName(), 'owner.') && !in_array(last(array_reverse(explode('@', class_basename($route->getAction('controller'))))), $excludedControllers) && !in_array(class_basename($route->getAction('controller')), $excludedControllers);
+            })
+            ->map(function ($route) {
+                $controller = explode('@', class_basename($route->getActionName()));
+                return [
+                    'name' => $route->getName(),
+                    'method' => @array_shift($route->methods),
+                    'controller' => @$controller[0],
+                    'action' => last($controller)
+                ];
+            }));
+    }
+}

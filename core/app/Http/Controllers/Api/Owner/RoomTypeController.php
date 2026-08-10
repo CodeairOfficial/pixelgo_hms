@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers\Api\Owner;
+
+use App\Constants\Status;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\RoomType;
+use App\Models\Amenity;
+use App\Models\BedType;
+use App\Models\Facility;
+use App\Models\RoomTypeImage;
+
+class RoomTypeController extends Controller
+{
+    public function index()
+    {
+        
+        $typeList    = RoomType::currentOwner()->with('amenities')->withCount('rooms')->latest()->paginate(getPaginate());
+        return responseSuccess('success', ['Data fetched successfully'], ['typeList' => $typeList]);
+    }
+
+    public function create()
+    {
+        
+        $amenities   = Amenity::active()->get();
+
+        $bedTypes    = BedType::orderBy('name')->get();
+        $facilities  = Facility::active()->get();
+
+        return responseSuccess('success', ['Data fetched successfully'], ['amenities' => $amenities, 'bedTypes' => $bedTypes, 'facilities' => $facilities]);
+    }
+
+    public function edit($id)
+    {
+        $roomType    = RoomType::currentOwner()->with('amenities', 'facilities', 'images')->findOrFail($id);
+        
+        $amenities   = Amenity::active()->get();
+        $bedTypes    = BedType::orderBy('name')->get();
+        $facilities  = Facility::active()->get();
+        $images      = [];
+
+        foreach ($roomType->images as $key => $image) {
+            $img['id']  = $image->id;
+            $img['src'] = getImage(getFilePath('roomTypeImage') . '/' . $image->image);
+            $images[]   = $img;
+        }
+
+        return responseSuccess('success', ['Data fetched successfully'], ['roomType' => $roomType, 'amenities' => $amenities, 'bedTypes' => $bedTypes, 'images' => $images, 'facilities' => $facilities]);
+    }
+
+    public function save(Request $request, $id = 0)
+    {
+        $this->validation($request, $id);
+
+        $exist = RoomType::currentOwner()->where('id', '!=', $id)->where('name', $request->name)->exists();
+        if ($exist) {
+            return responseError('validation_error', ['Name already exist']);
+        }
+        $bedArray         = array_values($request->bed ?? []);
+
+        if ($id) {
+            $roomType         = RoomType::currentOwner()->findOrFail($id);
+            $notification     = 'Room type updated successfully';
+        } else {
+            $roomType         = new RoomType();
+            $roomType->owner_id = getOwnerParentId();
+            $roomType->hotel_id = getCurrentHotelId();
+            $notification     = 'Room type added successfully';
+        }
+
+        $roomType->name                = $request->name;
+        $roomType->total_adult         = $request->total_adult;
+        $roomType->total_child         = $request->total_child;
+        $roomType->daily_price         = $request->daily_price;
+        $roomType->hourly_price        = $request->hourly_price ?? 0;
+        $roomType->monthly_price       = $request->monthly_price ?? 0;
+        $roomType->is_hourly_enabled   = $request->has('is_hourly_enabled') ? 1 : 0;
+        $roomType->is_monthly_enabled  = $request->has('is_monthly_enabled') ? 1 : 0;
+        $roomType->discount_percentage = $request->discount_percentage ?? 0;
+        $roomType->description         = $request->description;
+        $roomType->beds                = $bedArray;
+        $roomType->is_featured      = $request->is_featured ? 1 : 0;
+        $roomType->cancellation_fee    = $request->cancellation_fee ?? 0;
+        $roomType->cancellation_policy = $request->cancellation_policy;
+        $roomType->save();
+
+        $roomType->amenities()->sync($request->amenities);
+        $roomType->facilities()->sync($request->facilities);
+        $this->insertImages($request, $roomType);
+
+        return responseSuccess('success', [$notification]);
+    }
+
+
+    protected function validation($request, $id)
+    {
+        $rules = [
+            'name'                 => 'required|string|max:255',
+            'total_adult'          => 'required|integer|gte:0',
+            'total_child'          => 'required|integer|gte:0',
+            'daily_price'          => 'nullable|numeric|gte:0',
+            'hourly_price'         => 'nullable|numeric|gte:0',
+            'monthly_price'        => 'nullable|numeric|gte:0',
+            'is_hourly_enabled'    => 'nullable',
+            'is_monthly_enabled'   => 'nullable',
+            'is_daily_enabled'     => 'nullable',
+            'discount_percentage'  => 'nullable|numeric|gte:0',
+            'amenities'            => 'nullable|array',
+            'amenities.*'          => 'integer|exists:amenities,id',
+            'facilities'           => 'nullable|array',
+            'facilities.*'         => 'integer|exists:facilities,id',
+            'total_bed'            => 'required|gt:0',
+            'bed'                  => 'required|array',
+            'bed.*'                => 'exists:bed_types,name',
+            'cancellation_policy'  => 'nullable|string',
+            'cancellation_fee'     => 'nullable|numeric|gte:0|lt:daily_price'
+        ];
+
+        // If daily is enabled (default behavior), require daily_price to be greater than 0
+        if (!$request->has('is_daily_enabled') || $request->has('is_daily_enabled')) {
+            $rules['daily_price'] = 'required|numeric|gt:0';
+        }
+
+        // If hourly is enabled, require hourly_price to be greater than 0
+        if ($request->has('is_hourly_enabled')) {
+            $rules['hourly_price'] = 'required|numeric|gt:0';
+        }
+
+        // If monthly is enabled, require monthly_price to be greater than 0
+        if ($request->has('is_monthly_enabled')) {
+            $rules['monthly_price'] = 'required|numeric|gt:0';
+        }
+
+        $request->validate($rules);
+    }
+
+    protected function insertImages($request, $roomType)
+    {
+        $path = getFilePath('roomTypeImage');
+        $this->removeImages($request, $roomType, $path);
+
+        if ($request->hasFile('images')) {
+            $size = getFileSize('roomTypeImage');
+            $images = [];
+
+            if (!file_exists($path)) {
+                mkdir($path, 0755, true);
+            }
+
+            foreach ($request->file('images') as $file) {
+                try {
+                    $name = fileUploader($file, $path, $size);
+                    $roomTypeImage        = new RoomTypeImage();
+                    $roomTypeImage->image = $name;
+                    $images[] = $roomTypeImage;
+                } catch (\Exception $exp) {
+                    return responseError('validation_error', ['Couldn\'t upload the logo']);
+                }
+            }
+
+            $roomType->images()->saveMany($images);
+        }
+    }
+
+    protected function removeImages($request, $roomType, $path)
+    {
+        $previousImages = $roomType->images->pluck('id')->toArray();
+        $imageToRemove  = array_values(array_diff($previousImages, $request->old ?? []));
+
+        foreach ($imageToRemove as $item) {
+            $roomImage   = RoomTypeImage::find($item);
+            @unlink($path . '/' . $roomImage->image);
+            $roomImage->delete();
+        }
+    }
+
+    public function status($id)
+    {
+        $roomType = RoomType::currentOwner()->findOrFail($id);
+        $roomType->status = $roomType->status == Status::ENABLE ? Status::DISABLE : Status::ENABLE;
+        $roomType->save();
+
+        return responseSuccess('success', ['Status updated successfully']);
+    }
+}

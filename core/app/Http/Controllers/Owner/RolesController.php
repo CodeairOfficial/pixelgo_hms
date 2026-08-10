@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Controllers\Owner;
+
+use App\Http\Controllers\Controller;
+use App\Models\Permission;
+use App\Models\Role;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+
+class RolesController extends Controller
+{
+
+    public function index()
+    {
+        try {
+            $col = DB::select('SHOW COLUMNS FROM `roles` LIKE "id"');
+            $isAuto = false;
+            if ($col && isset($col[0]->Extra)) { $isAuto = str_contains(strtolower($col[0]->Extra), 'auto_increment'); }
+            if (!$isAuto) {
+                $zeros = DB::table('roles')->where('id', 0)->get();
+                $max   = (int) (DB::table('roles')->max('id') ?? 0);
+                foreach ($zeros as $row) {
+                    $max++;
+                    DB::table('roles')->where('id', 0)->where('name', $row->name)->update(['id' => $max]);
+                }
+                try { DB::statement('ALTER TABLE `roles` MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT'); } catch (\Throwable $e) {}
+                $max = (int) (DB::table('roles')->max('id') ?? 0);
+                try { DB::statement('ALTER TABLE `roles` AUTO_INCREMENT = '.($max + 1)); } catch (\Throwable $e) {}
+            }
+        } catch (\Throwable $e) {}
+
+        $roles = Role::currentOwner()->get();
+        if (!Role::currentOwner()->where('name', 'Restaurant Manager')->exists()) {
+            $role = Role::updateOrCreate(
+                ['name' => 'Restaurant Manager', 'owner_id' => getOwnerParentId()],
+                []
+            );
+            if (!$role->id || $role->id <= 0) {
+                try { \Illuminate\Support\Facades\DB::statement('ALTER TABLE `roles` MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT'); } catch (\Throwable $e) {}
+                $nextId = (int) (DB::table('roles')->max('id') ?? 0) + 1;
+                $role->id = $nextId > 0 ? $nextId : 1;
+                $role->save();
+            }
+            $permissionIds = collect(['owner.restaurant.%'])->flatMap(function ($pattern) {
+                $like = str_replace('*', '%', $pattern);
+                return Permission::where('code', 'like', $like)->pluck('id');
+            })->unique()->values();
+            try {
+                $role->permissions()->sync($permissionIds);
+            } catch (\Illuminate\Database\QueryException $qe) {
+                if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
+                    $nextId = (int) (DB::table('roles')->max('id') ?? 0) + 1;
+                    $role->id = $nextId > 0 ? $nextId : 1;
+                    $role->save();
+                    $role->permissions()->sync($permissionIds);
+                } else { throw $qe; }
+            }
+            $roles = Role::currentOwner()->get();
+        }
+        $pageTitle = "All Roles";
+        $emptyMessage = "No roles found";
+        return view('owner.roles.index', compact('roles', 'pageTitle', 'emptyMessage'));
+    }
+
+    public function add()
+    {
+        $pageTitle = "Add New Role";
+        $permissionGroups = Permission::all()->groupBy('group');
+        return view('owner.roles.add', compact('pageTitle', 'permissionGroups'));
+    }
+
+    public function edit($id)
+    {
+        $pageTitle        = "Edit Role";
+        $role             = Role::currentOwner()->with('permissions')->findOrFail($id);
+        $permissions      = $role->permissions->pluck('pivot.permission_id');
+        $permissionGroups = Permission::all()->groupBy('group');
+        return view('owner.roles.add', compact('pageTitle', 'permissionGroups', 'role', 'permissions'));
+    }
+
+    public function save(Request $request, $id = 0)
+    {
+        $ownerId = getOwnerParentId();
+        $request->validate([
+            'name' => [
+                'required',
+                'string',
+                \Illuminate\Validation\Rule::unique('roles')->where(function ($query) use ($ownerId) {
+                    return $query->where('owner_id', $ownerId);
+                })->ignore($id),
+            ],
+            'permissions'   => 'nullable|array',
+            'permissions.*' => 'required|integer',
+        ]);
+
+        if (!$id) {
+            $role = new Role();
+            $role->owner_id = getOwnerParentId();
+            $notification = 'New role added successfully';
+        } else {
+            $role = Role::currentOwner()->findOrFail($id);
+            $notification = 'New role updated successfully';
+        }
+        
+        $role->name = $request->name;
+        $role->save();
+
+        $role->permissions()->sync($request->permissions);
+        $notify[] = ['success', $notification];
+
+        return back()->withNotify($notify);
+    }
+
+    public function delete($id)
+    {
+        $role = Role::currentOwner()->findOrFail($id);
+        $role->permissions()->detach();
+        $role->delete();
+        $notify[] = ['success', 'Role deleted successfully'];
+        return back()->withNotify($notify);
+    }
+}

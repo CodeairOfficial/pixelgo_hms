@@ -1,0 +1,434 @@
+Copy Animation .base-color {
+  color: hsl(var(--main)) !important;
+}
+
+.copyInput {
+  display: inline-block;
+  line-height: 50px;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 40px;
+  text-align: center;
+  font-size: 14px;
+  cursor: pointer;
+  -webkit-transition: all .3s;
+  -o-transition: all .3s;
+  transition: all .3s;
+}
+
+.copied::after {
+  position: absolute;
+  top: 8px;
+  right: 12%;
+  width: 100px;
+  display: block;
+  content: "COPIED";
+  font-size: 1em;
+  padding: 5px 5px;
+  color: #fff;
+  background-color: #FF7000;
+  border-radius: 3px;
+  opacity: 0;
+  will-change: opacity, transform;
+  animation: showcopied 1.5s ease;
+}
+
+@keyframes showcopied {
+  0% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+
+  50% {
+    opacity: 0.7;
+    transform: translateX(40%);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.cookies-card {
+  width: 420px !important;
+  max-width: calc(100vw - 48px) !important;
+  padding: 26px !important;
+  color: #ffffff !important;
+  position: fixed !important;
+  bottom: 24px !important;
+  left: 24px !important;
+  z-index: 999999 !important;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  background: #0d0f1d !important;
+  border-radius: 18px !important;
+  border: 1px solid rgba(201, 168, 76, 0.45) !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(201, 168, 76, 0.12) !important;
+  text-align: center !important;
+}
+
+.cookies-card.hide {
+  bottom: -450px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.radius--10px {
+  border-radius: 10px;
+}
+
+.cookies-card__icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 14px !important;
+  background: rgba(201, 168, 76, 0.15) !important;
+  border: 1px solid rgba(201, 168, 76, 0.4) !important;
+  color: #ffd700 !important;
+  font-size: 26px !important;
+  display: inline-flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin: 0 auto 16px !important;
+}
+
+.cookies-card__content {
+  margin-bottom: 20px !important;
+  font-size: 0.92rem !important;
+  color: #cbd5e1 !important;
+  line-height: 1.6 !important;
+}
+
+.cookies-btn {
+  color: #080b18 !important;
+  background: linear-gradient(135deg, #c9a84c, #ffd700) !important;
+  text-decoration: none !important;
+  padding: 12px 24px !important;
+  font-weight: 700 !important;
+  display: inline-block !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 20px rgba(201, 168, 76, 0.25) !important;
+}
+
+.cookies-btn:hover {
+  color: #080b18 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 25px rgba(201, 168, 76, 0.4) !important;
+}
+
+
+@media (max-width: 767px) {
+  .cookies-card {
+    width: 100% !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    border-radius: 18px 18px 0 0 !important;
+    font-size: 14px !important;
+    padding: 20px !important;
+  }
+}
+
+
+
+
+.hover-input-popup {
+  position: relative;
+}
+
+.input-popup {
+  display: none;
+}
+
+.hover-input-popup .input-popup {
+  display: block;
+  position: absolute;
+  bottom: 130%;
+  left: 50%;
+  width: 280px;
+  background-color: #1a1a1a;
+  color: #fff;
+  padding: 20px;
+  border-radius: 5px;
+  -webkit-border-radius: 5px;
+  -moz-border-radius: 5px;
+  -ms-border-radius: 5px;
+  -o-border-radius: 5px;
+  -webkit-transform: translateX(-50%);
+  -ms-transform: translateX(-50%);
+  transform: translateX(-50%);
+  -webkit-transition: all 0.3s;
+  -o-transition: all 0.3s;
+  transition: all 0.3s;
+}
+
+.input-popup::after {
+  position: absolute;
+  content: '';
+  bottom: -19px;
+  left: 50%;
+  margin-left: -5px;
+  border-width: 10px 10px 10px 10px;
+  border-style: solid;
+  border-color: transparent transparent #1a1a1a transparent;
+  -webkit-transform: rotate(180deg);
+  -ms-transform: rotate(180deg);
+  transform: rotate(180deg);
+}
+
+.input-popup p {
+  padding-left: 20px;
+  position: relative;
+}
+
+.input-popup p::before {
+  position: absolute;
+  content: '';
+  font-family: 'Line Awesome Free';
+  font-weight: 900;
+  left: 0;
+  top: 4px;
+  line-height: 1;
+  font-size: 18px;
+}
+
+.input-popup p.error {
+  text-decoration: line-through;
+}
+
+.input-popup p.error::before {
+  content: "\f057";
+  color: #ea5455;
+}
+
+.input-popup p.success::before {
+  content: "\f058";
+  color: #28c76f;
+}
+
+
+.show-filter {
+  display: none;
+}
+
+@media(max-width:767px) {
+  .responsive-filter-card {
+    display: none;
+    transition: none;
+  }
+
+  .show-filter {
+    display: block;
+  }
+}
+
+/* Logo Carousel Styles - 2x size with reduced gap */
+.logo-carousel-wrapper {
+  overflow: hidden;
+  position: relative;
+  padding: 20px 0;
+}
+
+.logo-carousel-track {
+  display: flex;
+  animation: none; /* GSAP handles animation */
+  width: max-content;
+}
+
+.logo-item {
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+
+.logo-card {
+  width: 180px !important;
+  height: 120px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  border: 1px solid #e5e7eb !important;
+}
+
+.logo-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+  border-color: #4f46e5 !important;
+}
+
+/* Reduced gap between logos */
+.logo-item.mx-3 {
+  margin-left: 0.5rem !important;
+  margin-right: 0.5rem !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .logo-card {
+    width: 140px !important;
+    height: 100px !important;
+  }
+  
+  .logo-item.mx-3 {
+    margin-left: 0.25rem !important;
+    margin-right: 0.25rem !important;
+  }
+}
+
+/* SVG Animation Styles */
+.svg-animated .chart-line {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+}
+
+.svg-animated .pie-chart {
+  transform-origin: center;
+}
+
+/* Left-aligned layout enhancements */
+.text-start {
+  text-align: left !important;
+}
+
+.max-w-600 {
+  max-width: 600px;
+}
+
+.max-w-500 {
+  max-width: 500px;
+}
+
+/* Hero background elements */
+.hero-bg-elements {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.circle-float {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(79, 70, 229, 0.1) 0%, rgba(79, 70, 229, 0) 70%);
+}
+
+/* Glass morphism effects */
+.glass-card--elite {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bg-dark-2 {
+  background-color: #1a1a1a !important;
+}
+
+.border-white-10 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.text-white-50 {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.text-white-80 {
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+.text-white-60 {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Gradient backgrounds */
+.bg-gradient-primary {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
+}
+
+.text-gradient-primary {
+  background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Improved Section Spacing */
+.section-rhythm {
+  padding-top: 6rem !important;
+  padding-bottom: 6rem !important;
+}
+
+.py-100 {
+  padding-top: 6rem !important;
+  padding-bottom: 6rem !important;
+}
+
+.py-80 {
+  padding-top: 5rem !important;
+  padding-bottom: 5rem !important;
+}
+
+.mb-80 {
+  margin-bottom: 5rem !important;
+}
+
+.mb-60 {
+  margin-bottom: 3.75rem !important;
+}
+
+/* Mobile spacing adjustments */
+@media (max-width: 768px) {
+  .section-rhythm {
+    padding-top: 4rem !important;
+    padding-bottom: 4rem !important;
+  }
+  
+  .py-100 {
+    padding-top: 4rem !important;
+    padding-bottom: 4rem !important;
+  }
+  
+  .py-80 {
+    padding-top: 3rem !important;
+    padding-bottom: 3rem !important;
+  }
+  
+  .mb-80 {
+    margin-bottom: 3rem !important;
+  }
+  
+  .mb-60 {
+    margin-bottom: 2.5rem !important;
+  }
+}
+
+/* Better section transitions */
+section {
+  position: relative;
+}
+
+section + section {
+  margin-top: 0;
+}
+
+/* Hero section mobile padding fix */
+@media (max-width: 768px) {
+  .hotel-inspirational-hero {
+    padding-top: 40px !important;
+  }
+  
+  .hero-content-left h1.display-1 {
+    font-size: 2.5rem !important;
+  }
+  
+  .min-vh-90 {
+    min-height: 70vh !important;
+  }
+}

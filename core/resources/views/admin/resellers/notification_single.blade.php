@@ -1,0 +1,4 @@
+@extends('admin.layouts.app')
+@section('panel')
+    <div class="row"><div class="col-xl-12"><div class="card"><form action="{{ route('admin.resellers.send.notification', $reseller->id) }}" method="POST">@csrf<div class="card-body"><div class="form-group"><label>@lang('Subject')</label><input type="text" class="form-control" name="subject" required></div><div class="form-group"><label>@lang('Message')</label><textarea name="message" rows="10" class="form-control nicEdit"></textarea></div></div><div class="card-footer"><button type="submit" class="btn btn--primary w-100 h-45">@lang('Submit')</button></div></form></div></div></div>
+@endsection

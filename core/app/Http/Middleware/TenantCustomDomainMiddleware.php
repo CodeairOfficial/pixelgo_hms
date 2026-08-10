@@ -1,0 +1,134 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use App\Models\TenantCustomDomain;
+use App\Models\VendorWebsite;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Config;
+use App\Services\VendorContext;
+
+class TenantCustomDomainMiddleware
+{
+    protected $vendorContext;
+
+    public function __construct(VendorContext $vendorContext)
+    {
+        $this->vendorContext = $vendorContext;
+    }
+
+    public function handle(Request $request, Closure $next)
+    {
+        $host = $request->getHost();
+        $mainDomain = parse_url(config('app.url'), PHP_URL_HOST);
+
+        if ($host === $mainDomain) {
+            return $next($request);
+        }
+
+        $vendorWebsite = null;
+
+        // 1. Check Custom Domain (Cloudflare)
+        $customDomain = TenantCustomDomain::where('custom_domain', $host)
+            ->whereIn('verification_status', ['verified', 'active'])
+            ->first();
+
+        if ($customDomain) {
+            $vendorWebsite = VendorWebsite::where('owner_id', $customDomain->vendor_id)
+                ->with(['template', 'owner.plan', 'activeModules'])
+                ->active()
+                ->first();
+        } else {
+            // 2. Check Subdomain
+            if (str_ends_with($host, '.' . $mainDomain)) {
+                $subdomain = substr($host, 0, -strlen('.' . $mainDomain));
+
+                $vendorWebsite = VendorWebsite::where('subdomain', $subdomain)
+                    ->with(['template', 'owner.plan', 'activeModules'])
+                    ->active()
+                    ->first();
+            }
+        }
+
+        if ($vendorWebsite) {
+            $response = $this->setTenantContext($request, $vendorWebsite);
+            if ($response) {
+                return $response;
+            }
+        }
+
+        return $next($request);
+    }
+
+    protected function setTenantContext(Request $request, VendorWebsite $vendorWebsite)
+    {
+        $plan = $vendorWebsite->owner->plan;
+        $allowGuestSite = ($plan && $plan->allow_guest_site);
+
+        if (!$allowGuestSite) {
+            if (!$request->is('owner*') && !$request->is('admin*') && !$request->is('reseller*')) {
+                $pageTitle = 'Vendor Login';
+                return response()->view('owner.auth.login', compact('pageTitle'));
+            }
+        }
+
+        // Determine active module from URL segment
+        $activeModule = $this->resolveActiveModule($request, $vendorWebsite);
+
+        // Set Vendor Context
+        $this->vendorContext->setContext($vendorWebsite);
+
+        // Share core data with all views
+        View::share('currentWebsite', $vendorWebsite);
+        View::share('vendorWebsite', $vendorWebsite);
+        View::share('websiteModules', $vendorWebsite->activeModules);
+        View::share('activeModule', $activeModule);
+
+        if ($activeModule && $activeModule->hotel) {
+            View::share('currentHotel', $activeModule->hotel);
+        }
+
+        $request->merge([
+            'vendor_website' => $vendorWebsite,
+            'active_module' => $activeModule?->module,
+            'active_hotel' => $activeModule?->hotel,
+        ]);
+
+        // Set Theme View Path
+        $theme = $vendorWebsite->template ? $vendorWebsite->template->slug : 'basic';
+
+        if (is_dir(resource_path("views/templates/{$theme}"))) {
+            View::addNamespace('theme', resource_path("views/templates/{$theme}"));
+        } else {
+            View::addNamespace('theme', resource_path("views/templates/basic"));
+        }
+
+        View::share('currentTheme', $theme);
+        session()->put('template', $theme);
+        session()->put('vendor_website_id', $vendorWebsite->id);
+
+        return null;
+    }
+
+    protected function resolveActiveModule(Request $request, VendorWebsite $vendorWebsite)
+    {
+        $segments = $request->segments();
+
+        if (empty($segments)) {
+            return $vendorWebsite->activeModules()->first();
+        }
+
+        $firstSegment = strtolower($segments[0]);
+
+        $module = $vendorWebsite->activeModules()
+            ->where(function ($q) use ($firstSegment) {
+                $q->where('module', $firstSegment)
+                    ->orWhere('section_slug', $firstSegment);
+            })
+            ->first();
+
+        return $module ?: $vendorWebsite->activeModules()->first();
+    }
+}

@@ -1,0 +1,149 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API v1 User Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register API v1 routes for regular users. These
+| routes are loaded by the RouteServiceProvider within a group which
+| is assigned the "api" middleware group and "api.version:v1" middleware.
+|
+*/
+
+// Public routes
+Route::controller(\App\Http\Controllers\Api\User\Auth\LoginController::class)->group(function () {
+    Route::post('login', 'login');
+    Route::post('social-login', 'socialLogin');
+});
+
+// Temporarily commented out to allow migrations to run - missing __invoke method
+// Route::post('register', \App\Http\Controllers\Api\User\Auth\RegisterController::class);
+
+Route::controller(\App\Http\Controllers\Api\User\Auth\ForgotPasswordController::class)->prefix('password')->group(function () {
+    Route::post('email', 'sendResetCodeEmail');
+    Route::post('verify-code', 'verifyCode');
+    Route::post('reset', 'reset');
+});
+
+// Protected routes
+Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
+    
+    // User Profile
+    Route::controller(\App\Http\Controllers\Api\User\ProfileController::class)->prefix('profile')->group(function () {
+        Route::get('/', 'show');
+        Route::post('/', 'update');
+        Route::post('password', 'changePassword');
+        Route::post('avatar', 'updateAvatar');
+        Route::delete('account', 'deleteAccount');
+    });
+    
+    // Dashboard
+    Route::controller(\App\Http\Controllers\Api\User\DashboardController::class)->group(function () {
+        Route::get('dashboard', 'index');
+        Route::get('home', 'home');
+        Route::get('user-info', 'userInfo');
+    });
+    
+    // Bookings
+    Route::controller(\App\Http\Controllers\Api\User\BookingController::class)->prefix('bookings')->group(function () {
+        Route::get('/', 'history');
+        Route::get('/{id}', 'detail');
+        Route::post('/', 'create');
+        Route::post('/{id}/cancel', 'cancel');
+        Route::post('/{id}/modify', 'modify');
+        Route::get('/{id}/invoice', 'invoice');
+    });
+    
+    // Hotels
+    Route::controller(\App\Http\Controllers\Api\User\HotelController::class)->prefix('hotels')->group(function () {
+        Route::get('/', 'search');
+        Route::get('/featured', 'featured');
+        Route::get('/popular', 'popular');
+        Route::get('/{id}', 'detail');
+        Route::get('/{id}/rooms', 'rooms');
+        Route::get('/{id}/reviews', 'reviews');
+        Route::post('/{id}/review', 'submitReview');
+    });
+    
+    // Payments
+    Route::controller(\App\Http\Controllers\Api\User\PaymentController::class)->prefix('payments')->group(function () {
+        Route::get('/', 'history');
+        Route::get('/methods', 'methods');
+        Route::post('/', 'create');
+        Route::get('/{id}', 'detail');
+        Route::post('/{id}/verify', 'verify');
+    });
+    
+    // Notifications
+    Route::controller(\App\Http\Controllers\Api\User\NotificationController::class)->prefix('notifications')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/read/{id}', 'read');
+        Route::post('/read-all', 'readAll');
+        Route::post('/device-token', 'addDeviceToken');
+    });
+    
+    // Support Tickets
+    Route::controller(\App\Http\Controllers\Api\User\TicketController::class)->prefix('tickets')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'create');
+        Route::get('/{id}', 'show');
+        Route::post('/{id}/reply', 'reply');
+        Route::post('/{id}/close', 'close');
+        Route::get('/{id}/download/{attachmentId}', 'download');
+    });
+    
+    // KYC
+    Route::controller(\App\Http\Controllers\Api\User\KycController::class)->prefix('kyc')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'submit');
+        Route::put('/', 'update');
+        Route::delete('/', 'delete');
+        Route::get('/status', 'status');
+        Route::post('/documents', 'uploadDocuments');
+    });
+    
+    // Recommendations - Commented out as controller may not exist
+    // Route::controller(\App\Http\Controllers\Api\User\RecommendationController::class)->prefix('recommendations')->group(function () {
+    //     Route::get('/', 'index');
+    //     Route::get('/personalized', 'personalized');
+    //     Route::post('/feedback', 'submitFeedback');
+    // });
+    
+    // Loyalty & Rewards
+    Route::controller(\App\Http\Controllers\Api\User\LoyaltyController::class)->prefix('loyalty')->group(function () {
+        Route::get('/', 'points');
+        Route::get('/rewards', 'rewards');
+        Route::post('/redeem', 'redeem');
+        Route::get('/history', 'history');
+    });
+
+    // In-stay ordering (ADR-007) — Sanctum-auth user, scoped to active booking's hotel
+    Route::controller(\App\Http\Controllers\Api\User\InStayController::class)->prefix('in-stay')->group(function () {
+        Route::get('/menu', 'menu');
+        Route::post('/orders', 'placeOrder');
+        Route::get('/orders', 'orders');
+    });
+    
+    // Digital Keys
+    Route::controller(\App\Http\Controllers\Api\User\DigitalKeyController::class)->prefix('digital-keys')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/{bookingId}', 'show');
+        Route::post('/{bookingId}/activate', 'activate');
+        Route::post('/{bookingId}/deactivate', 'deactivate');
+        Route::post('/{bookingId}/share', 'share');
+    });
+    
+    // Chat
+    Route::controller(\App\Http\Controllers\Api\User\ChatController::class)->prefix('chat')->group(function () {
+        Route::get('/', 'conversations');
+        Route::get('/{userId}', 'messages');
+        Route::post('/{userId}', 'send');
+        Route::post('/{userId}/read', 'markAsRead');
+    });
+
+    // Logout
+    Route::post('logout', [\App\Http\Controllers\Api\User\Auth\LoginController::class, 'logout']);
+});

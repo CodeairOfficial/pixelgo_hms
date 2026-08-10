@@ -1,0 +1,93 @@
+@extends('theme::layouts.frontend')
+
+@php
+    $currentPage = 'hotel';
+@endphp
+
+@section('content')
+<!-- Hotel Section -->
+<section class="module-hero" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div class="container">
+        <div class="row align-items-center min-vh-50">
+            <div class="col-lg-8 text-white py-5">
+                <span class="badge bg-white text-primary mb-3 px-3 py-2 rounded-pill">
+                    <i class="las la-hotel"></i> {{ $module->label ?? 'Hotel' }}
+                </span>
+                <h1 class="display-4 fw-bold mb-3">{{ $pageTitle }}</h1>
+                <p class="lead mb-4">{{ $module->section_description ?? 'Experience luxury and comfort at our premium hotel.' }}</p>
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="{{ route('vendor.rooms') }}" class="btn btn-light btn-lg rounded-pill px-4">
+                        <i class="las la-bed"></i> View Rooms
+                    </a>
+                    <a href="{{ route('vendor.book') }}" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                        <i class="las la-calendar-check"></i> Book Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Outlets -->
+@if($outlets && $outlets->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Our Locations</h2>
+            <p class="text-muted">Visit any of our hotel outlets</p>
+        </div>
+        <div class="row g-4">
+            @foreach($outlets as $outlet)
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="las la-map-marker-alt text-primary"></i> {{ $outlet->display_name }}
+                        </h5>
+                        <p class="card-text text-muted small">
+                            <i class="las la-map"></i> {{ $outlet->full_address }}<br>
+                            @if($outlet->phone)
+                                <i class="las la-phone"></i> {{ $outlet->phone }}<br>
+                            @endif
+                            @if($outlet->email)
+                                <i class="las la-envelope"></i> {{ $outlet->email }}
+                            @endif
+                        </p>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+<!-- Features Section -->
+@php
+    $features = \App\Models\HotelFeature::where('owner_id', $website->owner_id)
+        ->where('is_active', true)
+        ->orderBy('position')
+        ->take(6)
+        ->get();
+@endphp
+@if($features->count())
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Why Choose Us</h2>
+        </div>
+        <div class="row g-4">
+            @foreach($features as $feature)
+            <div class="col-md-4">
+                <div class="text-center p-4">
+                    <i class="{{ $feature->icon }} fa-3x text-primary mb-3"></i>
+                    <h5>{{ $feature->name }}</h5>
+                    <p class="text-muted small">{{ $feature->description }}</p>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+@endsection

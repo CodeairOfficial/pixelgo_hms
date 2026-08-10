@@ -1,0 +1,1137 @@
+<?php
+
+
+
+Route::post('login', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'login']);
+Route::post('password/email', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'sendResetCodeEmail']);
+
+
+use App\Http\Controllers\Api\Owner\DomainController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\Owner\Auth\LoginController;
+use App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController;
+use App\Http\Controllers\Api\Owner\Auth\ResetPasswordController;
+use App\Http\Controllers\Api\Owner\AuthorizationController;
+use App\Http\Controllers\Api\Owner\OwnerController;
+use App\Http\Controllers\Api\Owner\StaffController;
+use App\Http\Controllers\Api\Owner\RolesController;
+use App\Http\Controllers\Api\Owner\HotelSettingController;
+use App\Http\Controllers\Api\Owner\RoomTypeController;
+use App\Http\Controllers\Api\Owner\RoomController;
+use App\Http\Controllers\Api\Owner\ExtraServiceController;
+use App\Http\Controllers\Api\Owner\BookRoomController;
+use App\Http\Controllers\Api\Owner\BookingController;
+use App\Http\Controllers\Api\Owner\ManageBookingController;
+use App\Http\Controllers\Api\Owner\CancelBookingController;
+use App\Http\Controllers\Api\Owner\BookingExtraServiceController;
+use App\Http\Controllers\Api\Owner\ManageBookingRequestController;
+use App\Http\Controllers\Api\Owner\ReportController;
+use App\Http\Controllers\Api\Owner\PermissionController;
+use App\Http\Controllers\Api\Owner\WithdrawController;
+use App\Http\Controllers\Api\Owner\TicketController;
+use App\Http\Controllers\Api\Owner\PrinterController;
+use App\Http\Controllers\Api\Owner\SeasonalPricingController;
+use App\Http\Controllers\Api\Owner\DemandPricingController;
+use App\Http\Controllers\Api\Owner\DiscountController;
+use App\Http\Controllers\Api\Owner\CorporateRateController;
+use App\Http\Controllers\Gateway\PaymentController;
+use App\Http\Controllers\Api\Owner\HotelController as ManageHotelController;
+
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantAreaController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantTableController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantCategoryController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantGroupController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantItemController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantItemVariantController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantInventoryItemController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantInventoryMovementController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantWasteLogController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantDamageController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantReturnController;
+use App\Http\Controllers\Api\Owner\Restaurant\RestaurantOrderController;
+use App\Http\Controllers\Api\Owner\Restaurant\PosController;
+use App\Http\Controllers\Api\Owner\Restaurant\OrderPaymentController;
+use App\Http\Controllers\Api\Owner\Restaurant\KitchenController;
+use App\Http\Controllers\Api\Owner\Restaurant\ReportController as RestoReportController;
+
+
+
+Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
+
+    Route::controller(App\Http\Controllers\Api\Owner\NotificationController::class)->prefix('notifications')->group(function () {
+        Route::get('', 'index');
+        Route::post('read/{id}', 'read');
+        Route::post('read-all', 'readAll');
+        Route::post('update-fcm-token', 'updateFcmToken');
+    });
+
+    Route::controller(\App\Http\Controllers\Api\Owner\ShiftController::class)->prefix('shift')->group(function () {
+        Route::get('options', 'options');
+        Route::post('start', 'start');
+    });
+
+    Route::controller(AuthorizationController::class)->group(function () {
+        Route::get('authorization', 'authorizeForm');
+        Route::get('resend-verify/{type}', 'sendVerifyCode');
+        Route::post('verify-g2fa', 'g2faVerification');
+    });
+
+    // Onboarding Routes
+    Route::controller(App\Http\Controllers\Api\Owner\OnboardingController::class)->prefix('onboarding')->group(function () {
+        Route::get('plan', 'showPlan');
+        Route::post('plan', 'storePlan');
+        Route::get('payment', 'showPayment');
+        Route::post('payment', 'storePayment');
+        Route::get('subdomain', 'showSubdomain');
+        Route::post('subdomain', 'storeSubdomain');
+        Route::get('template', 'showTemplate');
+        Route::post('template', 'storeTemplate');
+    });
+
+    Route::get('user-info', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'userInfo']);
+
+    // Subscriptions
+    Route::controller(\App\Http\Controllers\Api\Owner\SubscriptionController::class)->prefix('subscriptions')->group(function () {
+        Route::get('', 'index');
+        Route::post('purchase', 'purchase');
+        Route::post('initiate', 'initiate');
+        Route::post('verify', 'verify');
+    });
+
+    // Payment Gateways
+    Route::controller(\App\Http\Controllers\Api\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->group(function () {
+        Route::get('', 'index');
+        Route::post('update', 'update');
+        Route::get('kyc', 'kycStatus');
+        Route::post('kyc', 'kycSubmit');
+    });
+
+    // Sprint 7.3 — E-invoice IRP audit + manual generation. The IRN is also
+    // auto-generated from the customer payment verify path; these endpoints
+    // exist so the vendor can retry failed attempts or cancel mistaken IRNs.
+    Route::controller(\App\Http\Controllers\Api\Owner\EInvoiceController::class)->prefix('e-invoice')->group(function () {
+        Route::get('', 'index');
+        Route::get('booking/{id}', 'forBooking');
+        Route::post('booking/{id}/generate', 'generate');
+        Route::post('{logId}/cancel', 'cancel');
+    });
+
+    // Sprint 8.3 — OTA channel manager triggers (push availability + rates,
+    // pull reservations). Backed by ChannelManagerSyncService which uses
+    // the active ChannelManagerProvider binding (Null by default).
+    Route::controller(\App\Http\Controllers\Api\Owner\ChannelManagerController::class)->prefix('channel-manager')->group(function () {
+        Route::get('status', 'status');
+        Route::post('push-availability', 'pushAvailability');
+        Route::post('push-rates', 'pushRates');
+        Route::post('pull-reservations', 'pullReservations');
+    });
+
+    // Transactions
+    Route::controller(\App\Http\Controllers\Api\Owner\TransactionController::class)->prefix('transactions')->group(function () {
+        Route::get('', 'index');
+        Route::post('{id}/status', 'updateStatus');
+    });
+
+    // Unified Billing
+    Route::post('verify-room', [\App\Http\Controllers\Api\Owner\UnifiedBillingController::class, 'verifyRoom']);
+
+    Route::group([], function () {
+
+        Route::controller(OwnerController::class)->group(function () {
+            Route::get('dashboard', 'dashboard');
+            Route::get('documentation', 'documentation');
+            Route::get('hotels/switch/{id}', 'switchHotel');
+
+            Route::get('chart/booking-report', 'bookingReport');
+            Route::get('chart/payment-report', 'paymentReport');
+
+            Route::get('profile', 'profile');
+            Route::get('payment/history', 'paymentHistory');
+            Route::get('payment/print/{id}', 'paymentPrint');
+            Route::post('profile', 'profileUpdate');
+
+
+            Route::get('password', 'password');
+            Route::post('password', 'passwordUpdate');
+
+            Route::post('update/auto-payment-status', 'updateAutoPaymentStatus');
+            Route::post('changelog/hide-popup', 'hideChangelogPopup');
+        });
+
+        Route::group([], function () {
+            Route::controller(OwnerController::class)->group(function () {
+                //2FA
+                Route::get('twofactor', 'show2faForm');
+                Route::post('twofactor/enable', 'create2fa');
+                Route::post('twofactor/disable', 'disable2fa');
+
+                //Notification
+                Route::get('notifications', 'notifications');
+                Route::get('notification/read/{id}', 'notificationRead');
+                Route::get('notifications/read-all', 'readAll');
+
+                Route::get('download-attachments/{file_hash}', 'downloadAttachment');
+            });
+
+            Route::controller(StaffController::class)->prefix('staff')->group(function () {
+                Route::get('', 'index');
+                Route::post('save/{id?}', 'save');
+                Route::post('switch-status/{id}', 'status');
+                Route::get('login/{id}', 'login');
+            });
+
+            Route::controller(RolesController::class)->prefix('roles')->group(function () {
+                Route::get('', 'index');
+                Route::get('add', 'add');
+                Route::get('edit/{id}', 'edit');
+                Route::post('save/{id?}', 'save');
+                Route::post('delete/{id}', 'delete');
+            });
+
+            Route::name('hotel.')->prefix('hotel')->group(function () {
+                //Hotel setting
+                Route::controller(HotelSettingController::class)->prefix('setting')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('update/{id}', 'update');
+                    Route::post('delete/{id}', 'delete');
+
+                    //payment system
+                    Route::get('payment-systems', 'paymentSystems');
+                    Route::post('payment-system/add', 'addPaymentSystem');
+                    Route::post('payment-system/update/{id}', 'addPaymentSystem');
+                    Route::post('payment-system/status/update/{id}', 'updatePaymentSystemStatus');
+                });
+
+                //Room Type
+                Route::controller(RoomTypeController::class)->prefix('room-type')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('create', 'create');
+                    Route::get('edit/{id}', 'edit');
+                    Route::post('save/{id?}', 'save');
+                    // Route::post('status/{id}', 'status');
+                });
+
+                //Room
+                Route::controller(RoomController::class)->prefix('room')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('add', 'addRoom');
+                    Route::post('update/{id}', 'addRoom');
+                    Route::post('update/status/{id}', 'status');
+                });
+
+                //Extra Services
+                Route::controller(ExtraServiceController::class)->prefix('premium-service')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    // Route::post('status/{id}', 'status');
+                });
+
+                // Custom Domain
+                Route::controller(DomainController::class)->prefix('custom-domain')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('store', 'store');
+                    Route::post('update', 'update');
+                    Route::post('verify/{id}', 'verify');
+                    // Route::post('status/{id}', 'status');
+                    Route::delete('delete/{id}', 'delete');
+                });
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\TemplateController::class)->prefix('theme')->group(function(){
+                Route::get('', 'index');
+                Route::get('preview/{id}', 'preview');
+                Route::post('apply/{id}', 'apply');
+            });
+
+            // Restaurant
+            Route::name('restaurant.')->prefix('restaurant')->group(function () {
+                Route::controller(RestaurantAreaController::class)->prefix('area')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    Route::post('generate', 'generate');
+                    // Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(RestaurantTableController::class)->prefix('table')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    Route::post('generate', 'generate');
+                    Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(RestaurantCategoryController::class)->prefix('category')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    Route::post('generate', 'generate');
+                    Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(RestaurantInventoryMovementController::class)->prefix('inventory-movement')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                });
+
+                Route::controller(RestaurantGroupController::class)->prefix('group')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    Route::post('generate', 'generate');
+                    // Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(RestaurantItemController::class)->prefix('item')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    Route::post('generate', 'generate');
+                    Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(RestaurantItemVariantController::class)->prefix('variant')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    Route::post('generate', 'generate');
+                    // Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(RestaurantInventoryItemController::class)->prefix('inventory-item')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    // Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                    Route::get('alerts', 'alerts');
+                    Route::post('seed-from-menu', 'seedFromMenu');
+                });
+
+                Route::controller(RestaurantInventoryMovementController::class)->prefix('inventory-movement')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    // Route::post('status/{id}', 'status');
+                });
+
+                Route::controller(RestaurantWasteLogController::class)->prefix('waste-log')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    // // Route::post('status/{id}', 'status');
+                });
+
+                Route::controller(RestaurantDamageController::class)->prefix('damage')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    // // Route::post('status/{id}', 'status');
+                });
+
+                Route::controller(RestaurantReturnController::class)->prefix('return')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    // // Route::post('status/{id}', 'status');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\Restaurant\RestaurantPurchaseController::class)->prefix('purchase')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    Route::get('details/{id}', 'details');
+                    Route::get('edit/{id}', 'edit');
+                    Route::post('update/{id}', 'update');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\Restaurant\RestaurantSupplierController::class)->prefix('supplier')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('save/{id?}', 'save');
+                    // Route::post('status/{id}', 'status');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                Route::controller(RestaurantOrderController::class)->prefix('order')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('details/{id}', 'details');
+                    Route::get('bill/{id}', 'bill');
+                    Route::get('print/{id}', 'printBill');
+                    Route::post('convert/{id}', 'convertToBill');
+                    Route::post('status/{id}', 'status');
+                    Route::post('extras/{id}', 'extras');
+                    Route::get('live', 'live');
+                    Route::get('live/data', 'liveData');
+                    Route::get('items/catalog', 'catalog');
+                    Route::post('{id}/items/add', 'addItem');
+                    Route::post('{id}/items/remove/{lineId}', 'removeItem');
+                });
+
+                // Sprint 5.2 — restaurant_order_channels CRUD (G1).
+                // The aggregator reconciliation report reads from index();
+                // vendors upsert their contracted commission % here.
+                Route::controller(\App\Http\Controllers\Api\Owner\RestaurantOrderChannelController::class)
+                    ->prefix('order-channels')->group(function () {
+                        Route::get('', 'index');
+                        Route::post('', 'upsert');
+                        Route::post('{id}/toggle', 'toggle');
+                        Route::post('{id}/delete', 'destroy');
+                    });
+
+                Route::controller(OrderPaymentController::class)->prefix('order/{id}/payments')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('', 'store');
+                });
+
+                Route::controller(KitchenController::class)->prefix('kitchen')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('kot/{id}', 'kot');
+                    Route::post('complete/{id}', 'complete');
+                });
+
+                Route::controller(RestoReportController::class)->prefix('report')->group(function () {
+                    Route::get('daily-sales', 'dailySales');
+                    Route::get('order-type-summary', 'orderTypeSummary');
+                    Route::get('top-items', 'topItems');
+                    Route::get('inventory-consumption', 'inventoryConsumption');
+                    Route::get('stock-on-hand', 'stockOnHand');
+                    Route::get('movement-summary', 'movementSummary');
+                    Route::get('cogs-summary', 'cogsSummary');
+                    Route::get('purchases-summary', 'purchasesSummary');
+                    Route::get('guest-room-payments', 'guestRoomPayments');
+                });
+
+                Route::controller(PosController::class)->prefix('pos')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('order', 'placeOrder');
+                    Route::get('print/{id}', 'print');
+                    Route::post('razorpay/initiate', 'initiateOnlinePayment');
+                    Route::get('razorpay/confirm/{order_id}/{rzp}', 'confirmOnlinePayment');
+                    Route::post('razorpay/verify', 'verifyOnlinePayment');
+                });
+            });
+
+            // Pricing Management Routes
+            Route::get('/pricing', [OwnerController::class, 'pricingDashboard']);
+            Route::prefix('pricing')->group(function () {
+                
+                // Seasonal Pricing Routes
+                Route::controller(SeasonalPricingController::class)->prefix('seasonal')->group(function () {
+                    Route::get('scope-options', 'scopeOptions');
+                    Route::get('', 'index');
+                    Route::get('create', 'create');
+                    Route::post('store', 'store');
+                    Route::get('{id}', 'show');
+                    Route::get('{id}/edit', 'edit');
+                    Route::put('{id}', 'update');
+                    Route::delete('{id}', 'destroy');
+                    Route::get('{id}/preview', 'getPreview');
+                    Route::get('stats/overview', 'getStats');
+                    Route::get('rules/applicable', 'getApplicableRules');
+                    Route::post('bulk-update', 'bulkUpdate');
+                    Route::post('{id}/duplicate', 'duplicate');
+                    Route::post('{id}/toggle-active', 'toggleActive');
+                    Route::get('calendar/view', 'getCalendarView');
+                });
+
+                // Demand-Based Pricing Routes
+                Route::controller(DemandPricingController::class)->prefix('demand')->group(function () {
+                    Route::get('scope-options', 'scopeOptions');
+                    Route::get('', 'index');
+                    Route::get('create', 'create');
+                    Route::post('store', 'store');
+                    Route::get('{id}', 'show');
+                    Route::get('{id}/edit', 'edit');
+                    Route::put('{id}', 'update');
+                    Route::delete('{id}', 'destroy');
+                    Route::get('occupancy/current', 'getCurrentOccupancy');
+                    Route::get('{id}/preview', 'getPreview');
+                    Route::get('stats/overview', 'getStats');
+                    Route::get('rules/applicable', 'getApplicableRules');
+                    Route::get('occupancy/trends', 'getOccupancyTrends');
+                    Route::post('simulate', 'simulatePricing');
+                    Route::post('{id}/toggle-active', 'toggleActive');
+                    Route::post('bulk-update', 'bulkUpdate');
+                });
+
+                // Discount Routes
+                Route::controller(DiscountController::class)->prefix('discounts')->group(function () {
+                    Route::get('scope-options', 'scopeOptions');
+                    Route::get('', 'index');
+                    Route::get('create', 'create');
+                    Route::post('store', 'store');
+                    Route::get('{id}', 'show');
+                    Route::get('{id}/edit', 'edit');
+                    Route::put('{id}', 'update');
+                    Route::delete('{id}', 'destroy');
+                    Route::get('{id}/preview', 'getPreview');
+                    Route::get('stats/overview', 'getStats');
+                    Route::get('rules/applicable', 'getApplicableRules');
+                    Route::get('type/{type}', 'getByType');
+                    Route::post('test-calculation', 'testDiscountCalculation');
+                    Route::post('{id}/toggle-active', 'toggleActive');
+                    Route::post('bulk-update', 'bulkUpdate');
+                    Route::post('{id}/duplicate', 'duplicate');
+                });
+
+                // Corporate Rate Routes
+                Route::controller(CorporateRateController::class)->prefix('corporate')->group(function () {
+                    Route::get('scope-options', 'scopeOptions');
+                    Route::get('', 'index');
+                    Route::get('create', 'create');
+                    Route::post('store', 'store');
+                    Route::get('search', 'search');
+                    Route::get('companies', 'getCompanies');
+                    Route::get('expiring', 'getExpiringRates');
+                    Route::get('stats/overview', 'getStats');
+                    Route::get('company/{company}', 'getByCompany');
+                    Route::get('{id}', 'show');
+                    Route::get('{id}/edit', 'edit');
+                    Route::put('{id}', 'update');
+                    Route::delete('{id}', 'destroy');
+                    Route::get('{id}/preview', 'getPreview');
+                    Route::post('{id}/renew', 'renewContract');
+                    Route::post('{id}/toggle-active', 'toggleActive');
+                    Route::post('bulk-update', 'bulkUpdate');
+                });
+
+                // Pricing Logs Route
+                Route::get('logs', [OwnerController::class, 'pricingLogs']);
+
+                // Muhurat calendar — auspicious dates that stack a multiplier
+                // onto any matching pricing rule (banquet / resort).
+                Route::controller(\App\Http\Controllers\Api\Owner\MuhuratCalendarController::class)
+                    ->prefix('muhurat')->group(function () {
+                        Route::get('', 'index');
+                        Route::post('', 'store');
+                        Route::post('bulk', 'bulkUpload');
+                        Route::post('{id}/delete', 'destroy');
+                    });
+
+                // Sprint 6.2 — excise stock register (bar mode). Vendors
+                // generate daily brand-wise snapshots and submit them to
+                // the state excise portal.
+                Route::controller(\App\Http\Controllers\Api\Owner\ExciseRegisterController::class)
+                    ->prefix('excise-register')->group(function () {
+                        Route::get('', 'index');
+                        Route::post('generate', 'generate');
+                        Route::post('{id}/physical', 'physical');
+                        Route::post('{id}/submit', 'submit');
+                    });
+                
+                // Pricing Preview Route
+                Route::post('preview', [\App\Http\Controllers\PricingController::class, 'getPricingPreview']);
+            });
+
+            Route::controller(BookRoomController::class)->group(function () {
+                Route::get('book-room', 'room');
+                Route::post('room-book', 'book');
+                Route::post('booking/save', 'book');
+                Route::get('room/search', 'searchRoom');
+                Route::post('room/session-data/update', 'updateRoomSessionData');
+                Route::get('available_room', 'getRooms');
+                Route::post('available-rooms', 'availableRooms');
+            });
+
+            Route::name('booking.')->prefix('booking')->group(function () {
+
+                Route::controller(BookingController::class)->group(function () {
+                    Route::get('all-bookings', 'allBookingList');
+                    Route::get('approved', 'activeBookings');
+                    Route::get('canceled-bookings', 'canceledBookingList');
+                    Route::get('checked-out-booking', 'checkedOutBookingList');
+                    Route::get('todays/booked-room', 'todaysBooked');
+                    Route::get('todays/check-in', 'todayCheckInBooking');
+                    Route::get('todays/checkout', 'todayCheckoutBooking');
+                    Route::get('refundable', 'refundableBooking');
+                    Route::get('checkout/delayed', 'delayedCheckout');
+                    Route::get('details/{id}', 'bookingDetails');
+                    Route::get('booked-rooms/{id}', 'bookedRooms');
+                    
+                    // Grace Period & Late Checkout Routes
+                    Route::get('check-grace-period/{id}', 'checkGracePeriod');
+                    Route::post('process-late-checkout/{id}', 'processLateCheckout');
+                    Route::get('late-checkout-bookings', 'lateCheckoutBookings');
+                    
+                    // Waiver Routes
+                    Route::post('waiver/apply/{id}', 'applyWaiver');
+                    Route::get('waiver-applied-bookings', 'waiverAppliedBookings');
+                    
+                    // Loyalty Routes
+                    Route::post('loyalty-note/{id}', 'addLoyaltyNote');
+                });
+
+                Route::controller(ManageBookingController::class)->group(function () {
+                    Route::post('key/handover/{id}', 'handoverKey');
+                    Route::post('booking-merge/{id}', 'mergeBooking');
+
+                    Route::get('bill-payment/{id}', 'paymentView');
+                    Route::post('bill-payment/{id}', 'payment');
+
+                    Route::post('add-charge/{id}', 'addExtraCharge');
+                    Route::post('subtract-charge/{id}', 'subtractExtraCharge');
+
+                    Route::get('booking-checkout/{id}', 'checkOutPreview');
+                    Route::post('booking-checkout/{id}', 'checkOut');
+
+                    Route::get('premium-service/details/{id}', 'extraServiceDetail');
+                    Route::get('booking-invoice/{id}', 'generateInvoice');
+                });
+
+                Route::controller(CancelBookingController::class)->group(function () {
+                    Route::get('cancel/{id}', 'cancelBooking');
+                    Route::post('cancel-full/{id}', 'cancelFullBooking');
+                    Route::post('booked-room/cancel/{id}', 'cancelSingleBookedRoom');
+                    Route::post('cancel-booking/{id}', 'cancelBookingByDate');
+                });
+
+                Route::controller(BookingController::class)->group(function () {
+                    Route::get('extend/{id}', 'extendBooking');
+                    Route::post('extend/{id}', 'extendBookingStore');
+                });
+            });
+            
+            // Printer detection route (outside booking group)
+            Route::post('printer/detect', [PrinterController::class, 'detectPrinters']);
+
+            Route::controller(BookingController::class)->prefix('booking')->group(function () {
+                Route::get('upcoming/check-in', 'upcomingCheckIn');
+                Route::get('upcoming/checkout', 'upcomingCheckout');
+                Route::get('pending/check-in', 'pendingCheckIn');
+                Route::get('delayed/checkout', 'delayedCheckouts');
+            });
+
+            Route::controller(BookingExtraServiceController::class)->prefix('premium-service')->group(function () {
+                Route::get('all', 'list');
+                Route::get('add-new', 'addNew');
+                Route::post('add', 'addService');
+                Route::post('delete/{id}', 'delete');
+            });
+
+            Route::controller(ManageBookingRequestController::class)->prefix('booking')->group(function () {
+                Route::get('requests', 'index');
+                Route::get('request/detail/{id}', 'approve');
+                Route::post('request/cancel/{id}', 'cancel');
+                Route::post('assign-room', 'assignRoom');
+            });
+
+            // New Report Routes
+            Route::controller(\App\Http\Controllers\Api\Owner\BarReportController::class)->prefix('bar/report')->group(function () {
+                Route::get('daily-sales', 'dailySales');
+                Route::get('top-items', 'topItems');
+                Route::get('inventory-consumption', 'inventoryConsumption');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\BanquetReportController::class)->prefix('banquet/report')->group(function () {
+                Route::get('bookings', 'bookings');
+                Route::get('revenue', 'revenue');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\GstReportController::class)->prefix('gst/report')->group(function () {
+                Route::get('gstr1', 'gstr1');
+                Route::get('gstr3b', 'gstr3b');
+                Route::get('gstr9', 'gstr9');
+                Route::get('cmp08', 'cmp08');
+                Route::get('gstr4', 'gstr4');
+            });
+
+            // Operations
+
+            Route::controller(\App\Http\Controllers\Api\Owner\CleaningWorkflowController::class)->prefix('cleaning')->group(function () {
+                Route::get('', 'index');
+                Route::get('create', 'create');
+                Route::post('', 'store');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\MaintenanceController::class)->prefix('maintenance')->group(function () {
+                Route::get('', 'index');
+                Route::get('create', 'create');
+                Route::post('', 'store');
+                Route::post('{id}/status', 'updateStatus');
+            });
+
+            // Analytics & Integrations
+            Route::controller(\App\Http\Controllers\Api\Owner\GuestAnalyticsController::class)->prefix('analytics')->group(function () {
+                Route::get('guests', 'index');
+            });
+
+            // Website Builder
+            Route::controller(\App\Http\Controllers\Api\Owner\WebsiteBuilderController::class)->prefix('website')->group(function () {
+                Route::get('', 'index');
+                Route::get('setup', 'settingsForm');
+                Route::get('settings', 'settingsForm');
+                Route::post('settings', 'updateSettings');
+
+                // Features
+                Route::get('features', 'featuresIndex');
+                Route::post('features', 'storeFeature');
+                Route::post('features/{id}', 'updateFeature');
+                Route::post('features/delete/{id}', 'deleteFeature');
+
+                // Testimonials
+                Route::get('testimonials', 'testimonialsIndex');
+                Route::post('testimonials/{id}/approve', 'approveTestimonial');
+                Route::post('testimonials/delete/{id}', 'deleteTestimonial');
+
+                // Sliders
+                Route::get('sliders', 'slidersIndex');
+                Route::post('sliders', 'storeSlider');
+                Route::post('sliders/{id}', 'updateSlider');
+                Route::post('sliders/delete/{id}', 'deleteSlider');
+                Route::post('sliders/{id}/image', 'storeSliderImage');
+                Route::post('sliders/image/{id}/update', 'updateSliderImage');
+                Route::post('sliders/image/delete/{id}', 'deleteSliderImage');
+
+                // FAQs
+                Route::get('faqs', 'faqIndex');
+                Route::post('faqs', 'storeFaq');
+                Route::post('faqs/{id}', 'updateFaq');
+                Route::post('faqs/delete/{id}', 'deleteFaq');
+
+                // Brands
+                Route::get('brands', 'brandsIndex');
+                Route::post('brands', 'storeBrand');
+                Route::post('brands/{id}', 'updateBrand');
+                Route::post('brands/delete/{id}', 'deleteBrand');
+                
+                // Pages
+                Route::prefix('pages')->group(function () {
+                    Route::get('', 'pagesIndex');
+                    Route::get('create', 'createPageForm');
+                    Route::post('store', 'storePage');
+                    Route::get('edit/{id}', 'editPageForm');
+                    Route::post('update/{id}', 'updatePage');
+                    Route::post('delete/{id}', 'deletePage');
+                });
+
+                // Features
+                Route::prefix('features')->group(function () {
+                    Route::get('', 'featuresIndex');
+                    Route::post('store', 'storeFeature');
+                    Route::post('update/{id}', 'updateFeature');
+                    Route::post('delete/{id}', 'deleteFeature');
+                });
+
+                // Testimonials
+                Route::prefix('testimonials')->group(function () {
+                    Route::get('', 'testimonialsIndex');
+                    Route::post('store', 'storeTestimonial');
+                    Route::post('update/{id}', 'updateTestimonial');
+                    Route::post('approve/{id}', 'approveTestimonial');
+                    Route::post('delete/{id}', 'deleteTestimonial');
+                });
+
+                // Sliders
+                Route::prefix('sliders')->group(function () {
+                    Route::get('', 'slidersIndex');
+                    Route::post('store', 'storeSlider');
+                    Route::post('update/{id}', 'updateSlider');
+                    Route::post('delete/{id}', 'deleteSlider');
+                    
+                    Route::post('image/store', 'storeSliderImage');
+                    Route::post('image/delete/{id}', 'deleteSliderImage');
+                });
+
+                // FAQs
+                Route::prefix('faqs')->group(function () {
+                    Route::get('', 'faqIndex');
+                    Route::post('store', 'storeFaq');
+                    Route::post('update/{id}', 'updateFaq');
+                    Route::post('delete/{id}', 'deleteFaq');
+                });
+
+                // Brands
+                Route::prefix('brands')->group(function () {
+                    Route::get('', 'brandsIndex');
+                    Route::post('store', 'storeBrand');
+                    Route::post('update/{id}', 'updateBrand');
+                    Route::post('delete/{id}', 'deleteBrand');
+                });
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\MapsController::class)->prefix('maps')->group(function () {
+                Route::get('', 'index');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\WeatherController::class)->prefix('weather')->group(function () {
+                Route::get('', 'index');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\SocialController::class)->prefix('social')->group(function () {
+                Route::get('reviews', 'reviews');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\FinancialReportController::class)->prefix('financial')->group(function () {
+                Route::get('', 'index');
+            });
+
+            
+
+            Route::get('hotels/create', [\App\Http\Controllers\Api\Owner\HotelController::class, 'create']);
+
+            Route::controller(\App\Http\Controllers\Api\Owner\HousekeepingController::class)->prefix('housekeeping')->group(function () {
+                Route::get('', 'index');
+                Route::get('create', 'create');
+                Route::post('store', 'store');
+                Route::get('{id}', 'show');
+                Route::post('{id}/update', 'update');
+                Route::post('{id}/delete', 'delete');
+                Route::post('{id}/checklist/{checklistId}', 'toggleChecklistItem');
+                Route::post('{id}/consumables', 'updateConsumables');
+                // Route::post('status/{id}', 'status');
+
+                // Products
+                Route::get('products', 'productIndex');
+                Route::post('products/store', 'productStore');
+                Route::post('products/update/{id}', 'productUpdate');
+                Route::post('products/delete/{id}', 'productDelete');
+
+                // Checklist
+                Route::get('checklist', 'checklistIndex');
+                Route::post('checklist/store', 'checklistStore');
+                Route::post('checklist/update/{id}', 'checklistUpdate');
+                Route::post('checklist/delete/{id}', 'checklistDelete');
+
+                // Laundry
+                Route::get('laundry', 'laundryIndex');
+                Route::post('laundry/store', 'laundryStore');
+                Route::post('laundry/update/{id}', 'laundryUpdate');
+                Route::post('laundry/delete/{id}', 'laundryDelete');
+
+                // QR Code
+                Route::get('qr-codes', 'qrCodeIndex');
+                Route::post('qr-scan', 'qrCodeScan');
+                Route::get('qr-scan/{id}', 'qrCodeScanAction');
+
+                Route::get('requests', 'index');
+                Route::post('requests/{id}/status', 'updateStatus');
+            });
+
+            // Laundry Operations
+            Route::controller(\App\Http\Controllers\Api\Owner\LaundryController::class)->prefix('operations/laundry')->group(function () {
+                Route::get('', 'index');
+                Route::post('{id}/status', 'updateStatus');
+            });
+
+            // WhatsApp
+            Route::controller(\App\Http\Controllers\Api\Owner\WhatsAppController::class)->prefix('whatsapp')->group(function () {
+                Route::get('', 'index');
+                Route::post('', 'update');
+            });
+
+            // HRM
+            Route::prefix('hrm')->group(function () {
+                // General HRM (Departments, Positions, Jobs)
+                Route::controller(\App\Http\Controllers\Api\Owner\HrmController::class)->group(function () {
+                    // Departments
+                    Route::get('departments', 'departmentIndex');
+                    Route::post('departments/store', 'departmentStore');
+                    Route::post('departments/update/{id}', 'departmentUpdate');
+                    Route::post('departments/delete/{id}', 'departmentDelete');
+
+                    // Positions
+                    Route::get('positions', 'positionIndex');
+                    Route::post('positions/store', 'positionStore');
+                    Route::post('positions/update/{id}', 'positionUpdate');
+                    Route::post('positions/delete/{id}', 'positionDelete');
+
+
+                });
+
+                // Attendance
+                Route::controller(\App\Http\Controllers\Api\Owner\HrmAttendanceController::class)->prefix('attendance')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('store', 'store');
+                    Route::post('update/{id}', 'update');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                // Payroll
+                Route::controller(\App\Http\Controllers\Api\Owner\HrmPayrollController::class)->prefix('payroll')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('store', 'store');
+                    Route::post('update/{id}', 'update');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                // Leave Management
+                Route::controller(\App\Http\Controllers\Api\Owner\HrmLeaveController::class)->prefix('leave')->group(function () {
+                    // Types
+                    Route::get('types', 'typeIndex');
+                    Route::post('types/store', 'typeStore');
+                    Route::post('types/update/{id}', 'typeUpdate');
+                    Route::post('types/delete/{id}', 'typeDelete');
+                    
+                    // Requests
+                    Route::get('', 'index');
+                    Route::post('store', 'store');
+                    Route::post('update/{id}', 'update');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                // Holiday Management
+                Route::controller(\App\Http\Controllers\Api\Owner\HrmHolidayController::class)->prefix('holiday')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('store', 'store');
+                    Route::post('update/{id}', 'update');
+                    Route::post('delete/{id}', 'delete');
+                });
+
+                // Duty Roster
+                Route::controller(\App\Http\Controllers\Api\Owner\DutyRosterController::class)->prefix('roster')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('store', 'store');
+                    Route::post('update/{id}', 'update');
+                    Route::post('delete/{id}', 'delete');
+                });
+            });
+
+            // Car Parking
+            Route::controller(\App\Http\Controllers\Api\Owner\CarParkingController::class)->prefix('parking')->group(function () {
+                // Zones
+                Route::get('zones', 'zoneIndex');
+                Route::post('zones/store', 'zoneStore');
+                Route::post('zones/update/{id}', 'zoneUpdate');
+                Route::post('zones/delete/{id}', 'zoneDelete');
+
+                // Slots
+                Route::get('slots', 'slotIndex');
+                Route::post('slots/store', 'slotStore');
+                Route::post('slots/update/{id}', 'slotUpdate');
+                Route::post('slots/delete/{id}', 'slotDelete');
+
+                // Vehicles
+                Route::get('vehicles', 'vehicleIndex');
+                Route::post('vehicles/entry', 'vehicleEntry');
+                Route::post('vehicles/exit/{id}', 'vehicleExit');
+                Route::get('history', 'history');
+            });
+
+            // Report
+            Route::controller(ReportController::class)->prefix('report')->group(function () {
+                Route::get('transaction', 'transaction');
+                Route::get('email/detail/{id}', 'emailDetails');
+                Route::get('payments/received/history', 'paymentsReceived');
+                Route::get('payment/returned/history', 'paymentReturned');
+                Route::get('bookings', 'bookings');
+                Route::get('booking-actions', 'bookingSituationHistory');
+                Route::get('late-checkouts', 'lateCheckouts');
+                Route::get('waived-amounts', 'waivedAmounts');
+                Route::get('loyalty-tracking', 'loyaltyTracking');
+                Route::get('aggregated/overview', 'aggregatedOverview');
+                Route::get('aggregated/hotel-comparison', 'hotelComparison');
+                Route::get('aggregated/vendor-summary', 'vendorSummary');
+            });
+
+            Route::controller(\App\Http\Controllers\Api\Owner\PermissionController::class)->prefix('permissions')->group(function () {
+                Route::get('', 'index');
+                Route::post('update-permissions', 'updatePermissions');
+            });
+
+            // Withdraw
+            Route::controller(\App\Http\Controllers\Api\Owner\WithdrawController::class)->prefix('withdraw')->group(function () {
+                Route::get('', 'withdrawMoney');
+                Route::post('', 'withdrawStore');
+                Route::get('preview', 'withdrawPreview');
+                Route::post('preview', 'withdrawSubmit');
+                Route::get('history', 'withdrawLog');
+                // Mobile-friendly atomic submission (method_id + amount + form_data
+                // in one request — bypasses the session-based web flow).
+                Route::post('submit', 'apiSubmit');
+            });
+
+            // Guest Management (registered + in-house guests)
+            Route::controller(\App\Http\Controllers\Api\Owner\GuestController::class)->prefix('guests')->group(function () {
+                Route::get('', 'index');
+                Route::get('in-house', 'inHouse');
+                Route::get('outlets', 'outletsByModule');
+                Route::get('{id}', 'show');
+                Route::post('{id}/toggle', 'toggle');
+                Route::get('export/csv', 'export');
+            });
+
+            // KYC Management
+            Route::controller(\App\Http\Controllers\Api\Owner\KycController::class)->prefix('kyc')->group(function () {
+                Route::get('', 'index');
+                Route::get('show/{guest}', 'show');
+                Route::get('download/{guest}/{type}', 'download');
+                Route::get('signed-url/{guest}/{type}', 'signedUrl');
+                Route::get('export', 'export');
+            });
+
+            // Website Builder
+            Route::controller(\App\Http\Controllers\Api\Owner\WebsiteBuilderController::class)->prefix('website')->group(function () {
+                Route::get('', 'index');
+                Route::get('/settings', 'settingsForm');
+                Route::post('/settings', 'updateSettings');
+                
+                Route::get('/pages', 'pagesIndex');
+                Route::get('/pages/create', 'createPageForm');
+                Route::post('/pages', 'storePage');
+                Route::get('/pages/{id}/edit', 'editPageForm');
+                Route::post('/pages/{id}', 'updatePage');
+                Route::delete('/pages/{id}', 'deletePage');
+            });
+
+            // Changelog
+            Route::controller(\App\Http\Controllers\Api\Owner\ChangelogController::class)->prefix('changelog')->group(function () {
+                Route::get('', 'index');
+                Route::get('show/{version}', 'show');
+                Route::post('mark-viewed', 'markAsViewed');
+                Route::get('unviewed', 'getUnviewed');
+                Route::get('latest', 'getLatest');
+            });
+        });
+
+        //Support ticket
+        Route::controller(TicketController::class)->prefix('ticket')->group(function () {
+            Route::get('', 'supportTicket');
+            Route::get('/new', 'openSupportTicket');
+            Route::post('/create', 'storeSupportTicket');
+            Route::get('/view/{ticket}', 'viewTicket');
+            Route::post('/reply/{ticket}', 'replyTicket');
+            Route::post('/close/{ticket}', 'closeTicket');
+            Route::get('/download/{ticket}', 'ticketDownload');
+        });
+
+        //payment
+        Route::controller('\App\Http\Controllers\Gateway\PaymentController')->prefix('payment')->group(function () {
+            Route::any('/', 'deposit');
+            Route::post('insert', 'depositInsert');
+            Route::get('confirm', 'depositConfirm');
+            Route::get('manual', 'manualDepositConfirm');
+            Route::post('manual', 'manualDepositUpdate');
+        });
+
+        //razorpay payment
+        Route::controller('\App\Http\Controllers\Api\Owner\RazorpayController')->prefix('payment/razorpay')->group(function () {
+            Route::get('confirm/{trx}', 'confirm');
+            Route::post('callback', 'callback');
+            Route::post('create-order', 'createOrder');
+        });
+        
+        Route::controller(\App\Http\Controllers\Api\Owner\OwnerFeatureController::class)->prefix('features')->group(function () {
+            Route::post('checkout', 'checkout');
+            Route::get('razorpay/confirm/{trx}', 'razorpayConfirm');
+            Route::post('razorpay/verify', 'verify');
+            Route::get('success', 'success');
+            // Event & Banquet Module
+            Route::prefix('events')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\EventVenueController::class)->prefix('venues')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('/create', 'create');
+                    Route::post('/store', 'store');
+                    Route::get('/edit/{id}', 'edit');
+                    Route::post('/update/{id}', 'update');
+                    Route::post('/destroy/{id}', 'destroy');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\EventPackageController::class)->prefix('packages')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('/create', 'create');
+                    Route::post('/store', 'store');
+                    Route::get('/edit/{id}', 'edit');
+                    Route::post('/update/{id}', 'update');
+                    Route::post('/destroy/{id}', 'destroy');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\EventBookingController::class)->prefix('bookings')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('/create', 'create');
+                    Route::post('/store', 'store');
+                    Route::get('/beo/{id}', 'beo');
+                    Route::post('/razorpay/initiate/{id}', 'initiateRazorpay');
+                    Route::post('/razorpay/verify/{id}', 'verifyRazorpay');
+                });
+            });
+
+            // Bar Module
+            Route::prefix('bar')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarItemController::class)->prefix('items')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('store', 'store');
+                    Route::post('update/{id}', 'update');
+                    Route::post('destroy/{id}', 'destroy');
+                    Route::post('status/{id}', 'toggleStatus');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarOrderController::class)->prefix('orders')->group(function () {
+                    Route::get('', 'index');
+                    Route::post('status/{id}', 'status');
+                    Route::post('razorpay/initiate/{id}', 'initiateRazorpay');
+                    Route::post('razorpay/verify/{id}', 'verifyRazorpay');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarOrderController::class)->prefix('pos')->group(function () {
+                    Route::get('', 'pos');
+                    Route::post('order', 'placeOrder');
+                });
+            });
+
+            // Resort Module
+            Route::prefix('resort')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortBookingApiController::class)->prefix('bookings')->group(function () {
+                    Route::get('', 'index');
+                    Route::get('/stats/overview', 'stats');
+                    Route::post('/store', 'store');
+                    Route::post('/confirm/{id}', 'confirm');
+                    Route::post('/arrive/{id}', 'arrive');
+                    Route::post('/complete/{id}', 'complete');
+                    Route::post('/cancel/{id}', 'cancel');
+                    Route::post('/payment/{id}', 'recordPayment');
+                    Route::post('/razorpay/initiate/{id}', 'initiateRazorpay');
+                    Route::post('/razorpay/verify/{id}', 'verifyRazorpay');
+                    Route::get('/{id}', 'detail');
+                });
+
+                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortPackageApiController::class)->group(function () {
+                    Route::get('/packages', 'index');
+                    Route::post('/packages/store', 'store');
+                    Route::post('/packages/update/{id}', 'update');
+                    Route::post('/packages/status/{id}', 'status');
+                    Route::get('/activities', 'activities');
+                    Route::post('/activities/store', 'storeActivity');
+                    Route::post('/activities/status/{id}', 'activityStatus');
+                });
+            });
+
+            // Thermal Printing Routes
+            Route::get('print/bot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printBarBill']);
+            Route::get('print/kot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printRestaurantBill']);
+
+            // Business Outlets (vendor-scoped CRUD)
+            // Sub-routes intentionally use no leading slash — `Route::get('/')`
+            // inside a prefix group creates `business-outlets/` (trailing slash)
+            // which 404s clients that hit `business-outlets` without one.
+            Route::controller(\App\Http\Controllers\Api\Owner\BusinessOutletController::class)->prefix('business-outlets')->group(function () {
+                Route::get('', 'index');
+                Route::post('store', 'store');
+                Route::post('{id}/update', 'update');
+                Route::post('{id}/delete', 'destroy');
+                Route::post('{id}/toggle-status', 'toggleStatus');
+                Route::get('{id}', 'show');
+            });
+
+            // Loyalty (Phase B2 — vendor manages rewards + fulfils redemptions)
+            Route::controller(\App\Http\Controllers\Api\Owner\LoyaltyController::class)->prefix('loyalty')->group(function () {
+                Route::get('rewards', 'rewards');
+                Route::get('rewards/{id}', 'rewardShow');
+                Route::post('rewards/store', 'rewardStore');
+                Route::post('rewards/{id}/update', 'rewardUpdate');
+                Route::post('rewards/{id}/delete', 'rewardDestroy');
+                Route::post('rewards/{id}/toggle-status', 'rewardToggle');
+
+                Route::get('redemptions', 'redemptions');
+                Route::post('redemptions/{id}/fulfill', 'redemptionFulfill');
+                Route::post('redemptions/{id}/cancel', 'redemptionCancel');
+            });
+
+        });
+    });
+});
+            Route::controller(ManageHotelController::class)->prefix('hotels')->group(function () {
+                Route::get('', 'index');
+                Route::post('store', 'store');
+                Route::get('{id}/edit', 'edit');
+                Route::match(['put', 'post'], '{id}/update', 'update');
+                Route::post('{id}/toggle-active', 'toggleActive');
+                Route::post('{id}/set-default', 'setDefault');
+                Route::delete('{id}', 'destroy');
+                Route::get('search/cities', 'searchCities');
+                Route::get('search/locations', 'searchLocations');
+            });

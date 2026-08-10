@@ -1,0 +1,417 @@
+<?php
+
+namespace App\Http\Controllers\Api\Owner\Restaurant;
+
+use App\Http\Controllers\Controller;
+use App\Models\Restaurant\RestaurantCategory;
+use App\Models\Restaurant\RestaurantItem;
+use App\Models\Restaurant\RestaurantTable;
+use App\Models\Restaurant\RestaurantOrder;
+use App\Models\Restaurant\RestaurantInventoryItem;
+use App\Models\Restaurant\RestaurantInventoryMovement;
+use App\Models\Booking;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Razorpay\Api\Api;
+
+class PosController extends Controller
+{
+    protected $razorpay;
+
+    public function __construct()
+    {
+        $key = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        $this->razorpay = new Api($key, $secret);
+    }
+    public function index()
+    {
+        
+        $categories = RestaurantCategory::currentOwner()->orderBy('name')->get();
+        $foodItems = RestaurantItem::currentOwner()->with(['group', 'variants'])->where('is_active', true)->orderBy('name')->get();
+        $tables = RestaurantTable::forCurrentVendor()
+            ->where('is_active', true)
+            // Numeric-aware ordering: if the last token is a number, sort by it, otherwise fall back to name
+            ->orderByRaw("CASE WHEN name REGEXP '.*[0-9]$' THEN CAST(SUBSTRING_INDEX(name, ' ', -1) AS UNSIGNED) ELSE 999999 END")
+            ->orderBy('name')
+            ->get();
+        $bookings = Booking::currentOwner()->active()
+            ->with(['user:id,firstname,lastname', 'guest:id,name', 'activeBookedRooms.room:id,room_number'])
+            ->orderByDesc('id')
+            ->take(100)
+            ->get(['id', 'user_id', 'guest_id', 'check_in']);
+        $general = gs();
+        return responseSuccess('success', ['Data fetched successfully'], ['categories' => $categories, 'foodItems' => $foodItems, 'tables' => $tables, 'bookings' => $bookings, 'general' => $general]);
+    }
+
+    public function placeOrder(Request $request)
+    {
+        $request->validate([
+            'mode' => 'required|in:dine_in,takeaway,room_delivery',
+            'guest_type' => 'required|in:new,hotel_guest',
+            'table_id' => 'required_if:mode,dine_in|nullable|exists:restaurant_tables,id',
+            'booking_id' => 'nullable|exists:bookings,id',
+            'charge_to_room' => 'nullable|boolean',
+            'guest_name' => 'nullable|string|max:120',
+            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,upi,card,online',
+            'items' => 'required|array|min:1',
+            'items.*.id' => 'required|exists:restaurant_items,id',
+            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.variant_id' => 'nullable|exists:restaurant_item_variants,id',
+            'customer_gstin' => 'nullable|string|max:15',
+            'place_of_supply' => 'nullable|string|max:2',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $order = new RestaurantOrder();
+            $order->vendor_id = getOwnerParentId();
+            if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'owner_id')) {
+                $order->owner_id = getOwnerParentId();
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'outlet_id')) {
+                $order->outlet_id = getCurrentOutletId() ?: null;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'hotel_id')) { $order->hotel_id = getCurrentHotelId(); }
+            $order->mode = $request->mode;
+            $order->table_id = $request->mode === 'dine_in' ? $request->table_id : null;
+
+            if ($request->guest_type === 'hotel_guest') {
+                if (!$request->booking_id) {
+                    return response()->json(['message' => 'Select booking for hotel guest'], 422);
+                }
+                $booking = Booking::currentOwner()->active()->with(['user:id,firstname,lastname', 'guest:id,name', 'activeBookedRooms.room:id,room_number'])->find($request->booking_id);
+                if (!$booking) {
+                    return response()->json(['message' => 'Booking not found or inactive'], 422);
+                }
+                $order->booking_id = $booking->id;
+                $order->room_no_snapshot = $booking->activeBookedRooms->first()?->room?->room_number;
+                $order->guest_name_snapshot = $booking->guest->name ?? trim(($booking->user->firstname ?? '') . ' ' . ($booking->user->lastname ?? '')) ?: null;
+                $order->charge_to_room = (bool) $request->charge_to_room;
+                $order->payment_method = $request->charge_to_room ? null : $request->payment_method;
+            } else {
+                $order->guest_name_snapshot = $request->guest_name;
+                $order->charge_to_room = false;
+                $order->payment_method = $request->payment_method;
+            }
+
+            $order->subtotal = 0;
+            $order->tax_total = 0;
+            $order->discount_total = 0;
+            $order->grand_total = 0;
+            $order->paid_amount = 0;
+            // Fallback to handle the id=0 PRIMARY KEY collision on legacy DBs
+            // where AUTO_INCREMENT was dropped. The migration
+            // 2026_06_06_120000_ensure_restaurant_order_pks_autoincrement
+            // permanently fixes the schema; this block remains as a safety net.
+            // Wrap in a transaction with row-level lock to make max(id)+1
+            // race-safe against concurrent POS terminals.
+            try {
+                $order->save();
+            } catch (\Illuminate\Database\QueryException $qe) {
+                if (!str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
+                    throw $qe;
+                }
+                DB::transaction(function () use ($order) {
+                    $nextId = (int) DB::table('restaurant_orders')
+                        ->lockForUpdate()
+                        ->max('id') + 1;
+                    $order->id = $nextId > 0 ? $nextId : 1;
+                    $order->save();
+                });
+            }
+
+            $totalAmount = 0;
+            foreach ($request->items as $itemData) {
+                $item = RestaurantItem::currentOwner()->find($itemData['id']);
+                if (!$item) {
+                    continue;
+                }
+                
+                $price = $item->price;
+                $variantId = null;
+
+                if (isset($itemData['variant_id']) && $itemData['variant_id']) {
+                    $variant = \App\Models\Restaurant\RestaurantItemVariant::find($itemData['variant_id']);
+                    if ($variant && $variant->item_id == $item->id) {
+                        $price = $variant->price;
+                        $variantId = $variant->id;
+                    }
+                }
+
+                $lineTotal = (float) $price * (int) $itemData['quantity'];
+                try {
+                    $order->items()->create([
+                        'item_id' => $item->id,
+                        'variant_id' => $variantId,
+                        'qty' => (int) $itemData['quantity'],
+                        'price' => $price,
+                        'total' => $lineTotal,
+                    ]);
+                } catch (\Illuminate\Database\QueryException $qe) {
+                    if (!str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
+                        throw $qe;
+                    }
+                    DB::transaction(function () use ($order, $item, $variantId, $itemData, $price, $lineTotal) {
+                        $nextLineId = (int) DB::table('restaurant_order_items')
+                            ->lockForUpdate()
+                            ->max('id') + 1;
+                        DB::table('restaurant_order_items')->insert([
+                            'id' => $nextLineId > 0 ? $nextLineId : 1,
+                            'order_id' => $order->id,
+                            'item_id' => $item->id,
+                            'variant_id' => $variantId,
+                            'qty' => (int) $itemData['quantity'],
+                            'price' => $price,
+                            'total' => $lineTotal,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    });
+                }
+                $totalAmount += $lineTotal;
+            }
+
+            $parentOwnerId = getOwnerParentId();
+            $parentOwner = \App\Models\Owner::where('id', $parentOwnerId)->with('hotelSetting')->first();
+            $hotelSetting = $parentOwner ? $parentOwner->hotelSetting : null;
+            
+            $gstRate = \App\Lib\TaxHelper::computeFnbGstRate($hotelSetting, 5.0);
+            $taxAmount = ($totalAmount * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($totalAmount, $gstRate, 'intra');
+
+            $order->subtotal = $totalAmount;
+            $order->tax_total = $taxAmount;
+            $order->cgst_amount = $splits['cgst'];
+            $order->sgst_amount = $splits['sgst'];
+            $order->igst_amount = 0;
+            $order->grand_total = $totalAmount + $taxAmount;
+            $order->customer_gstin = $request->customer_gstin;
+            $order->place_of_supply = $request->place_of_supply;
+            $order->hsn_code = '996331';
+            $order->save();
+
+            if ($order->charge_to_room && $order->booking_id && \Illuminate\Support\Facades\Schema::hasTable('booking_restaurant_charges')) {
+                $charge = [
+                    'vendor_id' => getOwnerParentId(),
+                    'booking_id' => $order->booking_id,
+                    'room_no_snapshot' => $order->room_no_snapshot,
+                    'guest_name_snapshot' => $order->guest_name_snapshot,
+                    'order_id' => $order->id,
+                    'amount' => $order->grand_total,
+                    'description' => 'Restaurant POS order',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('booking_restaurant_charges', 'outlet_id')) {
+                    $charge['outlet_id'] = getCurrentOutletId() ?: null;
+                }
+                if (\Illuminate\Support\Facades\Schema::hasColumn('booking_restaurant_charges', 'hotel_id')) {
+                    $charge['hotel_id'] = getCurrentHotelId() ?: null;
+                }
+                DB::table('booking_restaurant_charges')->insert($charge);
+            }
+
+            if ($order->mode === 'dine_in' && $order->table_id) {
+                $table = RestaurantTable::find($order->table_id);
+                if ($table) {
+                    $table->is_occupied = true;
+                    $table->save();
+                }
+            }
+
+            $owner = authOwner();
+            $outlet = \App\Models\BusinessOutlet::find(getCurrentOutletId());
+            $upiId = ($outlet && $outlet->upi_id) ? $outlet->upi_id : ($owner->upi_id ?: 'pixelgo@upi');
+            $upiName = ($outlet && $outlet->upi_name) ? $outlet->upi_name : ($owner->upi_name ?: (($owner->firstname || $owner->lastname) ? trim($owner->firstname . ' ' . $owner->lastname) : 'PixelGo HMS'));
+            
+            $upiString = "upi://pay?pa=" . $upiId . "&pn=" . urlencode($upiName) . "&am=" . number_format($order->grand_total, 2, '.', '') . "&tr=RESTO" . $order->id . "&tn=RestoOrder" . $order->id . "&cu=INR";
+            $qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($upiString);
+
+            DB::commit();
+            return response()->json([
+                'success' => 'Order placed successfully.', 
+                'order_id' => $order->id,
+                'upi_string' => $upiString,
+                'qr_code_url' => $qrCodeUrl,
+                'amount' => $order->grand_total,
+                'payment_method' => $order->payment_method
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('POS order failed', ['error' => $e->getMessage()]);
+            return response()->json(['message' => 'Unable to place order. Please try again.'], 500);
+        }
+    }
+
+    public function print($id)
+    {
+        $order = RestaurantOrder::with(['items.item', 'items.variant', 'table'])
+            ->forCurrentVendor()
+            ->findOrFail($id);
+        $general = gs();
+            $hotel = \App\Models\HotelSetting::where('owner_id', getOwnerParentId())->where('hotel_id', getCurrentHotelId())->first();
+            return responseSuccess('success', ['Data fetched successfully'], ['order' => $order, 'general' => $general, 'hotel' => $hotel]);
+    }
+
+    public function initiateOnlinePayment(Request $request)
+    {
+        $request->validate([
+            'order_id' => 'required|exists:restaurant_orders,id',
+            'amount' => 'nullable|numeric|min:0.01'
+        ]);
+
+        $order = RestaurantOrder::forCurrentVendor()
+            ->findOrFail($request->order_id);
+
+        $due = (float) $order->grand_total - (float) $order->paid_amount;
+        if ($due <= 0) {
+            return response()->json(['error' => 'No payment due'], 400);
+        }
+        $payable = $request->amount ? min($due, (float) $request->amount) : $due;
+
+        $orderData = [
+            'receipt' => 'restaurant_' . $order->id . '_' . time(),
+            'amount' => (int) round($payable * 100),
+            'currency' => 'INR',
+            'notes' => ['restaurant_order_id' => $order->id],
+        ];
+
+        // Vendor Route split — mirror the Resort/Event pattern so the vendor
+        // share auto-routes into their linked sub-merchant account, minus the
+        // platform commission. Without this block the order would land
+        // entirely in admin's account.
+        $vendor        = \App\Models\Owner::find(getOwnerParentId());
+        $platformFee   = 0.0;
+        $vendorAmount  = 0.0;
+        $splitAttached = false;
+
+        if ($vendor && $vendor->razorpay_account_id) {
+            $commissionType  = gs('platform_commission_type');
+            $commissionValue = (float) gs('platform_commission_value');
+
+            $platformFee  = $commissionType === 'percentage'
+                ? ($payable * $commissionValue) / 100
+                : $commissionValue;
+            $vendorAmount = $payable - $platformFee;
+
+            if ($vendorAmount > 0) {
+                $orderData['transfers'] = [[
+                    'account'  => $vendor->razorpay_account_id,
+                    'amount'   => (int) round($vendorAmount * 100),
+                    'currency' => 'INR',
+                    'notes'    => [
+                        'restaurant_order_id' => $order->id,
+                    ],
+                    'on_hold'  => 0,
+                ]];
+                $splitAttached = true;
+            }
+        }
+
+        $rzpOrder = $this->razorpay->order->create($orderData);
+
+        if ($splitAttached) {
+            \App\Models\RazorpayTransfer::create([
+                'payment_log_id'         => 0,
+                'booking_id'             => $order->id,
+                'owner_id'               => $vendor->id,
+                'amount'                 => $vendorAmount,
+                'platform_fee_retained'  => $platformFee,
+                'status'                 => 'pending',
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'order_id' => $order->id,
+            'rzp_order_id' => $rzpOrder->id,
+            'amount' => $payable,
+            'amount_paise' => (int) round($payable * 100),
+            'currency' => 'INR',
+            'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
+            'split_attached' => $splitAttached,
+            'vendor_amount' => $vendorAmount,
+            'platform_fee' => $platformFee,
+            'vendor_linked' => $vendor && $vendor->razorpay_account_id ? true : false,
+        ]);
+    }
+
+    public function confirmOnlinePayment($orderId, $rzp)
+    {
+        $order = RestaurantOrder::forCurrentVendor()
+            ->findOrFail($orderId);
+
+        $due = (float) $order->grand_total - (float) $order->paid_amount;
+        if ($due <= 0) {
+            return response()->json(['error' => 'No payment due'], 400);
+        }
+        $amount = request()->has('amount') ? min($due, (float) request()->get('amount')) : $due;
+
+        return response()->json([
+            'success' => true,
+            'order_id' => $order->id,
+            'rzp_order_id' => $rzp,
+            'amount' => $amount,
+            'currency' => 'INR',
+            'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
+        ]);
+    }
+
+    public function verifyOnlinePayment(Request $request)
+    {
+        $request->validate([
+            'order_id' => 'required|exists:restaurant_orders,id',
+            'razorpay_order_id' => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature' => 'required|string',
+        ]);
+
+        $order = RestaurantOrder::forCurrentVendor()
+            ->findOrFail($request->order_id);
+
+        $attributes = [
+            'razorpay_order_id' => $request->razorpay_order_id,
+            'razorpay_payment_id' => $request->razorpay_payment_id,
+            'razorpay_signature' => $request->razorpay_signature,
+        ];
+
+        try {
+            $this->razorpay->utility->verifyPaymentSignature($attributes);
+        } catch (\Throwable $e) {
+            return response()->json(['error' => 'Signature verification failed'], 400);
+        }
+
+        $due = (float) $order->grand_total - (float) $order->paid_amount;
+        if ($due <= 0) {
+            return response()->json(['error' => 'No payment due'], 400);
+        }
+        $amount = $request->has('amount') ? min($due, (float) $request->amount) : $due;
+
+        DB::transaction(function() use ($order, $amount, $request) {
+            \App\Models\Restaurant\RestaurantOrderPayment::create([
+                'vendor_id' => getOwnerParentId(),
+                'order_id' => $order->id,
+                'method' => 'online',
+                'amount' => $amount,
+                'reference' => $request->razorpay_payment_id,
+            ]);
+
+            $order->paid_amount = (float) $order->paid_amount + (float) $amount;
+            if ($order->paid_amount >= (float) $order->grand_total) {
+                $order->status = 'paid';
+                $order->paid_at = now();
+            } else {
+                if ($order->status === 'open') {
+                    $order->status = 'billed';
+                    $order->billed_at = now();
+                }
+            }
+            $order->save();
+        });
+
+        return response()->json(['success' => true, 'message' => 'Payment successful']);
+    }
+}

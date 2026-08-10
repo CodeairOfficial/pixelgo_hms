@@ -1,0 +1,46 @@
+# ── Composer & NPM Dependencies ──
+/vendor/
+/core/vendor/
+/node_modules/
+/core/node_modules/
+
+# ── Environment & Secrets ──
+/core/.env
+/core/.env.backup
+
+# ── Firebase Admin SDK (private key — NEVER commit) ──
+pixelgohms-firebase-adminsdk-*.json
+
+# ── Laravel Runtime / Generated ──
+/core/storage/logs/*.log
+/core/storage/framework/cache/data/*
+/core/storage/framework/sessions/*
+/core/storage/framework/views/*
+/core/public/mix-manifest.json
+/core/public/hot
+
+# ── IDE & OS ──
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Debug / Deploy Artifacts (should not exist after cleanup) ──
+*.py
+*.log
+shot_*.png
+mobile_shot_*.png
+verify_*.png
+debug_*.js
+inspect_*.js
+verify_*.js
+landing2.html
+gif.zip
+/new-design/
+
+# ── Preserve production JS inside Laravel ──
+!core/public/**/*.js
+!core/resources/**/*.js
+!assets/**/*.js
