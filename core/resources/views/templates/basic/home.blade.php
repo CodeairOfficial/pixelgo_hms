@@ -224,14 +224,14 @@
 
         <div class="problem-right">
             <article class="pain-card pc-1 reveal-inview">
-                <span class="pain-icon">💸</span>
+                <span class="pain-icon"><i class="fa-solid fa-money-bill-transfer" style="color:#ef4444;"></i></span>
                 <div class="pain-body">
                     <h4>Revenue Leakage Between Departments</h4>
                     <p>Money disappears between restaurant POS and front desk. A guest orders food, it never gets added to their room bill. Multiplied across 30 guests — it's significant daily loss.</p>
                 </div>
             </article>
             <article class="pain-card pc-2 reveal-inview" style="transition-delay: 100ms;">
-                <span class="pain-icon">🕳️</span>
+                <span class="pain-icon"><i class="fa-solid fa-eye-slash" style="color:#f59e0b;"></i></span>
                 <div class="pain-body">
                     <h4>Zero Real-Time Visibility</h4>
                     <p>Owners ask "where am I losing money?" and get no answer. Legacy tools show total sales — not real profit, not waste, not pilferage. Every decision is a guess.</p>
@@ -278,7 +278,7 @@
                             </div>
                         </li>
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box">📅</span>
+                            <span class="feat-point-icon-box"><i class="fa-solid fa-calendar-days" style="color:#4C6FFF;"></i></span>
                             <div class="feat-point-text-box">
                                 <h4>Monthly Booking</h4>
                                 <p>Long-stay logic for service apartments. Auto-rent cycles and monthly invoice generation built in.</p>
@@ -338,14 +338,14 @@
                     <p class="feature-desc">The moment a guest orders food at the restaurant, the charge automatically appears on their room invoice. Bar bills, room delivery, minibar — all flow to one final checkout bill. No manual entry. No forgotten charges.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box">🔗</span>
+                            <span class="feat-point-icon-box"><i class="fa-solid fa-bolt-lightning" style="color:#4C6FFF;"></i></span>
                             <div class="feat-point-text-box">
                                 <h4>Real-Time Charge Push</h4>
                                 <p>Restaurant order → POS bill → Room invoice. Happens in milliseconds, not at checkout.</p>
                             </div>
                         </li>
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box">🧾</span>
+                            <span class="feat-point-icon-box"><i class="fa-solid fa-receipt" style="color:#4C6FFF;"></i></span>
                             <div class="feat-point-text-box">
                                 <h4>Single Final Invoice</h4>
                                 <p>Guests see one clean bill: Room + Restaurant + Bar + Room Service.</p>
@@ -404,14 +404,14 @@
                     <p class="feature-desc">PixelGo is a true multi-tenant SaaS. Each vendor gets a completely isolated workspace — their own data, staff, inventory, websites, and analytics. No cross-contamination. No shared credentials.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box">🏢</span>
+                            <span class="feat-point-icon-box"><i class="fa-solid fa-building-user" style="color:#4C6FFF;"></i></span>
                             <div class="feat-point-text-box">
                                 <h4>Isolated Vendor Workspaces</h4>
                                 <p>Hotel A staff can never see Hotel B data. 100% data isolation enforced at L1.</p>
                             </div>
                         </li>
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box">🌐</span>
+                            <span class="feat-point-icon-box"><i class="fa-solid fa-globe" style="color:#4C6FFF;"></i></span>
                             <div class="feat-point-text-box">
                                 <h4>White-Label Guest Portals</h4>
                                 <p>Each vendor gets booking.theirhotelname.com — their logo, their brand.</p>
@@ -842,7 +842,7 @@
                         <img src="{{ asset('assets/templates/basic/new_landing/images/living_room_tv.png') }}" alt="Track Revenue" loading="lazy">
                     </div>
                     <div class="hiw-content-col">
-                        <span class="hiw-icon">📈</span>
+                        
                         <h3 class="hiw-card-title">Track &amp; Grow Revenue</h3>
                         <p class="hiw-card-subtitle">Make informed decisions with real-time analytics and zero revenue leakage.</p>
                         <div class="hiw-features">

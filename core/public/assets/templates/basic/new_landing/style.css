@@ -8510,3 +8510,68 @@ main {
     background: rgba(76, 111, 255, 0.2) !important;
     border-color: #4C6FFF !important;
 }
+
+
+/* ============================================================
+   HEADER DROPDOWN ICONS & PAIN CARD ICONS FIX
+   ============================================================ */
+.btn-text-flex {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+.header-btn-icon {
+    font-size: 0.95rem !important;
+    display: inline-block !important;
+    vertical-align: middle !important;
+}
+
+.header-dropdown-menu .dropdown-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
+
+.header-dropdown-menu .item-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+    background: rgba(76, 111, 255, 0.12) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.header-dropdown-menu .item-icon i {
+    font-size: 1rem !important;
+    display: inline-block !important;
+}
+
+.pain-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 1.5rem !important;
+}
+
+.pain-icon i {
+    font-size: 1.5rem !important;
+    display: inline-block !important;
+}
+
+.feat-point-icon-box {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+    background: rgba(76, 111, 255, 0.1) !important;
+}
+
+.feat-point-icon-box i {
+    font-size: 1.1rem !important;
+    display: inline-block !important;
+}

@@ -8,22 +8,22 @@
     <!-- Nav & Actions (Right Vertically Centered) -->
     <div class="header-actions-wrap">
         
-        <!-- Reseller Dropdown Button -->
+                <!-- Reseller Dropdown Button -->
         <div class="header-dropdown-wrap">
             <button class="header-dropdown-btn" type="button">
-                <span><i class="fa-solid fa-handshake" style="margin-right: 4px; color: #4C6FFF;"></i> Reseller</span>
+                <span class="btn-text-flex"><i class="fa-solid fa-handshake header-btn-icon" style="color:#4C6FFF;"></i> Reseller</span>
                 <svg class="dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <div class="header-dropdown-menu">
                 <a href="{{ route('owner.login') }}" class="dropdown-item">
-                    <span class="item-icon"><i class="fa-solid fa-key" style="color: #4C6FFF;"></i></span>
+                    <span class="item-icon"><i class="fa-solid fa-right-to-bracket" style="color: #4C6FFF; font-size: 1rem;"></i></span>
                     <div>
                         <span class="item-title">Reseller Login</span>
                         <span class="item-sub">Access partner dashboard</span>
                     </div>
                 </a>
                 <a href="#partner" class="dropdown-item js-menu-link">
-                    <span class="item-icon"><i class="fa-solid fa-handshake" style="color: #4C6FFF;"></i></span>
+                    <span class="item-icon"><i class="fa-solid fa-handshake" style="color: #4C6FFF; font-size: 1rem;"></i></span>
                     <div>
                         <span class="item-title">Join Partner Program</span>
                         <span class="item-sub">Earn recurring commission</span>
@@ -35,13 +35,13 @@
         <!-- Vendor Dropdown Button -->
         <div class="header-dropdown-wrap">
             <button class="header-dropdown-btn variant-brand" type="button">
-                <span><i class="fa-solid fa-bell-concierge" style="margin-right: 4px; color: #ffffff;"></i> Vendor</span>
+                <span class="btn-text-flex"><i class="fa-solid fa-bell-concierge header-btn-icon" style="color:#ffffff;"></i> Vendor</span>
                 <svg class="dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <div class="header-dropdown-menu">
                 @if(auth()->guard('owner')->check())
                     <a href="{{ route('owner.dashboard') }}" class="dropdown-item">
-                        <span class="item-icon"><i class="fa-solid fa-chart-line" style="color: #4C6FFF;"></i></span>
+                        <span class="item-icon"><i class="fa-solid fa-chart-line" style="color: #4C6FFF; font-size: 1rem;"></i></span>
                         <div>
                             <span class="item-title">Vendor Dashboard</span>
                             <span class="item-sub">Manage your active property</span>
@@ -49,7 +49,7 @@
                     </a>
                 @else
                     <a href="{{ route('owner.login') }}" class="dropdown-item">
-                        <span class="item-icon"><i class="fa-solid fa-key" style="color: #4C6FFF;"></i></span>
+                        <span class="item-icon"><i class="fa-solid fa-key" style="color: #4C6FFF; font-size: 1rem;"></i></span>
                         <div>
                             <span class="item-title">Vendor Login</span>
                             <span class="item-sub">Hotel, Restaurant &amp; Bar PMS</span>
@@ -57,7 +57,7 @@
                     </a>
                 @endif
                 <button type="button" class="dropdown-item js-book-visit-btn" data-overlay="signup" style="width: 100%; text-align: left; background: none; border: none; cursor: pointer;">
-                    <span class="item-icon"><i class="fa-solid fa-pen-to-square" style="color: #4C6FFF;"></i></span>
+                    <span class="item-icon"><i class="fa-solid fa-pen-to-square" style="color: #4C6FFF; font-size: 1rem;"></i></span>
                     <div>
                         <span class="item-title">Register Business</span>
                         <span class="item-sub">Start 14-day free trial</span>
