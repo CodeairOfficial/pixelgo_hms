@@ -7525,7 +7525,7 @@ main {
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
-    padding: 0 60px !important;
+    padding: 0 32px 0 24px !important;
     pointer-events: auto !important;
     transition: background 0.4s cubic-bezier(0.16, 1, 0.3, 1),
                 backdrop-filter 0.4s ease,
@@ -7750,7 +7750,7 @@ main {
     left: 0 !important;
     right: 0 !important;
     height: 70px !important;
-    padding: 0 60px !important;
+    padding: 0 32px 0 24px !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
@@ -8045,4 +8045,20 @@ main {
     -webkit-backdrop-filter: none !important;
     border: none !important;
     box-shadow: none !important;
+}
+
+
+/* REDUCE LOGO DESKTOP LEFT PADDING */
+@media (min-width: 1024px) {
+    .site-sticky-header,
+    .site-sticky-header.scrolled-header,
+    .landing-header,
+    .menu-header {
+        padding-left: 24px !important;
+        padding-right: 32px !important;
+    }
+    .header-logo-wrap {
+        padding-left: 0 !important;
+        margin-left: 0 !important;
+    }
 }
