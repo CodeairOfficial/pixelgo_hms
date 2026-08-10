@@ -152,7 +152,7 @@
                     skiperMeta2.innerHTML = 'BAR ML LIQUOR TRACKING';
                     skiperMeta3.innerHTML = 'AUTOMATED KOT FIRING';
                 } else if (rawProgress >= 0.54 && rawProgress < 0.75) {
-                    skiperTitle.innerHTML = '5 Business Worlds — Hotel • Restaurant • Bar • Resort • Banquet';
+                    skiperTitle.innerHTML = '5 Business Worlds';
                     // skiperBadge.innerHTML = '5 BUSINESS WORLDS. ONE OS.';
                     skiperDesc.innerHTML = 'Eliminate fragmented software stacks. Manage multi-outlet hospitality properties under one ecosystem.';
                     if (skiperExtra) {
