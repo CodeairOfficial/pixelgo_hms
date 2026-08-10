@@ -8826,3 +8826,66 @@ main {
 .vl-desc {
     color: #64748b !important;
 }
+
+
+/* ============================================================
+   PERFECT INLINE SVG & FONTALESOME RECTANGLE BOX FIX
+   ============================================================ */
+
+/* Fix FontAwesome Font-Family Override */
+i.fa, i.fas, i.far, i.fal, i.fab, i.fa-solid, i.fa-brands,
+.fa, .fas, .far, .fal, .fab, .fa-solid, .fa-brands {
+    font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", FontAwesome !important;
+    font-style: normal !important;
+    font-weight: 900 !important;
+    display: inline-block !important;
+}
+
+/* Pain Cards Inline SVG Styling */
+.pain-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04) !important;
+}
+
+.pain-icon svg {
+    display: block !important;
+}
+
+.feat-point-icon-box {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+    background: #eff6ff !important;
+    border: 1px solid #dbeafe !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.feat-point-icon-box svg {
+    display: block !important;
+}
+
+.item-icon {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px !important;
+    background: #eff6ff !important;
+    border: 1px solid #dbeafe !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.item-icon svg {
+    display: block !important;
+}

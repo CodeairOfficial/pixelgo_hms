@@ -224,21 +224,21 @@
 
         <div class="problem-right">
             <article class="pain-card pc-1 reveal-inview">
-                <span class="pain-icon"><i class="fa-solid fa-money-bill-transfer" style="color:#ef4444;"></i></span>
+                <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
                 <div class="pain-body">
                     <h4>Revenue Leakage Between Departments</h4>
                     <p>Money disappears between restaurant POS and front desk. A guest orders food, it never gets added to their room bill. Multiplied across 30 guests — it's significant daily loss.</p>
                 </div>
             </article>
             <article class="pain-card pc-2 reveal-inview" style="transition-delay: 100ms;">
-                <span class="pain-icon"><i class="fa-solid fa-eye-slash" style="color:#f59e0b;"></i></span>
+                <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
                 <div class="pain-body">
                     <h4>Zero Real-Time Visibility</h4>
                     <p>Owners ask "where am I losing money?" and get no answer. Legacy tools show total sales — not real profit, not waste, not pilferage. Every decision is a guess.</p>
                 </div>
             </article>
             <article class="pain-card pc-3 reveal-inview" style="transition-delay: 200ms;">
-                <span class="pain-icon"><i class="fa-solid fa-user-gear" style="color:#3b82f6;"></i></span>
+                <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><circle cx="19" cy="11" r="2"/><path d="M19 8v1"/><path d="M19 13v1"/></svg></span>
                 <div class="pain-body">
                     <h4>Dangerous Staff Dependency</h4>
                     <p>Operations collapse when a key staff member leaves. The process lives in people's heads — not in systems. PixelGo embeds the process in software, not in individuals.</p>
@@ -264,21 +264,21 @@
                     <p class="feature-desc">Unlike competitors that patch hourly logic on top of daily-only code, PixelGo was built from day one to handle all three booking modes natively in the same calendar — zero workarounds, zero edge cases.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box"><i class="fa-solid fa-calendar-days" style="color:#4C6FFF;"></i></span>
+                            <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>Daily Booking</h4>
                                 <p>Standard check-in / checkout with auto-GST, full invoice, and guest portal access.</p>
                             </div>
                         </li>
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box"><i class="fa-solid fa-clock" style="color:#4C6FFF;"></i></span>
+                            <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>Hourly Booking</h4>
                                 <p>Grace buffers, auto-pricing, room readiness tracking. Captures transit guests — pure new revenue.</p>
                             </div>
                         </li>
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box"><i class="fa-solid fa-calendar-days" style="color:#4C6FFF;"></i></span>
+                            <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>Monthly Booking</h4>
                                 <p>Long-stay logic for service apartments. Auto-rent cycles and monthly invoice generation built in.</p>
@@ -338,14 +338,14 @@
                     <p class="feature-desc">The moment a guest orders food at the restaurant, the charge automatically appears on their room invoice. Bar bills, room delivery, minibar — all flow to one final checkout bill. No manual entry. No forgotten charges.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box"><i class="fa-solid fa-bolt-lightning" style="color:#4C6FFF;"></i></span>
+                            <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>Real-Time Charge Push</h4>
                                 <p>Restaurant order → POS bill → Room invoice. Happens in milliseconds, not at checkout.</p>
                             </div>
                         </li>
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box"><i class="fa-solid fa-receipt" style="color:#4C6FFF;"></i></span>
+                            <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>Single Final Invoice</h4>
                                 <p>Guests see one clean bill: Room + Restaurant + Bar + Room Service.</p>
@@ -404,14 +404,14 @@
                     <p class="feature-desc">PixelGo is a true multi-tenant SaaS. Each vendor gets a completely isolated workspace — their own data, staff, inventory, websites, and analytics. No cross-contamination. No shared credentials.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box"><i class="fa-solid fa-building-user" style="color:#4C6FFF;"></i></span>
+                            <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>Isolated Vendor Workspaces</h4>
                                 <p>Hotel A staff can never see Hotel B data. 100% data isolation enforced at L1.</p>
                             </div>
                         </li>
                         <li class="feat-point-row">
-                            <span class="feat-point-icon-box"><i class="fa-solid fa-globe" style="color:#4C6FFF;"></i></span>
+                            <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>White-Label Guest Portals</h4>
                                 <p>Each vendor gets booking.theirhotelname.com — their logo, their brand.</p>
