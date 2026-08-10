@@ -247,30 +247,6 @@
         </div>
     </section>
 
-    <!-- Split Feature 1 -->
-    <section class="split-feature-section reveal-inview">
-        <div class="split-text">
-            <div class="eyebrow tone-dark">Premium Experience</div>
-            <h2 class="problem-title" style="margin-bottom: 1rem;">Elevate Your Property.</h2>
-            <p class="problem-desc" style="max-width: 100%;">Your hotel delivers a five-star physical experience. PixelGo ensures your software delivers a five-star operational experience. Say goodbye to clunky 90s interfaces.</p>
-        </div>
-        <div class="split-image">
-            <img src="{{ asset('assets/templates/basic/new_landing/images/natural_hotel_exterior_1786213500976.png') }}" alt="Natural Hotel Exterior" loading="lazy">
-        </div>
-    </section>
-
-    <!-- Split Feature 2 -->
-    <section class="split-feature-section reverse reveal-inview">
-        <div class="split-text">
-            <div class="eyebrow tone-dark">Beautiful Design</div>
-            <h2 class="problem-title" style="margin-bottom: 1rem;">Software That Breathes.</h2>
-            <p class="problem-desc" style="max-width: 100%;">We designed PixelGo with natural aesthetics and calm workflows, reducing staff fatigue and errors so they can focus on what matters most — the guests.</p>
-        </div>
-        <div class="split-image">
-            <img src="{{ asset('assets/templates/basic/new_landing/images/natural_hotel_interior_1786213525240.png') }}" alt="Natural Hotel Interior" loading="lazy">
-        </div>
-    </section>
-
     <!-- 5) Capabilities / Interactive Features -->
     <section class="features-section" id="features">
         <div class="features-header">
@@ -365,32 +341,42 @@
                 </div>
 
                 <div class="feature-visual">
-                    <div class="pos-sync-vis">
-                        <div style="font-size:0.625rem;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.1em;font-weight:600">Live Sync Flow</div>
+                    <div class="pos-sync-vis live-sync-animated-container">
+                        <div class="live-sync-header">
+                            <span class="live-sync-badge"><span class="live-pulse-dot"></span> LIVE REAL-TIME SYNC</span>
+                            <span class="live-sync-speed">0.02ms latency</span>
+                        </div>
                         <div class="sync-nodes">
-                            <div class="sync-node" id="nodeRestaurant">
+                            <div class="sync-node active-syncing" id="nodeRestaurant">
                                 <span class="sync-node-name">🍽️ Restaurant</span>
-                                <span class="sync-node-sub">Order placed</span>
+                                <span class="sync-node-sub">Order Placed #104</span>
                             </div>
-                            <div class="sync-connector" id="connector1"></div>
-                            <div class="sync-node" id="nodePOS">
-                                <span class="sync-node-name">⚡ POS</span>
-                                <span class="sync-node-sub">Bill created</span>
+                            <div class="sync-connector active-pulse" id="connector1">
+                                <div class="pulse-beam"></div>
                             </div>
-                            <div class="sync-connector" id="connector2"></div>
-                            <div class="sync-node" id="nodeRoom">
-                                <span class="sync-node-name">🏨 Room</span>
-                                <span class="sync-node-sub">Auto-charged</span>
+                            <div class="sync-node active-syncing" id="nodePOS">
+                                <span class="sync-node-name">⚡ POS Engine</span>
+                                <span class="sync-node-sub">Bill Auto-Fired</span>
+                            </div>
+                            <div class="sync-connector active-pulse" id="connector2">
+                                <div class="pulse-beam"></div>
+                            </div>
+                            <div class="sync-node active-syncing" id="nodeRoom">
+                                <span class="sync-node-name">🏨 Room Folio</span>
+                                <span class="sync-node-sub">Guest Folio Charged</span>
                             </div>
                         </div>
 
                         <div class="sync-receipt">
-                            <div style="font-size:0.625rem;color:var(--ink-soft);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.08em;font-weight:600">Room Invoice — Room 201</div>
+                            <div style="font-size:0.625rem;color:var(--brand-light);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;display:flex;justify-content:space-between;">
+                                <span>Room Invoice — Room 201</span>
+                                <span style="color:#22c55e;">● Live Sync Active</span>
+                            </div>
                             <div class="receipt-row"><span>Room charges (2 nights)</span><span>₹2,242</span></div>
-                            <div class="receipt-row" id="receiptFood" style="display:none"><span>Restaurant — Dinner Naan &amp; Curry</span><span>₹425</span></div>
-                            <div class="receipt-row" id="receiptDrink" style="display:none"><span>Bar — Premium Mocktails x2</span><span>₹400</span></div>
-                            <div class="receipt-row"><span>GST (12%)</span><span>₹269</span></div>
-                            <div class="receipt-row total"><span>Total Due</span><span id="receiptTotal">₹2,511</span></div>
+                            <div class="receipt-row sync-live-item" id="receiptFood"><span>Restaurant — Dinner Naan &amp; Curry</span><span>₹425</span></div>
+                            <div class="receipt-row sync-live-item" id="receiptDrink"><span>Bar — Premium Mocktails x2</span><span>₹400</span></div>
+                            <div class="receipt-row"><span>GST (12%)</span><span>₹368</span></div>
+                            <div class="receipt-row total"><span>Total Due</span><span id="receiptTotal">₹3,435</span></div>
                         </div>
                     </div>
                 </div>
@@ -566,7 +552,7 @@
                         <img src="{{ asset('assets/templates/basic/new_landing/images/society_exterior.png') }}" alt="Setup Property" loading="lazy">
                     </div>
                     <div class="hiw-content-col">
-                        <span class="hiw-icon">🏢</span>
+                        
                         <h3 class="hiw-card-title">Set Up Your Property</h3>
                         <p class="hiw-card-subtitle">Configure your hotel structure and business modules in minutes.</p>
                         <div class="hiw-features">
@@ -596,7 +582,7 @@
                         <img src="{{ asset('assets/templates/basic/new_landing/images/modern_interior.png') }}" alt="Automate Operations" loading="lazy">
                     </div>
                     <div class="hiw-content-col">
-                        <span class="hiw-icon">💻</span>
+                        
                         <h3 class="hiw-card-title">Automate Daily Operations</h3>
                         <p class="hiw-card-subtitle">Manage bookings, check-ins, and POS from a single unified dashboard.</p>
                         <div class="hiw-features">

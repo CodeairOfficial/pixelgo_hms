@@ -8188,3 +8188,124 @@ main {
     padding-left: 0 !important;
     transform: none !important;
 }
+
+
+/* ============================================================
+   USER CUSTOMIZATIONS & REFINEMENTS
+   ============================================================ */
+
+/* 1. Platform Performance Desktop Top Padding +50px */
+@media (min-width: 1024px) {
+    .stats-section {
+        padding-top: 6.5rem !important; /* +50px additional top padding */
+        margin-top: 3.5rem !important;
+    }
+}
+
+/* 2. PixelGo Workflow Section Thin Clean Typography Matching Rest of Site */
+.hiw-title {
+    font-weight: 500 !important;
+    font-size: clamp(2rem, 3.5vw, 3rem) !important;
+    letter-spacing: -0.03em !important;
+}
+
+.hiw-subtitle {
+    font-weight: 400 !important;
+    font-size: 1.05rem !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.hiw-card-title {
+    font-weight: 500 !important;
+    font-size: 1.5rem !important;
+    letter-spacing: -0.02em !important;
+    color: #ffffff !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.hiw-card-subtitle {
+    font-weight: 400 !important;
+    font-size: 0.95rem !important;
+    line-height: 1.55 !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    margin-bottom: 1.25rem !important;
+}
+
+/* 3. Live Sync Flow Vibrant Animated Pulses & Glowing Beams */
+.live-sync-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-bottom: 1rem !important;
+    padding-bottom: 0.5rem !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.live-sync-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-family: ui-monospace, SFMono-Regular, monospace !important;
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+    color: #22c55e !important;
+    letter-spacing: 0.08em !important;
+}
+
+.live-pulse-dot {
+    width: 7px !important;
+    height: 7px !important;
+    border-radius: 50% !important;
+    background: #22c55e !important;
+    box-shadow: 0 0 10px #22c55e !important;
+    animation: livePulseGlow 1.5s infinite ease-in-out !important;
+}
+
+@keyframes livePulseGlow {
+    0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 10px #22c55e; }
+    50% { transform: scale(1.4); opacity: 0.5; box-shadow: 0 0 20px #22c55e; }
+}
+
+.live-sync-speed {
+    font-family: ui-monospace, monospace !important;
+    font-size: 0.68rem !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.sync-connector.active-pulse {
+    position: relative !important;
+    background: rgba(76, 111, 255, 0.2) !important;
+    overflow: hidden !important;
+    height: 3px !important;
+}
+
+.pulse-beam {
+    position: absolute !important;
+    top: 0 !important;
+    left: -100% !important;
+    width: 60% !important;
+    height: 100% !important;
+    background: linear-gradient(90deg, transparent, #4C6FFF, #60a5fa, transparent) !important;
+    box-shadow: 0 0 12px #4C6FFF !important;
+    animation: beamFlow 1.8s infinite linear !important;
+}
+
+@keyframes beamFlow {
+    0% { left: -100%; }
+    100% { left: 200%; }
+}
+
+.sync-node.active-syncing {
+    border-color: rgba(76, 111, 255, 0.5) !important;
+    box-shadow: 0 0 15px rgba(76, 111, 255, 0.25) !important;
+}
+
+.receipt-row.sync-live-item {
+    display: flex !important;
+    animation: receiptFadeIn 0.8s ease-out !important;
+}
+
+@keyframes receiptFadeIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
