@@ -20,12 +20,13 @@
                     <!-- Left Column: Main Hero Headline -->
                     <div class="skiper-hero-left-col">
                         <h1 class="skiper-hero-title" id="skiperHeroTitle">
-                            The All-in-One Operating System for Hotels &amp; Resorts
+                            The All in One Operating System for Hotels &amp; Resorts
                         </h1>
                     </div>
 
-                    <!-- Right Column: Phase Context (Aligned vertically with SECURITY metadata column, NO PILL BADGE) -->
+                    <!-- Right Column: Phase Context (Pill Container + Subtext aligned vertically with SECURITY metadata) -->
                     <div class="skiper-hero-right-col" id="skiperRightContext">
+                        <div class="skiper-context-badge" id="skiperContextBadge">ROOM BOOKINGS, POS &amp; AUTOMATED BILLING</div>
                         <p class="skiper-context-desc" id="skiperContextDesc">
                             PixelGo runs your entire hotel operations, room check-ins, restaurant POS, automated billing and guest management in one unified platform.
                         </p>

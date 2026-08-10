@@ -7997,9 +7997,7 @@ main {
 
 
 /* REMOVE PILL BADGE & ALIGN RIGHT TEXT COLUMN WITH SECURITY METADATA */
-.skiper-context-badge {
-    display: none !important;
-}
+
 
 .skiper-hero-right-col {
     flex: 0 0 520px !important;
@@ -8014,4 +8012,23 @@ main {
     line-height: 1.55 !important;
     color: rgba(255, 255, 255, 0.88) !important;
     max-width: 500px !important;
+}
+
+
+/* RIGHT SIDE PILL CONTAINER BADGE STYLING */
+.skiper-context-badge {
+    display: inline-block !important;
+    font-family: ui-monospace, SFMono-Regular, monospace !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-radius: 99px !important;
+    padding: 5px 16px !important;
+    margin-bottom: 0.75rem !important;
+    text-transform: uppercase !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3) !important;
+    line-height: 1.3 !important;
 }
