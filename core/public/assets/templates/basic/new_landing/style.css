@@ -8034,19 +8034,6 @@ main {
 }
 
 
-/* STRICT TRANSPARENT HEADER (ZERO GLASS TRANSLUCENT BACKGROUND) */
-.site-sticky-header,
-.site-sticky-header.scrolled-header,
-.landing-header,
-.landing-header.scrolled-header {
-    background: transparent !important;
-    background-color: transparent !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
 
 /* REDUCE LOGO DESKTOP LEFT PADDING */
 @media (min-width: 1024px) {
@@ -8061,4 +8048,15 @@ main {
         padding-left: 0 !important;
         margin-left: 0 !important;
     }
+}
+
+
+/* RESTORED HEADER GLASS BACKGROUND ON SCROLL */
+.site-sticky-header.scrolled-header,
+.landing-header.scrolled-header {
+    background: rgba(8, 12, 25, 0.88) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6) !important;
 }
