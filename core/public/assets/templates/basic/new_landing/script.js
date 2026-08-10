@@ -141,7 +141,7 @@
                     skiperMeta2.innerHTML = 'GUEST &amp; ROOM MANAGEMENT';
                     skiperMeta3.innerHTML = 'ZERO REVENUE LEAKAGE';
                 } else if (rawProgress >= 0.36 && rawProgress < 0.54) {
-                    skiperTitle.innerHTML = 'Real-Time Operational Sync — POS ➔ Room Folio ➔ Live Analytics';
+                    skiperTitle.innerHTML = 'Real Time Operational Sync';
                     // skiperBadge.innerHTML = 'REAL-TIME OPERATIONAL SYNC';
                     skiperDesc.innerHTML = 'Instant charge flow eliminating manual entry and forgotten charges.';
                     if (skiperExtra) {
