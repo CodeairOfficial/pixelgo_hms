@@ -8035,20 +8035,7 @@ main {
 
 
 
-/* REDUCE LOGO DESKTOP LEFT PADDING */
-@media (min-width: 1024px) {
-    .site-sticky-header,
-    .site-sticky-header.scrolled-header,
-    .landing-header,
-    .menu-header {
-        padding-left: 24px !important;
-        padding-right: 32px !important;
-    }
-    .header-logo-wrap {
-        padding-left: 0 !important;
-        margin-left: 0 !important;
-    }
-}
+
 
 
 
@@ -8079,4 +8066,39 @@ main {
     -webkit-backdrop-filter: blur(20px) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6) !important;
+}
+
+
+/* EXACT DESKTOP HEADER & LOGO ALIGNMENT (60PX MATCHING ALL SECTIONS) */
+@media (min-width: 1024px) {
+    .site-sticky-header,
+    .site-sticky-header.scrolled-header,
+    .landing-header,
+    .menu-header {
+        padding-left: 60px !important;
+        padding-right: 60px !important;
+    }
+    .header-logo-wrap {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+    }
+    .header-actions-wrap {
+        position: relative !important;
+        right: auto !important;
+        top: auto !important;
+        margin-right: 0 !important;
+        padding-right: 0 !important;
+    }
+}
+
+@media (max-width: 1023px) {
+    .site-sticky-header,
+    .landing-header,
+    .menu-header {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
 }
