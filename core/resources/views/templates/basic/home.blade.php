@@ -24,9 +24,8 @@
                         </h1>
                     </div>
 
-                    <!-- Right Column: Phase Context (Displayed on the right above GET TICKETS without any background box) -->
+                    <!-- Right Column: Phase Context (Aligned vertically with SECURITY metadata column, NO PILL BADGE) -->
                     <div class="skiper-hero-right-col" id="skiperRightContext">
-                        <div class="skiper-context-badge" id="skiperContextBadge">THE ALL-IN-ONE HOTEL OS</div>
                         <p class="skiper-context-desc" id="skiperContextDesc">
                             PixelGo runs your entire hotel operations, room check-ins, restaurant POS, automated billing and guest management in one unified platform.
                         </p>

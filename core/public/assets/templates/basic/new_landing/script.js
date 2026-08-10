@@ -123,10 +123,10 @@
             const skiperMeta2 = document.getElementById('skiperMeta2');
             const skiperMeta3 = document.getElementById('skiperMeta3');
 
-            if (skiperTitle && skiperBadge && skiperDesc && skiperMeta1 && skiperMeta2 && skiperMeta3) {
+            if (skiperTitle && skiperDesc && skiperMeta1 && skiperMeta2 && skiperMeta3) {
                 if (rawProgress < 0.18) {
                     skiperTitle.innerHTML = 'The All-in-One Operating System for Hotels &amp; Resorts';
-                    skiperBadge.innerHTML = 'THE ALL-IN-ONE HOTEL OS';
+                    // skiperBadge.innerHTML = 'THE ALL-IN-ONE HOTEL OS';
                     skiperDesc.innerHTML = 'PixelGo runs your entire hotel operations, room check-ins, restaurant POS, automated billing and guest management in one unified platform.';
                     if (skiperExtra) skiperExtra.style.display = 'none';
                     skiperMeta1.innerHTML = 'PAN-INDIA &amp; CLOUD SYNC';
@@ -134,7 +134,7 @@
                     skiperMeta3.innerHTML = 'DPDP ACT 2023 COMPLIANT';
                 } else if (rawProgress >= 0.18 && rawProgress < 0.36) {
                     skiperTitle.innerHTML = 'Unified Hospitality — Room Bookings, POS &amp; Automated Billing';
-                    skiperBadge.innerHTML = 'UNIFIED HOSPITALITY OS';
+                    // skiperBadge.innerHTML = 'UNIFIED HOSPITALITY OS';
                     skiperDesc.innerHTML = 'Zero delayed billing and zero revenue leakage. Every restaurant &amp; bar charge syncs directly to the room invoice in real time.';
                     if (skiperExtra) skiperExtra.style.display = 'none';
                     skiperMeta1.innerHTML = 'SINGLE CORE DATABASE';
@@ -142,7 +142,7 @@
                     skiperMeta3.innerHTML = 'ZERO REVENUE LEAKAGE';
                 } else if (rawProgress >= 0.36 && rawProgress < 0.54) {
                     skiperTitle.innerHTML = 'Real-Time Operational Sync — POS ➔ Room Folio ➔ Live Analytics';
-                    skiperBadge.innerHTML = 'REAL-TIME OPERATIONAL SYNC';
+                    // skiperBadge.innerHTML = 'REAL-TIME OPERATIONAL SYNC';
                     skiperDesc.innerHTML = 'Instant charge flow eliminating manual entry and forgotten charges.';
                     if (skiperExtra) {
                         skiperExtra.style.display = 'block';
@@ -153,7 +153,7 @@
                     skiperMeta3.innerHTML = 'AUTOMATED KOT FIRING';
                 } else if (rawProgress >= 0.54 && rawProgress < 0.75) {
                     skiperTitle.innerHTML = '5 Business Worlds — Hotel • Restaurant • Bar • Resort • Banquet';
-                    skiperBadge.innerHTML = '5 BUSINESS WORLDS. ONE OS.';
+                    // skiperBadge.innerHTML = '5 BUSINESS WORLDS. ONE OS.';
                     skiperDesc.innerHTML = 'Eliminate fragmented software stacks. Manage multi-outlet hospitality properties under one ecosystem.';
                     if (skiperExtra) {
                         skiperExtra.style.display = 'block';
@@ -164,7 +164,7 @@
                     skiperMeta3.innerHTML = 'KITCHEN DISPLAY ENGINE';
                 } else {
                     skiperTitle.innerHTML = 'Trusted by Taj Hotels, Marriott Luxury Collection, Oberoi &amp; Hyatt';
-                    skiperBadge.innerHTML = 'TRUSTED HOSPITALITY CHAINS';
+                    // skiperBadge.innerHTML = 'TRUSTED HOSPITALITY CHAINS';
                     skiperDesc.innerHTML = 'Trusted by 500+ active luxury hotels, resorts &amp; boutique properties across India with 99.99% system uptime.';
                     if (skiperExtra) skiperExtra.style.display = 'none';
                     skiperMeta1.innerHTML = '500+ ACTIVE PROPERTIES';

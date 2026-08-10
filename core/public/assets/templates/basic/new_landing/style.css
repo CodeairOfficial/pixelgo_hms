@@ -7994,3 +7994,24 @@ main {
         gap: 1rem !important;
     }
 }
+
+
+/* REMOVE PILL BADGE & ALIGN RIGHT TEXT COLUMN WITH SECURITY METADATA */
+.skiper-context-badge {
+    display: none !important;
+}
+
+.skiper-hero-right-col {
+    flex: 0 0 520px !important;
+    max-width: 540px !important;
+    align-items: flex-start !important;
+    justify-content: flex-end !important;
+    margin-left: auto !important;
+}
+
+.skiper-context-desc {
+    font-size: 0.95rem !important;
+    line-height: 1.55 !important;
+    color: rgba(255, 255, 255, 0.88) !important;
+    max-width: 500px !important;
+}
