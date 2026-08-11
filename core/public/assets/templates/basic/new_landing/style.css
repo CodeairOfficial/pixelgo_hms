@@ -9585,3 +9585,145 @@ footer a:hover {
     transform: translateY(0) scale(1) !important;
     pointer-events: auto !important;
 }
+
+
+/* ============================================================
+   HERO BUTTON MOBILE WIDTH FIX
+   ============================================================ */
+@media (max-width: 767px) {
+    .skiper-white-cta-btn {
+        width: auto !important;
+        max-width: 70vw !important;
+        padding: 8px 14px !important;
+        font-size: 0.75rem !important;
+        margin-left: auto !important;
+    }
+}
+
+/* ============================================================
+   3-COLOR ALTERNATING RHYTHM SYSTEM (1 -> 2 -> 3 -> 1 -> 2 -> 3)
+   Color 1: Deep Navy (#080c19)
+   Color 2: Warm Cream (#f8f6f0) with Crisp White Cards & Dark Text
+   Color 3: Sleek Slate (#0b1120)
+   ============================================================ */
+
+/* 1. HERO SECTION -> Color 1 (Deep Navy #080c19) */
+#heroScrollSection,
+.hero-canvas-frame-wrap {
+    background-color: #080c19 !important;
+}
+
+/* 2. ABOUT SECTION -> Color 2 (Warm Cream #f8f6f0) */
+.about-section {
+    background-color: #f8f6f0 !important;
+    color: #0f172a !important;
+}
+.about-section .about-title {
+    color: #0f172a !important;
+}
+.about-section .about-subtitle {
+    color: #334155 !important;
+}
+.about-section .about-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.04) !important;
+}
+.about-section .about-card h3 {
+    color: #0f172a !important;
+}
+.about-section .about-card p {
+    color: #475569 !important;
+}
+
+/* 3. PLATFORM PERFORMANCE STATS -> Color 3 (Sleek Slate #0b1120) */
+.stats-section {
+    background-color: #0b1120 !important;
+    color: #ffffff !important;
+}
+
+/* 4. THE PROBLEM WE SOLVE (PAIN CARDS) -> Color 1 (Deep Navy #080c19) */
+.pain-section {
+    background-color: #080c19 !important;
+    color: #ffffff !important;
+}
+.pain-section .pain-card {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* 5. PLATFORM CAPABILITIES -> Color 2 (Warm Cream #f8f6f0) */
+.features-section {
+    background-color: #f8f6f0 !important;
+    color: #0f172a !important;
+}
+.features-section .eyebrow {
+    color: #4C6FFF !important;
+}
+.features-section .feature-title {
+    color: #0f172a !important;
+}
+.features-section .feature-desc {
+    color: #334155 !important;
+}
+.features-section .feat-point-text-box h4 {
+    color: #0f172a !important;
+}
+.features-section .feat-point-text-box p {
+    color: #475569 !important;
+}
+
+/* 6. ZERO REVENUE LEAKAGE (POS SYNC) -> Color 3 (Sleek Slate #0b1120) */
+.pos-sync-section {
+    background-color: #0b1120 !important;
+    color: #ffffff !important;
+}
+
+/* 7. MULTI-VENDOR ARCHITECTURE -> Color 1 (Deep Navy #080c19) */
+.vendor-section {
+    background-color: #080c19 !important;
+    color: #ffffff !important;
+}
+
+/* 8. PIXELGO WORKFLOW CAROUSEL -> Color 2 (Warm Cream #f8f6f0) */
+.how-it-works-section {
+    background-color: #f8f6f0 !important;
+    color: #0f172a !important;
+}
+.how-it-works-section .hiw-eyebrow {
+    color: #4C6FFF !important;
+}
+.how-it-works-section .hiw-title {
+    color: #0f172a !important;
+}
+.how-it-works-section .hiw-subtitle {
+    color: #334155 !important;
+}
+.how-it-works-section .hiw-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.04) !important;
+}
+.how-it-works-section .hiw-card-title {
+    color: #0f172a !important;
+}
+.how-it-works-section .hiw-card-subtitle {
+    color: #475569 !important;
+}
+.how-it-works-section .hiw-feature span {
+    color: #0f172a !important;
+}
+.how-it-works-section .hiw-nav-label {
+    color: #0f172a !important;
+}
+
+/* 9. CASE STUDIES / PLAYBOOKS -> Color 3 (Sleek Slate #0b1120) */
+.blog-section {
+    background-color: #0b1120 !important;
+    color: #ffffff !important;
+}
+
+/* 10. FOOTER -> Color 1 (Deep Navy #080c19) */
+footer#contact {
+    background-color: #080c19 !important;
+}
