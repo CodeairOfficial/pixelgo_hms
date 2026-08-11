@@ -10,7 +10,7 @@
         
                         <!-- Reseller Dropdown Button -->
         <div class="header-dropdown-wrap">
-            <button class="header-dropdown-btn" type="button">
+            <button class="header-dropdown-btn" type="button" onclick="event.stopPropagation(); const w=this.closest('.header-dropdown-wrap'); const isA=w.classList.contains('active'); document.querySelectorAll('.header-dropdown-wrap').forEach(x=>x.classList.remove('active')); if(!isA) w.classList.add('active');">
                 <span class="btn-text-flex">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="header-btn-icon"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg>
                     Reseller
@@ -41,7 +41,7 @@
 
         <!-- Vendor Dropdown Button -->
         <div class="header-dropdown-wrap">
-            <button class="header-dropdown-btn variant-brand" type="button">
+            <button class="header-dropdown-btn variant-brand" type="button" onclick="event.stopPropagation(); const w=this.closest('.header-dropdown-wrap'); const isA=w.classList.contains('active'); document.querySelectorAll('.header-dropdown-wrap').forEach(x=>x.classList.remove('active')); if(!isA) w.classList.add('active');">
                 <span class="btn-text-flex">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="header-btn-icon"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                     Vendor
@@ -202,3 +202,13 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.header-dropdown-wrap')) {
+        document.querySelectorAll('.header-dropdown-wrap.active').forEach(function(el) {
+            el.classList.remove('active');
+        });
+    }
+});
+</script>
