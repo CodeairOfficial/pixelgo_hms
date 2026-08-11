@@ -9296,3 +9296,120 @@ i.fa, i.fas, i.far, i.fal, i.fab, i.fa-solid, i.fa-brands,
         display: none !important;
     }
 }
+
+
+/* ============================================================
+   EXECUTION OF ALL 6 USER DIRECTIVES
+   ============================================================ */
+
+/* 1. REMOVE ALL GLOBAL HOVER BACKGROUND OVERLAYS */
+.reveal-inview:hover,
+.js-program-hover:hover,
+.stat-cell:hover,
+.module-row:hover,
+.pain-card:hover,
+.hiw-card:hover,
+.blog-card:hover {
+    background-image: none !important;
+}
+
+/* 2. REMOVE OUTER WRAPPER BACKGROUND FROM FEATURE VISUALS & EXPAND WIDGETS 100% */
+.feature-visual {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.booking-engine-vis,
+.pos-sync-vis,
+.vendor-vis {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 767px) {
+    .calendar-strip {
+        display: flex !important;
+        gap: 4px !important;
+        width: 100% !important;
+        overflow-x: hidden !important;
+    }
+    .cal-day-cell {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        padding: 6px 2px !important;
+    }
+    .cal-d { font-size: 0.6rem !important; }
+    .cal-n { font-size: 0.85rem !important; }
+    .cal-label { font-size: 0.52rem !important; }
+}
+
+/* 3. PLATFORM PERFORMANCE 2 COLUMNS PER ROW ON MOBILE WITH SUBTLE BORDER */
+@media (max-width: 767px) {
+    .stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
+    }
+    .stat-cell {
+        padding: 14px 10px !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        border-radius: 14px !important;
+        box-shadow: none !important;
+        text-align: center !important;
+    }
+    .stat-val {
+        font-size: 1.6rem !important;
+        line-height: 1.1 !important;
+    }
+    .stat-lbl {
+        font-size: 0.75rem !important;
+        margin-top: 4px !important;
+    }
+    .stat-sub {
+        font-size: 0.65rem !important;
+        margin-top: 2px !important;
+    }
+}
+
+/* 4. FOOTER WHITE FONTS & ACCORDIONS */
+footer, footer a, footer p, footer span {
+    color: #ffffff !important;
+}
+footer a:hover {
+    color: #4C6FFF !important;
+}
+
+.footer-accordion summary {
+    list-style: none !important;
+    cursor: pointer !important;
+}
+.footer-accordion summary::-webkit-details-marker {
+    display: none !important;
+}
+
+/* 5. MENU OVERLAY ACCORDIONS STYLING */
+.menu-accordion-item {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    padding-bottom: 0.75rem !important;
+    margin-bottom: 0.75rem !important;
+}
+
+.menu-accordion-summary {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    cursor: pointer !important;
+    list-style: none !important;
+}
+
+.menu-accordion-summary::-webkit-details-marker {
+    display: none !important;
+}

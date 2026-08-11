@@ -452,9 +452,10 @@
         }
 
         track.addEventListener('transitionend', () => {
-            // Seamless Infinite Forward Loop: when at clone (index 3), instantly jump back to index 0 without animation
             if (currentIndex === totalSlides) {
-                goToSlide(0, false);
+                track.style.transition = 'none';
+                currentIndex = 0;
+                track.style.transform = 'translateX(0%)';
             }
         });
 

@@ -93,8 +93,8 @@
 <!-- Full-Screen Translucent Glass Off-Canvas Menu Overlay -->
 <div class="menu-overlay" id="menuOverlay">
     <div class="menu-backdrop" onclick="document.getElementById('menuOverlay').classList.remove('active');"></div>
-    <div class="menu-panel">
-        <!-- Menu Header: Logo & Close Button at EXACT same position as Site Header -->
+    <div class="menu-panel" style="padding-bottom: 120px !important;">
+        <!-- Menu Header -->
         <div class="menu-header">
             <a href="{{ route('home') }}" class="menu-logo">
                 <img src="https://pixelgo.live/assets/images/logo_icon/logo.png" alt="PixelGo" style="height: 35px; display: block;" />
@@ -102,14 +102,18 @@
             <button class="menu-close-btn" onclick="document.getElementById('menuOverlay').classList.remove('active');" aria-label="Close menu">✕</button>
         </div>
 
+        <!-- Accordion Columns Grid -->
         <div class="menu-columns-grid">
-            <!-- Column 1: Core Operating Ecosystem -->
-            <div class="menu-col">
-                <h4 class="menu-col-title">Operating Ecosystem</h4>
+            <!-- Accordion 1: Core Operating Ecosystem -->
+            <details class="menu-accordion-item" open>
+                <summary class="menu-accordion-summary">
+                    <span class="menu-col-title">Operating Ecosystem</span>
+                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </summary>
                 <div class="menu-links-list">
                     <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
-                        <span class="link-title">Front Desk &amp; Room Bookings</span>
+                        <span class="link-title">Hotel &amp; Room Bookings</span>
                     </a>
                     <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
@@ -117,52 +121,84 @@
                     </a>
                     <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
-                        <span class="link-title">Housekeeping &amp; Laundry</span>
+                        <span class="link-title">Banquet &amp; Event BEO</span>
                     </a>
                     <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
                         <span class="link-title">Live Revenue Analytics</span>
                     </a>
                 </div>
-            </div>
+            </details>
 
-            <!-- Column 2: Solutions & Compliance -->
-            <div class="menu-col">
-                <h4 class="menu-col-title">Property Solutions</h4>
+            <!-- Accordion 2: Property Solutions -->
+            <details class="menu-accordion-item" open>
+                <summary class="menu-accordion-summary">
+                    <span class="menu-col-title">Property Solutions</span>
+                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </summary>
                 <div class="menu-links-list">
-                    <a href="#how-it-works" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
+                    <a href="#modules" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
-                        <span class="link-title">Boutique Hotels &amp; Luxury Resorts</span>
+                        <span class="link-title">Boutique Hotels &amp; Resorts</span>
                     </a>
-                    <a href="#how-it-works" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
+                    <a href="#modules" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
-                        <span class="link-title">Multi-Outlet Bars &amp; Banquets</span>
+                        <span class="link-title">Multi-Outlet Bars &amp; Dining</span>
                     </a>
-                    <a href="#dpdp" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
+                    <a href="#mobile" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
-                        <span class="link-title">DPDP Act 2023 Compliance</span>
+                        <span class="link-title">Flutter Mobile Staff App</span>
                     </a>
                 </div>
-            </div>
+            </details>
 
-            <!-- Column 3: Portals & Access -->
-            <div class="menu-col">
-                <h4 class="menu-col-title">Portals &amp; Access</h4>
+            <!-- Accordion 3: Portals & Access -->
+            <details class="menu-accordion-item" open>
+                <summary class="menu-accordion-summary">
+                    <span class="menu-col-title">Portals &amp; Access</span>
+                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </summary>
                 <div class="menu-links-list">
                     <a href="{{ route('owner.login') }}" class="menu-link-item highlight-brand">
                         <span class="link-bullet">&rarr;</span>
                         <span class="link-title">Vendor / Owner Login</span>
                     </a>
+                    <a href="#register" class="menu-link-item js-book-visit-btn" onclick="document.getElementById('menuOverlay').classList.remove('active');">
+                        <span class="link-bullet">&rarr;</span>
+                        <span class="link-title">Register Business (14-Day Free)</span>
+                    </a>
                     <a href="{{ route('owner.login') }}" class="menu-link-item">
                         <span class="link-bullet">&rarr;</span>
                         <span class="link-title">Reseller Partner Login</span>
                     </a>
-                    <a href="/privacy/my-data" class="menu-link-item">
+                </div>
+            </details>
+
+            <!-- Accordion 4: Legal & Compliance -->
+            <details class="menu-accordion-item" open>
+                <summary class="menu-accordion-summary">
+                    <span class="menu-col-title">Legal &amp; Compliance</span>
+                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                </summary>
+                <div class="menu-links-list">
+                    <a href="#privacy" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
                         <span class="link-bullet">&rarr;</span>
-                        <span class="link-title">Privacy &amp; Data Rights Portal</span>
+                        <span class="link-title">Privacy Policy</span>
+                    </a>
+                    <a href="#terms" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
+                        <span class="link-bullet">&rarr;</span>
+                        <span class="link-title">Terms &amp; Conditions</span>
+                    </a>
+                    <a href="#refund" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
+                        <span class="link-bullet">&rarr;</span>
+                        <span class="link-title">Refund &amp; Cancellation Policy</span>
+                    </a>
+                    <a href="#disclaimer" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
+                        <span class="link-bullet">&rarr;</span>
+                        <span class="link-title">Disclaimer &amp; DPDP Act</span>
                     </a>
                 </div>
-            </div>
+            </details>
         </div>
     </div>
 </div>
