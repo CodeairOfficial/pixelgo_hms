@@ -8889,3 +8889,228 @@ i.fa, i.fas, i.far, i.fal, i.fab, i.fa-solid, i.fa-brands,
 .item-icon svg {
     display: block !important;
 }
+
+
+/* ============================================================
+   COMPREHENSIVE RESPONSIVE OVERHAUL (MOBILE, TABLET, DESKTOP, ULTRA-WIDE)
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. HERO SECTION MOBILE & TABLET RE-POSITIONING
+   Ensures hero headings NEVER overlap header or touch the very top!
+   ------------------------------------------------------------ */
+@media (max-width: 1023px) {
+    .skiper-hero-frame {
+        height: 100vh !important;
+        height: 100dvh !important;
+    }
+
+    .skiper-liquid-overlay {
+        padding: 80px 20px 24px 20px !important; /* Top 80px padding guarantees clearance below header */
+        justify-content: flex-end !important;
+        background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.98) 100%) !important;
+    }
+
+    .skiper-hero-main-row {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: flex-end !important;
+        gap: 1rem !important;
+        margin-bottom: 1.25rem !important;
+        width: 100% !important;
+    }
+
+    .skiper-hero-left-col {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .skiper-hero-title {
+        font-size: clamp(1.75rem, 6vw, 2.6rem) !important;
+        line-height: 1.15 !important;
+        margin-top: 0 !important;
+        position: relative !important;
+        top: 0 !important;
+        transform: none !important;
+        width: 100% !important;
+    }
+
+    .skiper-hero-right-col {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    .skiper-context-badge {
+        font-size: 0.68rem !important;
+        padding: 4px 12px !important;
+        margin-bottom: 0.4rem !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+    }
+
+    .skiper-context-desc {
+        font-size: 0.85rem !important;
+        line-height: 1.45 !important;
+        max-width: 100% !important;
+    }
+
+    .skiper-liquid-bottom-bar {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 1rem !important;
+        width: 100% !important;
+    }
+
+    .skiper-mono-group {
+        width: 100% !important;
+        justify-content: space-between !important;
+        gap: 1rem !important;
+    }
+
+    .skiper-white-cta-btn {
+        width: 100% !important;
+        justify-content: center !important;
+        padding: 0.75rem 1rem !important;
+        font-size: 0.78rem !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .skiper-liquid-overlay {
+        padding: 76px 14px 16px 14px !important;
+    }
+    .skiper-hero-title {
+        font-size: 1.65rem !important;
+        line-height: 1.2 !important;
+    }
+    .header-actions-wrap {
+        gap: 6px !important;
+    }
+    .header-dropdown-btn span {
+        font-size: 0.75rem !important;
+    }
+}
+
+/* ------------------------------------------------------------
+   2. TABLET & IPAD BREAKPOINT (768px - 1023px)
+   ------------------------------------------------------------ */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.25rem !important;
+    }
+    .testimonials-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    .blog-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+
+/* ------------------------------------------------------------
+   3. GENERAL MOBILE SECTION BALANCING (max-width: 767px)
+   ------------------------------------------------------------ */
+@media (max-width: 767px) {
+    /* Main Section Container Padding */
+    .stats-section,
+    .modules-section,
+    .problem-section,
+    .features-section,
+    .how-it-works-section,
+    .comparison-section,
+    .mobile-section,
+    .testimonials-section,
+    .blog-section {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .stats-section {
+        padding-top: 3rem !important;
+    }
+
+    .section-header-wrap,
+    .comparison-header,
+    .features-header,
+    .hiw-header {
+        margin-bottom: 2rem !important;
+    }
+
+    .stats-title,
+    .modules-title,
+    .problem-title,
+    .features-section-title,
+    .hiw-title,
+    .testimonials-title,
+    .mobile-title {
+        font-size: 1.75rem !important;
+        line-height: 1.2 !important;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+    }
+
+    .stat-cell {
+        padding: 1.25rem !important;
+    }
+
+    .problem-section {
+        grid-template-columns: 1fr !important;
+        gap: 2rem !important;
+    }
+
+    .feature-item-row,
+    .feature-item-row.reverse {
+        flex-direction: column !important;
+        gap: 1.5rem !important;
+    }
+
+    .feature-content,
+    .feature-visual {
+        width: 100% !important;
+    }
+
+    .mobile-section {
+        flex-direction: column !important;
+        gap: 2rem !important;
+    }
+
+    .mobile-feats-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0.75rem !important;
+    }
+
+    .comp-table-wrap {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .comp-table th,
+    .comp-table td {
+        padding: 10px 12px !important;
+        font-size: 0.8rem !important;
+    }
+}
+
+/* ------------------------------------------------------------
+   4. ULTRA-WIDE DESKTOP CONTAINER MAX-WIDTH (min-width: 1440px)
+   ------------------------------------------------------------ */
+@media (min-width: 1440px) {
+    .site-sticky-header,
+    .landing-header {
+        padding-left: 60px !important;
+        padding-right: 60px !important;
+    }
+    .skiper-liquid-overlay {
+        padding: 3rem 60px !important;
+    }
+}
