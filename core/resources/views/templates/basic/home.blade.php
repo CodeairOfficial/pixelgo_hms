@@ -261,25 +261,25 @@
 
         <div class="problem-right">
             <article class="pain-card pc-1 reveal-inview">
-                <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-                <div class="pain-body">
+                <div class="pain-card-top-row">
+                    <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
                     <h4>Revenue Leakage Between Departments</h4>
-                    <p>Money disappears between restaurant POS and front desk. A guest orders food, it never gets added to their room bill. Multiplied across 30 guests, it's significant daily loss.</p>
                 </div>
+                <p>Money disappears between restaurant POS and front desk. A guest orders food, it never gets added to their room bill. Multiplied across 30 guests, it's significant daily loss.</p>
             </article>
             <article class="pain-card pc-2 reveal-inview" style="transition-delay: 100ms;">
-                <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
-                <div class="pain-body">
+                <div class="pain-card-top-row">
+                    <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
                     <h4>Zero Real-Time Visibility</h4>
-                    <p>Owners ask "where am I losing money?" and get no answer. Legacy tools show total sales, not real profit, not waste, not pilferage. Every decision is a guess.</p>
                 </div>
+                <p>Owners ask "where am I losing money?" and get no answer. Legacy tools show total sales, not real profit, not waste, not pilferage. Every decision is a guess.</p>
             </article>
             <article class="pain-card pc-3 reveal-inview" style="transition-delay: 200ms;">
-                <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><circle cx="19" cy="11" r="2"/><path d="M19 8v1"/><path d="M19 13v1"/></svg></span>
-                <div class="pain-body">
+                <div class="pain-card-top-row">
+                    <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><circle cx="19" cy="11" r="2"/><path d="M19 8v1"/><path d="M19 13v1"/></svg></span>
                     <h4>Dangerous Staff Dependency</h4>
-                    <p>Operations collapse when a key staff member leaves. The process lives in people's heads, not in systems. PixelGo embeds the process in software, not in individuals.</p>
                 </div>
+                <p>Operations collapse when a key staff member leaves. The process lives in people's heads, not in systems. PixelGo embeds the process in software, not in individuals.</p>
             </article>
         </div>
     </section>
