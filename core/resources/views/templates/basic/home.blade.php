@@ -104,6 +104,37 @@
         </div>
     </section>
 
+    
+    <!-- 1.5) About PixelGo HMS Section -->
+    <section class="about-section" id="about">
+        <div class="about-container">
+            <div class="about-header reveal-inview">
+                <span class="eyebrow tone-dark">ABOUT PIXELGO HMS</span>
+                <h2 class="about-title">Built for Modern Indian Hospitality</h2>
+                <p class="about-subtitle">India's first multi-tenant hospitality operating system engineered to eliminate operational chaos and stop revenue leakage across every property model.</p>
+            </div>
+            
+            <div class="about-grid">
+                <div class="about-card reveal-inview">
+                    <div class="about-card-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
+                    <h3>One Unified Platform</h3>
+                    <p>Manage your Hotel Rooms, Restaurant POS, Bar Counter, Banquet Hall, and Resort Amenities under a single master dashboard with real-time sync.</p>
+                </div>
+                <div class="about-card reveal-inview" style="transition-delay: 100ms;">
+                    <div class="about-card-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                    <h3>Zero Revenue Leakage</h3>
+                    <p>Every restaurant order, room service request, and bar bill auto-posts directly to the guest room folio instantly. Stop unbilled food orders forever.</p>
+                </div>
+                <div class="about-card reveal-inview" style="transition-delay: 200ms;">
+                    <div class="about-card-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+                    <h3>Mobile Staff Operations</h3>
+                    <p>Empower your front desk, waiters, and housekeeping teams with native Flutter apps for instant check-ins, KOT printing, and task updates.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
     <!-- 2) Platform Performance Stats Section -->
     <section class="stats-section">
         <div class="section-header-wrap">
@@ -111,7 +142,7 @@
                 <div class="eyebrow tone-dark">Platform Performance</div>
                 <h2 class="stats-title" id="statsTitle">Proven Metrics.<br>Real Impact.</h2>
             </div>
-            <p class="stats-desc">Engineered to eliminate revenue leakage and sync operations across all hospitality business models — backed by verifiable data from 500+ properties.</p>
+            <p class="stats-desc">Engineered to eliminate revenue leakage and sync operations across all hospitality business models, backed by verifiable data from 500+ properties.</p>
         </div>
 
         <dl class="stats-grid">
@@ -169,7 +200,7 @@
                     <span class="module-idx">02</span>
                     <div class="module-main">
                         <span class="module-name">Restaurant &amp; Café</span>
-                        <p class="module-desc">Full POS with KOT, live kitchen orders, and room-charge sync — eliminating manual billing entirely.</p>
+                        <p class="module-desc">Full POS with KOT, live kitchen orders, and room-charge sync, eliminating manual billing entirely.</p>
                     </div>
                     <div class="module-arrow">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -214,7 +245,7 @@
         <div class="problem-left">
             <div class="eyebrow tone-dark">The Problem We Solve</div>
             <h2 class="problem-title" id="problemTitle">The Fragmentation<br>Trap.</h2>
-            <p class="problem-desc">Indian hospitality businesses manage 4–5 separate tools — Excel for bookings, WhatsApp for orders, a standalone POS, a separate accounting system. The result is 25% of profit quietly disappearing between the cracks.</p>
+            <p class="problem-desc">Indian hospitality businesses manage 4–5 separate tools, Excel for bookings, WhatsApp for orders, a standalone POS, a separate accounting system. The result is 25% of profit quietly disappearing between the cracks.</p>
 
             <div class="problem-stat reveal-inview">
                 <span class="problem-stat-num">₹</span>
@@ -227,21 +258,21 @@
                 <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
                 <div class="pain-body">
                     <h4>Revenue Leakage Between Departments</h4>
-                    <p>Money disappears between restaurant POS and front desk. A guest orders food, it never gets added to their room bill. Multiplied across 30 guests — it's significant daily loss.</p>
+                    <p>Money disappears between restaurant POS and front desk. A guest orders food, it never gets added to their room bill. Multiplied across 30 guests, it's significant daily loss.</p>
                 </div>
             </article>
             <article class="pain-card pc-2 reveal-inview" style="transition-delay: 100ms;">
                 <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
                 <div class="pain-body">
                     <h4>Zero Real-Time Visibility</h4>
-                    <p>Owners ask "where am I losing money?" and get no answer. Legacy tools show total sales — not real profit, not waste, not pilferage. Every decision is a guess.</p>
+                    <p>Owners ask "where am I losing money?" and get no answer. Legacy tools show total sales, not real profit, not waste, not pilferage. Every decision is a guess.</p>
                 </div>
             </article>
             <article class="pain-card pc-3 reveal-inview" style="transition-delay: 200ms;">
                 <span class="pain-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><circle cx="19" cy="11" r="2"/><path d="M19 8v1"/><path d="M19 13v1"/></svg></span>
                 <div class="pain-body">
                     <h4>Dangerous Staff Dependency</h4>
-                    <p>Operations collapse when a key staff member leaves. The process lives in people's heads — not in systems. PixelGo embeds the process in software, not in individuals.</p>
+                    <p>Operations collapse when a key staff member leaves. The process lives in people's heads, not in systems. PixelGo embeds the process in software, not in individuals.</p>
                 </div>
             </article>
         </div>
@@ -261,7 +292,7 @@
                 <div class="feature-content">
                     <span class="eyebrow tone-dark">Core Differentiator</span>
                     <h3 class="feature-title">Triple-Threat Booking Engine</h3>
-                    <p class="feature-desc">Unlike competitors that patch hourly logic on top of daily-only code, PixelGo was built from day one to handle all three booking modes natively in the same calendar — zero workarounds, zero edge cases.</p>
+                    <p class="feature-desc">Unlike competitors that patch hourly logic on top of daily-only code, PixelGo was built from day one to handle all three booking modes natively in the same calendar, zero workarounds, zero edge cases.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
                             <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
@@ -274,7 +305,7 @@
                             <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>Hourly Booking</h4>
-                                <p>Grace buffers, auto-pricing, room readiness tracking. Captures transit guests — pure new revenue.</p>
+                                <p>Grace buffers, auto-pricing, room readiness tracking. Captures transit guests, pure new revenue.</p>
                             </div>
                         </li>
                         <li class="feat-point-row">
@@ -303,8 +334,8 @@
                         <!-- Live Mode Info Panel -->
                         <div class="booking-mode-card" id="bookingModeCard">
                             <div class="mode-card-title-row">
-                                <span class="mode-title-text" id="modeTitleText">Daily Stay Booking</span>
-                                <span class="mode-rate-tag" id="modeRateTag">₹2,242 / night</span>
+                                <span class="mode-title-text" id="modeTitleText">Daily Stay</span>
+                                <span class="mode-rate-tag" id="modeRateTag">₹2,242/night</span>
                             </div>
                             <p class="mode-card-sub" id="modeCardSub">Standard check-in / checkout with auto-GST invoice generation.</p>
                         </div>
@@ -335,7 +366,7 @@
                 <div class="feature-content">
                     <span class="eyebrow tone-dark">Zero Revenue Leakage</span>
                     <h3 class="feature-title">POS ↔ Room Perfect Sync</h3>
-                    <p class="feature-desc">The moment a guest orders food at the restaurant, the charge automatically appears on their room invoice. Bar bills, room delivery, minibar — all flow to one final checkout bill. No manual entry. No forgotten charges.</p>
+                    <p class="feature-desc">The moment a guest orders food at the restaurant, the charge automatically appears on their room invoice. Bar bills, room delivery, minibar, all flow to one final checkout bill. No manual entry. No forgotten charges.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
                             <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
@@ -383,12 +414,12 @@
 
                         <div class="sync-receipt">
                             <div style="font-size:0.65rem;color:#4C6FFF;margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
-                                <span>Room Invoice — Room 201</span>
+                                <span>Room Invoice, Room 201</span>
                                 <span style="color:#22c55e;font-size:0.6rem;">● SYNC ACTIVE</span>
                             </div>
                             <div class="receipt-row"><span>Room Charges (2 Nights)</span><span>₹2,242</span></div>
-                            <div class="receipt-row" id="receiptFood" style="display:none;"><span>Restaurant — Dinner Naan &amp; Curry</span><span>₹425</span></div>
-                            <div class="receipt-row" id="receiptDrink" style="display:none;"><span>Bar — Premium Mocktails x2</span><span>₹400</span></div>
+                            <div class="receipt-row" id="receiptFood" style="display:none;"><span>Restaurant, Dinner Naan &amp; Curry</span><span>₹425</span></div>
+                            <div class="receipt-row" id="receiptDrink" style="display:none;"><span>Bar, Premium Mocktails x2</span><span>₹400</span></div>
                             <div class="receipt-row"><span>GST (12%)</span><span>₹269</span></div>
                             <div class="receipt-row total"><span>Total Due</span><span id="receiptTotal">₹2,511</span></div>
                         </div>
@@ -401,7 +432,7 @@
                 <div class="feature-content">
                     <span class="eyebrow tone-dark">Platform Architecture</span>
                     <h3 class="feature-title">Multi-Vendor. Infinitely Scalable.</h3>
-                    <p class="feature-desc">PixelGo is a true multi-tenant SaaS. Each vendor gets a completely isolated workspace — their own data, staff, inventory, websites, and analytics. No cross-contamination. No shared credentials.</p>
+                    <p class="feature-desc">PixelGo is a true multi-tenant SaaS. Each vendor gets a completely isolated workspace, their own data, staff, inventory, websites, and analytics. No cross-contamination. No shared credentials.</p>
                     <ul class="feat-points-list">
                         <li class="feat-point-row">
                             <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>
@@ -414,7 +445,7 @@
                             <span class="feat-point-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
                             <div class="feat-point-text-box">
                                 <h4>White-Label Guest Portals</h4>
-                                <p>Each vendor gets booking.theirhotelname.com — their logo, their brand.</p>
+                                <p>Each vendor gets booking.theirhotelname.com, their logo, their brand.</p>
                             </div>
                         </li>
                     </ul>
@@ -428,7 +459,7 @@
                                 <div class="vl-dot"></div>
                                 <div>
                                     <div class="vl-name">Vendor Admin</div>
-                                    <div class="vl-desc">Hotel owner — isolated workspace, all outlets</div>
+                                    <div class="vl-desc">Hotel owner, isolated workspace, all outlets</div>
                                 </div>
                                 <div class="vl-tag">L1</div>
                             </div>
@@ -643,7 +674,7 @@
         <div class="mobile-left">
             <div class="eyebrow tone-light">Flutter Mobile App</div>
             <h2 class="mobile-title">Your Hotel in<br>Your Pocket</h2>
-            <p class="features-section-desc">The PixelGo Flutter app brings full hotel operations to your smartphone. Not just a dashboard — real actions: take bookings, manage POS, check staff attendance, and track live analytics from anywhere.</p>
+            <p class="features-section-desc">The PixelGo Flutter app brings full hotel operations to your smartphone. Not just a dashboard, real actions: take bookings, manage POS, check staff attendance, and track live analytics from anywhere.</p>
 
             <div class="mobile-feats-grid">
                 <div class="mobile-feat-box">
@@ -736,7 +767,7 @@
             <li class="reveal-inview">
                 <figure class="testimonial-card js-hover-lift">
                     <span class="testimonial-quote-icon">"</span>
-                    <blockquote class="testimonial-text">We switched from eZee six months ago. The difference is night and day — our restaurant revenue is now fully captured on every room bill. We recovered ₹40,000 in the first month alone.</blockquote>
+                    <blockquote class="testimonial-text">We switched from eZee six months ago. The difference is night and day, our restaurant revenue is now fully captured on every room bill. We recovered ₹40,000 in the first month alone.</blockquote>
                     <figcaption class="testimonial-author">
                         <div class="author-name">Hans Ojha</div>
                         <div class="author-role">Owner, HRG Hospitality Group, Raipur</div>
@@ -746,7 +777,7 @@
             <li class="reveal-inview" style="transition-delay: 120ms;">
                 <figure class="testimonial-card js-hover-lift">
                     <span class="testimonial-quote-icon">"</span>
-                    <blockquote class="testimonial-text">We run a hotel, a restaurant, and a banquet hall. Before PixelGo we had three different systems. Now everything is one screen. Banquet invoices, food orders, room bills — all in one place.</blockquote>
+                    <blockquote class="testimonial-text">We run a hotel, a restaurant, and a banquet hall. Before PixelGo we had three different systems. Now everything is one screen. Banquet invoices, food orders, room bills, all in one place.</blockquote>
                     <figcaption class="testimonial-author">
                         <div class="author-name">Rajesh Sharma</div>
                         <div class="author-role">GM, The Grand Residency, Nagpur</div>

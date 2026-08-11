@@ -9413,3 +9413,138 @@ footer a:hover {
 .menu-accordion-summary::-webkit-details-marker {
     display: none !important;
 }
+
+
+/* ============================================================
+   ABOUT SECTION STYLING
+   ============================================================ */
+.about-section {
+    padding: 5rem 60px 3rem 60px !important;
+    background: transparent !important;
+}
+
+.about-container {
+    max-width: 1200px !important;
+    margin: 0 auto !important;
+}
+
+.about-header {
+    margin-bottom: 2.5rem !important;
+}
+
+.about-title {
+    font-size: clamp(2rem, 3.8vw, 3.2rem) !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.03em !important;
+    color: #ffffff !important;
+    margin-top: 0.5rem !important;
+}
+
+.about-subtitle {
+    font-size: 1.05rem !important;
+    color: rgba(255, 255, 255, 0.78) !important;
+    max-width: 780px !important;
+    line-height: 1.6 !important;
+}
+
+.about-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 1.5rem !important;
+}
+
+.about-card {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 18px !important;
+    padding: 1.5rem !important;
+    transition: transform 0.3s ease !important;
+}
+
+.about-card:hover {
+    transform: translateY(-4px) !important;
+    border-color: rgba(76, 111, 255, 0.4) !important;
+}
+
+.about-card-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin-bottom: 1rem !important;
+}
+
+.about-card h3 {
+    font-size: 1.25rem !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.about-card p {
+    font-size: 0.9rem !important;
+    color: rgba(255, 255, 255, 0.75) !important;
+    line-height: 1.55 !important;
+    margin: 0 !important;
+}
+
+@media (max-width: 1023px) {
+    .about-section {
+        padding: 3rem 16px 2rem 16px !important;
+    }
+    .about-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* COMPACT PAIN CARDS: MOVE DESCRIPTION TO START UNDER HEADING (REDUCE CARD HEIGHT) */
+.pain-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding: 1.25rem !important;
+}
+
+.pain-body {
+    width: 100% !important;
+}
+
+.pain-body h4 {
+    margin-bottom: 4px !important;
+}
+
+.pain-body p {
+    margin: 0 !important;
+    line-height: 1.5 !important;
+}
+
+/* PLUS (+) / MINUS (-) ACCORDION TOGGLE ICONS FOR MENU & FOOTER */
+.menu-accordion-summary .acc-toggle-icon::before,
+.footer-acc-header .f-acc-icon::before {
+    content: "+" !important;
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: #4C6FFF !important;
+}
+
+.menu-accordion-item[open] .menu-accordion-summary .acc-toggle-icon::before,
+.footer-acc-box[open] .footer-acc-header .f-acc-icon::before {
+    content: "−" !important;
+}
+
+/* FOOTER ACCORDION HEADER STYLING */
+.footer-acc-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    cursor: pointer !important;
+    list-style: none !important;
+}
+
+.footer-acc-header::-webkit-details-marker {
+    display: none !important;
+}

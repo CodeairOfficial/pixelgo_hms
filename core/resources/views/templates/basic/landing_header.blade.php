@@ -93,7 +93,7 @@
 <!-- Full-Screen Translucent Glass Off-Canvas Menu Overlay -->
 <div class="menu-overlay" id="menuOverlay">
     <div class="menu-backdrop" onclick="document.getElementById('menuOverlay').classList.remove('active');"></div>
-    <div class="menu-panel" style="padding-bottom: 120px !important;">
+    <div class="menu-panel" style="padding-bottom: 140px !important;">
         <!-- Menu Header -->
         <div class="menu-header">
             <a href="{{ route('home') }}" class="menu-logo">
@@ -104,11 +104,11 @@
 
         <!-- Accordion Columns Grid -->
         <div class="menu-columns-grid">
-            <!-- Accordion 1: Core Operating Ecosystem -->
+            <!-- Accordion 1: Core Operating Ecosystem (OPEN BY DEFAULT) -->
             <details class="menu-accordion-item" open>
                 <summary class="menu-accordion-summary">
                     <span class="menu-col-title">Operating Ecosystem</span>
-                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
                     <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
@@ -130,11 +130,11 @@
                 </div>
             </details>
 
-            <!-- Accordion 2: Property Solutions -->
-            <details class="menu-accordion-item" open>
+            <!-- Accordion 2: Property Solutions (COLLAPSED BY DEFAULT) -->
+            <details class="menu-accordion-item">
                 <summary class="menu-accordion-summary">
                     <span class="menu-col-title">Property Solutions</span>
-                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
                     <a href="#modules" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
@@ -152,11 +152,11 @@
                 </div>
             </details>
 
-            <!-- Accordion 3: Portals & Access -->
-            <details class="menu-accordion-item" open>
+            <!-- Accordion 3: Portals & Access (COLLAPSED BY DEFAULT) -->
+            <details class="menu-accordion-item">
                 <summary class="menu-accordion-summary">
                     <span class="menu-col-title">Portals &amp; Access</span>
-                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
                     <a href="{{ route('owner.login') }}" class="menu-link-item highlight-brand">
@@ -174,11 +174,11 @@
                 </div>
             </details>
 
-            <!-- Accordion 4: Legal & Compliance -->
-            <details class="menu-accordion-item" open>
+            <!-- Accordion 4: Legal & Compliance (COLLAPSED BY DEFAULT) -->
+            <details class="menu-accordion-item">
                 <summary class="menu-accordion-summary">
                     <span class="menu-col-title">Legal &amp; Compliance</span>
-                    <svg class="acc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
                     <a href="#privacy" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');">
