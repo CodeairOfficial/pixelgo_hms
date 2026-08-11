@@ -114,20 +114,26 @@
                 <p class="about-subtitle">India's first multi-tenant hospitality operating system engineered to eliminate operational chaos and stop revenue leakage across every property model.</p>
             </div>
             
-            <div class="about-grid">
+                        <div class="about-grid">
                 <div class="about-card reveal-inview">
-                    <div class="about-card-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
-                    <h3>One Unified Platform</h3>
+                    <div class="about-card-top-row">
+                        <div class="about-card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
+                        <h3>One Unified Platform</h3>
+                    </div>
                     <p>Manage your Hotel Rooms, Restaurant POS, Bar Counter, Banquet Hall, and Resort Amenities under a single master dashboard with real-time sync.</p>
                 </div>
                 <div class="about-card reveal-inview" style="transition-delay: 100ms;">
-                    <div class="about-card-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-                    <h3>Zero Revenue Leakage</h3>
+                    <div class="about-card-top-row">
+                        <div class="about-card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                        <h3>Zero Revenue Leakage</h3>
+                    </div>
                     <p>Every restaurant order, room service request, and bar bill auto-posts directly to the guest room folio instantly. Stop unbilled food orders forever.</p>
                 </div>
                 <div class="about-card reveal-inview" style="transition-delay: 200ms;">
-                    <div class="about-card-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
-                    <h3>Mobile Staff Operations</h3>
+                    <div class="about-card-top-row">
+                        <div class="about-card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+                        <h3>Mobile Staff Operations</h3>
+                    </div>
                     <p>Empower your front desk, waiters, and housekeeping teams with native Flutter apps for instant check-ins, KOT printing, and task updates.</p>
                 </div>
             </div>
@@ -670,85 +676,100 @@
     </section>
 
     <!-- 9) Mobile App Section -->
+        <!-- 9) Flutter Mobile App Showcase Section (iPhone 16 Pro Titanium Frame) -->
     <section class="mobile-section" id="mobile">
-        <div class="mobile-left">
-            <div class="eyebrow tone-light">Flutter Mobile App</div>
-            <h2 class="mobile-title">Your Hotel in<br>Your Pocket</h2>
-            <p class="features-section-desc">The PixelGo Flutter app brings full hotel operations to your smartphone. Not just a dashboard, real actions: take bookings, manage POS, check staff attendance, and track live analytics from anywhere.</p>
+        <div class="mobile-container">
+            <div class="mobile-left">
+                <div class="eyebrow tone-light">Flutter Staff Operations App</div>
+                <h2 class="mobile-title">Your Entire Hotel Operation<br><span style="color:#4C6FFF;">In Your Pocket</span></h2>
+                <p class="features-section-desc">Not just a passive dashboard. PixelGo empowers your front desk, restaurant waiters, and housekeeping staff with real-time operational execution from any smartphone.</p>
 
-            <div class="mobile-feats-grid">
-                <div class="mobile-feat-box">
-                    <span class="mobile-feat-icon">📊</span>
-                    <span class="mobile-feat-name">Live Dashboard</span>
-                    <p class="mobile-feat-desc">Real-time occupancy, revenue, and booking counts at a glance</p>
-                </div>
-                <div class="mobile-feat-box">
-                    <span class="mobile-feat-icon">🛎️</span>
-                    <span class="mobile-feat-name">Booking Engine</span>
-                    <p class="mobile-feat-desc">Create, edit, and check-in guests directly from the app</p>
-                </div>
-                <div class="mobile-feat-box">
-                    <span class="mobile-feat-icon">🍽️</span>
-                    <span class="mobile-feat-name">POS Operations</span>
-                    <p class="mobile-feat-desc">Place orders, print KOT via Bluetooth, and manage payments</p>
-                </div>
-                <div class="mobile-feat-box">
-                    <span class="mobile-feat-icon">📈</span>
-                    <span class="mobile-feat-name">Analytics &amp; Reports</span>
-                    <p class="mobile-feat-desc">Revenue trends, occupancy rates, and staff performance metrics</p>
+                <div class="mobile-feats-grid">
+                    <div class="mobile-feat-box">
+                        <div class="m-feat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></div>
+                        <div>
+                            <span class="mobile-feat-name">Live Dashboard</span>
+                            <p class="mobile-feat-desc">Real-time occupancy, revenue, and active stay counts at a glance.</p>
+                        </div>
+                    </div>
+                    <div class="mobile-feat-box">
+                        <div class="m-feat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg></div>
+                        <div>
+                            <span class="mobile-feat-name">Instant Check-In</span>
+                            <p class="mobile-feat-desc">Scan guest ID, assign room, and collect payment instantly.</p>
+                        </div>
+                    </div>
+                    <div class="mobile-feat-box">
+                        <div class="m-feat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                        <div>
+                            <span class="mobile-feat-name">KOT &amp; POS Firing</span>
+                            <p class="mobile-feat-desc">Waiters fire KOT orders directly to kitchen bluetooth printers.</p>
+                        </div>
+                    </div>
+                    <div class="mobile-feat-box">
+                        <div class="m-feat-icon-wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+                        <div>
+                            <span class="mobile-feat-name">Floating Outlet Switcher</span>
+                            <p class="mobile-feat-desc">Switch between Hotel, Restaurant, and Bar context in 1 tap.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="mobile-right">
-            <div class="phone-frame">
-                <div class="phone-notch"></div>
-                <div class="phone-screen" id="phoneAppScreen">
-                    <div class="phone-screen-content" id="phoneAppContent">
-                        <div class="phone-header">
-                            <div class="phone-logo">PixelGo</div>
-                            <div class="phone-notif">🔔</div>
+            <!-- Ultra-Sleek iPhone 16 Pro Titanium Frame -->
+            <div class="mobile-right">
+                <div class="iphone16-mockup-wrapper">
+                    <div class="iphone16-glow-aura"></div>
+                    <div class="iphone16-frame">
+                        <div class="iphone16-dynamic-island">
+                            <div class="di-camera"></div>
+                            <div class="di-sensor"></div>
                         </div>
-                        <div class="phone-metrics">
-                            <div class="ph-metric">
-                                <div class="ph-num" style="color:var(--brand)">47</div>
-                                <div class="ph-lbl">Active Stays</div>
-                            </div>
-                            <div class="ph-metric">
-                                <div class="ph-num" style="color:var(--brand-light)">20</div>
-                                <div class="ph-lbl">Available</div>
-                            </div>
-                            <div class="ph-metric">
-                                <div class="ph-num" style="color:var(--accent-gold)">₹3.2L</div>
-                                <div class="ph-lbl">Month Revenue</div>
-                            </div>
-                            <div class="ph-metric">
-                                <div class="ph-num" style="color:#ff6b8a">34</div>
-                                <div class="ph-lbl">Delayed CO</div>
-                            </div>
-                        </div>
-                        <div class="phone-actions">
-                            <div class="ph-action" style="border:1px solid rgba(76,111,255,0.3);background:rgba(76,111,255,0.1)">
-                                <span class="ph-action-icon">📋</span>Book Room
-                            </div>
-                            <div class="ph-action"><span class="ph-action-icon">🍽️</span>POS</div>
-                        </div>
-                        <div style="font-size:0.55rem;color:var(--ink-soft);margin-bottom:2px;text-transform:uppercase;letter-spacing:0.08em;font-weight:600">Recent Bookings</div>
-                        <div class="phone-bookings">
-                            <div class="ph-book-row">
+                        <div class="iphone16-screen">
+                            <div class="ip-screen-header">
                                 <div>
-                                    <div class="ph-book-name">Nitesh S.</div>
-                                    <div class="ph-book-sub">Room 201 · Daily</div>
+                                    <div class="ip-brand-name">PixelGo Staff HMS</div>
+                                    <div class="ip-status-badge">● Live Sync Active</div>
                                 </div>
-                                <span class="ph-book-status status-in">Checked In</span>
+                                <div class="ip-avatar-chip">Staff #104</div>
                             </div>
-                            <div class="ph-book-row">
-                                <div>
-                                    <div class="ph-book-name">Ankit V.</div>
-                                    <div class="ph-book-sub">Suite A · Monthly</div>
+                            
+                            <!-- App Stat Cards -->
+                            <div class="ip-stat-cards-grid">
+                                <div class="ip-mini-card">
+                                    <span class="ip-mc-title">Occupancy</span>
+                                    <span class="ip-mc-val">88%</span>
+                                    <span class="ip-mc-sub">22/25 Rooms</span>
                                 </div>
-                                <span class="ph-book-status status-pending">Pending CI</span>
+                                <div class="ip-mini-card highlight">
+                                    <span class="ip-mc-title">Today's POS</span>
+                                    <span class="ip-mc-val">₹14,850</span>
+                                    <span class="ip-mc-sub">+18 KOT Orders</span>
+                                </div>
                             </div>
+
+                            <!-- Live Action Feed -->
+                            <div class="ip-feed-box">
+                                <div class="ip-feed-head">Live Operations Stream</div>
+                                <div class="ip-feed-item">
+                                    <div class="ip-feed-dot green"></div>
+                                    <div>
+                                        <div class="ip-feed-title">KOT Fired — Table 04</div>
+                                        <div class="ip-feed-sub">2x Butter Naan, 1x Paneer Tikka</div>
+                                    </div>
+                                    <span class="ip-feed-time">1m ago</span>
+                                </div>
+                                <div class="ip-feed-item">
+                                    <div class="ip-feed-dot blue"></div>
+                                    <div>
+                                        <div class="ip-feed-title">Room 204 Checked In</div>
+                                        <div class="ip-feed-sub">Daily Stay • Folio #8402</div>
+                                    </div>
+                                    <span class="ip-feed-time">4m ago</span>
+                                </div>
+                            </div>
+
+                            <button class="ip-action-btn" type="button">⚡ Create Quick Order</button>
                         </div>
                     </div>
                 </div>
