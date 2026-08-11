@@ -5126,7 +5126,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     padding-bottom: 1.25rem !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-bottom: none !important;
 }
 
 /* 3-Column Side-by-Side Wide Grid */
@@ -5714,7 +5714,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     padding-bottom: 1.25rem !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-bottom: none !important;
     background: transparent !important;
 }
 
@@ -5919,7 +5919,7 @@
     align-items: center !important;
     justify-content: space-between !important;
     padding-bottom: 1.25rem !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-bottom: none !important;
 }
 
 @media (min-width: 768px) {
@@ -9393,7 +9393,7 @@ footer a:hover {
 
 /* 5. MENU OVERLAY ACCORDIONS STYLING */
 .menu-accordion-item {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-bottom: none !important;
     padding-bottom: 0.75rem !important;
     margin-bottom: 0.75rem !important;
 }
