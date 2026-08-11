@@ -114,24 +114,24 @@
                 <p class="about-subtitle">India's first multi-tenant hospitality operating system engineered to eliminate operational chaos and stop revenue leakage across every property model.</p>
             </div>
             
-                        <div class="about-grid">
+                                    <div class="about-grid">
                 <div class="about-card reveal-inview">
                     <div class="about-card-top-row">
-                        <div class="about-card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
+                        <div class="about-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
                         <h3>One Unified Platform</h3>
                     </div>
                     <p>Manage your Hotel Rooms, Restaurant POS, Bar Counter, Banquet Hall, and Resort Amenities under a single master dashboard with real-time sync.</p>
                 </div>
                 <div class="about-card reveal-inview" style="transition-delay: 100ms;">
                     <div class="about-card-top-row">
-                        <div class="about-card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                        <div class="about-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
                         <h3>Zero Revenue Leakage</h3>
                     </div>
                     <p>Every restaurant order, room service request, and bar bill auto-posts directly to the guest room folio instantly. Stop unbilled food orders forever.</p>
                 </div>
                 <div class="about-card reveal-inview" style="transition-delay: 200ms;">
                     <div class="about-card-top-row">
-                        <div class="about-card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+                        <div class="about-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
                         <h3>Mobile Staff Operations</h3>
                     </div>
                     <p>Empower your front desk, waiters, and housekeeping teams with native Flutter apps for instant check-ins, KOT printing, and task updates.</p>

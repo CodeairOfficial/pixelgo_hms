@@ -518,3 +518,40 @@
             });
         });
     })();
+
+
+    // -----------------------------------------------------------
+    // Strict Header Dropdown Click-To-Toggle & Click-To-Close Engine
+    // -----------------------------------------------------------
+    (() => {
+        const dropdownBtns = document.querySelectorAll('.header-dropdown-btn');
+        if (!dropdownBtns.length) return;
+
+        dropdownBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const wrap = btn.closest('.header-dropdown-wrap');
+                if (!wrap) return;
+
+                const wasActive = wrap.classList.contains('active');
+
+                // Close all open dropdowns
+                document.querySelectorAll('.header-dropdown-wrap').forEach(w => w.classList.remove('active'));
+
+                // Toggle current dropdown: if was active -> stays closed; if wasn't -> open it
+                if (!wasActive) {
+                    wrap.classList.add('active');
+                } else {
+                    btn.blur();
+                }
+            });
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.header-dropdown-wrap')) {
+                document.querySelectorAll('.header-dropdown-wrap').forEach(w => w.classList.remove('active'));
+            }
+        });
+    })();

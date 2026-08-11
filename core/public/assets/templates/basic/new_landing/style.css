@@ -10054,3 +10054,112 @@ footer#contact {
         grid-template-columns: 1fr !important;
     }
 }
+
+
+/* ============================================================
+   ABOUT & PAIN CARD VERTICAL CENTERING & MINIMAL GAPS
+   ============================================================ */
+.about-card-top-row,
+.pain-card-top-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-bottom: 4px !important;
+}
+
+.about-card-icon,
+.pain-card-icon {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.about-card h3,
+.pain-card h4 {
+    margin: 0 !important;
+    font-size: 1.12rem !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    display: inline-block !important;
+    vertical-align: middle !important;
+}
+
+.about-card p,
+.pain-card p {
+    margin-top: 4px !important;
+    padding-top: 0 !important;
+    font-size: 0.86rem !important;
+    line-height: 1.45 !important;
+}
+
+.about-card,
+.pain-card {
+    padding: 1.1rem !important;
+}
+
+/* ============================================================
+   INSIGHTS & ENGINEERING (BLOG SECTION) CONTRAST FIX
+   ============================================================ */
+.blog-section {
+    background-color: #0b1120 !important;
+    color: #ffffff !important;
+}
+
+.blog-card {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 18px !important;
+    overflow: hidden !important;
+    transition: transform 0.3s ease !important;
+}
+
+.blog-card:hover {
+    border-color: rgba(76, 111, 255, 0.4) !important;
+}
+
+.blog-card h3,
+.blog-card-title,
+.blog-title {
+    color: #ffffff !important;
+    font-size: 1.15rem !important;
+    font-weight: 600 !important;
+}
+
+.blog-card p,
+.blog-card-desc,
+.blog-desc {
+    color: rgba(255, 255, 255, 0.8) !important;
+    font-size: 0.88rem !important;
+}
+
+.blog-tag,
+.blog-meta {
+    color: #4C6FFF !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+}
+
+/* ============================================================
+   STRICT HEADER DROPDOWN CLICK TOGGLE CONTROL
+   ============================================================ */
+.header-dropdown-menu {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(8px) scale(0.96) !important;
+    transition: opacity 0.2s ease, transform 0.2s ease !important;
+}
+
+.header-dropdown-wrap.active .header-dropdown-menu {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) scale(1) !important;
+}
