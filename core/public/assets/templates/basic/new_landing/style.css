@@ -10573,7 +10573,7 @@ footer#contact {
     font-size: 1.1rem !important;
     font-weight: 600 !important;
     line-height: 1.25 !important;
-    color: #ffffff !important;
+    color: inherit !important;
     display: inline-block !important;
     vertical-align: middle !important;
 }
