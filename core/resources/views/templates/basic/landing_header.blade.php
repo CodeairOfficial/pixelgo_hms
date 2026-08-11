@@ -93,7 +93,7 @@
 <!-- Full-Screen Translucent Glass Off-Canvas Menu Overlay -->
 <div class="menu-overlay" id="menuOverlay">
     <div class="menu-backdrop" onclick="document.getElementById('menuOverlay').classList.remove('active');"></div>
-    <div class="menu-panel" style="padding-bottom: 160px !important;">
+    <div class="menu-panel">
         <!-- Menu Header -->
         <div class="menu-header">
             <a href="{{ route('home') }}" class="menu-logo">
@@ -201,27 +201,27 @@
             </details>
         </div>
 
-        <!-- CodeAir Official Social Links & Powered by CodeAir Branding -->
-        <div class="codeair-menu-footer" style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.12); text-align: center;">
-            <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 0.75rem;">
+        <!-- CodeAir Official Social Links & Powered by CodeAir Branding (VERY BOTTOM OF MENU PANEL) -->
+        <div class="codeair-menu-footer">
+            <div class="codeair-social-row">
                 <!-- LinkedIn -->
-                <a href="https://linkedin.com/company/CodeAirOfficial" target="_blank" rel="noopener noreferrer" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.08); display: inline-flex; align-items: center; justify-content: center; color: #ffffff; transition: background 0.2s;" aria-label="CodeAir LinkedIn">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+                <a href="https://linkedin.com/company/CodeAirOfficial" target="_blank" rel="noopener noreferrer" class="codeair-social-btn" aria-label="CodeAir LinkedIn">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
                 </a>
                 <!-- Instagram -->
-                <a href="https://instagram.com/CodeAirOfficial" target="_blank" rel="noopener noreferrer" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.08); display: inline-flex; align-items: center; justify-content: center; color: #ffffff; transition: background 0.2s;" aria-label="CodeAir Instagram">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                <a href="https://instagram.com/CodeAirOfficial" target="_blank" rel="noopener noreferrer" class="codeair-social-btn" aria-label="CodeAir Instagram">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
                 </a>
                 <!-- Facebook -->
-                <a href="https://facebook.com/CodeAirOfficial" target="_blank" rel="noopener noreferrer" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.08); display: inline-flex; align-items: center; justify-content: center; color: #ffffff; transition: background 0.2s;" aria-label="CodeAir Facebook">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                <a href="https://facebook.com/CodeAirOfficial" target="_blank" rel="noopener noreferrer" class="codeair-social-btn" aria-label="CodeAir Facebook">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                 </a>
                 <!-- GitHub -->
-                <a href="https://github.com/CodeAirOfficial" target="_blank" rel="noopener noreferrer" style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.08); display: inline-flex; align-items: center; justify-content: center; color: #ffffff; transition: background 0.2s;" aria-label="CodeAir GitHub">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                <a href="https://github.com/CodeAirOfficial" target="_blank" rel="noopener noreferrer" class="codeair-social-btn" aria-label="CodeAir GitHub">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
                 </a>
             </div>
-            <p style="color: rgba(255,255,255,0.7); font-size: 0.82rem; font-weight: 500; margin: 0;">Powered by CodeAir Software Solutions</p>
+            <p class="codeair-brand-text">Powered by CodeAir Software Solutions</p>
         </div>
     </div>
 </div>

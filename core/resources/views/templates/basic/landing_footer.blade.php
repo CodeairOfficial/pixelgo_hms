@@ -31,8 +31,8 @@
 
         <!-- Links column 1 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-box" open>
-                <summary class="footer-acc-header"><span class="footer-nav-title">Product</span><span class="f-acc-icon"></span></summary>
+            <details class="footer-acc-details" open>
+                <summary class="footer-acc-summary"><span class="footer-nav-title">Product</span></summary>
                 <ul class="footer-nav-list">
                     <li><a href="#modules">Hotel Management</a></li>
                     <li><a href="#modules">Restaurant POS</a></li>
@@ -46,8 +46,8 @@
 
         <!-- Links column 2 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-box" open>
-                <summary class="footer-acc-header"><span class="footer-nav-title">Company</span><span class="f-acc-icon"></span></summary>
+            <details class="footer-acc-details" open>
+                <summary class="footer-acc-summary"><span class="footer-nav-title">Company</span></summary>
                 <ul class="footer-nav-list">
                     <li><a href="#about">About PixelGo</a></li>
                     <li><a href="#mission">Our Mission</a></li>
@@ -60,8 +60,8 @@
 
         <!-- Links column 3 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-box" open>
-                <summary class="footer-acc-header"><span class="footer-nav-title">Get Started</span><span class="f-acc-icon"></span></summary>
+            <details class="footer-acc-details" open>
+                <summary class="footer-acc-summary"><span class="footer-nav-title">Get Started</span></summary>
                 <ul class="footer-nav-list">
                     <li><a href="#register" class="js-book-visit-btn">Register Business</a></li>
                     <li><a href="{{ route('owner.login') }}">Business Login</a></li>
@@ -73,8 +73,8 @@
 
         <!-- Links column 4 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-box" open>
-                <summary class="footer-acc-header"><span class="footer-nav-title">Partner Integrations</span><span class="f-acc-icon"></span></summary>
+            <details class="footer-acc-details" open>
+                <summary class="footer-acc-summary"><span class="footer-nav-title">Partner Integrations</span></summary>
                 <ul class="footer-nav-list font-light" style="color: rgba(255,255,255,0.4)">
                     <li>Platform Integrations</li>
                     <li>Ambassador Program</li>
