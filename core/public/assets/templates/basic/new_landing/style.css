@@ -10145,115 +10145,6 @@ footer#contact {
 }
 
 /* ============================================================
-   STRICT HEADER DROPDOWN CLICK TOGGLE CONTROL
-   ============================================================ */
-.header-dropdown-menu {
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    transform: translateY(8px) scale(0.96) !important;
-    transition: opacity 0.2s ease, transform 0.2s ease !important;
-}
-
-.header-dropdown-wrap.active .header-dropdown-menu {
-    display: block !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    pointer-events: auto !important;
-    transform: translateY(0) scale(1) !important;
-}
-
-
-/* ============================================================
-   PERFECT HEADER DROPDOWN POPUP VISIBILITY & HIGH CONTRAST STYLING
-   ============================================================ */
-.site-sticky-header,
-.header-actions-wrap,
-.header-dropdown-wrap {
-    overflow: visible !important;
-}
-
-.header-dropdown-wrap {
-    position: relative !important;
-    z-index: 99999 !important;
-}
-
-.header-dropdown-menu {
-    position: absolute !important;
-    top: calc(100% + 8px) !important;
-    right: 0 !important;
-    width: 250px !important;
-    background: #0b1120 !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-    border-radius: 16px !important;
-    padding: 10px !important;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95) !important;
-    backdrop-filter: blur(24px) !important;
-    -webkit-backdrop-filter: blur(24px) !important;
-    display: none !important;
-    opacity: 0 !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    transform: translateY(8px) scale(0.96) !important;
-    transition: opacity 0.2s ease, transform 0.2s ease !important;
-    z-index: 999999 !important;
-}
-
-.header-dropdown-wrap.active .header-dropdown-menu {
-    display: block !important;
-    opacity: 1 !important;
-    visibility: visible !important;
-    pointer-events: auto !important;
-    transform: translateY(0) scale(1) !important;
-}
-
-.dropdown-item {
-    display: flex !important;
-    align-items: center !important;
-    gap: 12px !important;
-    padding: 10px 12px !important;
-    border-radius: 10px !important;
-    text-decoration: none !important;
-    margin-bottom: 4px !important;
-    background: rgba(255, 255, 255, 0.04) !important;
-    border: 1px solid rgba(255, 255, 255, 0.06) !important;
-    transition: background 0.2s ease !important;
-}
-
-.dropdown-item:hover {
-    background: rgba(76, 111, 255, 0.2) !important;
-    border-color: rgba(76, 111, 255, 0.4) !important;
-}
-
-.item-icon {
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 8px !important;
-    background: rgba(255, 255, 255, 0.08) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    flex-shrink: 0 !important;
-}
-
-.item-title {
-    display: block !important;
-    font-size: 0.88rem !important;
-    font-weight: 600 !important;
-    color: #ffffff !important;
-    line-height: 1.2 !important;
-}
-
-.item-sub {
-    display: block !important;
-    font-size: 0.72rem !important;
-    color: rgba(255, 255, 255, 0.7) !important;
-    margin-top: 2px !important;
-}
-
-
-/* ============================================================
    1. MOBILE MENU ACCORDION HEADERS: VERTICAL MIDDLE ALIGNMENT
    ============================================================ */
 .menu-accordion-summary {
@@ -10491,7 +10382,7 @@ footer#contact {
 .codeair-menu-footer {
     margin-top: 3rem !important;
     padding-top: 1.5rem !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-top: none !important;
     text-align: center !important;
     width: 100% !important;
 }
@@ -10595,4 +10486,84 @@ footer#contact {
     .pain-card-top-row h4 {
         font-size: 1rem !important;
     }
+}
+
+
+/* ============================================================
+   HEADER DROPDOWN: .active CLASS SUPPORT (CLICK-TO-TOGGLE)
+   ============================================================ */
+.header-dropdown-wrap.active .header-dropdown-menu {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translateY(0) scale(1) !important;
+}
+
+/* ============================================================
+   MOBILE MENU ACCORDION: VERTICAL CENTER +/- ICON WITH TITLE TEXT
+   ============================================================ */
+.menu-accordion-item {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.menu-accordion-item:last-child {
+    border-bottom: none;
+}
+
+.menu-accordion-summary {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    padding: 14px 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+    list-style: none !important;
+}
+
+.menu-accordion-summary::-webkit-details-marker {
+    display: none !important;
+}
+
+.menu-accordion-summary .menu-col-title {
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.menu-accordion-summary .acc-toggle-icon {
+    font-size: 1.2rem !important;
+    font-weight: 300 !important;
+    color: #4C6FFF !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 20px !important;
+    height: 20px !important;
+}
+
+.menu-accordion-summary .acc-toggle-icon::before {
+    content: "+" !important;
+    line-height: 1 !important;
+}
+
+.menu-accordion-item[open] > .menu-accordion-summary .acc-toggle-icon::before {
+    content: "−" !important;
+}
+
+/* Remove extra border above CodeAir branding */
+.codeair-menu-footer {
+    margin-top: auto !important;
+    padding-top: 1.5rem !important;
+    padding-bottom: 1.5rem !important;
+    border-top: none !important;
+    text-align: center !important;
+    width: 100% !important;
 }

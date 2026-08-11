@@ -13,8 +13,8 @@
             <p class="footer-cta-title" id="footerCtaTitle">Ready to Unify</p>
         </div>
         <button class="btn-pill variant-light js-book-visit-btn reveal-inview" style="transition-delay: 150ms;">
-            <span style="color: #080c19 !important; font-weight: 700 !important;">Register Business</span>
-            <svg class="js-hover-svg-arrow" viewBox="0 0 24 24" fill="none" stroke="#080c19" stroke-width="2" stroke-linecap="round">
+            <span><span style="color: #080c19 !important; font-weight: 700 !important;">Register Business</span></span>
+            <svg class="js-hover-svg-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                 <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
         </button>
@@ -31,56 +31,48 @@
 
         <!-- Links column 1 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-details" open>
-                <summary class="footer-acc-summary"><span class="footer-nav-title">Product</span></summary>
-                <ul class="footer-nav-list">
-                    <li><a href="#modules">Hotel Management</a></li>
-                    <li><a href="#modules">Restaurant POS</a></li>
-                    <li><a href="#modules">Bar System</a></li>
-                    <li><a href="#modules">Banquet &amp; Events</a></li>
-                    <li><a href="#modules">Resort Management</a></li>
-                    <li><a href="#mobile">Mobile App</a></li>
-                </ul>
-            </details>
+            <span class="footer-nav-title">Product</span>
+            <ul class="footer-nav-list">
+                <li><a href="#modules">Hotel Management</a></li>
+                <li><a href="#modules">Restaurant POS</a></li>
+                <li><a href="#modules">Bar System</a></li>
+                <li><a href="#modules">Banquet &amp; Events</a></li>
+                <li><a href="#modules">Resort Management</a></li>
+                <li><a href="#mobile">Mobile App</a></li>
+            </ul>
         </div>
 
         <!-- Links column 2 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-details" open>
-                <summary class="footer-acc-summary"><span class="footer-nav-title">Company</span></summary>
-                <ul class="footer-nav-list">
-                    <li><a href="#about">About PixelGo</a></li>
-                    <li><a href="#mission">Our Mission</a></li>
-                    <li><a href="#careers">Careers</a></li>
-                    <li><a href="#partner">Partner Program</a></li>
-                    <li><a href="#contact">Contact</a></li>
-                </ul>
-            </details>
+            <span class="footer-nav-title">Company</span>
+            <ul class="footer-nav-list">
+                <li><a href="#about">About PixelGo</a></li>
+                <li><a href="#mission">Our Mission</a></li>
+                <li><a href="#careers">Careers</a></li>
+                <li><a href="#partner">Partner Program</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
         </div>
 
         <!-- Links column 3 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-details" open>
-                <summary class="footer-acc-summary"><span class="footer-nav-title">Get Started</span></summary>
-                <ul class="footer-nav-list">
-                    <li><a href="#register" class="js-book-visit-btn">Register Business</a></li>
-                    <li><a href="{{ route('owner.login') }}">Business Login</a></li>
-                    <li><a href="#partner">Reseller Register</a></li>
-                    <li><a href="#partner">Reseller Login</a></li>
-                </ul>
-            </details>
+            <span class="footer-nav-title">Get Started</span>
+            <ul class="footer-nav-list">
+                <li><a href="#register" class="js-book-visit-btn"><span style="color: #080c19 !important; font-weight: 700 !important;">Register Business</span></a></li>
+                <li><a href="{{ route('owner.login') }}">Business Login</a></li>
+                <li><a href="#partner">Reseller Register</a></li>
+                <li><a href="#partner">Reseller Login</a></li>
+            </ul>
         </div>
 
         <!-- Links column 4 -->
         <div class="footer-nav-col">
-            <details class="footer-acc-details" open>
-                <summary class="footer-acc-summary"><span class="footer-nav-title">Partner Integrations</span></summary>
-                <ul class="footer-nav-list font-light" style="color: rgba(255,255,255,0.4)">
-                    <li>Platform Integrations</li>
-                    <li>Ambassador Program</li>
-                    <li>PixelGo Horizon</li>
-                </ul>
-            </details>
+            <span class="footer-nav-title">Partner Integrations</span>
+            <ul class="footer-nav-list font-light" style="color: rgba(255,255,255,0.4)">
+                <li>Platform Integrations</li>
+                <li>Ambassador Program</li>
+                <li>PixelGo Horizon</li>
+            </ul>
         </div>
     </div>
 
