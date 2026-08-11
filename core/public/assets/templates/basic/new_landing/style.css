@@ -10251,3 +10251,119 @@ footer#contact {
     color: rgba(255, 255, 255, 0.7) !important;
     margin-top: 2px !important;
 }
+
+
+/* ============================================================
+   1. MOBILE MENU ACCORDION HEADERS: VERTICAL MIDDLE ALIGNMENT
+   ============================================================ */
+.menu-accordion-summary {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    vertical-align: middle !important;
+    width: 100% !important;
+    padding: 10px 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+}
+
+.menu-col-title {
+    display: inline-block !important;
+    vertical-align: middle !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+}
+
+.menu-accordion-summary .acc-toggle-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+    height: 24px !important;
+    width: 24px !important;
+    vertical-align: middle !important;
+}
+
+/* ============================================================
+   2. PAIN CARDS HEADER: TITLE SIDE-BY-SIDE WITH ICON
+   ============================================================ */
+.pain-card-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-bottom: 6px !important;
+    width: 100% !important;
+}
+
+.pain-card-icon {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 10px !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+    border: 1px solid rgba(239, 68, 68, 0.25) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.pain-title {
+    margin: 0 !important;
+    font-size: 1.15rem !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    line-height: 1.2 !important;
+    display: inline-block !important;
+    vertical-align: middle !important;
+}
+
+.pain-desc {
+    margin: 0 !important;
+    padding-top: 2px !important;
+    font-size: 0.86rem !important;
+    line-height: 1.45 !important;
+    color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* ============================================================
+   3. TRIPLE-THREAT CALENDAR CELL FONT COLOR TO DARK (#0f172a)
+   ============================================================ */
+.calendar-strip .cal-day-cell {
+    color: #0f172a !important;
+}
+
+.calendar-strip .cal-d,
+.calendar-strip .cal-n,
+.calendar-strip .cal-label {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+}
+
+.cal-day-cell.booked .cal-d,
+.cal-day-cell.booked .cal-n,
+.cal-day-cell.booked .cal-label,
+.cal-day-cell.booked-gold .cal-d,
+.cal-day-cell.booked-gold .cal-n,
+.cal-day-cell.booked-gold .cal-label,
+.cal-day-cell.booked-mint .cal-d,
+.cal-day-cell.booked-mint .cal-n,
+.cal-day-cell.booked-mint .cal-label {
+    color: #0f172a !important;
+}
+
+/* ============================================================
+   4. FOOTER ACCORDIONS CLICKABLE
+   ============================================================ */
+.footer-acc-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    cursor: pointer !important;
+    list-style: none !important;
+}
+.footer-acc-header::-webkit-details-marker {
+    display: none !important;
+}
