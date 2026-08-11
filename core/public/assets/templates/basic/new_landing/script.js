@@ -400,3 +400,80 @@
             }
         }, 2500);
     })();
+
+
+    // -----------------------------------------------------------
+    // PixelGo Workflow Seamless 3-Second Continuous Infinite Carousel
+    // -----------------------------------------------------------
+    (() => {
+        const track = document.getElementById('workflowTrack');
+        const navItems = document.querySelectorAll('.hiw-nav-item');
+        if (!track || !navItems.length) return;
+
+        let currentIndex = 0;
+        let timer = null;
+        const totalSlides = 3; // 0, 1, 2 (plus index 3 clone)
+
+        function updateProgressBars(activeIdx) {
+            navItems.forEach((item, idx) => {
+                const fill = document.getElementById('hiwProgress' + idx);
+                item.classList.remove('active');
+                if (fill) {
+                    fill.style.transition = 'none';
+                    fill.style.width = '0%';
+                }
+                if (idx === activeIdx) {
+                    item.classList.add('active');
+                    setTimeout(() => {
+                        if (fill) {
+                            fill.style.transition = 'width 3s linear';
+                            fill.style.width = '100%';
+                        }
+                    }, 50);
+                }
+            });
+        }
+
+        function goToSlide(index, animate = true) {
+            currentIndex = index;
+            if (animate) {
+                track.style.transition = 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
+            } else {
+                track.style.transition = 'none';
+            }
+            track.style.transform = `translateX(-${currentIndex * 100}%)`;
+            updateProgressBars(currentIndex % totalSlides);
+        }
+
+        function nextSlide() {
+            if (currentIndex < totalSlides) {
+                goToSlide(currentIndex + 1, true);
+            }
+        }
+
+        track.addEventListener('transitionend', () => {
+            // Seamless Infinite Forward Loop: when at clone (index 3), instantly jump back to index 0 without animation
+            if (currentIndex === totalSlides) {
+                goToSlide(0, false);
+            }
+        });
+
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                const targetIdx = parseInt(item.getAttribute('data-index'), 10);
+                clearInterval(timer);
+                goToSlide(targetIdx, true);
+                startAutoLoop();
+            });
+        });
+
+        function startAutoLoop() {
+            clearInterval(timer);
+            updateProgressBars(currentIndex % totalSlides);
+            timer = setInterval(() => {
+                nextSlide();
+            }, 3000);
+        }
+
+        startAutoLoop();
+    })();

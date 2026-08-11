@@ -9114,3 +9114,185 @@ i.fa, i.fas, i.far, i.fal, i.fab, i.fa-solid, i.fa-brands,
         padding: 3rem 60px !important;
     }
 }
+
+
+/* ============================================================
+   FIX 1: PLATFORM CAPABILITIES & POS SYNC MOBILE RESPONSIVENESS
+   ============================================================ */
+@media (max-width: 1023px) {
+    .features-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2rem !important;
+        width: 100% !important;
+    }
+
+    .feature-item-row,
+    .feature-item-row.reverse {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        gap: 1.25rem !important;
+        margin: 0 !important;
+    }
+
+    .feature-content,
+    .feature-visual {
+        width: 100% !important;
+        max-width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+
+    .booking-engine-vis,
+    .pos-sync-vis,
+    .vendor-vis {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 1.25rem 1rem !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+    }
+
+    .sync-nodes {
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        gap: 6px !important;
+    }
+
+    .sync-node {
+        flex: 1 1 28% !important;
+        min-width: 85px !important;
+    }
+
+    .sync-connector {
+        flex: 0 0 16px !important;
+    }
+}
+
+/* ============================================================
+   FIX 2: SMOOTH EFFORTLESS TOUCH SCROLL FOR OFF-CANVAS MENU
+   ============================================================ */
+.menu-overlay {
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+}
+
+.menu-panel {
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    overscroll-behavior: contain !important;
+    scroll-behavior: smooth !important;
+}
+
+@media (max-width: 767px) {
+    .menu-panel {
+        width: 100vw !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: 100vh !important;
+        max-height: 100dvh !important;
+        border-radius: 0 !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 1.25rem 1rem 3rem 1rem !important;
+        overflow-y: scroll !important;
+    }
+}
+
+/* ============================================================
+   FIX 3: PIXELGO WORKFLOW SEAMLESS INFINITE CAROUSEL & PROGRESS BAR
+   ============================================================ */
+.hiw-carousel-viewport {
+    width: 100% !important;
+    overflow: hidden !important;
+    position: relative !important;
+    border-radius: 20px !important;
+}
+
+.hiw-carousel-track {
+    display: flex !important;
+    width: 100% !important;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    will-change: transform !important;
+}
+
+.hiw-slide {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.hiw-nav-bar {
+    display: flex !important;
+    justify-content: center !important;
+    gap: 1.5rem !important;
+    margin-top: 2rem !important;
+    width: 100% !important;
+}
+
+.hiw-nav-item {
+    background: transparent !important;
+    border: none !important;
+    cursor: pointer !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    width: 160px !important;
+    opacity: 0.5 !important;
+    transition: opacity 0.3s ease !important;
+    padding: 0 !important;
+}
+
+.hiw-nav-item.active {
+    opacity: 1 !important;
+}
+
+.hiw-nav-num {
+    font-family: ui-monospace, monospace !important;
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    color: #4C6FFF !important;
+}
+
+.hiw-nav-label {
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    color: #ffffff !important;
+}
+
+.hiw-progress-track {
+    width: 100% !important;
+    height: 3px !important;
+    background: rgba(255, 255, 255, 0.15) !important;
+    border-radius: 99px !important;
+    overflow: hidden !important;
+    margin-top: 4px !important;
+}
+
+.hiw-progress-fill {
+    width: 0% !important;
+    height: 100% !important;
+    background: #4C6FFF !important;
+    border-radius: 99px !important;
+}
+
+.hiw-nav-item.active .hiw-progress-fill {
+    transition: width 3s linear !important;
+    width: 100% !important;
+}
+
+@media (max-width: 767px) {
+    .hiw-nav-bar {
+        gap: 0.75rem !important;
+    }
+    .hiw-nav-item {
+        width: 30% !important;
+    }
+    .hiw-nav-label {
+        display: none !important;
+    }
+}

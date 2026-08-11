@@ -767,7 +767,8 @@
     </section>
 
     <!-- 7) PixelGo Workflow Section -->
-    <section class="how-it-works-section">
+        <!-- PixelGo Workflow Section (Seamless 3s Infinite Carousel & Progress Bar) -->
+    <section class="how-it-works-section" id="workflow">
         <div class="hiw-container">
             <div class="hiw-header reveal-inview">
                 <span class="hiw-eyebrow">PIXELGO WORKFLOW</span>
@@ -775,96 +776,99 @@
                 <p class="hiw-subtitle">Three steps to unify your property management.</p>
             </div>
 
-            <div class="hiw-steps">
-                <div class="hiw-card reveal-inview">
-                    <div class="hiw-image-col">
-                        <span class="hiw-step-num">01</span>
-                        <img src="{{ asset('assets/templates/basic/new_landing/images/society_exterior.png') }}" alt="Setup Property" loading="lazy">
-                    </div>
-                    <div class="hiw-content-col">
-                        
-                        <h3 class="hiw-card-title">Set Up Your Property</h3>
-                        <p class="hiw-card-subtitle">Configure your hotel structure and business modules in minutes.</p>
-                        <div class="hiw-features">
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Define room categories</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Set up POS outlets</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Configure staff roles</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Customize billing &amp; taxes</span>
+            <div class="hiw-carousel-viewport">
+                <div class="hiw-carousel-track" id="workflowTrack">
+                    <!-- Slide 1 -->
+                    <div class="hiw-card hiw-slide">
+                        <div class="hiw-image-col">
+                            <span class="hiw-step-num">01</span>
+                            <img src="{{ asset('assets/templates/basic/new_landing/images/society_exterior.png') }}" alt="Setup Property" loading="lazy">
+                        </div>
+                        <div class="hiw-content-col">
+                            <h3 class="hiw-card-title">Set Up Your Property</h3>
+                            <p class="hiw-card-subtitle">Configure your hotel structure and business modules in minutes.</p>
+                            <div class="hiw-features">
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Define room categories</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Set up POS outlets</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Configure staff roles</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Customize billing &amp; taxes</span></div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="hiw-card reverse reveal-inview" style="transition-delay: 100ms;">
-                    <div class="hiw-image-col">
-                        <span class="hiw-step-num">02</span>
-                        <img src="{{ asset('assets/templates/basic/new_landing/images/modern_interior.png') }}" alt="Automate Operations" loading="lazy">
-                    </div>
-                    <div class="hiw-content-col">
-                        
-                        <h3 class="hiw-card-title">Automate Daily Operations</h3>
-                        <p class="hiw-card-subtitle">Manage bookings, check-ins, and POS from a single unified dashboard.</p>
-                        <div class="hiw-features">
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Daily &amp; Hourly bookings</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Real-time POS to room sync</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Instant KOT printing</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Automated guest comms</span>
+                    <!-- Slide 2 -->
+                    <div class="hiw-card hiw-slide">
+                        <div class="hiw-image-col">
+                            <span class="hiw-step-num">02</span>
+                            <img src="{{ asset('assets/templates/basic/new_landing/images/modern_interior.png') }}" alt="Automate Operations" loading="lazy">
+                        </div>
+                        <div class="hiw-content-col">
+                            <h3 class="hiw-card-title">Automate Daily Operations</h3>
+                            <p class="hiw-card-subtitle">Manage bookings, check-ins, and POS from a single unified dashboard.</p>
+                            <div class="hiw-features">
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Daily &amp; Hourly bookings</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Real-time POS to room sync</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Instant KOT printing</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Automated guest comms</span></div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="hiw-card reveal-inview" style="transition-delay: 200ms;">
-                    <div class="hiw-image-col">
-                        <span class="hiw-step-num">03</span>
-                        <img src="{{ asset('assets/templates/basic/new_landing/images/living_room_tv.png') }}" alt="Track Revenue" loading="lazy">
+                    <!-- Slide 3 -->
+                    <div class="hiw-card hiw-slide">
+                        <div class="hiw-image-col">
+                            <span class="hiw-step-num">03</span>
+                            <img src="{{ asset('assets/templates/basic/new_landing/images/living_room_tv.png') }}" alt="Track Revenue" loading="lazy">
+                        </div>
+                        <div class="hiw-content-col">
+                            <h3 class="hiw-card-title">Track &amp; Grow Revenue</h3>
+                            <p class="hiw-card-subtitle">Make informed decisions with real-time analytics and zero revenue leakage.</p>
+                            <div class="hiw-features">
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Live P&amp;L dashboard</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Track staff performance</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Multi-vendor data isolation</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>White-label booking engine</span></div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="hiw-content-col">
-                        
-                        <h3 class="hiw-card-title">Track &amp; Grow Revenue</h3>
-                        <p class="hiw-card-subtitle">Make informed decisions with real-time analytics and zero revenue leakage.</p>
-                        <div class="hiw-features">
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Live P&amp;L dashboard</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Track staff performance</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>Multi-vendor data isolation</span>
-                            </div>
-                            <div class="hiw-feature">
-                                <div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div>
-                                <span>White-label booking engine</span>
+
+                    <!-- Slide 1 Clone for Seamless Forward Loop -->
+                    <div class="hiw-card hiw-slide hiw-clone-slide">
+                        <div class="hiw-image-col">
+                            <span class="hiw-step-num">01</span>
+                            <img src="{{ asset('assets/templates/basic/new_landing/images/society_exterior.png') }}" alt="Setup Property" loading="lazy">
+                        </div>
+                        <div class="hiw-content-col">
+                            <h3 class="hiw-card-title">Set Up Your Property</h3>
+                            <p class="hiw-card-subtitle">Configure your hotel structure and business modules in minutes.</p>
+                            <div class="hiw-features">
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Define room categories</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Set up POS outlets</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Configure staff roles</span></div>
+                                <div class="hiw-feature"><div class="hiw-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></div><span>Customize billing &amp; taxes</span></div>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Bottom Progress Navigation -->
+            <div class="hiw-nav-bar">
+                <button class="hiw-nav-item active" data-index="0" type="button">
+                    <span class="hiw-nav-num">01</span>
+                    <span class="hiw-nav-label">Setup Property</span>
+                    <div class="hiw-progress-track"><div class="hiw-progress-fill" id="hiwProgress0"></div></div>
+                </button>
+                <button class="hiw-nav-item" data-index="1" type="button">
+                    <span class="hiw-nav-num">02</span>
+                    <span class="hiw-nav-label">Automate Operations</span>
+                    <div class="hiw-progress-track"><div class="hiw-progress-fill" id="hiwProgress1"></div></div>
+                </button>
+                <button class="hiw-nav-item" data-index="2" type="button">
+                    <span class="hiw-nav-num">03</span>
+                    <span class="hiw-nav-label">Grow Revenue</span>
+                    <div class="hiw-progress-track"><div class="hiw-progress-fill" id="hiwProgress2"></div></div>
+                </button>
             </div>
         </div>
     </section>
