@@ -6101,7 +6101,7 @@
     height: 14px !important;
     transition: transform 0.25s ease !important;
 }
-.header-dropdown-wrap:hover .dropdown-chevron {
+.header-dropdown-wrap.active .dropdown-chevron {
     transform: rotate(180deg) !important;
 }
 
@@ -6122,11 +6122,7 @@
     transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease !important;
     z-index: 100000 !important;
 }
-.header-dropdown-wrap:hover .header-dropdown-menu {
-    opacity: 1 !important;
-    visibility: visible !important;
-    transform: translateY(0) scale(1) !important;
-}
+/* :hover disabled for click-toggle — .active class controls display */
 
 .dropdown-item {
     display: flex !important;
@@ -9578,8 +9574,7 @@ footer a:hover {
     z-index: 999999 !important;
 }
 
-.header-dropdown-wrap.active .header-dropdown-menu,
-.header-dropdown-wrap:hover .header-dropdown-menu {
+.header-dropdown-wrap.active .header-dropdown-menu {
     opacity: 1 !important;
     visibility: visible !important;
     transform: translateY(0) scale(1) !important;
@@ -10566,4 +10561,219 @@ footer#contact {
     border-top: none !important;
     text-align: center !important;
     width: 100% !important;
+}
+
+
+/* ============================================================
+   MOBILE MENU: CLEAN PROFESSIONAL ACCORDION (NO BORDER LINES)
+   ============================================================ */
+.menu-accordion-item {
+    border-bottom: none !important;
+    border: none !important;
+}
+
+.menu-accordion-summary {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    padding: 14px 16px !important;
+    margin: 4px 0 !important;
+    cursor: pointer !important;
+    list-style: none !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-radius: 12px !important;
+    transition: background 0.2s ease !important;
+}
+
+.menu-accordion-summary:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.menu-accordion-summary::-webkit-details-marker {
+    display: none !important;
+}
+
+.menu-accordion-summary .menu-col-title {
+    font-size: 0.92rem !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.menu-accordion-summary .acc-toggle-icon {
+    font-size: 1.1rem !important;
+    font-weight: 300 !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 20px !important;
+    height: 20px !important;
+}
+
+.menu-accordion-summary .acc-toggle-icon::before {
+    content: "+" !important;
+    line-height: 1 !important;
+}
+
+.menu-accordion-item[open] > .menu-accordion-summary {
+    background: rgba(76, 111, 255, 0.1) !important;
+}
+
+.menu-accordion-item[open] > .menu-accordion-summary .acc-toggle-icon::before {
+    content: "−" !important;
+}
+
+.menu-links-list {
+    padding: 8px 8px 4px 8px !important;
+}
+
+.menu-link-item {
+    padding: 10px 14px !important;
+    border-radius: 10px !important;
+    margin-bottom: 2px !important;
+}
+
+/* CodeAir branding at absolute bottom */
+.menu-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100% !important;
+}
+
+.menu-columns-grid {
+    flex: 1 !important;
+    padding: 0 8px !important;
+}
+
+.codeair-menu-footer {
+    margin-top: auto !important;
+    padding: 20px 16px 24px 16px !important;
+    border-top: none !important;
+    text-align: center !important;
+    width: 100% !important;
+}
+
+.codeair-social-row {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-bottom: 10px !important;
+}
+
+.codeair-social-btn {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+    transition: background 0.2s, color 0.2s !important;
+}
+
+.codeair-social-btn:hover {
+    background: rgba(76, 111, 255, 0.2) !important;
+    color: #ffffff !important;
+}
+
+.codeair-brand-text {
+    color: rgba(255, 255, 255, 0.4) !important;
+    font-size: 0.78rem !important;
+    font-weight: 400 !important;
+    margin: 0 !important;
+    letter-spacing: 0.02em !important;
+}
+
+/* ============================================================
+   FOOTER: REMOVE HOVER FLASH ON MENU ITEMS
+   ============================================================ */
+.footer-nav-title,
+.footer-nav-title:hover,
+.footer-nav-title:active,
+.footer-nav-title:focus {
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+}
+
+.footer-nav-list a,
+.footer-nav-list a:hover,
+.footer-nav-list a:active,
+.footer-nav-list a:focus,
+.footer-nav-list li,
+.footer-nav-list li:hover,
+.footer-nav-list li:active {
+    -webkit-tap-highlight-color: transparent !important;
+    background: transparent !important;
+    outline: none !important;
+}
+
+/* ============================================================
+   INSIGHTS & ENGINEERING BLOG SECTION: LIGHT BACKGROUND + CREAM CARDS + DARK TEXT
+   ============================================================ */
+.blog-section {
+    background-color: #f8f6f0 !important;
+    color: #0f172a !important;
+}
+
+.blog-section .eyebrow,
+.blog-section .eyebrow.tone-dark {
+    color: #4C6FFF !important;
+}
+
+.blog-section h2,
+.blog-section .features-section-title {
+    color: #0f172a !important;
+}
+
+.blog-section p {
+    color: #334155 !important;
+}
+
+.blog-card {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 18px !important;
+    overflow: hidden !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06) !important;
+}
+
+.blog-card:hover {
+    border-color: #4C6FFF !important;
+    box-shadow: 0 8px 24px rgba(76, 111, 255, 0.12) !important;
+}
+
+.blog-card h3,
+.blog-card-title,
+.blog-title {
+    color: #0f172a !important;
+    font-weight: 600 !important;
+}
+
+.blog-card p,
+.blog-card-desc,
+.blog-desc {
+    color: #475569 !important;
+}
+
+.blog-tag,
+.blog-meta {
+    color: #4C6FFF !important;
+    font-weight: 700 !important;
+}
+
+.blog-card img {
+    border-radius: 0 !important;
 }
