@@ -11066,11 +11066,13 @@ footer#contact {
 }
 
 /* ============================================================
-   FIX: FLUTTER STAFF OPERATIONS SECTION - MATCHING CONTAINER MARGIN & MAX-WIDTH (1200px)
+   FIX: FLUTTER STAFF OPERATIONS SECTION - MATCHING SECTION MARGINS (1.5rem mobile, 3.5rem desktop)
    ============================================================ */
 .mobile-section {
     display: block !important;
-    width: 100% !important;
+    width: auto !important;
+    margin-left: 1.5rem !important;
+    margin-right: 1.5rem !important;
     background: var(--brand-deep, #080c19) !important;
     border-radius: var(--radius-card-lg, 2rem) !important;
     padding: 4rem 1.5rem !important;
@@ -11081,6 +11083,8 @@ footer#contact {
 
 @media (min-width: 1024px) {
     .mobile-section {
+        margin-left: 3.5rem !important;
+        margin-right: 3.5rem !important;
         padding: 5rem 3.5rem !important;
     }
 }
