@@ -11293,3 +11293,203 @@ footer#contact {
     line-height: 1.5 !important;
     margin: 0 !important;
 }
+
+
+/* ============================================================
+   GLOBAL DESIGN SYSTEM UNIFICATION FOR ALL MARKETING, SOLUTIONS & LEGAL PAGES
+   ============================================================ */
+
+/* Map legacy variables to PixelGo Landing Page Design Tokens */
+:root, [data-theme="dark"], [data-theme="light"], body {
+    --gold: #4C6FFF !important;
+    --gold-light: #708EFF !important;
+    --gold-dim: rgba(76, 111, 255, 0.15) !important;
+    --gold-bright: #4C6FFF !important;
+    --brand: #4C6FFF !important;
+    --brand-light: #708EFF !important;
+    --brand-deep: #080c19 !important;
+    --font-display: 'Onest', system-ui, -apple-system, sans-serif !important;
+    --font-body: 'Onest', system-ui, -apple-system, sans-serif !important;
+    --border-color: rgba(255, 255, 255, 0.08) !important;
+    --border: rgba(255, 255, 255, 0.08) !important;
+    --bg-surface: #080c19 !important;
+    --card-bg: rgba(255, 255, 255, 0.04) !important;
+    --text-primary: #ffffff !important;
+    --text-secondary: rgba(255, 255, 255, 0.7) !important;
+    --text-muted: rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Force Onest font on all marketing & legal headings/titles */
+h1, h2, h3, h4, h5, h6,
+.about-title, .c-hero-title, .sol-hero-title, .legal-title, .page-title,
+.about-eyebrow, .c-badge, .sol-badge, .legal-eyebrow {
+    font-family: 'Onest', system-ui, sans-serif !important;
+}
+
+/* Global Hero Styling for Sub-Pages */
+.about-hero, .contact-hero, .sol-hero, .legal-hero, .page-hero {
+    background: radial-gradient(circle at 50% 20%, rgba(76, 111, 255, 0.18), transparent 70%), #080c19 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: var(--radius-card-lg, 2rem) !important;
+    margin: 100px 3.5rem 3rem 3.5rem !important;
+    padding: 4.5rem 2.5rem !important;
+    box-sizing: border-box !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4) !important;
+    position: relative !important;
+}
+
+@media (max-width: 1023px) {
+    .about-hero, .contact-hero, .sol-hero, .legal-hero, .page-hero {
+        margin: 85px 1.5rem 2rem 1.5rem !important;
+        padding: 3.5rem 1.5rem !important;
+        border-radius: 1.5rem !important;
+    }
+}
+
+/* Sub-page Eyebrows / Badges */
+.about-eyebrow, .c-badge, .sol-badge, .legal-eyebrow, .page-eyebrow {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 6px 18px !important;
+    background: rgba(76, 111, 255, 0.1) !important;
+    border: 1px solid rgba(76, 111, 255, 0.3) !important;
+    color: #4C6FFF !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.15em !important;
+    text-transform: uppercase !important;
+    border-radius: 50px !important;
+    margin-bottom: 1.5rem !important;
+}
+
+/* Sub-page Hero Titles */
+.about-title, .c-hero-title, .sol-hero-title, .legal-title {
+    font-size: clamp(2.2rem, 4.5vw, 3.6rem) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    color: #ffffff !important;
+    line-height: 1.15 !important;
+}
+
+.about-title span, .c-hero-title span, .sol-hero-title span, .legal-title span, .gradient-text {
+    background: linear-gradient(135deg, #4C6FFF 0%, #708EFF 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    color: #4C6FFF !important;
+}
+
+/* Sub-page Subtitles */
+.about-sub, .c-hero-sub, .sol-hero-subtitle, .legal-sub {
+    font-size: 1.05rem !important;
+    line-height: 1.7 !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Glassmorphism Cards across Sub-pages */
+.c-channel-card, .c-info-box, .about-card, .sol-card, .legal-card, .policy-card, .card-glass {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
+}
+
+.c-channel-card:hover, .about-card:hover, .sol-card:hover, .card-glass:hover {
+    transform: translateY(-4px) !important;
+    border-color: rgba(76, 111, 255, 0.35) !important;
+    box-shadow: 0 15px 40px rgba(76, 111, 255, 0.12) !important;
+}
+
+/* Icon boxes across sub-pages */
+.c-icon-box, .about-icon-box, .sol-icon-box {
+    background: rgba(76, 111, 255, 0.1) !important;
+    border: 1px solid rgba(76, 111, 255, 0.25) !important;
+    color: #4C6FFF !important;
+    border-radius: 14px !important;
+}
+
+/* Contact Page Specific Fixes */
+.c-main-section {
+    margin-left: 3.5rem !important;
+    margin-right: 3.5rem !important;
+    width: auto !important;
+}
+@media (max-width: 1023px) {
+    .c-main-section {
+        margin-left: 1.5rem !important;
+        margin-right: 1.5rem !important;
+    }
+}
+
+.c-input, .c-textarea, .c-select {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+    padding: 14px 18px !important;
+    font-family: 'Onest', sans-serif !important;
+}
+.c-input:focus, .c-textarea:focus, .c-select:focus {
+    border-color: #4C6FFF !important;
+    box-shadow: 0 0 15px rgba(76, 111, 255, 0.2) !important;
+    outline: none !important;
+}
+
+.btn-sol-primary, .btn-contact-submit, .btn-primary-pill {
+    background: #4C6FFF !important;
+    color: #ffffff !important;
+    border-radius: 50px !important;
+    padding: 12px 28px !important;
+    font-weight: 600 !important;
+    font-family: 'Onest', sans-serif !important;
+    border: none !important;
+    box-shadow: 0 4px 20px rgba(76, 111, 255, 0.3) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.btn-sol-primary:hover, .btn-contact-submit:hover, .btn-primary-pill:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 8px 30px rgba(76, 111, 255, 0.45) !important;
+}
+
+/* Legal / Policy Page Document Card Reader */
+.policy-section, .legal-wrap {
+    margin-left: 3.5rem !important;
+    margin-right: 3.5rem !important;
+    width: auto !important;
+}
+@media (max-width: 1023px) {
+    .policy-section, .legal-wrap {
+        margin-left: 1.5rem !important;
+        margin-right: 1.5rem !important;
+    }
+}
+
+.policy-card-body, .legal-content-card {
+    background: #f8f6f0 !important;
+    color: #0f172a !important;
+    border-radius: var(--radius-card-lg, 2rem) !important;
+    padding: 3.5rem 3rem !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08) !important;
+}
+@media (max-width: 767px) {
+    .policy-card-body, .legal-content-card {
+        padding: 2rem 1.5rem !important;
+    }
+}
+
+.policy-card-body h2, .policy-card-body h3, .legal-content-card h2, .legal-content-card h3 {
+    color: #0f172a !important;
+    border-left: 4px solid #4C6FFF !important;
+    padding-left: 14px !important;
+    margin-top: 2rem !important;
+    margin-bottom: 1rem !important;
+}
+
+.policy-card-body p, .policy-card-body li, .legal-content-card p, .legal-content-card li {
+    color: #334155 !important;
+    line-height: 1.75 !important;
+    font-size: 1rem !important;
+}
