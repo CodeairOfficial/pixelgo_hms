@@ -10777,3 +10777,173 @@ footer#contact {
 .blog-card img {
     border-radius: 0 !important;
 }
+
+/* ============================================================
+   REDESIGNED ABOUT SECTION: 2-COLUMN LAYOUT + BORDER RADIUS
+   ============================================================ */
+.about-section {
+    border-radius: var(--radius-card-lg, 2rem) !important;
+    overflow: hidden !important;
+    padding: 4rem 1.5rem !important;
+}
+
+@media (min-width: 768px) {
+    .about-section {
+        padding: 5rem 3.5rem !important;
+    }
+}
+
+/* Two-Column Layout: Story left + Cards right */
+.about-two-col {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 2.5rem !important;
+    margin-top: 1rem !important;
+}
+
+@media (min-width: 768px) {
+    .about-two-col {
+        grid-template-columns: 1.1fr 1fr !important;
+        gap: 3rem !important;
+        align-items: start !important;
+    }
+}
+
+/* Left Column: Story Paragraph */
+.about-story {
+    padding: 0 !important;
+}
+
+.about-story-lead {
+    font-size: 1.15rem !important;
+    line-height: 1.7 !important;
+    color: rgba(255, 255, 255, 0.92) !important;
+    margin-bottom: 1.25rem !important;
+    font-weight: 400 !important;
+}
+
+.about-story-lead strong {
+    color: #4C6FFF !important;
+    font-weight: 700 !important;
+}
+
+.about-story-body {
+    font-size: 0.95rem !important;
+    line-height: 1.7 !important;
+    color: rgba(255, 255, 255, 0.6) !important;
+    margin-bottom: 1rem !important;
+}
+
+.about-story-body strong {
+    color: rgba(255, 255, 255, 0.85) !important;
+    font-weight: 600 !important;
+}
+
+/* Highlight Stats Strip */
+.about-highlight-strip {
+    display: flex !important;
+    gap: 0 !important;
+    margin-top: 1.75rem !important;
+    padding: 1.25rem 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.about-highlight-item {
+    flex: 1 !important;
+    text-align: center !important;
+    padding: 0 0.5rem !important;
+}
+
+.about-highlight-item:not(:last-child) {
+    border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.about-highlight-num {
+    display: block !important;
+    font-size: 1.75rem !important;
+    font-weight: 700 !important;
+    color: #4C6FFF !important;
+    line-height: 1.1 !important;
+    margin-bottom: 4px !important;
+}
+
+.about-highlight-label {
+    display: block !important;
+    font-size: 0.78rem !important;
+    color: rgba(255, 255, 255, 0.5) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    font-weight: 500 !important;
+}
+
+/* Right Column: Bigger Cards with Depth */
+.about-cards-col {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1rem !important;
+}
+
+.about-card.about-card-big {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 18px !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease !important;
+}
+
+.about-card.about-card-big:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: 0 12px 40px rgba(76, 111, 255, 0.15), 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+    border-color: rgba(76, 111, 255, 0.25) !important;
+}
+
+.about-card-big .about-card-top-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-bottom: 10px !important;
+}
+
+.about-card-big .about-card-icon {
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    border-radius: 14px !important;
+    background: rgba(76, 111, 255, 0.1) !important;
+    border: 1px solid rgba(76, 111, 255, 0.2) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+.about-card-big h3 {
+    font-size: 1.15rem !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    margin: 0 !important;
+    line-height: 1.3 !important;
+}
+
+.about-card-big p {
+    font-size: 0.9rem !important;
+    line-height: 1.6 !important;
+    color: rgba(255, 255, 255, 0.55) !important;
+    margin: 0 !important;
+}
+
+@media (max-width: 767px) {
+    .about-highlight-num {
+        font-size: 1.4rem !important;
+    }
+    .about-card-big {
+        padding: 1.25rem !important;
+    }
+    .about-card-big h3 {
+        font-size: 1.05rem !important;
+    }
+}

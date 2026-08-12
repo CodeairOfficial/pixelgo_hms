@@ -111,30 +111,53 @@
             <div class="about-header reveal-inview">
                 <span class="eyebrow tone-dark">ABOUT PIXELGO HMS</span>
                 <h2 class="about-title">Built for Modern Indian Hospitality</h2>
-                <p class="about-subtitle">India's first multi-tenant hospitality operating system engineered to eliminate operational chaos and stop revenue leakage across every property model.</p>
             </div>
-            
-                                    <div class="about-grid">
-                <div class="about-card reveal-inview">
-                    <div class="about-card-top-row">
-                        <div class="about-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
-                        <h3>One Unified Platform</h3>
+
+            <div class="about-two-col">
+                <!-- LEFT: Large descriptive paragraph -->
+                <div class="about-story reveal-inview">
+                    <p class="about-story-lead">India's first multi-tenant hospitality operating system — engineered from scratch to eliminate the operational chaos that costs Indian hotels, restaurants, and resorts <strong>up to 25% of their monthly profit</strong>.</p>
+                    <p class="about-story-body">Most hospitality businesses in India run 4–5 disconnected tools — Excel for bookings, WhatsApp for orders, a standalone POS, a separate accounting system. The result? Unbilled room charges, missed restaurant orders, and zero real-time visibility for owners.</p>
+                    <p class="about-story-body">PixelGo replaces all of them with <strong>one unified platform</strong> that syncs every department — front desk, restaurant, bar, banquet, and housekeeping — in real-time, under a single dashboard.</p>
+                    <div class="about-highlight-strip">
+                        <div class="about-highlight-item">
+                            <span class="about-highlight-num">5</span>
+                            <span class="about-highlight-label">Modules in One</span>
+                        </div>
+                        <div class="about-highlight-item">
+                            <span class="about-highlight-num">0%</span>
+                            <span class="about-highlight-label">Revenue Leakage</span>
+                        </div>
+                        <div class="about-highlight-item">
+                            <span class="about-highlight-num">24/7</span>
+                            <span class="about-highlight-label">Real-Time Sync</span>
+                        </div>
                     </div>
-                    <p>Manage your Hotel Rooms, Restaurant POS, Bar Counter, Banquet Hall, and Resort Amenities under a single master dashboard with real-time sync.</p>
                 </div>
-                <div class="about-card reveal-inview" style="transition-delay: 100ms;">
-                    <div class="about-card-top-row">
-                        <div class="about-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-                        <h3>Zero Revenue Leakage</h3>
+
+                <!-- RIGHT: Bigger feature cards -->
+                <div class="about-cards-col">
+                    <div class="about-card about-card-big reveal-inview">
+                        <div class="about-card-top-row">
+                            <div class="about-card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4C6FFF" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
+                            <h3>One Unified Platform</h3>
+                        </div>
+                        <p>Manage your Hotel Rooms, Restaurant POS, Bar Counter, Banquet Hall, and Resort Amenities under a single master dashboard with real-time sync across every department.</p>
                     </div>
-                    <p>Every restaurant order, room service request, and bar bill auto-posts directly to the guest room folio instantly. Stop unbilled food orders forever.</p>
-                </div>
-                <div class="about-card reveal-inview" style="transition-delay: 200ms;">
-                    <div class="about-card-top-row">
-                        <div class="about-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
-                        <h3>Mobile Staff Operations</h3>
+                    <div class="about-card about-card-big reveal-inview" style="transition-delay: 100ms;">
+                        <div class="about-card-top-row">
+                            <div class="about-card-icon" style="background: rgba(22,163,74,0.1); border-color: rgba(22,163,74,0.2);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                            <h3>Zero Revenue Leakage</h3>
+                        </div>
+                        <p>Every restaurant order, room service request, and bar bill auto-posts directly to the guest room folio instantly. Stop unbilled food orders forever.</p>
                     </div>
-                    <p>Empower your front desk, waiters, and housekeeping teams with native Flutter apps for instant check-ins, KOT printing, and task updates.</p>
+                    <div class="about-card about-card-big reveal-inview" style="transition-delay: 200ms;">
+                        <div class="about-card-top-row">
+                            <div class="about-card-icon" style="background: rgba(37,99,235,0.1); border-color: rgba(37,99,235,0.2);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+                            <h3>Mobile Staff Operations</h3>
+                        </div>
+                        <p>Empower your front desk, waiters, and housekeeping teams with native Flutter apps for instant check-ins, KOT printing, and real-time task updates from anywhere.</p>
+                    </div>
                 </div>
             </div>
         </div>
