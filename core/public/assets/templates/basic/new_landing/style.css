@@ -10947,3 +10947,167 @@ footer#contact {
         font-size: 1.05rem !important;
     }
 }
+
+
+/* ============================================================
+   FIX: ABOUT SECTION TEXT DARK (ON CREAM BACKGROUND)
+   ============================================================ */
+.about-section .about-title {
+    color: #0f172a !important;
+}
+
+.about-story-lead {
+    color: #1e293b !important;
+}
+
+.about-story-lead strong {
+    color: #4C6FFF !important;
+}
+
+.about-story-body {
+    color: #475569 !important;
+}
+
+.about-story-body strong {
+    color: #1e293b !important;
+}
+
+.about-highlight-num {
+    color: #4C6FFF !important;
+}
+
+.about-highlight-label {
+    color: #64748b !important;
+}
+
+.about-highlight-strip {
+    border-top-color: rgba(0, 0, 0, 0.1) !important;
+    border-bottom-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+.about-highlight-item:not(:last-child) {
+    border-right-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+.about-card.about-card-big {
+    background: #ffffff !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+}
+
+.about-card.about-card-big:hover {
+    box-shadow: 0 8px 30px rgba(76, 111, 255, 0.12) !important;
+    border-color: rgba(76, 111, 255, 0.25) !important;
+}
+
+.about-card-big h3 {
+    color: #0f172a !important;
+}
+
+.about-card-big p {
+    color: #64748b !important;
+}
+
+.about-section .eyebrow.tone-dark {
+    color: #4C6FFF !important;
+}
+
+/* ============================================================
+   FIX: DESKTOP MENU - SHOW ALL ITEMS EXPANDED (NO ACCORDION)
+   On desktop (≥768px), force all <details> open, hide toggle icons,
+   and display as original multi-column grid layout.
+   Mobile (<768px) keeps accordion behavior unchanged.
+   ============================================================ */
+@media (min-width: 768px) {
+    .menu-columns-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr 1fr 1fr !important;
+        gap: 2rem !important;
+    }
+
+    .menu-accordion-item {
+        border: none !important;
+        background: none !important;
+    }
+
+    .menu-accordion-item[open] > .menu-accordion-summary,
+    .menu-accordion-summary {
+        background: transparent !important;
+        padding: 0 0 0.75rem 0 !important;
+        margin: 0 !important;
+        cursor: default !important;
+        pointer-events: none !important;
+        border-radius: 0 !important;
+    }
+
+    .menu-accordion-summary .acc-toggle-icon {
+        display: none !important;
+    }
+
+    .menu-accordion-item .menu-links-list {
+        padding: 0 !important;
+    }
+
+    .menu-link-item {
+        background: transparent !important;
+        border-radius: 8px !important;
+        padding: 8px 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Force all details open on desktop */
+    .menu-accordion-item {
+        /* HTML attribute 'open' is needed — we add via JS */
+    }
+
+    .codeair-menu-footer {
+        display: none !important;
+    }
+}
+
+/* ============================================================
+   FIX: FLUTTER STAFF OPERATIONS SECTION - RESTORE FULL WIDTH ON DESKTOP
+   ============================================================ */
+@media (min-width: 1024px) {
+    .mobile-section {
+        padding: 5rem 60px !important;
+    }
+    .mobile-container {
+        max-width: 1400px !important;
+        grid-template-columns: 1.1fr 0.9fr !important;
+        gap: 4rem !important;
+    }
+    .mobile-feats-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 1.5rem !important;
+    }
+    .mobile-feat-box {
+        padding: 1.25rem !important;
+    }
+}
+
+/* ============================================================
+   FIX: FOOTER BOTTOM - DISCLAIMER TEXT INLINE WITH SSL BADGES
+   ============================================================ */
+.footer-bottom-badges-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 1.5rem !important;
+    align-items: center !important;
+    margin-top: 1rem !important;
+}
+
+.footer-bottom-badges-row .footer-badges {
+    display: flex !important;
+    gap: 1rem !important;
+    align-items: center !important;
+    flex-shrink: 0 !important;
+}
+
+.footer-bottom-badges-row .footer-disclaimer {
+    flex: 1 !important;
+    color: rgba(255,255,255,0.3) !important;
+    font-size: 0.8rem !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+}

@@ -167,6 +167,16 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+
+    /* Desktop: Force all menu accordion items open */
+    function openAllMenuDetailsOnDesktop() {
+        if (window.innerWidth >= 768) {
+            document.querySelectorAll('.menu-accordion-item').forEach(function(d) { d.open = true; });
+        }
+    }
+    openAllMenuDetailsOnDesktop();
+    window.addEventListener('resize', openAllMenuDetailsOnDesktop);
+
     /* Footer Accordion: Click .footer-nav-title to toggle .open on parent .footer-nav-col */
     document.querySelectorAll('.footer-nav-title').forEach(function(title) {
         title.addEventListener('click', function() {

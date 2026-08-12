@@ -87,13 +87,12 @@
                 <a href="#cookie">Cookie Policy</a>
             </div>
         </div>
-        <p style="color: rgba(255,255,255,0.3); line-height: 1.4; margin-top: 1rem;">
-            PixelGo is an independent hospitality software developer. PixelGo partners with many brands, but makes no claims upon their trademarks. All trademarks contained herein belong to their respective owners and registrations.
-        </p>
-
-        <div class="footer-badges" style="display:flex; gap: 1rem; align-items:center;">
-            <img src="{{ asset('assets/templates/basic/new_landing/pci-logo.png') }}" alt="PCI DSS Compliant" style="height: 40px; object-fit: contain;">
-            <img src="{{ asset('assets/templates/basic/new_landing/ssl-logo.png') }}" alt="SSL Secure" style="height: 40px; object-fit: contain;">
+        <div class="footer-bottom-badges-row">
+            <div class="footer-badges">
+                <img src="{{ asset('assets/templates/basic/new_landing/pci-logo.png') }}" alt="PCI DSS Compliant" style="height: 40px; object-fit: contain;">
+                <img src="{{ asset('assets/templates/basic/new_landing/ssl-logo.png') }}" alt="SSL Secure" style="height: 40px; object-fit: contain;">
+            </div>
+            <p class="footer-disclaimer">PixelGo is an independent hospitality software developer. PixelGo partners with many brands, but makes no claims upon their trademarks. All trademarks contained herein belong to their respective owners and registrations.</p>
         </div>
     </div>
 </footer>
