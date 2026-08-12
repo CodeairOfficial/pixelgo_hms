@@ -11155,6 +11155,118 @@ footer#contact {
     border-color: rgba(76, 111, 255, 0.3) !important;
 }
 
+/* ============================================================
+   COMPREHENSIVE TABLET RESPONSIVENESS BREAKPOINT (768px - 1023px)
+   ============================================================ */
+@media (min-width: 768px) and (max-width: 1023px) {
+    html {
+        font-size: 15px !important;
+    }
+
+    /* Section side margins & padding for tablets */
+    .hero-section,
+    .about-section,
+    .stats-section,
+    .pain-section,
+    .problem-section,
+    .features-section,
+    .pos-sync-section,
+    .vendor-section,
+    .how-it-works-section,
+    .mobile-section,
+    .comparison-section,
+    .testimonials-section,
+    .blog-section {
+        margin-left: 2rem !important;
+        margin-right: 2rem !important;
+        padding: 4rem 2rem !important;
+        width: auto !important;
+        border-radius: 1.75rem !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Containers */
+    .about-container,
+    .stats-container,
+    .features-container,
+    .mobile-container,
+    .comparison-container,
+    .blog-container,
+    .hiw-container {
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* About Section on Tablet: Story top, 3 Cards row bottom */
+    .about-two-col {
+        grid-template-columns: 1fr !important;
+        gap: 2rem !important;
+    }
+
+    .about-cards-col {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 1rem !important;
+    }
+
+    /* Stats Section on Tablet: 2x2 grid */
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.5rem !important;
+    }
+
+    /* Pain Section on Tablet */
+    .problem-section {
+        grid-template-columns: 1fr !important;
+        gap: 2.5rem !important;
+    }
+
+    .pain-cards-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 1rem !important;
+    }
+
+    /* Modules Section on Tablet: 2x2 grid */
+    .modules-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.25rem !important;
+    }
+
+    /* Flutter Staff Operations Section on Tablet: Side-by-side 2 column */
+    .mobile-container {
+        grid-template-columns: 1.1fr 0.9fr !important;
+        gap: 2rem !important;
+        align-items: center !important;
+    }
+
+    .mobile-feats-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0.85rem !important;
+    }
+
+    .iphone16-frame {
+        width: 270px !important;
+        height: 540px !important;
+        border-radius: 38px !important;
+        border-width: 6px !important;
+    }
+
+    /* Testimonials & Blog on Tablet: 2 columns */
+    .testimonials-grid,
+    .blog-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.25rem !important;
+    }
+
+    /* Footer on Tablet: 2 columns x 2 rows */
+    .footer-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 2rem !important;
+    }
+}
+
+
 
 /* ============================================================
    FIX: FOOTER BOTTOM - DISCLAIMER TEXT INLINE WITH SSL BADGES
