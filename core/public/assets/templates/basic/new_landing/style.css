@@ -11066,7 +11066,7 @@ footer#contact {
 }
 
 /* ============================================================
-   FIX: FLUTTER STAFF OPERATIONS SECTION - PERFECT 2-COLUMN LAYOUT
+   FIX: FLUTTER STAFF OPERATIONS SECTION - MATCHING CONTAINER MARGIN & MAX-WIDTH (1200px)
    ============================================================ */
 .mobile-section {
     display: block !important;
@@ -11076,6 +11076,7 @@ footer#contact {
     padding: 4rem 1.5rem !important;
     position: relative !important;
     overflow: hidden !important;
+    box-sizing: border-box !important;
 }
 
 @media (min-width: 1024px) {
@@ -11085,19 +11086,20 @@ footer#contact {
 }
 
 .mobile-container {
-    max-width: 1350px !important;
+    max-width: 1200px !important;
     width: 100% !important;
     margin: 0 auto !important;
     display: grid !important;
     grid-template-columns: 1fr !important;
-    gap: 3rem !important;
+    gap: 2.5rem !important;
     align-items: center !important;
+    box-sizing: border-box !important;
 }
 
 @media (min-width: 1024px) {
     .mobile-container {
-        grid-template-columns: 1.25fr 0.85fr !important;
-        gap: 3.5rem !important;
+        grid-template-columns: 1.15fr 0.85fr !important;
+        gap: 3rem !important;
     }
 }
 
@@ -11106,6 +11108,7 @@ footer#contact {
     flex-direction: column !important;
     gap: 1.25rem !important;
     width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 .mobile-right {
@@ -11113,6 +11116,7 @@ footer#contact {
     justify-content: center !important;
     align-items: center !important;
     width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 .mobile-feats-grid {
@@ -11121,6 +11125,7 @@ footer#contact {
     gap: 1.25rem !important;
     margin-top: 1rem !important;
     width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 @media (max-width: 640px) {
@@ -11137,6 +11142,7 @@ footer#contact {
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     border-radius: 14px !important;
     padding: 1.25rem !important;
+    box-sizing: border-box !important;
     transition: background 0.3s ease, border-color 0.3s ease !important;
 }
 
