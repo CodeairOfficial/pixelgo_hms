@@ -11888,16 +11888,18 @@ footer {
         background: linear-gradient(180deg, transparent 0%, transparent 55%, rgba(0, 0, 0, 0.85) 100%) !important;
     }
 
-    /* 4. Mobile Gallery Marquee: Standalone Separate Section, Full-Width 100vw, Flat Corners */
+    /* 4. Mobile Gallery Marquee: Seamless Light Cream Continuation, Full-Width 100vw, Flat Corners */
     .features-section {
-        padding-bottom: 3rem !important;
-        margin-bottom: 2.5rem !important;
+        padding-bottom: 1rem !important;
+        margin-bottom: 0 !important;
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
     }
 
     .gallery-marquee-wrapper {
-        background: #ffffff !important;
+        background: #f8f6f0 !important; /* Seamless Light Cream continuation matching Platform Architecture */
         padding: 2.5rem 0 !important;
-        margin: 2.5rem 0 3.5rem 0 !important;
+        margin: 0 0 2.5rem 0 !important;
         position: relative !important;
         z-index: 5 !important;
         width: 100vw !important;
@@ -11908,21 +11910,21 @@ footer {
         margin-right: -50vw !important;
         border-radius: 0 !important; /* Flat 0px corners on mobile */
         box-sizing: border-box !important;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12) !important;
+        box-shadow: none !important;
     }
 
     .gallery-marquee-scrim-left {
-        background: linear-gradient(90deg, #ffffff 0%, rgba(255, 255, 255, 0) 100%) !important;
+        background: linear-gradient(90deg, #f8f6f0 0%, rgba(248, 246, 240, 0) 100%) !important;
     }
 
     .gallery-marquee-scrim-right {
-        background: linear-gradient(-90deg, #ffffff 0%, rgba(255, 255, 255, 0) 100%) !important;
+        background: linear-gradient(-90deg, #f8f6f0 0%, rgba(248, 246, 240, 0) 100%) !important;
     }
 
-    .comparison-section,
-    #workflow,
-    .how-it-works-section {
-        margin-top: 3.5rem !important; /* Clean separate section start for Why Operators Switch */
+    /* DARK BACKGROUND (#050710) STARTS ONLY AT WHY OPERATORS SWITCH (.comparison-section) BELOW MARQUEE */
+    .comparison-section {
+        background-color: #050710 !important; /* Dark Navy/Black background starts HERE */
+        margin-top: 2.5rem !important;
         position: relative !important;
         z-index: 10 !important;
     }
