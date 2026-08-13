@@ -12234,6 +12234,36 @@ body.subpage-body .section-eyebrow,
     .icon-boxes {
         margin-top: 0.75rem !important;
     }
+
+    /* Universal Equal 20px Left & Right Margins for All Subpage Sections & Cards (Resort, Banquet, Restaurant, Hotel, Bar, etc.) */
+    body.subpage-body .subpage-hero,
+    .subpage-body .subpage-hero,
+    .subpage-layout .subpage-hero,
+    .marketing-layout .subpage-hero,
+    body.subpage-body .subpage-card-section,
+    .subpage-body .subpage-card-section,
+    .subpage-layout .subpage-card-section,
+    .marketing-layout .subpage-card-section {
+        margin-left: 20px !important;
+        margin-right: 20px !important;
+        width: calc(100% - 40px) !important;
+        max-width: calc(100vw - 40px) !important;
+        box-sizing: border-box !important;
+    }
+
+    body.subpage-body .subpage-grid,
+    .subpage-body .subpage-grid,
+    .subpage-layout .subpage-grid,
+    .marketing-layout .subpage-grid,
+    body.subpage-body .subpage-feature-card,
+    .subpage-body .subpage-feature-card,
+    .subpage-layout .subpage-feature-card,
+    .marketing-layout .subpage-feature-card {
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        box-sizing: border-box !important;
+    }
 }
 
     /* 5. Mobile Mega Menu Top Padding & Off-Canvas Drilldown Navigation */
