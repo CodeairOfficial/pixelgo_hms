@@ -2,7 +2,7 @@
     $general = gs();
     $pwaEnabled = ($general->pwa_install_prompt ?? 1) == 1;
     $appName = $general->pwa_app_name ?? 'PixelGo HMS';
-    $appIcon = !empty($general->pwa_icon) ? asset($general->pwa_icon) : asset('assets/images/logoIcon/favicon.png');
+    $appIcon = !empty($general->pwa_icon) ? asset($general->pwa_icon) : url('assets/images/logo_icon/logo.png');
 @endphp
 
 @if($pwaEnabled)
