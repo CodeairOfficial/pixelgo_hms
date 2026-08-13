@@ -8,7 +8,7 @@
     <p class="subpage-subtitle">Unified multi-outlet resort management, activity scheduling, spa POS, villa maintenance, and all-inclusive package tracking for luxury properties.</p>
     
     <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.5rem;">
-        <a href="{{ route('vendor.request') }}" class="subpage-btn-primary">Register Business (14-Day Free) &rarr;</a>
+        <a href="{{ route('vendor.request') }}" class="subpage-btn-primary">Register Business<small class="btn-subtext">(14-Day Free)</small> &rarr;</a>
         <a href="{{ route('contact') }}" class="subpage-btn-secondary">Speak to an Architect</a>
     </div>
 

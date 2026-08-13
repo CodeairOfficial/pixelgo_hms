@@ -12121,6 +12121,30 @@ body.subpage-body .section-eyebrow,
     text-align: left !important;
 }
 
+.btn-subtext {
+    display: block !important;
+    font-size: 0.75rem !important;
+    font-weight: 500 !important;
+    opacity: 0.88 !important;
+    margin-top: 2px !important;
+    text-transform: none !important;
+}
+
+@media (max-width: 1023px) {
+    .site-sticky-header,
+    .landing-header,
+    .menu-header,
+    body .site-sticky-header,
+    body.subpage-body .site-sticky-header,
+    .subpage-body .site-sticky-header {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        box-sizing: border-box !important;
+    }
+}
+
 @media (max-width: 767px) {
     .footer-bottom {
         display: flex !important;
@@ -12137,6 +12161,32 @@ body.subpage-body .section-eyebrow,
     .footer-badges-single-row {
         order: 3 !important;
         margin-bottom: 0 !important;
+    }
+
+    /* Testimonials Section 50px Bottom Margin on Mobile */
+    .testimonials-section,
+    #testimonials {
+        margin-bottom: 50px !important;
+    }
+
+    /* Reduced Gap Between Section Header/Content and Inner Grid/Icon Boxes */
+    .section-header-wrap,
+    .comparison-header,
+    .features-header,
+    .hiw-header,
+    .section-header {
+        margin-bottom: 1.25rem !important;
+    }
+
+    .features-grid,
+    .problem-grid,
+    .pain-cards-grid,
+    .modules-grid,
+    .stats-grid,
+    .subpage-cards-grid,
+    .grid,
+    .icon-boxes {
+        margin-top: 0.75rem !important;
     }
 }
 
