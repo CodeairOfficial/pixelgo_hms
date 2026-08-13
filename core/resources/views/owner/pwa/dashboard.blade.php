@@ -118,13 +118,19 @@
             </div>
         </div>
         
-        <!-- Language Switcher -->
+        <!-- Real-Time Regional Indian Language Switcher -->
         <div class="d-flex justify-content-start gap-1 overflow-auto pb-1" style="scrollbar-width: none;">
-            <a href="{{ route('owner.pwa.language', 'en') }}" class="lang-btn {{ $currentLang == 'en' ? 'active' : '' }}">English</a>
-            <a href="{{ route('owner.pwa.language', 'hi') }}" class="lang-btn {{ $currentLang == 'hi' ? 'active' : '' }}">हिन्दी</a>
-            <a href="{{ route('owner.pwa.language', 'kn') }}" class="lang-btn {{ $currentLang == 'kn' ? 'active' : '' }}">ಕನ್ನಡ</a>
-            <a href="{{ route('owner.pwa.language', 'ta') }}" class="lang-btn {{ $currentLang == 'ta' ? 'active' : '' }}">தமிழ்</a>
-            <a href="{{ route('owner.pwa.language', 'te') }}" class="lang-btn {{ $currentLang == 'te' ? 'active' : '' }}">తెలుగు</a>
+            <button type="button" onclick="changePixelGoLanguage('en')" class="lang-btn pwa-lang-pill" data-lang="en">English</button>
+            <button type="button" onclick="changePixelGoLanguage('hi')" class="lang-btn pwa-lang-pill" data-lang="hi">हिन्दी</button>
+            <button type="button" onclick="changePixelGoLanguage('bn')" class="lang-btn pwa-lang-pill" data-lang="bn">বাংলা</button>
+            <button type="button" onclick="changePixelGoLanguage('mr')" class="lang-btn pwa-lang-pill" data-lang="mr">मराठी</button>
+            <button type="button" onclick="changePixelGoLanguage('te')" class="lang-btn pwa-lang-pill" data-lang="te">తెలుగు</button>
+            <button type="button" onclick="changePixelGoLanguage('ta')" class="lang-btn pwa-lang-pill" data-lang="ta">தமிழ்</button>
+            <button type="button" onclick="changePixelGoLanguage('gu')" class="lang-btn pwa-lang-pill" data-lang="gu">ગુજરાતી</button>
+            <button type="button" onclick="changePixelGoLanguage('kn')" class="lang-btn pwa-lang-pill" data-lang="kn">ಕನ್ನಡ</button>
+            <button type="button" onclick="changePixelGoLanguage('ml')" class="lang-btn pwa-lang-pill" data-lang="ml">മലയാളം</button>
+            <button type="button" onclick="changePixelGoLanguage('pa')" class="lang-btn pwa-lang-pill" data-lang="pa">ਪੰਜਾਬੀ</button>
+            <button type="button" onclick="changePixelGoLanguage('or')" class="lang-btn pwa-lang-pill" data-lang="or">ଓଡ଼ିଆ</button>
         </div>
     </div>
 
@@ -175,7 +181,8 @@
         </div>
     </div>
 
-    <!-- PWA Installation Script -->
+    <!-- PWA Installation Script & Google Translate Engine -->
+    @include('partials.google_translate')
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('{{ route("pwa.sw") }}')
