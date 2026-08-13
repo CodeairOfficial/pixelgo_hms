@@ -15,23 +15,26 @@
 
 <!-- 2) SINGLE UN-NESTED DOCUMENT READER CARD -->
 <section class="subpage-doc-card">
-    <h2>1. What Are Cookies?</h2>
-    <p>Cookies are small text files placed on your browser or device when accessing web applications. PixelGo HMS uses cookies strictly to maintain secure staff authentication sessions, save language choices, and prevent cross-site request forgery (CSRF) security vulnerabilities.</p>
+    <h2>1. Definition &amp; Purpose of Web Cookies</h2>
+    <p>Cookies are small encrypted text files stored on your browser or hardware device when accessing PixelGo HMS. PixelGo HMS uses cookies strictly to maintain authenticated staff sessions, store local interface preferences, preserve active cashier shift state, and prevent Cross-Site Request Forgery (CSRF) vulnerabilities.</p>
 
-    <h2>2. Strictly Necessary Operational Cookies</h2>
-    <p>Essential cookies are mandatory for the operation of the PixelGo POS and front-desk portal. These cookies enable staff login sessions, cashier shift balancing state, and POS shopping cart persistence.</p>
+    <h2>2. Category 1: Strictly Necessary Operational Cookies</h2>
+    <p>Essential cookies are mandatory for core system functionality. These cookies enable staff login sessions, active POS shopping cart persistence, thermal printer connection states, and multi-tenant database routing. Disabling these cookies will prevent access to vendor dashboard functions.</p>
 
-    <h2>3. Performance &amp; Analytics Cookies</h2>
-    <p>Performance cookies help us measure server response times, load balancing efficiency, and UI interaction performance across viewports. All analytics data is anonymized and processed without storing personally identifiable information (PII).</p>
+    <h2>3. Category 2: Performance &amp; Analytics Cookies</h2>
+    <p>Performance cookies allow PixelGo engineering teams to measure server response times, load balancing efficiency, and UI interaction latency across devices. All analytics data is anonymized and processed without recording personally identifiable information (PII).</p>
 
-    <h2>4. Managing Consent &amp; Browser Settings</h2>
-    <p>Users can modify cookie preferences at any time through our DPDP Consent Banner or by adjusting browser settings. Please note that disabling essential cookies will restrict access to staff POS and owner dashboard functions.</p>
+    <h2>4. Category 3: Security &amp; Fraud Prevention Tokens</h2>
+    <p>Security tokens are generated to validate active sessions and audit cashier drawer actions. These tokens expire automatically upon logout or after periods of inactivity to protect property financial ledgers.</p>
 
-    <h2>5. Third-Party Integration Cookies</h2>
-    <p>PixelGo HMS integrates secure third-party payment gateways (Razorpay, Stripe) and Google Maps API for property location verification. These services issue encrypted tokens necessary to process financial settlements safely.</p>
+    <h2>5. Third-Party Integration Cookies &amp; Tokens</h2>
+    <p>PixelGo HMS integrates third-party services including payment aggregators (Razorpay, Stripe) for subscription settlements and Google Maps API for property location verification. These third-party providers issue secure, encrypted session tokens required to complete payment flows.</p>
 
-    <h2>6. Contact Privacy Team</h2>
-    <p>If you have any questions regarding our cookie practices, please email <a href="mailto:privacy@pixelgo.live" style="color:#4C6FFF; font-weight:700;">privacy@pixelgo.live</a>.</p>
+    <h2>6. User Consent Controls &amp; Browser Management</h2>
+    <p>Users can modify cookie preferences at any time through our DPDP Consent Banner or by adjusting browser settings. Please note that restricting strictly necessary cookies will render POS billing and front desk reservation features unavailable.</p>
+
+    <h2>7. Privacy Team Contact Details</h2>
+    <p>If you have any questions regarding our cookie implementation or tracking preferences, please email <a href="mailto:privacy@pixelgo.live" style="color:#4C6FFF; font-weight:700;">privacy@pixelgo.live</a>.</p>
 </section>
 
 <!-- 3) UNIVERSAL TESTIMONIALS SECTION -->
