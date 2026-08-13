@@ -6229,7 +6229,7 @@
    ============================================================ */
 .hero-scroll-section {
     position: relative !important;
-    height: 350vh !important;
+    height: 650vh !important;
     background: #000000 !important;
 }
 
@@ -6361,7 +6361,7 @@ main {
     position: relative !important;
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 400vh !important; /* 4x viewport height for smooth scrolling */
+    height: 650vh !important; /* 6.5x viewport height for smooth 180-frame sticky scroll */
     margin: 0 !important;
     padding: 0 !important;
     left: 50% !important;
@@ -6692,7 +6692,7 @@ main {
         position: relative !important;
         width: 100vw !important;
         max-width: 100vw !important;
-        height: 320vh !important;
+        height: 550vh !important;
         margin: 0 !important;
         padding: 0 !important;
         left: 0 !important;
@@ -6760,7 +6760,7 @@ main {
         position: relative !important;
         width: 100vw !important;
         max-width: 100vw !important;
-        height: 320vh !important;
+        height: 550vh !important;
         margin: 0 !important;
         padding: 0 !important;
         left: 0 !important;
