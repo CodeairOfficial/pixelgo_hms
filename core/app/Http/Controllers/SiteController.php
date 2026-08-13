@@ -118,11 +118,11 @@ class SiteController extends Controller
 
     public function policyPages($slug)
     {
-        $policy = Frontend::where('slug', $slug)->where('data_keys', 'policy_pages.element')->firstOrFail();
-        $pageTitle = $policy->data_values->title;
-        $seoContents = $policy->seo_content;
+        $policy = Frontend::where('slug', $slug)->where('data_keys', 'policy_pages.element')->first();
+        $pageTitle = $policy->data_values->title ?? ucwords(str_replace('-', ' ', $slug));
+        $seoContents = $policy->seo_content ?? null;
         $seoImage = @$seoContents->image ? frontendImage('policy_pages', $seoContents->image, getFileSize('seo'), true) : null;
-        return view('Template::policy', compact('policy', 'pageTitle', 'seoContents', 'seoImage'));
+        return view('Template::policy', compact('policy', 'pageTitle', 'seoContents', 'seoImage', 'slug'));
     }
 
     public function changeLanguage($lang = null)
@@ -135,9 +135,9 @@ class SiteController extends Controller
 
     public function blogDetails($slug)
     {
-        $blog = Frontend::where('slug', $slug)->where('data_keys', 'blog.element')->firstOrFail();
-        $pageTitle = $blog->data_values->title;
-        $seoContents = $blog->seo_content;
+        $blog = Frontend::where('slug', $slug)->where('data_keys', 'blog.element')->first();
+        $pageTitle = $blog->data_values->title ?? 'Blog Details';
+        $seoContents = $blog->seo_content ?? null;
         $seoImage = @$seoContents->image ? frontendImage('blog', $seoContents->image, getFileSize('seo'), true) : null;
         return view('Template::blog_details', compact('blog', 'pageTitle', 'seoContents', 'seoImage'));
     }
@@ -150,10 +150,8 @@ class SiteController extends Controller
 
     public function cookiePolicy()
     {
-        $cookieContent = Frontend::where('data_keys', 'cookie.data')->first();
-        abort_if($cookieContent->data_values->status != Status::ENABLE, 404);
-        $pageTitle = 'Cookie Policy';
         $cookie = Frontend::where('data_keys', 'cookie.data')->first();
+        $pageTitle = 'Cookie Policy & Tracking';
         $seoContents = $cookie->seo_content ?? null;
         $seoImage = @$seoContents->image ? frontendImage('cookie', $seoContents->image, getFileSize('seo'), true) : null;
         return view('Template::cookie', compact('pageTitle', 'cookie', 'seoContents', 'seoImage'));
