@@ -3809,11 +3809,7 @@ main {
     border-bottom: none !important;
 }
 
-    </style>');
-            }
-        } catch(e){}
-    })();
-</script>
+    </style>
 
         <!-- CRITICAL 100% VERTICAL MIDDLE HEADER & MENU STYLES -->
     <style>
