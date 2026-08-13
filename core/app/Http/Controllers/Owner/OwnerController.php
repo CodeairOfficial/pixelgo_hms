@@ -664,9 +664,19 @@ class OwnerController extends Controller
 
     public function switchHotel($id)
     {
-        $hotel = \App\Models\Hotel::where('id', $id)->where('owner_id', getOwnerParentId())->first();
+        $ownerParentId = getOwnerParentId();
+        $hotel = \App\Models\Hotel::where('id', $id)->where('owner_id', $ownerParentId)->first();
         if (!$hotel) {
-            $notify[] = ['error', 'Invalid hotel selection'];
+            $outlet = \App\Models\BusinessOutlet::where('id', $id)->where('owner_id', $ownerParentId)->first();
+            if ($outlet) {
+                session()->put('active_outlet_id', $outlet->id);
+                session()->put('active_business_mode', $outlet->module);
+                session()->put('active_mode', $outlet->module);
+                session()->put('app_selected', true);
+                $notify[] = ['success', 'Switched to business outlet: ' . ($outlet->name ?? $outlet->display_name)];
+                return redirect()->route('owner.dashboard', ['app' => 1])->withNotify($notify);
+            }
+            $notify[] = ['error', 'Invalid selection'];
             return back()->withNotify($notify);
         }
         $owner = auth('owner')->user();

@@ -133,6 +133,7 @@ Route::middleware('owner')->group(function () {
             Route::get('staff-hub', 'staffHub')->name('staff.hub');
             Route::get('documentation', 'documentation')->name('documentation');
             Route::get('hotels/switch/{id}', 'switchHotel')->name('hotels.switch');
+            Route::get('outlets/switch/{id}', 'switchHotel')->name('outlets.switch');
 
             Route::get('chart/booking-report', 'bookingReport')->name('chart.booking');
             Route::get('chart/payment-report', 'paymentReport')->name('chart.payment');
@@ -626,8 +627,17 @@ Route::middleware('owner')->group(function () {
                 Route::get('/', 'index')->name('dashboard');
                 Route::get('setup', 'setupForm')->name('setup');
                 Route::post('setup', 'storeSetup')->name('setup.store');
-                Route::get('settings', 'settingsForm')->name('settings');
+                Route::get('settings', 'settings')->name('settings');
                 Route::post('settings', 'updateSettings')->name('settings.update');
+                Route::get('sections', 'sections')->name('sections');
+                Route::post('sections/{id}', 'updateSection')->name('sections.update');
+                Route::get('menus', 'menus')->name('menus');
+                Route::post('menus', 'storeMenu')->name('menus.store');
+                Route::get('subscribers', 'subscribers')->name('subscribers');
+                Route::get('offers', 'offers')->name('offers');
+                Route::get('experiences', 'experiences')->name('experiences');
+                Route::get('stories', 'stories')->name('stories');
+                Route::get('outlets', 'outlets')->name('outlets');
 
                 // Module Management
                 Route::post('modules/{moduleId}', 'moduleUpdate')->name('modules.update');

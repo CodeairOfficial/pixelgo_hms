@@ -59,10 +59,8 @@ class GuestDomainMiddleware
             // Set Vendor Context
             $this->vendorContext->setContext($website);
             
-            // Set Template in Session for ActiveTemplateMiddleware
-            if ($website->template && $website->template->slug) {
-                session()->put('template', $website->template->slug);
-            }
+            // Enforce Unified Ultra-Luxury Gold Theme as default for all vendor websites
+            session()->put('template', 'vendor-sites');
 
             // Set Hotel Setting in Session (Legacy support & Helpers)
             if ($website->hotel && $website->hotel->setting) {
@@ -70,18 +68,14 @@ class GuestDomainMiddleware
             }
              
             // Set Owner ID (Legacy support)
-            if ($website->owner) {
-                $tenantOwnerId = $website->owner->parent_id ? $website->owner->parent_id : $website->owner->id;
-                session()->put('tenant_owner_id', $tenantOwnerId);
-            }
+            $tenantOwnerId = $website->owner ? ($website->owner->parent_id ? $website->owner->parent_id : $website->owner->id) : $website->owner_id;
+            session()->put('tenant_owner_id', $tenantOwnerId);
             
             // Set Active Hotel ID (Legacy support)
-             if ($website->hotel) {
-                 session()->put('active_hotel_id', $website->hotel->id);
-             }
+            $activeHotelId = $website->hotel_id ?? \App\Models\Hotel::where('owner_id', $tenantOwnerId)->value('id') ?? 1;
+            session()->put('active_hotel_id', $activeHotelId);
 
             // Check if Guest Site is Enabled
-            // If disabled, show Owner Login page instead of the guest site
             if ($website->hotel && $website->hotel->setting && !$website->hotel->setting->guest_site_enabled) {
                  $pageTitle = 'Vendor Login';
                  return response()->view('owner.auth.login', compact('pageTitle'));

@@ -152,7 +152,18 @@ Route::group([
     Route::get('/guest/companions', [GuestDashboardController::class, 'companions'])->middleware('auth:guest')->name('guest.companions');
     Route::post('/guest/companions/store', [GuestDashboardController::class, 'companionStore'])->middleware('auth:guest')->name('guest.companions.store');
     Route::post('/guest/companions/update/{id}', [GuestDashboardController::class, 'companionUpdate'])->middleware('auth:guest')->name('guest.companions.update');
-    Route::post('/guest/companions/delete/{id}', [GuestDashboardController::class, 'companionDelete'])->middleware('auth:guest')->name('guest.companions.delete');
+    // Public Vendor Website Dynamic Inner Routes
+    Route::controller(\App\Http\Controllers\VendorWebsite\PublicWebsiteController::class)->group(function () {
+        Route::get('/room/details/{id}', 'roomDetails')->name('vendor.room.details');
+        Route::get('/offers', 'offers')->name('vendor.offers');
+        Route::get('/stories', 'stories')->name('vendor.stories');
+        Route::get('/outlets', 'outlets')->name('vendor.outlets');
+        Route::get('/experiences', 'experiences')->name('vendor.experiences');
+        Route::get('/booking/kyc', 'bookingKyc')->name('vendor.booking.kyc');
+        Route::post('/booking/checkout', 'bookingCheckout')->name('vendor.booking.checkout');
+        Route::get('/booking/summary', 'bookingSummary')->name('vendor.booking.summary');
+        Route::get('/page/{slug}', 'pages')->name('vendor.pages');
+    });
 });
 
 

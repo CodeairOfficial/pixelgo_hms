@@ -38,15 +38,22 @@
             <!-- Action Buttons -->
             <div style="display: flex; gap: 10px;">
                 <button id="pwaModalInstallBtn" type="button" style="flex: 1; background: linear-gradient(135deg, #4C6FFF 0%, #3b5bdb 100%) !important; color: #ffffff !important; border: none; padding: 13px; border-radius: 12px; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 25px rgba(76, 111, 255, 0.4); display: flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.2s;">
-                    <i class="fa-solid fa-download"></i> <span>Install App Now</span>
+                    <i class="fa-solid fa-download" style="color: #ffffff !important;"></i> <span style="color: #ffffff !important;">Install App Now</span>
                 </button>
-                <button id="pwaModalDismissBtn" type="button" style="background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.7); border: 1px solid rgba(255, 255, 255, 0.15); padding: 13px 18px; border-radius: 12px; font-weight: 600; font-size: 0.9rem; cursor: pointer;">
+                <button id="pwaModalDismissBtn" type="button" style="background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.9) !important; border: 1px solid rgba(255, 255, 255, 0.15); padding: 13px 18px; border-radius: 12px; font-weight: 600; font-size: 0.9rem; cursor: pointer;">
                     Later
                 </button>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+#pwaModalInstallBtn, #pwaModalInstallBtn *, #pwaModalInstallBtn i, #pwaModalInstallBtn span {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+</style>
 
 <style>
 @keyframes pwaPop {

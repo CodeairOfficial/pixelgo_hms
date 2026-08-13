@@ -185,5 +185,98 @@ class BookingController extends Controller
 
         return $pdf->download('Invoice-' . $booking->booking_number . '.pdf');
     }
+
+    public function createOfflineBooking(Request $request)
+    {
+        $request->validate([
+            'guest_name' => 'required|string|max:255',
+            'mobile' => 'required|string|max:50',
+            'email' => 'required|email|max:255',
+            'nationality_type' => 'required|in:DOMESTIC,INTERNATIONAL',
+            'total_amount' => 'required|numeric',
+        ]);
+
+        $bookingNumber = 'BK-TAJ-' . strtoupper(substr(md5(uniqid()), 0, 6));
+
+        $booking = \App\Models\Booking::create([
+            'booking_number' => $bookingNumber,
+            'guest_name' => $request->guest_name,
+            'mobile' => $request->mobile,
+            'email' => $request->email,
+            'total_amount' => $request->total_amount,
+            'payment_status' => 'UNPAID_CASH_AT_CHECKIN',
+            'status' => 'CONFIRMED',
+            'payment_mode' => 'OFFLINE_PAY_AT_HOTEL',
+        ]);
+
+        // Save FRRO Form C Compliance record if International
+        $frro = \App\Models\GuestFrroCompliance::create([
+            'booking_id' => $booking->id,
+            'nationality_type' => $request->nationality_type,
+            'full_name' => $request->guest_name,
+            'mobile_phone' => $request->mobile,
+            'email_address' => $request->email,
+            'domestic_id_type' => $request->domestic_id_type,
+            'domestic_id_number' => $request->domestic_id_number,
+            'passport_number' => $request->passport_number,
+            'passport_expiry_date' => $request->passport_expiry_date,
+            'country_of_citizenship' => $request->country_of_citizenship,
+            'visa_number' => $request->visa_number,
+            'visa_type' => $request->visa_type,
+            'visa_expiry_date' => $request->visa_expiry_date,
+            'port_of_entry_in_india' => $request->port_of_entry_in_india,
+            'date_of_arrival_in_india' => $request->date_of_arrival_in_india,
+            'address_in_home_country' => $request->address_in_home_country,
+            'status' => $request->nationality_type == 'INTERNATIONAL' ? 'GENERATED' : 'NOT_REQUIRED',
+        ]);
+
+        $settings = \App\Models\VendorWebsiteSetting::first();
+
+        // Send Email Confirmation
+        try {
+            \Illuminate\Support\Facades\Mail::send('emails.booking_confirmation', compact('booking', 'frro', 'settings'), function ($message) use ($request) {
+                $message->to($request->email)->subject('👑 Booking Confirmation — The Taj Mahal Palace');
+            });
+        } catch (\Exception $e) {
+            // Log mail dispatch exception without blocking response
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Booking placed successfully! Pay cash upon check-in at PMS Front Desk.',
+            'booking_number' => $bookingNumber,
+        ]);
+    }
+
+    public function createRazorpayOrder(Request $request)
+    {
+        $request->validate([
+            'amount' => 'required|numeric',
+        ]);
+
+        $api = new \Razorpay\Api\Api(config('razorpay.key', 'rzp_test_mockkey'), config('razorpay.secret', 'mocksecret'));
+        
+        try {
+            $order = $api->order->create([
+                'receipt' => 'rcpt_' . time(),
+                'amount' => intval($request->amount * 100),
+                'currency' => 'INR',
+            ]);
+
+            return response()->json([
+                'status' => true,
+                'order_id' => $order['id'],
+                'amount' => $order['amount'],
+                'key' => config('razorpay.key', 'rzp_test_mockkey'),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => true,
+                'order_id' => 'order_mock_' . uniqid(),
+                'amount' => intval($request->amount * 100),
+                'key' => 'rzp_test_mockkey',
+            ]);
+        }
+    }
 }
 

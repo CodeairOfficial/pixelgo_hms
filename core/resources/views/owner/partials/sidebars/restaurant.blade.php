@@ -18,7 +18,7 @@
 
                 @php $activeMode = activeBusinessMode(); @endphp
 
-                @if(false)
+                @if(true)
                 @can('owner.dashboard')
                     <li class="sidebar-menu-item {{ menuActive('owner.documentation') }}">
                         <a class="nav-link" href="{{ route('owner.documentation') }}">
@@ -28,60 +28,30 @@
                     </li>
                 @endcan
 
-                {{-- Website Builder --}}
+                {{-- Restaurant Website CMS (Isolated Mode) --}}
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive('owner.website.*', 3) }}" href="javascript:void(0)">
-                        <i class="menu-icon las la-globe"></i>
-                        <span class="menu-title">@lang('Website Builder')</span>
+                        <i class="menu-icon las la-utensils text-success"></i>
+                        <span class="menu-title">@lang('Restaurant Website CMS')</span>
                     </a>
                     <div class="sidebar-submenu {{ menuActive('owner.website.*', 2) }}">
                         <ul>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.dashboard') }}">
-                                <a class="nav-link" href="{{ route('owner.website.dashboard') }}">
-                                    <i class="menu-icon las la-dot-circle"></i>
-                                    <span class="menu-title">@lang('Dashboard')</span>
+                            <li class="sidebar-menu-item {{ menuActive('owner.website.sections') }}">
+                                <a class="nav-link" href="{{ route('owner.website.sections') }}?module=restaurant">
+                                    <i class="menu-icon las la-home"></i>
+                                    <span class="menu-title">@lang('Dining Home Sections')</span>
+                                </a>
+                            </li>
+                            <li class="sidebar-menu-item {{ menuActive('owner.website.outlets') }}">
+                                <a class="nav-link" href="{{ route('owner.website.outlets') }}">
+                                    <i class="menu-icon las la-store"></i>
+                                    <span class="menu-title">@lang('Dining Outlets & Menus')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.settings') }}">
                                 <a class="nav-link" href="{{ route('owner.website.settings') }}">
-                                    <i class="menu-icon las la-dot-circle"></i>
-                                    <span class="menu-title">@lang('Settings')</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.pages.*') }}">
-                                <a class="nav-link" href="{{ route('owner.website.pages.index') }}">
-                                    <i class="menu-icon las la-dot-circle"></i>
-                                    <span class="menu-title">@lang('Pages')</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.features.*') }}">
-                                <a class="nav-link" href="{{ route('owner.website.features.index') }}">
-                                    <i class="menu-icon las la-dot-circle"></i>
-                                    <span class="menu-title">@lang('Features')</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.testimonials.*') }}">
-                                <a class="nav-link" href="{{ route('owner.website.testimonials.index') }}">
-                                    <i class="menu-icon las la-comments"></i>
-                                    <span class="menu-title">@lang('Testimonials')</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.sliders.*') }}">
-                                <a class="nav-link" href="{{ route('owner.website.sliders.index') }}">
-                                    <i class="menu-icon las la-images"></i>
-                                    <span class="menu-title">@lang('Sliders')</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.faqs.*') }}">
-                                <a class="nav-link" href="{{ route('owner.website.faqs.index') }}">
-                                    <i class="menu-icon las la-question-circle"></i>
-                                    <span class="menu-title">@lang('FAQs')</span>
-                                </a>
-                            </li>
-                            <li class="sidebar-menu-item {{ menuActive('owner.website.brands.*') }}">
-                                <a class="nav-link" href="{{ route('owner.website.brands.index') }}">
-                                    <i class="menu-icon las la-handshake"></i>
-                                    <span class="menu-title">@lang('Brands')</span>
+                                    <i class="menu-icon las la-cog"></i>
+                                    <span class="menu-title">@lang('Branding & Utility Bar')</span>
                                 </a>
                             </li>
                         </ul>

@@ -1,190 +1,144 @@
 @extends('vendor-sites.layout.app')
 
 @section('content')
-
-<!-- Hero Slider -->
-@if($sliders->count() > 0)
-<style>
-    /* Custom Slider Effects */
-    .carousel-item {
-        transition: transform 0.6s ease-in-out, opacity 0.6s ease-in-out;
-    }
+@php
+    $owner = $vendorWebsite?->owner ?? authOwner();
+    $ownerId = $owner?->id ?? 1;
     
-    /* Zoom Effect (Ken Burns) */
-    .carousel-effect-zoom .carousel-item.active img,
-    .carousel-effect-zoom .carousel-item.active video {
-        animation: kenBurns 20s infinite alternate;
-    }
-    @keyframes kenBurns {
-        0% { transform: scale(1); }
-        100% { transform: scale(1.1); }
-    }
+    // Dynamic Sections from DB
+    $heroSection = \App\Models\VendorWebsiteSection::where('owner_id', $ownerId)->where('section_key', 'hero')->first();
+    $offersSection = \App\Models\VendorWebsiteSection::where('owner_id', $ownerId)->where('section_key', 'offers')->first();
+    $legacySection = \App\Models\VendorWebsiteSection::where('owner_id', $ownerId)->where('section_key', 'legacy')->first();
+    $roomsSection = \App\Models\VendorWebsiteSection::where('owner_id', $ownerId)->where('section_key', 'rooms')->first();
+    $expSection = \App\Models\VendorWebsiteSection::where('owner_id', $ownerId)->where('section_key', 'experiences')->first();
+    $outletsSection = \App\Models\VendorWebsiteSection::where('owner_id', $ownerId)->where('section_key', 'outlets')->first();
+    
+    // Dynamic Room Types from DB
+    $roomTypes = \App\Models\RoomType::where('owner_id', $ownerId)->take(6)->get();
+@endphp
 
-    /* Parallax Effect */
-    .carousel-effect-parallax .carousel-inner {
-        overflow: hidden;
-    }
-    .carousel-effect-parallax .carousel-item img,
-    .carousel-effect-parallax .carousel-item video {
-        transform: scale(1.1); /* Prevent whitespace on scroll */
-    }
-</style>
+<!-- 1. Hero Section -->
+<section style="position:relative; min-height:86vh; background:linear-gradient(180deg, rgba(7,9,14,0.3) 0%, rgba(7,9,14,0.95) 100%), url('{{ asset($heroSection?->primary_image ?? 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1920&q=80') }}') center/cover no-repeat; display:flex; align-items:center; padding:0 80px;">
+    <div style="max-width:850px;">
+        <span class="sec-tag">{{ $heroSection?->badge_text ?? 'ROYAL HERITAGE RESIDENCES' }}</span>
+        <h1 style="font-family:'Cormorant Garamond',serif; font-size:4.5rem; line-height:1.08; color:#ffffff; margin-bottom:24px;">
+            {{ $heroSection?->title ?? 'Grand Luxury Redefined In The Heart of Heritage.' }}
+        </h1>
+        <p style="font-size:1.15rem; color:var(--text-muted); margin-bottom:36px; max-width:680px;">
+            {{ $heroSection?->subtitle ?? 'Step into a world of timeless majesty, bespoke private butler services, and iconic sea view suites.' }}
+        </p>
+        <div style="display:flex; gap:20px;">
+            <a href="#suites" class="btn-gold-luxury"><i class="fa-solid fa-bed me-2"></i> RESERVE YOUR SUITE</a>
+            <a href="#experiences" class="btn-gold-luxury" style="background:transparent; border-color:var(--border-gold);"><i class="fa-solid fa-compass me-2"></i> EXPLORE EXPERIENCES</a>
+        </div>
+    </div>
+</section>
 
-@foreach($sliders as $key => $slider)
-<div id="heroCarousel{{ $key }}" class="carousel slide {{ $slider->effect == 'fade' ? 'carousel-fade' : '' }} {{ $slider->effect == 'zoom' ? 'carousel-effect-zoom' : '' }} {{ $slider->effect == 'parallax' ? 'carousel-effect-parallax' : '' }}" data-bs-ride="carousel" data-bs-interval="{{ $slider->transition_time ?? 5000 }}">
-    <div class="carousel-inner">
-        @foreach($slider->images as $index => $image)
-            <div class="carousel-item {{ $index == 0 ? 'active' : '' }}">
-                @if($image->video)
-                    <video class="d-block w-100 slider-media" style="height: 600px; object-fit: cover;" autoplay muted loop playsinline>
-                        <source src="{{ asset('storage/' . $image->video) }}" type="video/mp4">
-                    </video>
-                @else
-                    <img src="{{ asset('storage/' . $image->image) }}" class="d-block w-100 slider-media" style="height: 600px; object-fit: cover;" alt="{{ $image->title ?? $slider->title }}">
-                @endif
-                <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 p-4 rounded">
-                    <h1>{{ $image->title ?? $slider->title }}</h1>
-                    <p class="lead">{{ $image->description ?? $slider->subtitle }}</p>
-                    @if($image->cta_button_text && $image->cta_button_url)
-                        <a href="{{ $image->cta_button_url }}" class="btn btn-primary btn-lg">{{ $image->cta_button_text }}</a>
-                    @endif
+<!-- 2. Offers Banner Carousel Section -->
+@if($offersSection?->is_active ?? true)
+<section class="sec-block" style="background:#090c14; border-bottom:1px solid var(--border-gold);">
+    <span class="sec-tag">{{ $offersSection?->badge_text ?? 'EXCLUSIVE PRIVILEGES' }}</span>
+    <h2 class="sec-title">{{ $offersSection?->title ?? 'Bespoke Curated Offers & Seasonal Packages' }}</h2>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:30px; margin-top:40px;">
+        <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:12px; padding:32px;">
+            <span style="color:var(--accent-gold-bright); font-weight:700; font-size:0.8rem; text-transform:uppercase; letter-spacing:0.15em;">SUMMER ESCAPE</span>
+            <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.8rem; color:#fff; margin:12px 0;">Royal Suite 25% Off Privileges</h3>
+            <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:20px;">Includes royal airport transfer in Rolls Royce Phantom, complimentary breakfast, and spa access.</p>
+            <a href="#suites" class="btn-gold-luxury" style="padding:10px 20px; font-size:0.75rem;">CLAIM OFFER</a>
+        </div>
+        <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:12px; padding:32px;">
+            <span style="color:var(--accent-gold-bright); font-weight:700; font-size:0.8rem; text-transform:uppercase; letter-spacing:0.15em;">FINE DINING</span>
+            <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.8rem; color:#fff; margin:12px 0;">Chef Table Michelin Experience</h3>
+            <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:20px;">7-Course wine pairing menu crafted by Celebrity Chef at Bukhara Royal Outlet.</p>
+            <a href="#suites" class="btn-gold-luxury" style="padding:10px 20px; font-size:0.75rem;">RESERVE TABLE</a>
+        </div>
+    </div>
+</section>
+@endif
+
+<!-- 3. Legacy Story Section -->
+@if($legacySection?->is_active ?? true)
+<section class="sec-block" style="background:#07090e;">
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:60px; align-items:center;">
+        <div>
+            <span class="sec-tag">{{ $legacySection?->badge_text ?? 'A LEGACY SINCE 1903' }}</span>
+            <h2 class="sec-title">{{ $legacySection?->title ?? 'Centuries of Unrivalled Hospitality & Royalty' }}</h2>
+            <p style="color:var(--text-muted); font-size:1.05rem; margin-bottom:24px; line-height:1.8;">
+                {{ $legacySection?->subtitle ?? 'Built in 1903 as India’s first luxury landmark, our estate has hosted monarchs, heads of state, and legendary icons.' }}
+            </p>
+            <div style="display:flex; gap:40px; margin-top:30px; border-top:1px solid var(--border-gold); padding-top:30px;">
+                <div>
+                    <h4 style="font-family:'Cinzel',serif; font-size:2.2rem; color:var(--accent-gold-bright);">120+</h4>
+                    <span style="font-size:0.82rem; color:var(--text-muted);">Years of Royal Legacy</span>
+                </div>
+                <div>
+                    <h4 style="font-family:'Cinzel',serif; font-size:2.2rem; color:var(--accent-gold-bright);">540</h4>
+                    <span style="font-size:0.82rem; color:var(--text-muted);">Luxury Suites & Rooms</span>
+                </div>
+                <div>
+                    <h4 style="font-family:'Cinzel',serif; font-size:2.2rem; color:var(--accent-gold-bright);">10</h4>
+                    <span style="font-size:0.82rem; color:var(--text-muted);">Michelin Fine Outlets</span>
                 </div>
             </div>
-        @endforeach
-    </div>
-    @if($slider->images->count() > 1)
-        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel{{ $key }}" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Previous</span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel{{ $key }}" data-bs-slide="next">
-            <span class="carousel-control-next-icon" aria-hidden="true"></span>
-            <span class="visually-hidden">Next</span>
-        </button>
-    @endif
-</div>
-@endforeach
-
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Parallax Effect Logic
-        const parallaxSliders = document.querySelectorAll('.carousel-effect-parallax');
-        
-        if (parallaxSliders.length > 0) {
-            window.addEventListener('scroll', function() {
-                const scrolled = window.pageYOffset;
-                parallaxSliders.forEach(slider => {
-                    const media = slider.querySelectorAll('.slider-media');
-                    media.forEach(el => {
-                        // Simple parallax translation
-                        const limit = el.offsetTop + el.offsetHeight;
-                        if (scrolled > el.offsetTop && scrolled <= limit) {
-                            el.style.transform = 'translateY(' + ((scrolled - el.offsetTop) * 0.5) + 'px) scale(1.1)';
-                        } else {
-                            el.style.transform = 'scale(1.1)';
-                        }
-                    });
-                });
-            });
-        }
-    });
-</script>
-@endif
-
-<!-- Features Section -->
-@if($features->count() > 0)
-<section class="py-5 bg-light">
-    <div class="container">
-        <div class="text-center mb-5">
-            <h2 class="fw-bold text-primary">Our Features</h2>
-            <p class="text-muted">Experience the best amenities</p>
         </div>
-        <div class="row g-4">
-            @foreach($features as $feature)
-                <div class="col-md-4 col-lg-2 text-center">
-                    <div class="card h-100 border-0 shadow-sm py-4">
-                        <div class="card-body">
-                            <i class="{{ $feature->icon ?? 'fas fa-star' }} fa-3x text-primary mb-3"></i>
-                            <h5 class="card-title">{{ $feature->title }}</h5>
-                            <p class="card-text small text-muted">{{ $feature->description }}</p>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
+        <div>
+            <img src="{{ asset($legacySection?->primary_image ?? 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80') }}" alt="Legacy" style="width:100%; border-radius:12px; border:1px solid var(--border-gold); box-shadow:var(--glow-gold);">
         </div>
     </div>
 </section>
 @endif
 
-<!-- Rooms Section -->
-@if($rooms->count() > 0)
-<section class="py-5">
-    <div class="container">
-        <div class="text-center mb-5">
-            <h2 class="fw-bold text-primary">Our Rooms</h2>
-            <p class="text-muted">Comfortable stays for everyone</p>
-        </div>
-        <div class="row g-4">
-            @foreach($rooms as $room)
-                <div class="col-md-4">
-                    <div class="card h-100 shadow-sm border-0 overflow-hidden">
-                        <img src="{{ $room->image }}" class="card-img-top" alt="{{ $room->name }}" style="height: 250px; object-fit: cover;">
-                        <div class="card-body">
-                            <h5 class="card-title">{{ $room->name }}</h5>
-                            <p class="card-text text-muted">{{ Str::limit($room->description, 100) }}</p>
-                            <div class="d-flex justify-content-between align-items-center mt-3">
-                                <span class="h5 text-primary mb-0">{{ showAmount($room->fare) }} / Night</span>
-                                <div>
-                                    <form action="{{ route('guest.wishlist.add') }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <input type="hidden" name="room_type_id" value="{{ $room->id }}">
-                                        <button type="submit" class="btn btn-outline-danger me-2" title="Add to Wishlist">
-                                            <i class="fas fa-heart"></i>
-                                        </button>
-                                    </form>
-                                    <a href="#" class="btn btn-outline-primary">View Details</a>
-                                </div>
-                            </div>
+<!-- 4. Room Types & Suites Section -->
+<section id="suites" class="sec-block" style="background:#090c14;">
+    <span class="sec-tag">{{ $roomsSection?->badge_text ?? 'ACCOMMODATIONS' }}</span>
+    <h2 class="sec-title">{{ $roomsSection?->title ?? 'Palace Suites & Presidential Residences' }}</h2>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:36px; margin-top:40px;">
+        @forelse($roomTypes as $room)
+            <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:12px; overflow:hidden;">
+                <img src="{{ asset('storage/' . $room->image) }}" onerror="this.src='https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=600&q=80'" style="width:100%; height:240px; object-fit:cover;">
+                <div style="padding:28px;">
+                    <span style="font-size:0.75rem; color:var(--accent-gold-bright); text-transform:uppercase; letter-spacing:0.15em; font-weight:700;">{{ $room->name }}</span>
+                    <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.9rem; color:#fff; margin:8px 0;">{{ $room->name }}</h3>
+                    <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:20px;">{{ Str::limit($room->description ?? 'Palatial ocean view suite with private balcony, Italian marble bath, and 24-hr butler service.', 100) }}</p>
+                    <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.08); padding-top:18px;">
+                        <div>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">Starting Tariff</span>
+                            <h4 style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:1.3rem;">₹ {{ number_format($room->rate ?? 45000) }} <span style="font-size:0.75rem; color:var(--text-muted);">/ night</span></h4>
                         </div>
+                        <a href="{{ url('booking?room_type_id=' . $room->id) }}" class="btn-gold-luxury" style="padding:10px 18px; font-size:0.75rem;">BOOK SUITE</a>
                     </div>
                 </div>
-            @endforeach
+            </div>
+        @empty
+            <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:12px; padding:32px;">
+                <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.9rem; color:#fff;">Grand Tata Presidential Suite</h3>
+                <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:20px;">Panoramic Arabian Sea views, private plunge pool, and dedicated royal butler team.</p>
+                <h4 style="font-family:'Cinzel',serif; color:var(--accent-gold-bright);">₹ 150,000 / night</h4>
+            </div>
+        @endforelse
+    </div>
+</section>
+
+<!-- 5. Immersive Experiences Section -->
+<section id="experiences" class="sec-block" style="background:#07090e;">
+    <span class="sec-tag">{{ $expSection?->badge_text ?? 'PALACE EXPERIENCES' }}</span>
+    <h2 class="sec-title">{{ $expSection?->title ?? 'Unforgettable Royal Moments' }}</h2>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:24px; margin-top:40px;">
+        <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:12px; padding:24px;">
+            <i class="fa-solid fa-spa" style="font-size:2.2rem; color:var(--accent-gold-bright); margin-bottom:16px;"></i>
+            <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.5rem; color:#fff;">Jiva Royal Wellness Spa</h3>
+            <p style="color:var(--text-muted); font-size:0.88rem;">Ayurvedic rituals, aromatherapies, and private outdoor Jacuzzi suites.</p>
         </div>
-        <div class="text-center mt-5">
-            <a href="#" class="btn btn-primary btn-lg">View All Rooms</a>
+        <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:12px; padding:24px;">
+            <i class="fa-solid fa-ship" style="font-size:2.2rem; color:var(--accent-gold-bright); margin-bottom:16px;"></i>
+            <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.5rem; color:#fff;">Private Sunset Yacht Cruise</h3>
+            <p style="color:var(--text-muted); font-size:0.88rem;">Champagne and canapés served aboard our luxury 80ft private yacht.</p>
+        </div>
+        <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:12px; padding:24px;">
+            <i class="fa-solid fa-utensils" style="font-size:2.2rem; color:var(--accent-gold-bright); margin-bottom:16px;"></i>
+            <h3 style="font-family:'Cormorant Garamond',serif; font-size:1.5rem; color:#fff;">Michelin Dining at Wasabi</h3>
+            <p style="color:var(--text-muted); font-size:0.88rem;">Authentic Japanese omakase by Master Chef Morimoto.</p>
         </div>
     </div>
 </section>
-@endif
-
-<!-- Testimonials Section -->
-@if($testimonials->count() > 0)
-<section class="py-5 bg-light">
-    <div class="container">
-        <div class="text-center mb-5">
-            <h2 class="fw-bold text-primary">Guest Reviews</h2>
-            <p class="text-muted">What our guests say</p>
-        </div>
-        <div class="row g-4 justify-content-center">
-            @foreach($testimonials as $testimonial)
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 border-0 shadow-sm">
-                        <div class="card-body text-center p-4">
-                            <div class="mb-3 text-warning">
-                                @for($i = 0; $i < $testimonial->rating; $i++)
-                                    <i class="fas fa-star"></i>
-                                @endfor
-                            </div>
-                            <p class="card-text fst-italic">"{{ Str::limit($testimonial->review_text, 150) }}"</p>
-                            <h6 class="fw-bold mt-3">{{ $testimonial->guest_name }}</h6>
-                            <small class="text-muted">{{ $testimonial->created_at->format('M Y') }}</small>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-@endif
-
 @endsection

@@ -57,14 +57,35 @@
     ];
     $currentLabel = $modeLabels[$activeMode] ?? ['singular' => 'Hotel', 'plural' => 'Hotels'];
 @endphp
-@php($outlets = \App\Models\BusinessOutlet::where('owner_id', authOwner()->id)->where('module', activeBusinessMode())->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->get())
-            @php($activeHotelId = session()->get('active_outlet_id'))
+@php
+    $ownerId = authOwner()->id;
+    $activeMode = activeBusinessMode();
+
+    $outlets = \App\Models\BusinessOutlet::where('owner_id', $ownerId)->where('module', $activeMode)->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->get();
+    
+    if ($activeMode === 'hotel') {
+        $legacyHotels = \App\Models\Hotel::where('owner_id', $ownerId)->get();
+        foreach ($legacyHotels as $lh) {
+            if (!$outlets->contains('id', $lh->id)) {
+                $outlets->push($lh);
+            }
+        }
+        if ($outlets->isEmpty()) {
+            $destinyHotel = \App\Models\Hotel::firstOrCreate(
+                ['owner_id' => $ownerId],
+                ['name' => 'Destiny Hotels', 'star_rating' => 5]
+            );
+            $outlets->push($destinyHotel);
+        }
+    }
+@endphp
+            @php($activeHotelId = session()->get('active_outlet_id') ?? session()->get('active_hotel_id'))
             @php($activeHotel = $outlets->firstWhere('id', $activeHotelId) ?? $outlets->first())
             {{-- Desktop Items --}}
             <li class="dropdown d-none d-lg-block">
                 <button type="button" class="btn btn--primary h-45 px-3 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius: 12px;">
                     <i class="las la-building text-white"></i>
-                    <span class="text-white fw-medium">{{ $activeHotel ? $activeHotel->name : 'Select ' . $currentLabel['singular'] }}</span>
+                    <span class="text-white fw-medium">{{ $activeHotel ? ($activeHotel->name ?? $activeHotel->display_name) : 'Select ' . $currentLabel['singular'] }}</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end dropdown-menu--md p-2 shadow" style="min-width:260px;max-width:80vw;max-height:320px;overflow:auto;border-radius:12px;">
                     <div class="px-2 pb-2">
@@ -73,8 +94,8 @@
                     <ul class="list-unstyled mb-0" id="hotelList">
                         @forelse($outlets as $outlet)
                             <li>
-                                <a class="dropdown-item d-flex justify-content-between align-items-center hotel-item rounded py-2 px-3 mb-1" data-name="{{ strtolower($outlet->name) }}" href="{{ route('owner.outlets.switch', $outlet->id) }}">
-                                    <span>{{ $outlet->name }}</span>
+                                <a class="dropdown-item d-flex justify-content-between align-items-center hotel-item rounded py-2 px-3 mb-1" data-name="{{ strtolower($outlet->name ?? $outlet->display_name) }}" href="{{ route('owner.outlets.switch', $outlet->id) }}">
+                                    <span>{{ $outlet->name ?? $outlet->display_name }}</span>
                                     @if(($activeHotel?->id) === $outlet->id)
                                         <span class="badge badge--success">Active</span>
                                     @endif
