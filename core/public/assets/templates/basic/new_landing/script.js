@@ -71,33 +71,28 @@
 
         window.addEventListener('resize', resizeCanvas);
 
-        // Queue Concurrency Preloader (Max 16 concurrent downloads)
-        const maxConcurrency = 16;
-        let activeDownloads = 0;
-        let queueIndex = 1;
-
-        function loadNextInQueue() {
-            while (activeDownloads < maxConcurrency && queueIndex <= totalFrames) {
-                const idx = queueIndex - 1;
-                const i = queueIndex++;
-                activeDownloads++;
-
-                const img = new Image();
-                img.src = `${basePath}${padZero(i, 3)}.webp`;
-                img.onload = img.onerror = () => {
-                    activeDownloads--;
-                    imagesLoaded++;
-                    frames[idx] = img;
-                    if (imagesLoaded === 1 || Math.round(currentFrame) === idx) {
-                        renderFrame(Math.round(currentFrame));
-                    }
-                    loadNextInQueue();
-                };
-            }
+        // Instant Parallel Preloader for All 180 Frames
+        for (let i = 1; i <= totalFrames; i++) {
+            const idx = i - 1;
+            const img = new Image();
+            img.src = `${basePath}${padZero(i, 3)}.webp`;
+            img.onload = img.onerror = () => {
+                imagesLoaded++;
+                frames[idx] = img;
+                if (imagesLoaded === 1 || Math.round(currentFrame) === idx) {
+                    renderFrame(Math.round(currentFrame));
+                }
+            };
         }
 
-        loadNextInQueue();
         resizeCanvas();
+
+        window.heroDebug = {
+            getTargetFrame: () => targetFrame,
+            getCurrentFrame: () => Math.round(currentFrame),
+            getImagesLoaded: () => imagesLoaded,
+            getFrameSrc: (idx) => (frames[idx] ? frames[idx].src : null)
+        };
 
         // Sticky Scroll Mapping Engine (5 Progressive Storytelling Phases)
         function updateScrollProgress() {
