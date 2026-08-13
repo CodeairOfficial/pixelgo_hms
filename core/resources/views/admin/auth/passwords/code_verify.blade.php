@@ -1,82 +1,63 @@
 @extends('admin.layouts.master')
 @section('content')
-    <div class="login-main" style="background-image: url('{{ asset('assets/admin/images/login.jpg') }}')">
-        <div class="container custom-container d-flex justify-content-center">
-            <div class="login-area">
-                <div class="text-center mb-3">
-                    <h2 class="text-white mb-2">@lang('Verify Code')</h2>
-                    <p class="text-white mb-2">@lang('Please check your email and enter the verification code you got in your email.')</p>
-                </div>
-                <form action="{{ route('admin.password.verify.code') }}" method="POST" class="login-form w-100">
-                    @csrf
+<div class="admin-auth-page" style="background: radial-gradient(circle at 50% 20%, rgba(76, 111, 255, 0.18), transparent 70%), #080c19 !important; min-height: 100vh; display: flex; align-items: center; justify-content: center; position: relative; padding: 2rem 1rem; font-family: 'Onest', sans-serif;">
+    <!-- Background Ambient Glows -->
+    <div style="position: absolute; top: -10%; right: -10%; width: 50vw; height: 50vw; max-width: 500px; max-height: 500px; background: radial-gradient(circle, rgba(76, 111, 255, 0.15), transparent 70%); border-radius: 50%; pointer-events: none; filter: blur(60px);"></div>
+    <div style="position: absolute; bottom: -10%; left: -10%; width: 50vw; height: 50vw; max-width: 500px; max-height: 500px; background: radial-gradient(circle, rgba(76, 111, 255, 0.1), transparent 70%); border-radius: 50%; pointer-events: none; filter: blur(60px);"></div>
 
-                    <div class="code-box-wrapper d-flex w-100">
-                        <div class="form-group mb-3 flex-fill">
-                            <span class="text-white">@lang('Verification Code')</span>
-                            <div class="verification-code">
-                                <input type="text" name="code" class="overflow-hidden" autocomplete="off">
-                                <div class="boxes">
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                </div>
-                            </div>
-                        </div>
+    <div class="container" style="max-width: 440px; position: relative; z-index: 2;">
+        <!-- Brand Logo Header -->
+        <div class="text-center mb-4">
+            <a href="{{ route('home') }}" style="display: inline-block; margin-bottom: 1rem;">
+                <img src="https://pixelgo.live/assets/images/logo_icon/logo.png" alt="PixelGo HMS" style="height: 44px; width: auto; display: block;">
+            </a>
+            <h2 style="color: #ffffff; font-weight: 700; font-size: 1.65rem; margin-bottom: 0.35rem; letter-spacing: -0.02em;">Verify Security Code</h2>
+            <p style="color: rgba(255, 255, 255, 0.65); font-size: 0.92rem; margin: 0;">Enter the 6-digit code sent to your admin email</p>
+        </div>
+
+        <!-- Glassmorphism Card -->
+        <div style="background: rgba(255, 255, 255, 0.04) !important; backdrop-filter: blur(20px) !important; -webkit-backdrop-filter: blur(20px) !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: 1.5rem !important; padding: 2.25rem 2rem !important; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;">
+            
+            <form action="{{ route('admin.password.verify.code') }}" method="POST" class="verify-gcaptcha cmn-form">
+                @csrf
+                
+                <!-- Code Verification Field -->
+                <div class="mb-3.5" style="margin-bottom: 1.5rem;">
+                    <label class="form-label" style="color: rgba(255, 255, 255, 0.85); font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.5rem; text-align: center;">Verification Code</label>
+                    <div style="position: relative;">
+                        <input type="text" name="code" class="form-control text-center" placeholder="1 2 3 4 5 6" maxlength="6" autocomplete="off" required style="background: rgba(0, 0, 0, 0.4) !important; border: 1px solid rgba(255, 255, 255, 0.15) !important; color: #ffffff !important; padding: 14px; border-radius: 12px; font-size: 1.4rem; font-weight: 700; letter-spacing: 0.3em; width: 100%; transition: border-color 0.2s ease, box-shadow 0.2s ease;">
                     </div>
-                    <button type="submit" class="btn cmn-btn w-100">@lang('Submit')</button>
-                    <div class="d-flex flex-wrap justify-content-between mt-3">
-                        <a href="{{ route('admin.password.reset') }}" class="forget-text">@lang('Try to send again')</a>
-                        <a href="{{ route('admin.login') }}" class="text-white"><i class="las la-sign-in-alt"></i>@lang('Back to Login')</a>
-                    </div>
-                </form>
+                </div>
+
+                <!-- Submit CTA Button -->
+                <button type="submit" class="admin-submit-btn" style="width: 100%; background: linear-gradient(135deg, #4C6FFF 0%, #3b5bdb 100%) !important; color: #ffffff !important; font-weight: 700; padding: 14px; border-radius: 12px; border: none; font-size: 1rem; cursor: pointer; box-shadow: 0 8px 25px rgba(76, 111, 255, 0.4); transition: transform 0.2s ease, box-shadow 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                    <span>Verify Code</span>
+                    <i class="fa-solid fa-shield-check"></i>
+                </button>
+            </form>
+
+            <div class="d-flex justify-content-between align-items-center mt-4" style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 1.25rem; margin-top: 1.25rem;">
+                <a href="{{ route('admin.password.reset') }}" style="color: #4C6FFF; text-decoration: none; font-size: 0.85rem; font-weight: 500;">Resend Code</a>
+                <a href="{{ route('admin.login') }}" style="color: rgba(255, 255, 255, 0.75); text-decoration: none; font-size: 0.85rem; font-weight: 500; display: inline-flex; align-items: center; gap: 0.3rem;">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Back to Login</span>
+                </a>
             </div>
         </div>
     </div>
+</div>
 @endsection
 
 @push('style')
-    <link rel="stylesheet" href="{{ asset('assets/admin/css/verification_code.css') }}">
-@endpush
-
-@push('script')
-    <script>
-        (function($) {
-            'use strict';
-            $('[name=code]').on('input', function() {
-
-                $(this).val(function(i, val) {
-                    if (val.length == 6) {
-                        $('form').find('button[type=submit]').html('<i class="las la-spinner fa-spin"></i>');
-                        $('form').find('button[type=submit]').removeClass('disabled');
-                        $('form')[0].submit();
-                    } else {
-                        $('form').find('button[type=submit]').addClass('disabled');
-                    }
-                    if (val.length > 6) {
-                        return val.substring(0, val.length - 1);
-                    }
-                    return val;
-                });
-
-                for (let index = $(this).val().length; index >= 0; index--) {
-                    $($('.boxes span')[index]).html('');
-                }
-            });
-
-        })(jQuery)
-    </script>
-@endpush
-@push('style')
-    <style>
-        .cmn-btn.disabled,
-        .cmn-btn:disabled {
-            color: #fff;
-            background-color: #3d2bfb;
-            border-color: #3d2bfb;
-            opacity: 0.7;
-        }
-    </style>
+<style>
+    .form-control:focus {
+        border-color: #4C6FFF !important;
+        box-shadow: 0 0 0 3px rgba(76, 111, 255, 0.3) !important;
+        outline: none !important;
+    }
+    .admin-submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(76, 111, 255, 0.5) !important;
+    }
+</style>
 @endpush
