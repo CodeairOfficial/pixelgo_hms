@@ -3893,7 +3893,7 @@ main {
             opacity: 0 !important;
             visibility: hidden !important;
             pointer-events: none !important;
-            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.45s ease !important;
+            transition: opacity 0.45s ease, visibility 0.45s ease !important;
         }
 
         .menu-overlay.active {
@@ -3914,13 +3914,14 @@ main {
             overflow-y: auto !important;
             transform: translateY(-100%) !important;
             opacity: 0 !important;
-            transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease !important;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease !important;
             box-sizing: border-box !important;
         }
 
         .menu-overlay.active .menu-panel {
             transform: translateY(0) !important;
             opacity: 1 !important;
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease !important;
         }
 
         /* CodeAir Menu Footer Branding & Social Buttons */
