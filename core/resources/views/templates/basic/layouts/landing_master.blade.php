@@ -3095,7 +3095,12 @@ main {
     (function(){
         try {
             if (localStorage.getItem("dpdp_consent_granted_v2") === "true" || sessionStorage.getItem("dpdp_consent_granted_v2") === "true" || document.cookie.indexOf("dpdp_consent=") !== -1) {
-                document.write('<style>#dpdpBanner{display:none !important;}
+                document.write('<style>#dpdpBanner{display:none !important;}</style>');
+            }
+        } catch(e){}
+    })();
+</script>
+<style>
 /* ============================================================
    100% PURE FULL-BLEED MOBILE HERO CANVAS (ZERO SCRIM, ZERO BLACK BARS)
    ============================================================ */
