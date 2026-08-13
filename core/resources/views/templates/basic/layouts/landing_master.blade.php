@@ -2707,10 +2707,11 @@ main {
         transform: translateX(0) !important;
     }
 
-    .menu-columns-grid {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 1.5rem !important;
+    .desktop-columns-view {
+        display: none !important;
+    }
+    .mobile-offcanvas-view {
+        display: block !important;
     }
 }
 
@@ -3419,10 +3420,11 @@ main {
         transform: translateX(0) !important;
     }
 
-    .menu-columns-grid {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 1.5rem !important;
+    .desktop-columns-view {
+        display: none !important;
+    }
+    .mobile-offcanvas-view {
+        display: block !important;
     }
 }
 
