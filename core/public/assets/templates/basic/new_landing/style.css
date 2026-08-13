@@ -11940,16 +11940,151 @@ footer {
         z-index: 10 !important;
     }
 
-    /* 5. Mobile Mega Menu Top Padding & Accordion Compact Spacing */
+    /* 5. Mobile Mega Menu Top Padding & Off-Canvas Drilldown Navigation */
     .menu-panel {
         padding-top: 6.5rem !important; /* Cleans logo & close button overlap */
         padding-left: 1.25rem !important;
         padding-right: 1.25rem !important;
     }
-    .menu-columns-grid {
+}
+
+/* CodeAir Software Solutions Hyperlink Styling */
+.codeair-hyperlink {
+    color: #4C6FFF !important;
+    font-weight: 600 !important;
+    text-decoration: underline !important;
+    transition: color 0.2s ease !important;
+}
+.codeair-hyperlink:hover {
+    color: #3b5bdb !important;
+}
+
+/* DESKTOP VS MOBILE OFF-CANVAS MULTI-PAGE MENU NAVIGATION */
+@media (min-width: 1024px) {
+    .desktop-columns-view { display: grid !important; }
+    .mobile-offcanvas-view { display: none !important; }
+}
+
+@media (max-width: 1023px) {
+    .desktop-columns-view { display: none !important; }
+    .mobile-offcanvas-view {
+        display: block !important;
+        position: relative !important;
+        width: 100% !important;
+        overflow: hidden !important;
+        min-height: 100% !important;
+    }
+
+    .mobile-page-view {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        min-height: 75vh !important;
+        width: 100% !important;
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease !important;
+    }
+
+    .mobile-page-view.sub-view {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        transform: translateX(100%) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+
+    .mobile-page-view.sub-view.active {
+        transform: translateX(0) !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        position: relative !important;
+    }
+
+    .mobile-page-view.main-page.sliding-out {
+        transform: translateX(-30%) !important;
+        opacity: 0.3 !important;
+        pointer-events: none !important;
+        position: absolute !important;
+    }
+
+    /* Mobile Category Items (Level 1) */
+    .mobile-cat-list {
+        list-style: none !important;
+        margin: 0 0 2rem 0 !important;
+        padding: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
         gap: 0.75rem !important;
     }
-    .menu-accordion-item {
-        margin-bottom: 0.5rem !important;
+
+    .mobile-cat-item {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 1.1rem 1.25rem !important;
+        background: rgba(255, 255, 255, 0.04) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 1rem !important;
+        color: #ffffff !important;
+        font-size: 1.05rem !important;
+        font-weight: 600 !important;
+        cursor: pointer !important;
+        transition: background 0.2s ease, border-color 0.2s ease !important;
+    }
+    .mobile-cat-item:active {
+        background: rgba(76, 111, 255, 0.15) !important;
+        border-color: rgba(76, 111, 255, 0.4) !important;
+    }
+
+    /* Mobile Subpage Top Back Bar (Level 2) */
+    .mobile-back-bar {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 0.5rem !important;
+        background: none !important;
+        border: none !important;
+        color: #4C6FFF !important;
+        font-size: 0.95rem !important;
+        font-weight: 600 !important;
+        padding: 0 0 1rem 0 !important;
+        cursor: pointer !important;
+    }
+
+    .mobile-sub-heading {
+        color: #ffffff !important;
+        font-size: 1.35rem !important;
+        font-weight: 700 !important;
+        margin: 0 0 1.25rem 0 !important;
+    }
+
+    .mobile-sub-link-list {
+        list-style: none !important;
+        margin: 0 0 2rem 0 !important;
+        padding: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0.85rem !important;
+    }
+
+    .mobile-sub-link-list a {
+        display: block !important;
+        color: rgba(255, 255, 255, 0.85) !important;
+        font-size: 1rem !important;
+        font-weight: 500 !important;
+        padding: 0.75rem 1rem !important;
+        background: rgba(255, 255, 255, 0.03) !important;
+        border-radius: 0.75rem !important;
+        text-decoration: none !important;
+        transition: background 0.2s ease, color 0.2s ease !important;
+    }
+    .mobile-sub-link-list a.highlight-brand {
+        color: #4C6FFF !important;
+        font-weight: 600 !important;
+    }
+
+    .mobile-sub-link-list a:active {
+        background: rgba(76, 111, 255, 0.2) !important;
+        color: #ffffff !important;
     }
 }
