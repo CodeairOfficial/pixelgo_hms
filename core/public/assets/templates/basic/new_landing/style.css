@@ -12001,10 +12001,9 @@ footer {
     }
 
     .mobile-page-view.main-page.sliding-out {
-        transform: translateX(-30%) !important;
-        opacity: 0.3 !important;
+        display: none !important;
+        opacity: 0 !important;
         pointer-events: none !important;
-        position: absolute !important;
     }
 
     /* Mobile Category Items (Level 1) */
