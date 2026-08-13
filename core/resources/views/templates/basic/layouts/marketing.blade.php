@@ -13,7 +13,7 @@
     @stack('style-lib')
     @stack('style')
 </head>
-<body style="background: #f8f6f0; color: #0f172a; font-family: 'Onest', sans-serif; overflow-x: hidden;">
+<body class="subpage-body" style="background: #f8f6f0; color: #0f172a; font-family: 'Onest', sans-serif; overflow-x: hidden;">
     @include('templates.basic.landing_header')
 
     <main class="main-wrapper">

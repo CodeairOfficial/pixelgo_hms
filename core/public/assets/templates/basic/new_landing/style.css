@@ -11783,3 +11783,29 @@ body {
     border-color: rgba(255, 255, 255, 0.35) !important;
     color: #ffffff !important;
 }
+
+/* ============================================================
+   SUBPAGES DEFAULT DARK GLASS HEADER & TESTIMONIALS VISIBILITY
+   ============================================================ */
+
+/* 1. Default Dark Glass Header on All Subpages */
+body.subpage-body .site-sticky-header,
+.subpage-body .site-sticky-header {
+    background: rgba(8, 12, 25, 0.94) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* 2. Guaranteed Testimonials Cards Visibility on Subpages */
+.subpage-body .testimonials-grid,
+.subpage-body .testimonials-grid li,
+.subpage-body .testimonial-card,
+.subpage-card-section .reveal-inview,
+.testimonials-section .reveal-inview,
+.testimonials-grid .reveal-inview {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+}
