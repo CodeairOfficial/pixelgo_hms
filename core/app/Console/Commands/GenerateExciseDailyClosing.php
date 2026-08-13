@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Models\ExciseStockRegister;
 use App\Models\ExciseDailyRegister;
 use App\Models\BarItem;
 use Carbon\Carbon;
@@ -38,30 +37,36 @@ class GenerateExciseDailyClosing extends Command
 
         foreach ($barItems as $item) {
             $prevRecord = ExciseDailyRegister::where('bar_item_id', $item->id)
-                ->where('entry_date', '<', $targetDate)
-                ->orderBy('entry_date', 'desc')
+                ->where('date', '<', $targetDate)
+                ->orderBy('date', 'desc')
                 ->first();
 
-            $openingStock = $prevRecord ? $prevRecord->closing_stock : $item->stock_ml;
-            $salesMl = $item->orders()
-                ->whereDate('created_at', $targetDate)
-                ->sum('quantity_ml') ?? 0;
+            $openingMl = $prevRecord ? $prevRecord->closing_ml : ($item->stock_ml ?? 750);
+            $dispensedMl = 0;
+            if (method_exists($item, 'orders')) {
+                $dispensedMl = $item->orders()
+                    ->whereDate('created_at', $targetDate)
+                    ->sum('quantity_ml') ?? 0;
+            }
 
-            $breakageMl = 0;
-            $closingStock = max(0, $openingStock - $salesMl - $breakageMl);
+            $wastageMl = 0;
+            $closingMl = max(0, $openingMl - $dispensedMl - $wastageMl);
 
             ExciseDailyRegister::updateOrCreate(
                 [
                     'owner_id' => $item->owner_id,
                     'bar_item_id' => $item->id,
-                    'entry_date' => $targetDate,
+                    'date' => $targetDate,
                 ],
                 [
-                    'opening_stock' => $openingStock,
-                    'sales_ml' => $salesMl,
-                    'breakage_ml' => $breakageMl,
-                    'closing_stock' => $closingStock,
-                    'remarks' => 'Automated Nightly Closing Register Job',
+                    'outlet_id' => $item->outlet_id ?? 0,
+                    'item_name' => $item->name ?? 'Liquor Item',
+                    'opening_bottles' => floor($openingMl / 750),
+                    'opening_ml' => $openingMl,
+                    'dispensed_ml' => $dispensedMl,
+                    'closing_bottles' => floor($closingMl / 750),
+                    'closing_ml' => $closingMl,
+                    'wastage_ml' => $wastageMl,
                 ]
             );
 
