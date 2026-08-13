@@ -8,7 +8,13 @@
     <p class="subpage-subtitle">Precision liquor portion control, automated state excise register compliance, express tab billing, and spill prevention for high-volume bars.</p>
     
     <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.5rem;">
-        <a href="{{ route('vendor.request') }}" class="subpage-btn-primary">Register Business<small class="btn-subtext">(14-Day Free)</small> &rarr;</a>
+        <a href="{{ route('vendor.request') }}" class="subpage-btn-primary">
+            <div class="subpage-btn-text-col">
+                <span class="btn-main-title">Register Business</span>
+                <span class="btn-subtext">(14-Day Free)</span>
+            </div>
+            <span class="btn-arrow">&rarr;</span>
+        </a>
         <a href="{{ route('contact') }}" class="subpage-btn-secondary">Speak to an Architect</a>
     </div>
 

@@ -11744,18 +11744,45 @@ body {
     background: #4C6FFF !important;
     color: #ffffff !important;
     border-radius: 50px !important;
-    padding: 14px 32px !important;
+    padding: 10px 28px !important;
     font-weight: 600 !important;
     font-family: 'Onest', sans-serif !important;
     font-size: 0.95rem !important;
     border: none !important;
     display: inline-flex !important;
     align-items: center !important;
+    justify-content: center !important;
     gap: 8px !important;
     text-decoration: none !important;
     box-shadow: 0 6px 24px rgba(76, 111, 255, 0.35) !important;
     transition: transform 0.25s ease, box-shadow 0.25s ease !important;
 }
+
+.subpage-btn-text-col {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+}
+
+.subpage-btn-text-col .btn-main-title {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    display: block !important;
+}
+
+.subpage-btn-text-col .btn-subtext,
+.btn-subtext {
+    font-size: 0.72rem !important;
+    font-weight: 500 !important;
+    color: rgba(255, 255, 255, 0.88) !important;
+    display: block !important;
+    margin-top: 1px !important;
+    text-transform: none !important;
+}
+
 .subpage-btn-primary:hover {
     transform: translateY(-2px) !important;
     box-shadow: 0 10px 32px rgba(76, 111, 255, 0.5) !important;
