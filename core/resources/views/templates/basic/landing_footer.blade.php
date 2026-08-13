@@ -12,7 +12,7 @@
             <div class="eyebrow tone-light">Get started today</div>
             <p class="footer-cta-title" id="footerCtaTitle">Ready to Unify</p>
         </div>
-        <button class="btn-pill variant-light js-book-visit-btn reveal-inview" style="transition-delay: 150ms;">
+        <button class="btn-pill variant-light js-book-visit-btn">
             <span><span style="color: #080c19 !important; font-weight: 700 !important;">Register Business</span></span>
             <svg class="js-hover-svg-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                 <path d="M5 12h14M13 6l6 6-6 6" />
