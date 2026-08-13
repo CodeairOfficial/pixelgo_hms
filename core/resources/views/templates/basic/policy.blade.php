@@ -1,23 +1,141 @@
-@extends('templates.basic.layouts.marketing')
+@extends('templates.basic.layouts.frontend')
 @section('content')
+
+@php
+    $slug = $slug ?? 'privacy-policy';
+@endphp
+
+<!-- 1) HERO SECTION -->
 <section class="subpage-hero">
-    <div class="subpage-eyebrow">LEGAL &amp; COMPLIANCE DOCUMENT</div>
-    <h1 class="subpage-title">{{ __($pageTitle ?? 'Privacy & Legal Policy') }}</h1>
-    <p class="subpage-subtitle">Official policy guidelines governing data collection, platform security, and operational usage for PixelGo HMS.</p>
+    <div class="subpage-eyebrow">LEGAL &amp; COMPLIANCE DIRECTIVE</div>
+    @if($slug === 'terms-and-conditions')
+        <h1 class="subpage-title">Terms &amp; <span>Conditions of Service</span></h1>
+        <p class="subpage-subtitle">Official binding agreement governing vendor subscription, API usage, cashier audit rules, and property management platform operations.</p>
+    @elseif($slug === 'refund-policy')
+        <h1 class="subpage-title">Refund &amp; <span>Cancellation Policy</span></h1>
+        <p class="subpage-subtitle">Transparent subscription refund rules, trial period terms, hardware return guidelines, and service cancellation procedures.</p>
+    @else
+        <h1 class="subpage-title">Privacy Policy &amp; <span>Data Protection</span></h1>
+        <p class="subpage-subtitle">Comprehensive data privacy compliance framework adhering strictly to India's Digital Personal Data Protection (DPDP) Act 2023.</p>
+    @endif
+
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
+        <span style="background: rgba(255,255,255,0.1); padding: 0.5rem 1.25rem; border-radius: 50px; color: #cbd5e1; font-size: 0.85rem; font-weight: 600;">Effective Date: January 1, 2026</span>
+        <span style="background: rgba(76,111,255,0.2); padding: 0.5rem 1.25rem; border-radius: 50px; color: #4C6FFF; font-size: 0.85rem; font-weight: 700;">DPDP Act 2023 Compliant</span>
+    </div>
 </section>
 
-<section class="subpage-doc-card">
-    @if(isset($policy) && $policy)
-        {!! $policy->details ?? '' !!}
-    @else
-        <h2>1. Data Collection &amp; Privacy Protection</h2>
-        <p>PixelGo HMS is designed with privacy-first principles in compliance with the Digital Personal Data Protection (DPDP) Act 2023. All personal data collected from hotel guests, property staff, and vendor accounts is encrypted in transit and at rest using AES-256 standards.</p>
+<!-- 2) MAIN LEGAL DOCUMENT CARD -->
+<section class="subpage-card-section">
+    <div style="background: #ffffff; padding: 3rem; border-radius: 2rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 20px 50px rgba(0,0,0,0.04); color: #334155; line-height: 1.8;">
         
-        <h2>2. Terms of Service &amp; Usage Rights</h2>
-        <p>By subscribing to or accessing the PixelGo HMS platform, property owners agree to maintain authorized credential access and utilize system audit logging to ensure operational compliance.</p>
-        
-        <h2>3. Data Retention &amp; Security Audits</h2>
-        <p>System transaction logs, cashier shift balancing ledgers, and billing records are stored in secure multi-region cloud servers with continuous backups and automated disaster recovery protocols.</p>
-    @endif
+        @if($slug === 'terms-and-conditions')
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem;">1. Acceptance of Terms &amp; Platform Scope</h2>
+            <p style="margin-bottom: 1.5rem;">By registering a vendor workspace or accessing PixelGo HMS software, property owners ("Vendors"), staff members, and authorized administrators agree to be bound by these Terms of Service. PixelGo HMS provides software-as-a-service (SaaS) tools for hotel front-desk management, restaurant point-of-sale (POS), kitchen order ticketing (KOT), bar liquor auditing, and banquet event organization.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">2. Vendor Account Responsibilities &amp; Credentials</h2>
+            <p style="margin-bottom: 1.5rem;">Vendors are responsible for maintaining the confidentiality of staff access credentials, supervisor PINs, and API tokens. Any action initiated under an active staff credentials account is considered authorized by the Vendor. PixelGo HMS enforces shift balancing logs to audit user actions.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">3. Billing, Subscription &amp; GST Invoicing</h2>
+            <p style="margin-bottom: 1.5rem;">Subscriptions are billed on a recurring monthly or annual basis. Tax invoices are generated in compliance with Indian Goods and Services Tax (GST) rules with applicable SAC codes. Failure to settle invoice dues within 7 grace days may result in workspace restriction.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">4. Multi-Tenant Data Isolation Guarantee</h2>
+            <p style="margin-bottom: 1.5rem;">PixelGo HMS guarantees 100% data isolation across vendor accounts. Data generated by Property A cannot be accessed, indexed, or shared with Property B under any operational circumstances.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">5. System Uptime SLA &amp; Maintenance</h2>
+            <p style="margin-bottom: 1.5rem;">PixelGo HMS targets 99.99% cloud engine uptime SLA. Scheduled system upgrades are conducted during low-traffic windows (02:00 AM – 04:00 AM IST) with prior vendor dashboard notifications.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">6. Termination &amp; Account Closure</h2>
+            <p style="margin-bottom: 1.5rem;">Vendors may request subscription cancellation at any time. Upon account termination, Vendors retain the right to export complete historical booking, billing, and guest records in CSV/JSON format within 30 calendar days.</p>
+
+        @elseif($slug === 'refund-policy')
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem;">1. 14-Day Risk-Free Trial Period</h2>
+            <p style="margin-bottom: 1.5rem;">PixelGo HMS offers a 14-day free trial period for all new business registrations. During this period, property owners can evaluate all software features including PMS, POS, Bar, and Mobile Apps with zero financial commitment.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">2. Monthly Subscription Refund Terms</h2>
+            <p style="margin-bottom: 1.5rem;">For monthly subscription payments, refund requests submitted within 48 hours of initial renewal will be processed in full. No partial refunds are issued for mid-cycle cancellations after 48 hours.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">3. Annual Subscription Pro-Rata Credit</h2>
+            <p style="margin-bottom: 1.5rem;">Annual subscription cancellations requested within 30 days of payment are eligible for a pro-rata refund minus the standard non-discounted monthly rate for the active period.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">4. Hardware &amp; Bluetooth Printer Returns</h2>
+            <p style="margin-bottom: 1.5rem;">Hardware devices (thermal printers, barcode scanners, handheld POS terminals) purchased directly from PixelGo authorized partners carry a 7-day replacement warranty for manufacturing defects.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">5. Refund Processing Timeline</h2>
+            <p style="margin-bottom: 1.5rem;">Approved refunds are processed to the original payment instrument (UPI, Credit Card, Net Banking) within 5 to 7 business banking days.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">6. Escalations &amp; Billing Desk Support</h2>
+            <p style="margin-bottom: 1.5rem;">For any billing disputes or payment refund requests, please contact our financial operations team directly at <a href="mailto:billing@pixelgo.live" style="color:#4C6FFF; font-weight:700;">billing@pixelgo.live</a>.</p>
+
+        @else
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem;">1. Data Fiduciary &amp; Purpose Specification</h2>
+            <p style="margin-bottom: 1.5rem;">PixelGo HMS acts as a Data Fiduciary under India's Digital Personal Data Protection (DPDP) Act 2023. We collect guest identity details (Name, Mobile Number, Government ID) solely for lawful hotel check-in compliance, C-Form police requirements, and room folio billing.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">2. Encrypted Data Storage &amp; Residency</h2>
+            <p style="margin-bottom: 1.5rem;">All personal data, credit folios, and guest identification documents are stored exclusively on secure cloud servers located within the territory of India. All data in transit is encrypted using TLS 1.3, and data at rest is secured via AES-256 encryption.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">3. Data Principal Rights (Access, Correction, Erasure)</h2>
+            <p style="margin-bottom: 1.5rem;">Under the DPDP Act 2023, guests and staff members have the right to request access to their personal data logs, correct inaccuracies, or request complete data erasure (Right to be Forgotten) via our <a href="{{ route('dpdp.mydata') }}" style="color:#4C6FFF; font-weight:700;">DPDP Transparency Portal</a>.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">4. Zero Third-Party Data Monetization</h2>
+            <p style="margin-bottom: 1.5rem;">PixelGo HMS never sells, leases, or trades guest personal information or property financial records to advertising networks or third-party data brokers under any circumstances.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">5. Security Audits &amp; Breach Notifications</h2>
+            <p style="margin-bottom: 1.5rem;">We conduct quarterly third-party vulnerability assessments and penetration testing. In the event of a security incident, affected users and the Data Protection Board of India will be notified within statutory deadlines.</p>
+
+            <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">6. Data Protection Officer (DPO) Contact</h2>
+            <p style="margin-bottom: 1.5rem;">For privacy inquiries or grievance redressal under DPDP Act 2023 rules, contact our Data Protection Officer at <a href="mailto:dpo@pixelgo.live" style="color:#4C6FFF; font-weight:700;">dpo@pixelgo.live</a>.</p>
+        @endif
+
+    </div>
+</section>
+
+<!-- 3) UNIVERSAL TESTIMONIALS SECTION -->
+<section class="testimonials-section" id="testimonials">
+    <div>
+        <div class="eyebrow tone-dark">What players say</div>
+        <h2 class="testimonials-title" id="testimonialsTitle">Loved by Hospitality<br>Leaders Across India</h2>
+    </div>
+
+    <ul class="testimonials-grid">
+        <li class="reveal-inview">
+            <figure class="testimonial-card js-hover-lift">
+                <span class="testimonial-quote-icon">"</span>
+                <blockquote class="testimonial-text">We switched from eZee six months ago. The difference is night and day, our restaurant revenue is now fully captured on every room bill. We recovered ₹40,000 in the first month alone.</blockquote>
+                <figcaption class="testimonial-author">
+                    <div class="author-name">Hans Ojha</div>
+                    <div class="author-role">Owner, HRG Hospitality Group, Raipur</div>
+                </figcaption>
+            </figure>
+        </li>
+        <li class="reveal-inview" style="transition-delay: 120ms;">
+            <figure class="testimonial-card js-hover-lift">
+                <span class="testimonial-quote-icon">"</span>
+                <blockquote class="testimonial-text">We run a hotel, a restaurant, and a banquet hall. Before PixelGo we had three different systems. Now everything is one screen. Banquet invoices, food orders, room bills, all in one place.</blockquote>
+                <figcaption class="testimonial-author">
+                    <div class="author-name">Rajesh Sharma</div>
+                    <div class="author-role">GM, The Grand Residency, Nagpur</div>
+                </figcaption>
+            </figure>
+        </li>
+        <li class="reveal-inview" style="transition-delay: 240ms;">
+            <figure class="testimonial-card js-hover-lift">
+                <span class="testimonial-quote-icon">"</span>
+                <blockquote class="testimonial-text">The hourly booking feature alone pays for the subscription. We get transit guests and couples that we were turning away before. The grace buffer is something no other HMS in India offers natively.</blockquote>
+                <figcaption class="testimonial-author">
+                    <div class="author-name">Pankaj Kumar</div>
+                    <div class="author-role">Owner, Shiv Palace Hotels, Indore</div>
+                </figcaption>
+            </figure>
+        </li>
+    </ul>
+</section>
+
+<!-- 4) FINAL CTA BANNER -->
+<section class="subpage-card-section dark-mode" style="text-align: center;">
+    <div class="subpage-eyebrow" style="background: rgba(76,111,255,0.2); border-color: rgba(76,111,255,0.4);">ENTERPRISE GOVERNANCE</div>
+    <h2 class="subpage-heading" style="color: #ffffff; max-width: 720px; margin: 0 auto 1.25rem auto;">Questions About Our Legal Framework?</h2>
+    <p class="subpage-subtitle" style="margin-bottom: 2rem;">Our legal compliance team is available to assist property owners and corporate groups.</p>
+    <a href="{{ route('contact') }}" class="subpage-btn-primary">Speak to Legal Desk &rarr;</a>
 </section>
 @endsection
