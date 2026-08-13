@@ -256,6 +256,7 @@ Route::controller(\App\Http\Controllers\BlogController::class)->prefix('blog')->
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::post('/contact', 'contactSubmit');
+    Route::get('/faq', 'faq')->name('faq');
     Route::get('/change/{lang?}', 'changeLanguage')->name('lang');
 
     Route::get('cookie-policy', 'cookiePolicy')->name('cookie.policy');

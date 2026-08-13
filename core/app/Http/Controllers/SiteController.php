@@ -53,6 +53,12 @@ class SiteController extends Controller
         return view('Template::marketing.contact', compact('pageTitle', 'user', 'sections', 'seoContents', 'seoImage'));
     }
 
+    public function faq()
+    {
+        $pageTitle = "Frequently Asked Questions — Hotel, POS, Bar, Banquet & Resort Management";
+        return view('Template::faq', compact('pageTitle'));
+    }
+
 
     public function contactSubmit(Request $request)
     {

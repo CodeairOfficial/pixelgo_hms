@@ -13,27 +13,25 @@
     </div>
 </section>
 
-<!-- 2) MAIN COOKIE DOCUMENT CARD -->
-<section class="subpage-card-section">
-    <div style="background: #ffffff; padding: 3rem; border-radius: 2rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 20px 50px rgba(0,0,0,0.04); color: #334155; line-height: 1.8;">
-        <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem;">1. What Are Cookies?</h2>
-        <p style="margin-bottom: 1.5rem;">Cookies are small text files placed on your browser or device when accessing web applications. PixelGo HMS uses cookies strictly to maintain secure staff authentication sessions, save language choices, and prevent cross-site request forgery (CSRF) security vulnerabilities.</p>
+<!-- 2) SINGLE UN-NESTED DOCUMENT READER CARD -->
+<section class="subpage-doc-card">
+    <h2>1. What Are Cookies?</h2>
+    <p>Cookies are small text files placed on your browser or device when accessing web applications. PixelGo HMS uses cookies strictly to maintain secure staff authentication sessions, save language choices, and prevent cross-site request forgery (CSRF) security vulnerabilities.</p>
 
-        <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">2. Strictly Necessary Operational Cookies</h2>
-        <p style="margin-bottom: 1.5rem;">Essential cookies are mandatory for the operation of the PixelGo POS and front-desk portal. These cookies enable staff login sessions, cashier shift balancing state, and POS shopping cart persistence.</p>
+    <h2>2. Strictly Necessary Operational Cookies</h2>
+    <p>Essential cookies are mandatory for the operation of the PixelGo POS and front-desk portal. These cookies enable staff login sessions, cashier shift balancing state, and POS shopping cart persistence.</p>
 
-        <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">3. Performance &amp; Analytics Cookies</h2>
-        <p style="margin-bottom: 1.5rem;">Performance cookies help us measure server response times, load balancing efficiency, and UI interaction performance across viewports. All analytics data is anonymized and processed without storing personally identifiable information (PII).</p>
+    <h2>3. Performance &amp; Analytics Cookies</h2>
+    <p>Performance cookies help us measure server response times, load balancing efficiency, and UI interaction performance across viewports. All analytics data is anonymized and processed without storing personally identifiable information (PII).</p>
 
-        <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">4. Managing Consent &amp; Browser Settings</h2>
-        <p style="margin-bottom: 1.5rem;">Users can modify cookie preferences at any time through our DPDP Consent Banner or by adjusting browser settings. Please note that disabling essential cookies will restrict access to staff POS and owner dashboard functions.</p>
+    <h2>4. Managing Consent &amp; Browser Settings</h2>
+    <p>Users can modify cookie preferences at any time through our DPDP Consent Banner or by adjusting browser settings. Please note that disabling essential cookies will restrict access to staff POS and owner dashboard functions.</p>
 
-        <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">5. Third-Party Integration Cookies</h2>
-        <p style="margin-bottom: 1.5rem;">PixelGo HMS integrates secure third-party payment gateways (Razorpay, Stripe) and Google Maps API for property location verification. These services issue encrypted tokens necessary to process financial settlements safely.</p>
+    <h2>5. Third-Party Integration Cookies</h2>
+    <p>PixelGo HMS integrates secure third-party payment gateways (Razorpay, Stripe) and Google Maps API for property location verification. These services issue encrypted tokens necessary to process financial settlements safely.</p>
 
-        <h2 style="font-size: 1.75rem; font-weight: 800; color: #080c19; margin-bottom: 1rem; margin-top: 2rem;">6. Contact Privacy Team</h2>
-        <p style="margin-bottom: 1.5rem;">If you have any questions regarding our cookie practices, please email <a href="mailto:privacy@pixelgo.live" style="color:#4C6FFF; font-weight:700;">privacy@pixelgo.live</a>.</p>
-    </div>
+    <h2>6. Contact Privacy Team</h2>
+    <p>If you have any questions regarding our cookie practices, please email <a href="mailto:privacy@pixelgo.live" style="color:#4C6FFF; font-weight:700;">privacy@pixelgo.live</a>.</p>
 </section>
 
 <!-- 3) UNIVERSAL TESTIMONIALS SECTION -->
