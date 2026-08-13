@@ -6,7 +6,7 @@
         <div class="card b-radius--10 box--shadow1">
             <div class="card-header bg--primary text-white d-flex justify-content-between align-items-center">
                 <h5 class="text-white mb-0"><i class="las la-store me-2"></i> @lang('Sister Outlets & Venues Showcase Manager')</h5>
-                <a href="{{ route('owner.outlets.create') }}" class="btn btn-sm btn-light"><i class="la la-plus"></i> @lang('Add Business Outlet')</a>
+                <a href="{{ route('owner.outlets.index') }}" class="btn btn-sm btn-light"><i class="la la-plus"></i> @lang('Add Business Outlet')</a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">

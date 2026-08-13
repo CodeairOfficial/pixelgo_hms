@@ -702,46 +702,4 @@ class OwnerController extends Controller
         $notify[] = ['error', 'Outlet or Hotel selection not found'];
         return redirect()->route('owner.dashboard')->withNotify($notify);
     }
-        $owner = auth('owner')->user();
-        if ($owner && $owner->parent_id) {
-            $allowed = $owner->allowed_hotel_ids ? json_decode($owner->allowed_hotel_ids, true) : [];
-            if (is_array($allowed) && count($allowed) > 0 && !in_array((int) $hotel->id, array_map('intval', $allowed))) {
-                $notify[] = ['error', 'You are not allowed to access this hotel'];
-                return back()->withNotify($notify);
-            }
-
-            // Mid-session shift clock-out/clock-in
-            $activeShift = \App\Models\HrmAttendance::where('staff_id', $owner->id)
-                                        ->whereDate('date', \Carbon\Carbon::today())
-                                        ->whereNull('clock_out')
-                                        ->latest()
-                                        ->first();
-            if ($activeShift && $activeShift->hotel_id != $hotel->id) {
-                // Clock out of old shift
-                $activeShift->clock_out = \Carbon\Carbon::now();
-                $activeShift->save();
-                \App\Lib\ShiftSummaryHelper::sendShiftSummary($activeShift);
-
-                // Clock in to new property
-                $attendance = new \App\Models\HrmAttendance();
-                $attendance->owner_id = $owner->parent_id;
-                $attendance->hotel_id = $hotel->id;
-                $attendance->staff_id = $owner->id;
-                $attendance->date = \Carbon\Carbon::today();
-                $attendance->clock_in = \Carbon\Carbon::now();
-                $attendance->status = 'present';
-                $attendance->note = 'Shift change via Top Navigation';
-                $attendance->save();
-            }
-        }
-        
-        session()->put('active_hotel_id', $hotel->id);
-        session()->put('active_business_mode', $hotel->business_type);
-        session()->put('active_mode', $hotel->business_type);
-        session()->put('app_selected', true);
-        session()->forget('hotelSetting');
-
-        $notify[] = ['success', 'Switched to hotel: ' . $hotel->name];
-        return redirect()->route('owner.dashboard', ['app' => 1])->withNotify($notify);
-    }
 }

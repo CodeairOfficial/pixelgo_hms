@@ -199,7 +199,7 @@
                                     @endif
                                 @else
                                     <p class="text-muted mb-1">@lang('No custom domain configured')</p>
-                                    <a href="{{ route('owner.hotel.custom-domain.index') }}" class="btn btn-sm btn--primary">
+                                    <a href="{{ route('owner.hotel.domain.index') }}" class="btn btn-sm btn--primary">
                                         @lang('Add Custom Domain')
                                     </a>
                                 @endif
