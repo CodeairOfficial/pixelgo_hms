@@ -11888,18 +11888,21 @@ footer {
         background: linear-gradient(180deg, transparent 0%, transparent 55%, rgba(0, 0, 0, 0.85) 100%) !important;
     }
 
-    /* 4. Mobile Gallery Marquee: Seamless Light Cream Continuation, Full-Width 100vw, Flat Corners */
+    /* 4. Mobile Gallery Marquee: Seamless Light Cream Continuation, Full-Width 100vw, Flat Corners (Zero Outline, Shifted Up) */
     .features-section {
-        padding-bottom: 1rem !important;
+        padding-bottom: 0.25rem !important;
         margin-bottom: 0 !important;
+        border: none !important;
+        border-bottom: none !important;
         border-bottom-left-radius: 0 !important;
         border-bottom-right-radius: 0 !important;
+        outline: none !important;
     }
 
     .gallery-marquee-wrapper {
         background: #f8f6f0 !important; /* Seamless Light Cream continuation matching Platform Architecture */
-        padding: 2.5rem 0 !important;
-        margin: 0 0 2.5rem 0 !important;
+        padding: 1rem 0 1.5rem 0 !important; /* Shifted UP - compact padding */
+        margin: 0 0 1.25rem 0 !important;
         position: relative !important;
         z-index: 5 !important;
         width: 100vw !important;
@@ -11908,23 +11911,31 @@ footer {
         right: 50% !important;
         margin-left: -50vw !important;
         margin-right: -50vw !important;
+        border: none !important;
+        border-top: none !important;
+        border-bottom: none !important;
         border-radius: 0 !important; /* Flat 0px corners on mobile */
+        outline: none !important;
         box-sizing: border-box !important;
         box-shadow: none !important;
     }
 
     .gallery-marquee-scrim-left {
         background: linear-gradient(90deg, #f8f6f0 0%, rgba(248, 246, 240, 0) 100%) !important;
+        border: none !important;
     }
 
     .gallery-marquee-scrim-right {
         background: linear-gradient(-90deg, #f8f6f0 0%, rgba(248, 246, 240, 0) 100%) !important;
+        border: none !important;
     }
 
-    /* DARK BACKGROUND (#050710) STARTS ONLY AT WHY OPERATORS SWITCH (.comparison-section) BELOW MARQUEE */
+    /* DARK BACKGROUND (#050710) STARTS ONLY AT WHY OPERATORS SWITCH (.comparison-section) BELOW MARQUEE WITH REDUCED TOP PADDING */
     .comparison-section {
         background-color: #050710 !important; /* Dark Navy/Black background starts HERE */
-        margin-top: 2.5rem !important;
+        padding-top: 2rem !important; /* Reduced Top Padding on Mobile */
+        padding-bottom: 3rem !important;
+        margin-top: 1.25rem !important;
         position: relative !important;
         z-index: 10 !important;
     }
