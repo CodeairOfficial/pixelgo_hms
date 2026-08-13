@@ -1231,6 +1231,10 @@ Route::middleware('owner')->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/status/{id}', 'status')->name('status');
             });
+
+            Route::controller(\App\Http\Controllers\Owner\Restaurant\PosController::class)->prefix('pos')->name('pos.')->group(function () {
+                Route::get('/', 'index')->name('index');
+            });
             
             Route::controller(\App\Http\Controllers\Owner\PassController::class)->prefix('passes')->name('passes.')->group(function () {
                 Route::get('/', 'index')->name('index');

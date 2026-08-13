@@ -58,7 +58,7 @@
     $currentLabel = $modeLabels[$activeMode] ?? ['singular' => 'Hotel', 'plural' => 'Hotels'];
 @endphp
 @php
-    $ownerId = authOwner()->id;
+    $ownerId = getOwnerParentId();
     $activeMode = activeBusinessMode();
 
     $outlets = \App\Models\BusinessOutlet::where('owner_id', $ownerId)->where('module', $activeMode)->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->get();

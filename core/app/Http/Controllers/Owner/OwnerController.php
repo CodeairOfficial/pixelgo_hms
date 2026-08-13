@@ -664,21 +664,44 @@ class OwnerController extends Controller
 
     public function switchHotel($id)
     {
-        $ownerParentId = getOwnerParentId();
-        $hotel = \App\Models\Hotel::where('id', $id)->where('owner_id', $ownerParentId)->first();
-        if (!$hotel) {
-            $outlet = \App\Models\BusinessOutlet::where('id', $id)->where('owner_id', $ownerParentId)->first();
-            if ($outlet) {
-                session()->put('active_outlet_id', $outlet->id);
-                session()->put('active_business_mode', $outlet->module);
-                session()->put('active_mode', $outlet->module);
-                session()->put('app_selected', true);
-                $notify[] = ['success', 'Switched to business outlet: ' . ($outlet->name ?? $outlet->display_name)];
-                return redirect()->route('owner.dashboard', ['app' => 1])->withNotify($notify);
-            }
-            $notify[] = ['error', 'Invalid selection'];
-            return back()->withNotify($notify);
+        $owner = authOwner();
+        $ownerId = $owner ? $owner->id : 1;
+        $parentId = $owner ? ($owner->parent_id ?: $owner->id) : 1;
+
+        $hotel = \App\Models\Hotel::where('id', $id)
+            ->where(function($q) use ($ownerId, $parentId) {
+                $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
+            })->first() ?? \App\Models\Hotel::find($id);
+
+        if ($hotel) {
+            session()->put('active_hotel_id', $hotel->id);
+            session()->put('active_business_mode', $hotel->business_type ?? 'hotel');
+            session()->put('active_mode', $hotel->business_type ?? 'hotel');
+            session()->put('app_selected', true);
+            session()->forget('hotelSetting');
+
+            $notify[] = ['success', 'Switched to hotel: ' . ($hotel->name ?? 'Hotel')];
+            return redirect()->route('owner.dashboard')->withNotify($notify);
         }
+
+        $outlet = \App\Models\BusinessOutlet::where('id', $id)
+            ->where(function($q) use ($ownerId, $parentId) {
+                $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
+            })->first() ?? \App\Models\BusinessOutlet::find($id);
+
+        if ($outlet) {
+            session()->put('active_outlet_id', $outlet->id);
+            session()->put('active_business_mode', $outlet->module ?? 'hotel');
+            session()->put('active_mode', $outlet->module ?? 'hotel');
+            session()->put('app_selected', true);
+
+            $notify[] = ['success', 'Switched to outlet: ' . ($outlet->name ?? $outlet->display_name ?? 'Outlet')];
+            return redirect()->route('owner.dashboard')->withNotify($notify);
+        }
+
+        $notify[] = ['error', 'Outlet or Hotel selection not found'];
+        return redirect()->route('owner.dashboard')->withNotify($notify);
+    }
         $owner = auth('owner')->user();
         if ($owner && $owner->parent_id) {
             $allowed = $owner->allowed_hotel_ids ? json_decode($owner->allowed_hotel_ids, true) : [];
