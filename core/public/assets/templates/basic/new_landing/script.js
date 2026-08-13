@@ -71,18 +71,56 @@
 
         window.addEventListener('resize', resizeCanvas);
 
-        // Instant Parallel Preloader for All 180 Frames
-        for (let i = 1; i <= totalFrames; i++) {
+        // Priority Queue Preloader Engine for 180 Hero Frames
+        const maxConcurrency = 6;
+        let activeDownloads = 0;
+        const loadQueue = [];
+
+        function requestFrameLoad(i) {
+            if (i < 1 || i > totalFrames) return;
             const idx = i - 1;
-            const img = new Image();
-            img.onload = img.onerror = () => {
-                imagesLoaded++;
-                frames[idx] = img;
-                if (imagesLoaded === 1 || Math.round(currentFrame) === idx) {
-                    renderFrame(Math.round(currentFrame));
+            if (frames[idx] || loadQueue.includes(i)) return;
+            loadQueue.push(i);
+            processQueue();
+        }
+
+        function requestPriorityFrame(i) {
+            if (i < 1 || i > totalFrames) return;
+            const idx = i - 1;
+            if (frames[idx]) return;
+            const qIdx = loadQueue.indexOf(i);
+            if (qIdx > -1) loadQueue.splice(qIdx, 1);
+            loadQueue.unshift(i);
+            processQueue();
+        }
+
+        function processQueue() {
+            while (activeDownloads < maxConcurrency && loadQueue.length > 0) {
+                const i = loadQueue.shift();
+                const idx = i - 1;
+                if (frames[idx]) {
+                    processQueue();
+                    continue;
                 }
-            };
-            img.src = `${basePath}${padZero(i, 3)}.webp`;
+                activeDownloads++;
+
+                const img = new Image();
+                img.onload = img.onerror = () => {
+                    activeDownloads--;
+                    imagesLoaded++;
+                    frames[idx] = img;
+                    if (imagesLoaded === 1 || Math.round(currentFrame) === idx) {
+                        renderFrame(Math.round(currentFrame));
+                    }
+                    processQueue();
+                };
+                img.src = `${basePath}${padZero(i, 3)}.webp`;
+            }
+        }
+
+        // Queue all 180 frames sequentially for background loading
+        for (let i = 1; i <= totalFrames; i++) {
+            requestFrameLoad(i);
         }
 
         resizeCanvas();
@@ -108,6 +146,12 @@
             const rawProgress = Math.max(0, Math.min(1, currentScroll / maxScroll));
 
             targetFrame = Math.min(totalFrames - 1, Math.floor(rawProgress * totalFrames));
+
+            // Instantly prioritize loading target frame & next 5 upcoming frames on scroll
+            const targetNum = targetFrame + 1;
+            for (let offset = -2; offset <= 5; offset++) {
+                requestPriorityFrame(targetNum + offset);
+            }
 
             // Skiper UI Dynamic Right Context Updates per Phase (NO CARD BACKGROUND)
             const skiperTitle = document.getElementById('skiperHeroTitle');
