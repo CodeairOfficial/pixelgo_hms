@@ -1,1 +1,1 @@
-<iframe id="cbFooterFrame" src="/cb-footer" style="width:100%;height:600px;border:none;display:block" scrolling="no" frameborder="0" onload="this.style.height=this.contentWindow.document.body.scrollHeight+'px'"></iframe>
+@include('templates.basic.landing_footer')

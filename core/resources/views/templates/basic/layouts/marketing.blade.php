@@ -519,17 +519,21 @@
         }
     </style>
     @stack('style')
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/templates/basic/new_landing/style.css') }}?v={{ time() }}">
 </head>
 <body>
 <div id="cursor"></div>
 <div id="cursor-ring"></div>
-@include($activeTemplate . 'partials.header')
+@include('templates.basic.landing_header')
 
 <main class="main-wrap">
     @yield('content')
 </main>
 
-@include($activeTemplate . 'partials.footer')
+@include('templates.basic.landing_footer')
 <script src="{{ asset('assets/global/js/google-maps.js') }}"></script>
 @stack('script')
 <script>
