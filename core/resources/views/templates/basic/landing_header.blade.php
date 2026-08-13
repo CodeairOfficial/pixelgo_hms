@@ -123,7 +123,7 @@
                     <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
-                    <a href="{{ route('vendor.request') }}" class="menu-link-item highlight-brand" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Register Business (14-Day Free)</span></a>
+                    <a href="{{ route('vendor.request') }}" class="menu-link-item highlight-brand" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Register Business <small class="btn-stacked-sub">(14-Day Free Trial)</small></span></a>
                     <a href="{{ route('owner.login') }}" class="menu-link-item" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Vendor / Owner Login</span></a>
                     <a href="{{ route('marketing.show', 'partner-program') }}" class="menu-link-item" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Reseller Partner Register</span></a>
                     <a href="{{ route('owner.login') }}" class="menu-link-item" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Reseller Partner Login</span></a>

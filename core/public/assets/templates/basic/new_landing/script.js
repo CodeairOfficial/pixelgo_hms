@@ -479,5 +479,19 @@
         startAutoLoop();
     })();
 
-    // Dropdown toggle handlers are in landing_header.blade.php <script> block
-    // Do NOT add duplicate handlers here.
+    // Universal Bi-Directional Scroll Reveal Observer (Smooth animations on scroll down & scroll up)
+    document.addEventListener('DOMContentLoaded', () => {
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('in-view');
+                    entry.target.classList.add('revealed');
+                } else {
+                    entry.target.classList.remove('in-view');
+                }
+            });
+        }, { threshold: 0.12 });
+
+        const selectors = '.reveal-inview, section, .subpage-card-section, .features-section, .about-section, .modules-section, .stats-section, .problem-section, .comparison-section, .mobile-section, .testimonials-section, .how-it-works-section, .blog-section';
+        document.querySelectorAll(selectors).forEach(el => revealObserver.observe(el));
+    });
