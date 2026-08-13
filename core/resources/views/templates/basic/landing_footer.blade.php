@@ -82,21 +82,27 @@
 
     <!-- Bottom Bar -->
     <div class="footer-bottom">
-        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap: 1rem; align-items:center;">
-            <span>© {{ date('Y') }} PixelGo HMS. All Rights Reserved.</span>
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                <a href="{{ url('policy/terms-and-conditions') }}">Terms &amp; Conditions</a>
-                <a href="{{ url('policy/privacy-policy') }}">Privacy Policy</a>
-                <a href="{{ route('dpdp.mydata') }}">DPDP Act &amp; Data Security</a>
-                <a href="{{ route('cookie.policy') }}">Cookie Policy</a>
+        <div class="footer-bottom-main-row">
+            <span class="footer-copyright-text">© {{ date('Y') }} PixelGo HMS. All Rights Reserved.</span>
+            <div class="footer-legal-inline-links">
+                <span class="legal-label">Policies —</span>
+                <a href="{{ url('policy/terms-and-conditions') }}">Terms</a>
+                <span class="legal-dot">·</span>
+                <a href="{{ url('policy/privacy-policy') }}">Privacy</a>
+                <span class="legal-dot">·</span>
+                <a href="{{ route('dpdp.mydata') }}">DPDP</a>
+                <span class="legal-dot">·</span>
+                <a href="{{ route('cookie.policy') }}">Cookie</a>
             </div>
         </div>
-        <div class="footer-bottom-badges-row">
-            <div class="footer-badges">
-                <img src="{{ asset('assets/templates/basic/new_landing/pci-logo.png') }}" alt="PCI DSS Compliant" style="height: 40px; object-fit: contain;">
-                <img src="{{ asset('assets/templates/basic/new_landing/ssl-logo.png') }}" alt="SSL Secure" style="height: 40px; object-fit: contain;">
-            </div>
-            <p class="footer-disclaimer">PixelGo is an independent hospitality software developer. PixelGo partners with many brands, but makes no claims upon their trademarks. All trademarks contained herein belong to their respective owners and registrations.</p>
+
+        <div class="footer-badges-single-row">
+            <img src="{{ asset('assets/templates/basic/new_landing/pci-logo.png') }}" alt="PCI DSS Compliant" class="footer-badge-left">
+            <img src="{{ asset('assets/templates/basic/new_landing/ssl-logo.png') }}" alt="SSL Secure" class="footer-badge-right">
+        </div>
+
+        <div class="footer-disclaimer-card">
+            <p class="footer-disclaimer-text">PixelGo is an independent hospitality software developer. PixelGo partners with many brands, but makes no claims upon their trademarks. All trademarks contained herein belong to their respective owners and registrations.</p>
         </div>
     </div>
 </footer>

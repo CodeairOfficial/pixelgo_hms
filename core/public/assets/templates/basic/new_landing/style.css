@@ -11982,24 +11982,42 @@ footer {
     }
 
     .footer-cta-band .btn-pill,
-    .footer-cta-band .js-book-visit-btn {
+    .footer-cta-band .js-book-visit-btn,
+    .footer-cta-band button,
+    footer .footer-cta-band .btn-pill,
+    footer .footer-cta-band button {
         background: #ffffff !important;
+        background-color: #ffffff !important;
         color: #080c19 !important;
         border: none !important;
         box-shadow: 0 10px 30px rgba(255, 255, 255, 0.25) !important;
     }
-    .footer-cta-band .btn-pill span,
-    .footer-cta-band .btn-pill span span,
-    .footer-cta-band .js-book-visit-btn span {
+    .footer-cta-band .btn-pill *,
+    .footer-cta-band .js-book-visit-btn *,
+    .footer-cta-band button *,
+    footer .footer-cta-band button * {
         color: #080c19 !important;
         font-weight: 700 !important;
     }
     .footer-cta-band .btn-pill svg,
-    .footer-cta-band .js-book-visit-btn svg {
+    .footer-cta-band .js-book-visit-btn svg,
+    .footer-cta-band button svg {
         stroke: #080c19 !important;
+        color: #080c19 !important;
     }
 
-    /* Subpages Mobile Left Alignment */
+    /* Universal Mobile Left Alignment Across ALL Frontend Pages */
+    body section,
+    body .section-header,
+    body .features-header,
+    body .comparison-header,
+    body .hiw-header,
+    body .eyebrow,
+    body h1,
+    body h2,
+    body h3,
+    body h4,
+    body p,
     body.subpage-body section,
     body.subpage-body .subpage-card-section,
     body.subpage-body .section-header,
@@ -12035,6 +12053,72 @@ body.subpage-body .section-eyebrow,
     display: inline-flex !important;
     align-items: center !important;
     gap: 0.5rem !important;
+}
+
+/* FOOTER BOTTOM LEGAL LINKS, PCI/SSL BADGES SINGLE ROW, & DISCLAIMER CARD */
+.footer-bottom-main-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 1rem !important;
+    margin-bottom: 1.5rem !important;
+}
+.footer-legal-inline-links {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    flex-wrap: wrap !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+    font-size: 0.9rem !important;
+}
+.footer-legal-inline-links .legal-label {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+.footer-legal-inline-links a {
+    color: rgba(255, 255, 255, 0.85) !important;
+    text-decoration: none !important;
+    transition: color 0.2s ease !important;
+}
+.footer-legal-inline-links a:hover {
+    color: #4C6FFF !important;
+}
+.footer-legal-inline-links .legal-dot {
+    color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.footer-badges-single-row {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100% !important;
+    margin-bottom: 1.25rem !important;
+    gap: 1rem !important;
+}
+.footer-badge-left,
+.footer-badge-right {
+    height: 42px !important;
+    max-height: 42px !important;
+    object-fit: contain !important;
+}
+
+.footer-disclaimer-card {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 0.85rem !important;
+    padding: 20px !important;
+    margin: 0 20px !important;
+    width: calc(100% - 40px) !important;
+    box-sizing: border-box !important;
+}
+.footer-disclaimer-text {
+    color: rgba(255, 255, 255, 0.65) !important;
+    font-size: 0.82rem !important;
+    line-height: 1.5 !important;
+    margin: 0 !important;
+    text-align: left !important;
 }
 
     /* 5. Mobile Mega Menu Top Padding & Off-Canvas Drilldown Navigation */
