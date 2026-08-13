@@ -59,8 +59,8 @@ class GenerateExciseDailyClosing extends Command
                     'date' => $targetDate,
                 ],
                 [
-                    'outlet_id' => $item->outlet_id ?? 0,
-                    'item_name' => $item->name ?? 'Liquor Item',
+                    'outlet_id' => $item->outlet_id ?: null,
+                    'item_name' => $item->name ?? ($item->brand_name ?? 'Liquor Item'),
                     'opening_bottles' => floor($openingMl / 750),
                     'opening_ml' => $openingMl,
                     'dispensed_ml' => $dispensedMl,
