@@ -43,10 +43,10 @@
                 }
             }
 
-            if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
-                ctx.fillStyle = '#090200';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#090200';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+            if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
                 const hRatio = canvas.width / activeImg.width;
                 const vRatio = canvas.height / activeImg.height;
                 const ratio = Math.max(hRatio, vRatio); // 100% Full Viewport Cover (Zero Black Bars)
@@ -71,40 +71,19 @@
 
         window.addEventListener('resize', resizeCanvas);
 
-        // Priority Queue Preloader Engine for 180 Hero Frames
+        // Queue Concurrency Preloader (Max 6 concurrent downloads)
         const maxConcurrency = 6;
         let activeDownloads = 0;
-        const loadQueue = [];
+        let queueIndex = 1;
 
-        function requestFrameLoad(i) {
-            if (i < 1 || i > totalFrames) return;
-            const idx = i - 1;
-            if (frames[idx] || loadQueue.includes(i)) return;
-            loadQueue.push(i);
-            processQueue();
-        }
-
-        function requestPriorityFrame(i) {
-            if (i < 1 || i > totalFrames) return;
-            const idx = i - 1;
-            if (frames[idx]) return;
-            const qIdx = loadQueue.indexOf(i);
-            if (qIdx > -1) loadQueue.splice(qIdx, 1);
-            loadQueue.unshift(i);
-            processQueue();
-        }
-
-        function processQueue() {
-            while (activeDownloads < maxConcurrency && loadQueue.length > 0) {
-                const i = loadQueue.shift();
-                const idx = i - 1;
-                if (frames[idx]) {
-                    processQueue();
-                    continue;
-                }
+        function loadNextInQueue() {
+            while (activeDownloads < maxConcurrency && queueIndex <= totalFrames) {
+                const idx = queueIndex - 1;
+                const i = queueIndex++;
                 activeDownloads++;
 
                 const img = new Image();
+                img.src = `${basePath}${padZero(i, 3)}.webp`;
                 img.onload = img.onerror = () => {
                     activeDownloads--;
                     imagesLoaded++;
@@ -112,25 +91,13 @@
                     if (imagesLoaded === 1 || Math.round(currentFrame) === idx) {
                         renderFrame(Math.round(currentFrame));
                     }
-                    processQueue();
+                    loadNextInQueue();
                 };
-                img.src = `${basePath}${padZero(i, 3)}.webp`;
             }
         }
 
-        // Queue all 180 frames sequentially for background loading
-        for (let i = 1; i <= totalFrames; i++) {
-            requestFrameLoad(i);
-        }
-
+        loadNextInQueue();
         resizeCanvas();
-
-        window.heroDebug = {
-            getTargetFrame: () => targetFrame,
-            getCurrentFrame: () => Math.round(currentFrame),
-            getImagesLoaded: () => imagesLoaded,
-            getFrameSrc: (idx) => (frames[idx] ? frames[idx].src : null)
-        };
 
         // Sticky Scroll Mapping Engine (5 Progressive Storytelling Phases)
         function updateScrollProgress() {
@@ -146,12 +113,6 @@
             const rawProgress = Math.max(0, Math.min(1, currentScroll / maxScroll));
 
             targetFrame = Math.min(totalFrames - 1, Math.floor(rawProgress * totalFrames));
-
-            // Instantly prioritize loading target frame & next 5 upcoming frames on scroll
-            const targetNum = targetFrame + 1;
-            for (let offset = -2; offset <= 5; offset++) {
-                requestPriorityFrame(targetNum + offset);
-            }
 
             // Skiper UI Dynamic Right Context Updates per Phase (NO CARD BACKGROUND)
             const skiperTitle = document.getElementById('skiperHeroTitle');
