@@ -60,8 +60,8 @@
 
                 <!-- Submit CTA Button -->
                 <button type="submit" class="admin-submit-btn" style="width: 100%; background: linear-gradient(135deg, #4C6FFF 0%, #3b5bdb 100%) !important; color: #ffffff !important; font-weight: 700; padding: 14px; border-radius: 12px; border: none; font-size: 1rem; cursor: pointer; box-shadow: 0 8px 25px rgba(76, 111, 255, 0.4); transition: transform 0.2s ease, box-shadow 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-                    <span>Secure Admin Login</span>
-                    <i class="fa-solid fa-arrow-right"></i>
+                    <span style="color: #ffffff !important;">Secure Admin Login</span>
+                    <i class="fa-solid fa-arrow-right" style="color: #ffffff !important;"></i>
                 </button>
             </form>
 
@@ -100,6 +100,12 @@ function toggleAdminPassword() {
         border-color: #4C6FFF !important;
         box-shadow: 0 0 0 3px rgba(76, 111, 255, 0.3) !important;
         outline: none !important;
+    }
+    .admin-auth-page button[type="submit"],
+    .admin-auth-page .admin-submit-btn,
+    .admin-auth-page .admin-submit-btn span,
+    .admin-auth-page .admin-submit-btn i {
+        color: #ffffff !important;
     }
     .admin-submit-btn:hover {
         transform: translateY(-2px);
