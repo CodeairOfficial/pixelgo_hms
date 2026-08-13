@@ -184,3 +184,9 @@ Route::prefix('v1/dpdp')->group(function () {
     Route::get('/my-data', [\App\Http\Controllers\Privacy\DpdpController::class, 'myDataDashboard']);
     Route::post('/erasure-request', [\App\Http\Controllers\Privacy\DpdpController::class, 'requestErasure']);
 });
+
+// 📱 Mobile Staff App Offline Sync & Housekeeping API Routes
+Route::prefix('v1/mobile')->middleware('auth:sanctum')->group(function () {
+    Route::post('/sync-offline-kot', [\App\Http\Controllers\Api\MobileStaffSyncController::class, 'syncOfflineKot']);
+    Route::post('/housekeeping-status', [\App\Http\Controllers\Api\MobileStaffSyncController::class, 'updateHousekeepingStatus']);
+});
