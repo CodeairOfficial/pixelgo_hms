@@ -11818,7 +11818,6 @@ body.subpage-body .site-sticky-header,
 .modules-section,
 .problem-section,
 .features-section,
-.gallery-marquee-wrapper,
 .comparison-section,
 .mobile-section,
 .testimonials-section,
@@ -11830,13 +11829,21 @@ footer {
     overflow: hidden !important;
 }
 
+.gallery-marquee-wrapper {
+    width: calc(100% - 5rem) !important;
+    max-width: calc(100% - 5rem) !important;
+    margin: 0 auto 2.5rem auto !important;
+    border-radius: 2rem !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
 @media (max-width: 1023px) {
     .about-section,
     .stats-section,
     .modules-section,
     .problem-section,
     .features-section,
-    .gallery-marquee-wrapper,
     .comparison-section,
     .mobile-section,
     .testimonials-section,
@@ -11844,6 +11851,13 @@ footer {
     .blog-section,
     footer {
         margin: 0 1.25rem 1.5rem 1.25rem !important;
+        border-radius: 1.5rem !important;
+    }
+
+    .gallery-marquee-wrapper {
+        width: calc(100% - 2.5rem) !important;
+        max-width: calc(100% - 2.5rem) !important;
+        margin: 0 auto 1.5rem auto !important;
         border-radius: 1.5rem !important;
     }
 }

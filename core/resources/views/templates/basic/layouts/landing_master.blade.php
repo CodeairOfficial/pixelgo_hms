@@ -1794,11 +1794,11 @@
     height: 14px !important;
     transition: transform 0.25s ease !important;
 }
-.header-dropdown-wrap:hover .dropdown-chevron {
+.header-dropdown-wrap.active .dropdown-chevron {
     transform: rotate(180deg) !important;
 }
 
-/* DROPDOWN MENU CARD */
+/* DROPDOWN MENU CARD (CLICK-ONLY TOGGLE) */
 .header-dropdown-menu {
     position: absolute !important;
     top: calc(100% + 10px) !important;
@@ -1813,12 +1813,14 @@
     visibility: hidden !important;
     transform: translateY(10px) scale(0.96) !important;
     transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s ease !important;
+    pointer-events: none !important;
     z-index: 100000 !important;
 }
-.header-dropdown-wrap:hover .header-dropdown-menu {
+.header-dropdown-wrap.active .header-dropdown-menu {
     opacity: 1 !important;
     visibility: visible !important;
     transform: translateY(0) scale(1) !important;
+    pointer-events: auto !important;
 }
 
 .dropdown-item {
@@ -3889,12 +3891,14 @@ main {
             z-index: 2147483647 !important;
             display: flex !important;
             opacity: 0 !important;
+            visibility: hidden !important;
             pointer-events: none !important;
-            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.45s ease !important;
         }
 
         .menu-overlay.active {
             opacity: 1 !important;
+            visibility: visible !important;
             pointer-events: auto !important;
         }
 
@@ -3903,18 +3907,68 @@ main {
             inset: 0 !important;
             width: 100vw !important;
             height: 100vh !important;
-            background: rgba(8, 12, 25, 0.92) !important;
-            backdrop-filter: blur(28px) !important;
-            -webkit-backdrop-filter: blur(28px) !important;
+            background: rgba(8, 12, 25, 0.95) !important;
+            backdrop-filter: blur(32px) !important;
+            -webkit-backdrop-filter: blur(32px) !important;
             padding: 5.5rem 4rem 3rem 4rem !important;
             overflow-y: auto !important;
-            transform: translateY(-20px) scale(0.98) !important;
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease !important;
+            transform: translateY(-100%) !important;
+            opacity: 0 !important;
+            transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.45s ease !important;
             box-sizing: border-box !important;
         }
 
         .menu-overlay.active .menu-panel {
-            transform: translateY(0) scale(1) !important;
+            transform: translateY(0) !important;
+            opacity: 1 !important;
+        }
+
+        /* CodeAir Menu Footer Branding & Social Buttons */
+        .codeair-menu-footer {
+            margin-top: 3.5rem !important;
+            padding-top: 2rem !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 1.25rem !important;
+            text-align: center !important;
+            width: 100% !important;
+        }
+        .codeair-social-row {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 1rem !important;
+        }
+        .codeair-social-btn {
+            width: 44px !important;
+            height: 44px !important;
+            border-radius: 50% !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+            border: 1px solid rgba(255, 255, 255, 0.16) !important;
+            color: #ffffff !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            transition: all 0.25s ease !important;
+            text-decoration: none !important;
+        }
+        .codeair-social-btn:hover {
+            background: #4C6FFF !important;
+            border-color: #4C6FFF !important;
+            color: #ffffff !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 6px 20px rgba(76, 111, 255, 0.4) !important;
+        }
+        .codeair-brand-text {
+            font-family: 'Inter', sans-serif !important;
+            font-size: 0.9rem !important;
+            font-weight: 500 !important;
+            color: rgba(255, 255, 255, 0.6) !important;
+            letter-spacing: 0.5px !important;
+            margin: 0 !important;
         }
 
         .menu-header {
