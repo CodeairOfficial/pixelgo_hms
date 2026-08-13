@@ -75,7 +75,6 @@
         for (let i = 1; i <= totalFrames; i++) {
             const idx = i - 1;
             const img = new Image();
-            img.src = `${basePath}${padZero(i, 3)}.webp`;
             img.onload = img.onerror = () => {
                 imagesLoaded++;
                 frames[idx] = img;
@@ -83,6 +82,7 @@
                     renderFrame(Math.round(currentFrame));
                 }
             };
+            img.src = `${basePath}${padZero(i, 3)}.webp`;
         }
 
         resizeCanvas();
