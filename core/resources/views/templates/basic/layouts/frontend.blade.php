@@ -38,10 +38,6 @@
             transform: translateY(30px);
         }
     </style>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('assets/templates/basic/new_landing/style.css') }}?v={{ time() }}">
 </head>
 @php echo loadExtension('google-analytics') @endphp
 
@@ -55,7 +51,7 @@
     </div>
 
     <!-- Header -->
-    @include('templates.basic.landing_header')
+    @include($activeTemplate . 'partials.header')
 
     <!-- Main Content -->
     @php
@@ -76,7 +72,7 @@
 
 
     <!-- Footer -->
-    @include('templates.basic.landing_footer')
+    @include($activeTemplate . 'partials.footer')
 
     <!-- Cookie Consent (Dark Luxury Obsidian & Gold Theme) -->
     <style>
