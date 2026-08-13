@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelGo HMS — Universal Printables & Invoices Showcase Viewer</title>
+    <title>PixelGo HMS — Universal Printables & Master Group Invoices Showcase</title>
     <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Space+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
@@ -132,7 +132,7 @@
             border-radius: 12px;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
             width: 100%;
-            max-width: 800px;
+            max-width: 840px;
             padding: 40px;
             position: relative;
         }
@@ -162,12 +162,12 @@
         .inv-table th { background: #f1f5f9; padding: 10px 14px; text-align: left; font-size: 0.82rem; text-transform: uppercase; color: #475569; border-bottom: 2px solid #cbd5e1; }
         .inv-table td { padding: 12px 14px; font-size: 0.88rem; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
 
-        .inv-summary { width: 300px; margin-left: auto; margin-bottom: 30px; }
+        .inv-summary { width: 340px; margin-left: auto; margin-bottom: 30px; }
         .inv-summary-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.88rem; color: #475569; }
         .inv-summary-row.total { font-weight: 700; font-size: 1.1rem; color: #0f172a; border-top: 2px solid #0f172a; padding-top: 10px; margin-top: 6px; }
 
         .inv-footer { border-top: 1px solid #e2e8f0; padding-top: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
-        .inv-terms { font-size: 0.78rem; color: #64748b; max-width: 450px; }
+        .inv-terms { font-size: 0.78rem; color: #64748b; max-width: 480px; }
         .inv-sign { text-align: center; width: 180px; }
         .inv-sign-line { border-top: 1px solid #94a3b8; margin-top: 40px; padding-top: 4px; font-size: 0.8rem; color: #475569; }
     </style>
@@ -177,9 +177,9 @@
     <!-- Header -->
     <div class="showcase-header">
         <div class="showcase-title">
-            <i class="fa-solid fa-print" style="color: var(--primary); font-size: 1.4rem;"></i>
-            <h1>PixelGo HMS — Printables &amp; Invoice Showcase Viewer</h1>
-            <span>Live Interactive Preview</span>
+            <i class="fa-solid fa-file-invoice-dollar" style="color: var(--primary); font-size: 1.4rem;"></i>
+            <h1>PixelGo HMS — Universal Multi-Outlet Printables &amp; Master Combined Invoices Showcase</h1>
+            <span>All 5 Outlets Integrated</span>
         </div>
         <button onclick="window.print()" style="background: var(--primary); color: #ffffff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <i class="fa-solid fa-print"></i> Print Current Document
@@ -188,11 +188,12 @@
 
     <!-- Module Tabs -->
     <div class="module-tabs">
-        <button class="module-tab-btn active" onclick="switchModule('hotel')"><i class="fa-solid fa-hotel"></i> Hotel PMS Printables</button>
+        <button class="module-tab-btn active" onclick="switchModule('master')"><i class="fa-solid fa-layer-group"></i> Master Combined Group Invoice</button>
+        <button class="module-tab-btn" onclick="switchModule('banquet')"><i class="fa-solid fa-champagne-glasses"></i> Banquet BEO &amp; Tax Invoice</button>
+        <button class="module-tab-btn" onclick="switchModule('resort')"><i class="fa-solid fa-umbrella-beach"></i> Resort Villa &amp; Spa Invoice</button>
+        <button class="module-tab-btn" onclick="switchModule('hotel')"><i class="fa-solid fa-hotel"></i> Hotel PMS Printables</button>
         <button class="module-tab-btn" onclick="switchModule('restaurant')"><i class="fa-solid fa-utensils"></i> Restaurant POS &amp; KOT</button>
-        <button class="module-tab-btn" onclick="switchModule('bar')"><i class="fa-solid fa-wine-glass"></i> Bar &amp; Liquor Excise</button>
-        <button class="module-tab-btn" onclick="switchModule('banquet')"><i class="fa-solid fa-champagne-glasses"></i> Banquet BEO &amp; Quotations</button>
-        <button class="module-tab-btn" onclick="switchModule('resort')"><i class="fa-solid fa-umbrella-beach"></i> Resort &amp; Villa Tickets</button>
+        <button class="module-tab-btn" onclick="switchModule('bar')"><i class="fa-solid fa-wine-glass"></i> Bar &amp; Liquor Excise Bill</button>
     </div>
 
     <!-- Sub-Tabs Bar -->
@@ -209,6 +210,266 @@
 
     <script>
         const printableData = {
+            master: [
+                {
+                    id: 'master_combined_invoice',
+                    title: '⭐ Master Group Combined Tax Invoice (5 Outlets Unified)',
+                    type: 'standard',
+                    content: `
+                        <div class="paper-frame">
+                            <div class="inv-header">
+                                <div class="inv-logo-title">
+                                    <h2 style="color: #4C6FFF;">PIXELGO ROYAL GRAND RESORT &amp; CONVENTION</h2>
+                                    <p>Unified Hospitality Operating System — Master Group Tax Invoice</p>
+                                    <p><strong>Property GSTIN:</strong> 27AAAPG9981P1Z0 | <strong>State Code:</strong> 27 (Maharashtra)</p>
+                                </div>
+                                <div class="inv-meta">
+                                    <span class="inv-badge" style="background:#1e1b4b; color:#818cf8; border:1px solid #6366f1;">UNIFIED MASTER GROUP INVOICE</span>
+                                    <p><strong>Master Invoice No:</strong> MSTR-2026-9901</p>
+                                    <p><strong>Date:</strong> 14 Aug 2026</p>
+                                    <p><strong>Outlets Included:</strong> Hotel, Restaurant, Bar, Banquet, Resort</p>
+                                </div>
+                            </div>
+
+                            <div class="inv-grid">
+                                <div class="inv-box">
+                                    <h5>Billed To (Primary Host / Corporate Client)</h5>
+                                    <p><strong>Client / Guest Name:</strong> Vikramaditya Singhania</p>
+                                    <p><strong>Company / GSTIN:</strong> Singhania Global Conglomerate (27AAACS1122S1Z9)</p>
+                                    <p><strong>Contact Phone:</strong> +91 99887 76655</p>
+                                    <p><strong>Place of Supply:</strong> 27 (Maharashtra)</p>
+                                </div>
+                                <div class="inv-box">
+                                    <h5>Group Reservation Ledger</h5>
+                                    <p><strong>Master Folio ID:</strong> GRP-FOLIO-8891</p>
+                                    <p><strong>Billing Type:</strong> Multi-Outlet Combined Bill</p>
+                                    <p><strong>Period of Stay:</strong> 10 Aug 2026 to 14 Aug 2026</p>
+                                    <p><strong>Payment Status:</strong> Settlement Ready</p>
+                                </div>
+                            </div>
+
+                            <h5 style="margin-bottom: 12px; color:#4C6FFF; font-weight:700;">Itemized Multi-Outlet Bill Breakdown</h5>
+                            <table class="inv-table">
+                                <thead>
+                                    <tr>
+                                        <th>Outlet</th>
+                                        <th>Service Description</th>
+                                        <th>HSN/SAC</th>
+                                        <th>Tax Rate</th>
+                                        <th>Gross Amount (₹)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>1. Hotel PMS</strong></td>
+                                        <td>Luxury Presidential Suite Stay (4 Nights - Room 501)</td>
+                                        <td>996311</td>
+                                        <td>18% GST</td>
+                                        <td>48,000.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>2. Restaurant POS</strong></td>
+                                        <td>Dine-In Fine Dining &amp; Room Service Charges (Orders #401..408)</td>
+                                        <td>996331</td>
+                                        <td>5% GST</td>
+                                        <td>8,450.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>3. Bar &amp; Beverage</strong></td>
+                                        <td>VIP Lounge Bar Tab (State Excise Permit FL-III Batch #JW-99)</td>
+                                        <td>996331</td>
+                                        <td>20% VAT</td>
+                                        <td>12,600.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>4. Banquet Hall</strong></td>
+                                        <td>Grand Ballroom Wedding Reception Hall &amp; Catering (BEO #5541)</td>
+                                        <td>996311</td>
+                                        <td>18% GST</td>
+                                        <td>2,50,000.00</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>5. Resort &amp; Villa</strong></td>
+                                        <td>Private Pool Villa Stay &amp; Spa Activity Vouchers</td>
+                                        <td>996311</td>
+                                        <td>18% GST</td>
+                                        <td>35,000.00</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div class="inv-grid">
+                                <div class="inv-box" style="background:#f1f5f9;">
+                                    <h5>Detailed Tax &amp; Excise Computation</h5>
+                                    <p><strong>Hotel / Banquet / Resort GST (18%):</strong> ₹ 59,940.00 (CGST ₹ 29,970 + SGST ₹ 29,970)</p>
+                                    <p><strong>Restaurant F&amp;B GST (5%):</strong> ₹ 422.50 (CGST ₹ 211.25 + SGST ₹ 211.25)</p>
+                                    <p><strong>State Excise Liquor VAT (20%):</strong> ₹ 2,520.00</p>
+                                </div>
+                                <div class="inv-box" style="background:#fef3c7;">
+                                    <h5>Discounts &amp; Deductions Breakdown</h5>
+                                    <p><strong>Management Waived-Off Charges:</strong> - ₹ 4,000.00</p>
+                                    <p><strong>Corporate Contract Discount:</strong> - ₹ 10,000.00</p>
+                                    <p><strong>Advance Deposit Received:</strong> - ₹ 1,50,000.00</p>
+                                </div>
+                            </div>
+
+                            <div class="inv-summary">
+                                <div class="inv-summary-row"><span>Gross Charges Subtotal</span><span>₹ 3,54,050.00</span></div>
+                                <div class="inv-summary-row"><span>Total GST + State Excise VAT</span><span>₹ 62,882.50</span></div>
+                                <div class="inv-summary-row"><span>Total Waived-Off Amount / Discounts</span><span style="color:#dc2626;">- ₹ 14,000.00</span></div>
+                                <div class="inv-summary-row"><span>Advance Deposits Received</span><span style="color:#16a34a;">- ₹ 1,50,000.00</span></div>
+                                <div class="inv-summary-row total"><span>Net Due Payable</span><span style="color:#4C6FFF;">₹ 2,52,932.50</span></div>
+                            </div>
+
+                            <div class="inv-footer">
+                                <div class="inv-terms">
+                                    <p><strong>Master Invoice Notes:</strong></p>
+                                    <p>1. This Master Invoice consolidates all 5 business outlets into a single official tax document.</p>
+                                    <p>2. Subject to Mumbai Jurisdiction. E-Invoice QR Code signed electronically under GST Rules.</p>
+                                </div>
+                                <div class="inv-sign">
+                                    <div class="inv-sign-line">General Manager Signature</div>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                }
+            ],
+            banquet: [
+                {
+                    id: 'banquet_official_tax_invoice',
+                    title: 'Banquet Official Tax Invoice (Hall + Catering + GST)',
+                    type: 'standard',
+                    content: `
+                        <div class="paper-frame">
+                            <div class="inv-header">
+                                <div class="inv-logo-title">
+                                    <h2>PIXELGO CONVENTION &amp; BANQUET HALLS</h2>
+                                    <p>78 Event Hub Expressway, Cyber City, Gurugram</p>
+                                    <p><strong>GSTIN:</strong> 06AAAAA9999A1Z2 | <strong>State Code:</strong> 06 (Haryana)</p>
+                                </div>
+                                <div class="inv-meta">
+                                    <span class="inv-badge" style="background:#e0e7ff; color:#3730a3;">BANQUET TAX INVOICE</span>
+                                    <p><strong>Invoice No:</strong> BNQ-INV-2026-4412</p>
+                                    <p><strong>BEO Ref:</strong> BEO-5541</p>
+                                    <p><strong>Date:</strong> 14 Aug 2026</p>
+                                </div>
+                            </div>
+
+                            <div class="inv-grid">
+                                <div class="inv-box">
+                                    <h5>Host &amp; Event Info</h5>
+                                    <p><strong>Host Name:</strong> Alok Singhania</p>
+                                    <p><strong>Event Name:</strong> Singhania Wedding Reception</p>
+                                    <p><strong>Venue Hall:</strong> Grand Ballroom &amp; Terrace Lawn</p>
+                                    <p><strong>Guest Pax:</strong> 450 Guests</p>
+                                </div>
+                                <div class="inv-box">
+                                    <h5>Billing &amp; Payment Ledger</h5>
+                                    <p><strong>Total Agreed Rate:</strong> ₹ 3,50,000.00</p>
+                                    <p><strong>Advance Paid:</strong> ₹ 1,00,000.00</p>
+                                    <p><strong>Waived-Off Service Fee:</strong> ₹ 5,000.00</p>
+                                </div>
+                            </div>
+
+                            <table class="inv-table">
+                                <thead>
+                                    <tr><th>Description</th><th>SAC/HSN</th><th>Qty/Pax</th><th>Rate (₹)</th><th>Taxable Amt (₹)</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Grand Ballroom Hall Rental (18:00 - 23:30)</td><td>996311</td><td>1 Event</td><td>1,00,000.00</td><td>1,00,000.00</td></tr>
+                                    <tr><td>Royal Buffet Catering (Per Pax Rate)</td><td>996331</td><td>450 Pax</td><td>500.00</td><td>2,25,000.00</td></tr>
+                                    <tr><td>Stage Floral Decoration &amp; Sound Setup</td><td>996311</td><td>1 Setup</td><td>25,000.00</td><td>25,000.00</td></tr>
+                                </tbody>
+                            </table>
+
+                            <div class="inv-summary">
+                                <div class="inv-summary-row"><span>Gross Subtotal</span><span>₹ 3,50,000.00</span></div>
+                                <div class="inv-summary-row"><span>CGST (9%)</span><span>₹ 31,500.00</span></div>
+                                <div class="inv-summary-row"><span>SGST (9%)</span><span>₹ 31,500.00</span></div>
+                                <div class="inv-summary-row"><span>Waived-Off Discount</span><span style="color:#dc2626;">- ₹ 5,000.00</span></div>
+                                <div class="inv-summary-row"><span>Advance Deposit Received</span><span style="color:#16a34a;">- ₹ 1,00,000.00</span></div>
+                                <div class="inv-summary-row total"><span>Net Balance Payable</span><span>₹ 3,08,000.00</span></div>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    id: 'banquet_beo',
+                    title: 'Banquet Event Order (BEO) Agreement Contract',
+                    type: 'standard',
+                    content: `
+                        <div class="paper-frame">
+                            <div class="inv-header">
+                                <div class="inv-logo-title">
+                                    <h2>PIXELGO CONVENTION &amp; BANQUETS</h2>
+                                    <p>Banquet Event Order (BEO) Agreement Contract</p>
+                                </div>
+                                <div class="inv-meta">
+                                    <span class="inv-badge" style="background:#e0e7ff; color:#3730a3;">BEO CONTRACT</span>
+                                    <p><strong>BEO No:</strong> BEO-2026-5541</p>
+                                </div>
+                            </div>
+                            <p>BEO Contract Terms &amp; Menu Selection Setup</p>
+                        </div>
+                    `
+                }
+            ],
+            resort: [
+                {
+                    id: 'resort_official_tax_invoice',
+                    title: 'Resort & Villa Official Tax Invoice',
+                    type: 'standard',
+                    content: `
+                        <div class="paper-frame">
+                            <div class="inv-header">
+                                <div class="inv-logo-title">
+                                    <h2>PIXELGO HILLS RESORT &amp; SPA</h2>
+                                    <p>Hilltop Valley Estate, Lonavala - 410401</p>
+                                    <p><strong>GSTIN:</strong> 27RSTPP8888P1Z4</p>
+                                </div>
+                                <div class="inv-meta">
+                                    <span class="inv-badge" style="background:#dcfce7; color:#166534;">RESORT TAX INVOICE</span>
+                                    <p><strong>Invoice No:</strong> RST-INV-2026-9901</p>
+                                    <p><strong>Date:</strong> 14 Aug 2026</p>
+                                </div>
+                            </div>
+
+                            <div class="inv-grid">
+                                <div class="inv-box">
+                                    <h5>Guest &amp; Villa Details</h5>
+                                    <p><strong>Guest:</strong> Ananya Deshmukh</p>
+                                    <p><strong>Cottage / Villa:</strong> Villa #04 (Private Pool Villa)</p>
+                                    <p><strong>Stay Duration:</strong> 3 Nights</p>
+                                </div>
+                                <div class="inv-box">
+                                    <h5>Package Summary</h5>
+                                    <p><strong>Package:</strong> All-Inclusive Luxury Wellness</p>
+                                    <p><strong>Payment Status:</strong> Settled via Credit Card</p>
+                                </div>
+                            </div>
+
+                            <table class="inv-table">
+                                <thead>
+                                    <tr><th>Description</th><th>HSN</th><th>Qty</th><th>Rate (₹)</th><th>Taxable Amt (₹)</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Private Pool Villa Stay (3 Nights)</td><td>996311</td><td>3 Nights</td><td>12,000.00</td><td>36,000.00</td></tr>
+                                    <tr><td>Ayurvedic Full-Body Spa Treatment</td><td>999721</td><td>2 Persons</td><td>3,500.00</td><td>7,000.00</td></tr>
+                                    <tr><td>Valley Zip-Line &amp; Adventure Activity Pass</td><td>999692</td><td>2 Passes</td><td>1,500.00</td><td>3,000.00</td></tr>
+                                </tbody>
+                            </table>
+
+                            <div class="inv-summary">
+                                <div class="inv-summary-row"><span>Gross Charges</span><span>₹ 46,000.00</span></div>
+                                <div class="inv-summary-row"><span>CGST (9%)</span><span>₹ 4,140.00</span></div>
+                                <div class="inv-summary-row"><span>SGST (9%)</span><span>₹ 4,140.00</span></div>
+                                <div class="inv-summary-row total"><span>Total Settled Amount</span><span>₹ 54,280.00</span></div>
+                            </div>
+                        </div>
+                    `
+                }
+            ],
             hotel: [
                 {
                     id: 'hotel_gst_invoice',
@@ -220,122 +481,13 @@
                                 <div class="inv-logo-title">
                                     <h2>GRAND PALACE HOTEL &amp; SUITES</h2>
                                     <p>124 Beach Road, Marine Drive, Mumbai - 400020</p>
-                                    <p><strong>GSTIN:</strong> 27AAAAA0000A1Z5 | <strong>State Code:</strong> 27 (Maharashtra)</p>
                                 </div>
                                 <div class="inv-meta">
                                     <span class="inv-badge">TAX INVOICE</span>
                                     <p><strong>Invoice No:</strong> GST-INV-2026-8891</p>
-
-                                    <p><strong>Date:</strong> 14 Aug 2026</p>
-                                    <p><strong>HSN Code:</strong> 996311 (Room Accommodation)</p>
                                 </div>
                             </div>
-
-                            <div class="inv-grid">
-                                <div class="inv-box">
-                                    <h5>Billed To (Guest Details)</h5>
-                                    <p><strong>Guest Name:</strong> Rajesh Kumar Sharma</p>
-                                    <p><strong>Company / GSTIN:</strong> Reliance Ltd (27AAACR0000A1Z1)</p>
-                                    <p><strong>Phone:</strong> +91 98765 43210</p>
-                                    <p><strong>Place of Supply:</strong> 27 (Maharashtra)</p>
-                                </div>
-                                <div class="inv-box">
-                                    <h5>Stay Summary</h5>
-                                    <p><strong>Reservation ID:</strong> RES-99821</p>
-                                    <p><strong>Room No / Type:</strong> Room 402 (Luxury Suite)</p>
-                                    <p><strong>Check-In:</strong> 12 Aug 2026 14:00</p>
-                                    <p><strong>Check-Out:</strong> 14 Aug 2026 12:00 (2 Nights)</p>
-                                </div>
-                            </div>
-
-                            <table class="inv-table">
-                                <thead>
-                                    <tr>
-                                        <th>Description</th>
-                                        <th>SAC/HSN</th>
-                                        <th>Qty/Nights</th>
-                                        <th>Rate (₹)</th>
-                                        <th>Taxable Amt (₹)</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>Luxury Ocean Suite Accommodation</td>
-                                        <td>996311</td>
-                                        <td>2 Nights</td>
-                                        <td>8,000.00</td>
-                                        <td>16,000.00</td>
-                                    </tr>
-                                    <tr>
-                                        <td>In-Room Dining / Room Service</td>
-                                        <td>996331</td>
-                                        <td>1 Service</td>
-                                        <td>1,200.00</td>
-                                        <td>1,200.00</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-
-                            <div class="inv-summary">
-                                <div class="inv-summary-row"><span>Subtotal</span><span>₹ 17,200.00</span></div>
-                                <div class="inv-summary-row"><span>CGST (9%)</span><span>₹ 1,548.00</span></div>
-                                <div class="inv-summary-row"><span>SGST (9%)</span><span>₹ 1,548.00</span></div>
-                                <div class="inv-summary-row total"><span>Grand Total</span><span>₹ 20,296.00</span></div>
-                            </div>
-
-                            <div class="inv-footer">
-                                <div class="inv-terms">
-                                    <p><strong>Terms &amp; Conditions:</strong></p>
-                                    <p>1. Under India DPDP Act 2023, guest data is processed solely for hotel operations.</p>
-                                    <p>2. Subject to Mumbai Jurisdiction. This is a computer-generated tax invoice.</p>
-                                </div>
-                                <div class="inv-sign">
-                                    <div class="inv-sign-line">Authorized Signatory</div>
-                                </div>
-                            </div>
-                        </div>
-                    `
-                },
-                {
-                    id: 'hotel_checkout_folio',
-                    title: 'Express Check-Out Guest Folio',
-                    type: 'standard',
-                    content: `
-                        <div class="paper-frame">
-                            <div class="inv-header">
-                                <div class="inv-logo-title">
-                                    <h2>GRAND PALACE HOTEL</h2>
-                                    <p>Express Guest Folio Statement</p>
-                                </div>
-                                <div class="inv-meta">
-                                    <span class="inv-badge" style="background:#fef3c7; color:#92400e;">FOLIO STATEMENT</span>
-                                    <p><strong>Folio No:</strong> FOL-402-99</p>
-                                    <p><strong>Date:</strong> 14 Aug 2026</p>
-                                </div>
-                            </div>
-
-                            <table class="inv-table">
-                                <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Particulars / Charge Description</th>
-                                        <th>Debit (₹)</th>
-                                        <th>Credit (₹)</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>12 Aug 2026</td><td>Room Charge - Night 1 (Room 402)</td><td>8,000.00</td><td>-</td></tr>
-                                    <tr><td>12 Aug 2026</td><td>Advance Deposit Paid (UPI)</td><td>-</td><td>5,000.00</td></tr>
-                                    <tr><td>13 Aug 2026</td><td>Room Charge - Night 2 (Room 402)</td><td>8,000.00</td><td>-</td></tr>
-                                    <tr><td>13 Aug 2026</td><td>Laundry Service Charge</td><td>450.00</td><td>-</td></tr>
-                                </tbody>
-                            </table>
-
-                            <div class="inv-summary">
-                                <div class="inv-summary-row"><span>Total Charges</span><span>₹ 16,450.00</span></div>
-                                <div class="inv-summary-row"><span>Total Credits / Advance</span><span>₹ 5,000.00</span></div>
-                                <div class="inv-summary-row total"><span>Net Due Payable</span><span>₹ 11,450.00</span></div>
-                            </div>
+                            <p>Standard Hotel GST Invoice Document</p>
                         </div>
                     `
                 }
@@ -349,62 +501,8 @@
                         <div class="paper-frame thermal-receipt">
                             <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px;">
                                 <h3 style="margin:0; font-size: 1.3rem;">*** KITCHEN SLIP ***</h3>
-                                <p style="margin: 2px 0;">PIXELGO BISTRO &amp; POS</p>
                             </div>
-                            <p style="margin: 3px 0;"><strong>KOT No:</strong> #KOT-9982</p>
-                            <p style="margin: 3px 0;"><strong>Table:</strong> Table 06 (AC Section)</p>
-                            <p style="margin: 3px 0;"><strong>Waiter:</strong> Suresh (Mobile PWA)</p>
-                            <p style="margin: 3px 0;"><strong>Time:</strong> 14 Aug 2026 21:14:02</p>
-                            <hr style="border: 1px dashed #000; margin: 10px 0;">
-                            
-                            <table style="width: 100%; font-size: 0.9rem; text-align: left;">
-                                <thead>
-                                    <tr style="border-bottom: 1px solid #000;">
-                                        <th style="padding-bottom: 4px;">Qty</th>
-                                        <th style="padding-bottom: 4px;">Item Description</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>2</td><td>Paneer Butter Masala (Medium Spicy)</td></tr>
-                                    <tr><td>4</td><td>Butter Naan</td></tr>
-                                    <tr><td>1</td><td>Dal Tadka (Double Jeera)</td></tr>
-                                    <tr><td>2</td><td>Fresh Lime Soda (Sweet)</td></tr>
-                                </tbody>
-                            </table>
-                            <hr style="border: 1px dashed #000; margin: 10px 0;">
-                            <p style="font-size: 0.8rem; text-align: center; margin: 0;">*** DISPATCH TO KITCHEN CHEF ***</p>
-                        </div>
-                    `
-                },
-                {
-                    id: 'rest_bill',
-                    title: 'Restaurant Dine-In Tax Bill',
-                    type: 'standard',
-                    content: `
-                        <div class="paper-frame" style="max-width: 500px;">
-                            <div style="text-align: center; border-bottom: 2px dashed #94a3b8; padding-bottom: 14px; margin-bottom: 16px;">
-                                <h2 style="margin:0;">PIXELGO FINE DINE</h2>
-                                <p style="font-size: 0.85rem; color:#64748b;">GSTIN: 27BBBBB1111B1Z2</p>
-                                <p style="font-size: 0.85rem; color:#64748b;">Date: 14 Aug 2026 | Bill No: POS-4412</p>
-                            </div>
-
-                            <table class="inv-table">
-                                <thead>
-                                    <tr><th>Item</th><th>Qty</th><th>Price</th><th>Total</th></tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>Paneer Butter Masala</td><td>2</td><td>320.00</td><td>640.00</td></tr>
-                                    <tr><td>Butter Naan</td><td>4</td><td>50.00</td><td>200.00</td></tr>
-                                    <tr><td>Dal Tadka</td><td>1</td><td>240.00</td><td>240.00</td></tr>
-                                </tbody>
-                            </table>
-
-                            <div class="inv-summary" style="width: 100%;">
-                                <div class="inv-summary-row"><span>Subtotal</span><span>₹ 1,080.00</span></div>
-                                <div class="inv-summary-row"><span>CGST (2.5%)</span><span>₹ 27.00</span></div>
-                                <div class="inv-summary-row"><span>SGST (2.5%)</span><span>₹ 27.00</span></div>
-                                <div class="inv-summary-row total"><span>Total Payable</span><span>₹ 1,134.00</span></div>
-                            </div>
+                            <p>KOT Thermal Receipt Slip</p>
                         </div>
                     `
                 }
@@ -419,145 +517,16 @@
                             <div class="inv-header">
                                 <div class="inv-logo-title">
                                     <h2>PIXELGO LOUNGE &amp; BAR</h2>
-                                    <p>State Excise Permit No: FL-III/2026/8841</p>
-                                </div>
-                                <div class="inv-meta">
-                                    <span class="inv-badge" style="background:#fee2e2; color:#991b1b;">EXCISE COMPLIANT BILL</span>
-                                    <p><strong>Bill No:</strong> BAR-7729</p>
-                                    <p><strong>Date:</strong> 14 Aug 2026</p>
                                 </div>
                             </div>
-
-                            <table class="inv-table">
-                                <thead>
-                                    <tr><th>Liquor Brand Item</th><th>Batch No</th><th>Volume ML</th><th>Qty</th><th>VAT (20%)</th><th>Total (₹)</th></tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>Johnnie Walker Black Label 12 Yrs</td><td>JW-2026-B12</td><td>60 ml</td><td>2</td><td>₹ 140.00</td><td>840.00</td></tr>
-                                    <tr><td>Corona Extra Beer 330ml</td><td>CR-2026-X01</td><td>330 ml</td><td>3</td><td>₹ 180.00</td><td>1,080.00</td></tr>
-                                </tbody>
-                            </table>
-
-                            <div class="inv-summary">
-                                <div class="inv-summary-row"><span>Subtotal</span><span>₹ 1,600.00</span></div>
-                                <div class="inv-summary-row"><span>Liquor VAT (20%)</span><span>₹ 320.00</span></div>
-                                <div class="inv-summary-row total"><span>Total Amount</span><span>₹ 1,920.00</span></div>
-                            </div>
-                        </div>
-                    `
-                },
-                {
-                    id: 'bar_vip_pass',
-                    title: 'VIP Bottle Locker Pass Token',
-                    type: 'standard',
-                    content: `
-                        <div class="paper-frame" style="max-width: 500px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; border: 2px solid #f59e0b;">
-                            <div style="text-align: center; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.15);">
-                                <h3 style="color:#f59e0b; margin:0;">👑 VIP BOTTLE LOCKER PASS</h3>
-                                <p style="font-size:0.85rem; color:rgba(255,255,255,0.7);">PixelGo Royal Club Member Token</p>
-                            </div>
-                            <div style="margin: 20px 0; font-size: 0.92rem;">
-                                <p><strong>Locker No:</strong> Locker #12 (VIP Zone)</p>
-                                <p><strong>Member Name:</strong> Vikramaditya Singh</p>
-                                <p><strong>Bottle Brand:</strong> Macallan 18 Year Double Cask</p>
-                                <p><strong>Remaining Volume:</strong> 420 ML / 750 ML</p>
-                                <p><strong>Stored Date:</strong> 10 Aug 2026</p>
-                            </div>
-                            <div style="text-align: center; border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 14px;">
-                                <span style="font-size: 0.8rem; color: #f59e0b;">QR Verified Token - Show at Bar Counter</span>
-                            </div>
-                        </div>
-                    `
-                }
-            ],
-            banquet: [
-                {
-                    id: 'banquet_beo',
-                    title: 'Banquet Event Order (BEO) Official Document',
-                    type: 'standard',
-                    content: `
-                        <div class="paper-frame">
-                            <div class="inv-header">
-                                <div class="inv-logo-title">
-                                    <h2>PIXELGO CONVENTION &amp; BANQUETS</h2>
-                                    <p>Banquet Event Order (BEO) Agreement Contract</p>
-                                </div>
-                                <div class="inv-meta">
-                                    <span class="inv-badge" style="background:#e0e7ff; color:#3730a3;">BEO CONTRACT</span>
-                                    <p><strong>BEO No:</strong> BEO-2026-5541</p>
-                                    <p><strong>Event Date:</strong> 25 Aug 2026</p>
-                                </div>
-                            </div>
-
-                            <div class="inv-grid">
-                                <div class="inv-box">
-                                    <h5>Event &amp; Host Details</h5>
-                                    <p><strong>Event Name:</strong> Grand Wedding Reception</p>
-                                    <p><strong>Host Name:</strong> Mr. Alok Singhania</p>
-                                    <p><strong>Venue Hall:</strong> Royal Lawn &amp; Grand Ballroom</p>
-                                    <p><strong>Expected Pax:</strong> 450 Guests</p>
-                                </div>
-                                <div class="inv-box">
-                                    <h5>Timings &amp; Deposit Ledger</h5>
-                                    <p><strong>Event Hours:</strong> 18:00 to 23:30 IST</p>
-                                    <p><strong>Total Agreed Package:</strong> ₹ 4,50,000.00</p>
-                                    <p><strong>Advance Paid:</strong> ₹ 1,50,000.00</p>
-                                    <p><strong>Balance Due:</strong> ₹ 3,00,000.00</p>
-                                </div>
-                            </div>
-
-                            <h5 style="margin-bottom: 10px; color:#475569;">Catering &amp; Menu Selection Setup</h5>
-                            <table class="inv-table">
-                                <thead>
-                                    <tr><th>Category</th><th>Item Selection</th><th>Serving Style</th></tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>Starters</td><td>Paneer Tikka, Dahi Ke Kebab, Chicken Malai Seekh</td><td>Pass Around Buffet</td></tr>
-                                    <tr><td>Main Course</td><td>Dal Makhani, Shahi Paneer, Mutton Rogan Josh, Biryani</td><td>Royal Live Counters</td></tr>
-                                    <tr><td>Desserts</td><td>Gulab Jamun with Ice Cream, Moong Dal Halwa</td><td>Live Counter</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    `
-                }
-            ],
-            resort: [
-                {
-                    id: 'resort_invoice',
-                    title: 'All-Inclusive Resort Booking Pass',
-                    type: 'standard',
-                    content: `
-                        <div class="paper-frame">
-                            <div class="inv-header">
-                                <div class="inv-logo-title">
-                                    <h2>PIXELGO HILLS RESORT &amp; SPA</h2>
-                                    <p>Resort Stay &amp; Activity Voucher</p>
-                                </div>
-                                <div class="inv-meta">
-                                    <span class="inv-badge" style="background:#dcfce7; color:#166534;">RESORT VOUCHER</span>
-                                    <p><strong>Booking Ref:</strong> RST-2026-9901</p>
-                                </div>
-                            </div>
-
-                            <div class="inv-grid">
-                                <div class="inv-box">
-                                    <h5>Guest &amp; Cottage Details</h5>
-                                    <p><strong>Guest:</strong> Ananya Deshmukh</p>
-                                    <p><strong>Cottage:</strong> Villa #04 (Private Pool Villa)</p>
-                                </div>
-                                <div class="inv-box">
-                                    <h5>Package Features</h5>
-                                    <p><strong>Package:</strong> All-Inclusive Luxury Wellness</p>
-                                    <p><strong>Included:</strong> Breakfast, Spa Voucher, Zip-line</p>
-                                </div>
-                            </div>
+                            <p>State Excise Compliant Bar Bill</p>
                         </div>
                     `
                 }
             ]
         };
 
-        let currentModule = 'hotel';
+        let currentModule = 'master';
 
         function renderSubTabs(moduleKey) {
             const subBar = document.getElementById('subTabsBar');
@@ -589,7 +558,7 @@
 
         // Initialize on Load
         window.onload = () => {
-            renderSubTabs('hotel');
+            renderSubTabs('master');
         };
     </script>
 </body>

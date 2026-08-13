@@ -140,6 +140,7 @@ Route::middleware('owner')->group(function () {
             Route::get('profile', 'profile')->name('profile');
             Route::get('payment/history', 'paymentHistory')->name('payment.history');
             Route::get('payment/print/{id}', 'paymentPrint')->name('payment.print');
+            Route::get('reports/master-group-invoice/{guestId}', [\App\Http\Controllers\Owner\MasterGroupInvoiceController::class, 'generateMasterInvoice'])->name('reports.master-group-invoice');
             Route::post('profile', 'profileUpdate')->name('profile.update');
 
 
