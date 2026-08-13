@@ -11888,7 +11888,24 @@ footer {
         background: linear-gradient(180deg, transparent 0%, transparent 55%, rgba(0, 0, 0, 0.85) 100%) !important;
     }
 
-    /* 4. Mobile Gallery Marquee: Seamless Light Cream Continuation, Full-Width 100vw, Flat Corners (Zero Outline, Shifted Up) */
+    /* 4. Universal Mobile Section Top Padding Rule: 1rem (EXCEPT Hero Section) */
+    .about-section,
+    .stats-section,
+    .problem-section,
+    .pain-section,
+    .features-section,
+    .pos-sync-section,
+    .vendor-section,
+    .comparison-section,
+    .mobile-section,
+    .testimonials-section,
+    .how-it-works-section,
+    .blog-section,
+    .modules-section,
+    .subpage-card-section {
+        padding-top: 1rem !important;
+    }
+
     .features-section {
         padding-bottom: 0.25rem !important;
         margin-bottom: 0 !important;
@@ -11899,10 +11916,14 @@ footer {
         outline: none !important;
     }
 
+    /* Mobile Gallery Marquee: 0px Top Padding, 70px Bottom Padding, Flat 0px Corners, Zero Horizontal Lines */
     .gallery-marquee-wrapper {
         background: #f8f6f0 !important; /* Seamless Light Cream continuation matching Platform Architecture */
-        padding: 0.25rem 0 0.5rem 0 !important; /* Compact Marquee Padding */
-        margin: 0 0 1.25rem 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 70px !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        margin: 0 !important;
         position: relative !important;
         z-index: 5 !important;
         width: 100vw !important;
@@ -11930,13 +11951,19 @@ footer {
         border: none !important;
     }
 
-    /* DARK BACKGROUND (#050710) STARTS ONLY AT WHY OPERATORS SWITCH (.comparison-section) BELOW MARQUEE */
+    /* DARK BACKGROUND (#050710) STARTS ONLY AT WHY OPERATORS SWITCH (.comparison-section) BELOW MARQUEE (1rem Top Padding, 4rem Bottom Padding) */
     .comparison-section {
         background-color: #050710 !important; /* Dark Navy/Black background starts HERE */
-        padding: 3.5rem 1.25rem !important; /* Restored full base padding for Why Operators Switch */
-        margin-top: 1.25rem !important;
+        padding-top: 1rem !important; /* 1rem Top Padding on Mobile */
+        padding-bottom: 4rem !important; /* 4rem Bottom Padding on Mobile */
+        margin-top: 0 !important;
         position: relative !important;
         z-index: 10 !important;
+    }
+
+    /* Flutter Staff Operation (.mobile-section) 1rem Top Padding */
+    .mobile-section {
+        padding-top: 1rem !important;
     }
 
     /* 5. Mobile Mega Menu Top Padding & Off-Canvas Drilldown Navigation */
