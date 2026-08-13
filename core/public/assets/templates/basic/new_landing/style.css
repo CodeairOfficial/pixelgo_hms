@@ -11916,7 +11916,7 @@ footer {
         outline: none !important;
     }
 
-    /* Mobile Gallery Marquee: 0px Top Padding, 70px Bottom Padding, Flat 0px Corners, Zero Horizontal Lines */
+    /* Mobile Gallery Marquee: 0px Top Padding, 70px Bottom Padding, Flat 0px Corners, Zero Horizontal Connecting Line */
     .gallery-marquee-wrapper {
         background: #f8f6f0 !important; /* Seamless Light Cream continuation matching Platform Architecture */
         padding-top: 0 !important;
@@ -11939,6 +11939,12 @@ footer {
         outline: none !important;
         box-sizing: border-box !important;
         box-shadow: none !important;
+    }
+
+    .gallery-marquee-item {
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important; /* Pure downward subtle shadow, ZERO top line connecting cards */
+        border: none !important;
+        outline: none !important;
     }
 
     .gallery-marquee-scrim-left {
