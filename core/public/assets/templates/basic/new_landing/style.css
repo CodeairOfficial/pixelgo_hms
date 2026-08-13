@@ -11868,15 +11868,15 @@ footer {
         border-radius: 0 !important;
     }
 
-    /* 2. Testimonials Section: 20px Side Insets, Zero Right Overflow, 1rem Bottom Margin */
-    .testimonials-section {
+    /* 2. Testimonials Section: 20px Left/Right Margin, 1rem Bottom Margin */
+    .testimonials-section,
+    #testimonials {
         overflow: hidden !important;
-        margin: 0 !important;
-        padding-left: 20px !important;
-        padding-right: 20px !important;
+        margin-left: 20px !important;
+        margin-right: 20px !important;
         margin-bottom: 1rem !important;
-        width: 100% !important;
-        max-width: 100vw !important;
+        width: calc(100% - 40px) !important;
+        max-width: calc(100vw - 40px) !important;
         box-sizing: border-box !important;
     }
     .testimonials-grid,
@@ -11975,11 +11975,29 @@ footer {
         padding-top: 1rem !important;
     }
 
-    /* "Join the Revolution" CTA Band 1rem Top Margin on Mobile */
+    /* Footer "Ready to Unify" CTA Band & Button Mobile Fixes */
     .footer-cta-band,
     .cta-section,
     #cta {
         margin-top: 1rem !important;
+    }
+
+    .footer-cta-band .btn-pill,
+    .footer-cta-band .js-book-visit-btn {
+        background: #ffffff !important;
+        color: #080c19 !important;
+        border: none !important;
+        box-shadow: 0 10px 30px rgba(255, 255, 255, 0.25) !important;
+    }
+    .footer-cta-band .btn-pill span,
+    .footer-cta-band .btn-pill span span,
+    .footer-cta-band .js-book-visit-btn span {
+        color: #080c19 !important;
+        font-weight: 700 !important;
+    }
+    .footer-cta-band .btn-pill svg,
+    .footer-cta-band .js-book-visit-btn svg {
+        stroke: #080c19 !important;
     }
 
     /* Subpages Mobile Left Alignment */
