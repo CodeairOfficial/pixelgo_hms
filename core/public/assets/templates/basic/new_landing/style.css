@@ -12088,23 +12088,32 @@ body.subpage-body .section-eyebrow,
     justify-content: space-between !important;
     align-items: center !important;
     flex-wrap: wrap !important;
-    gap: 1rem !important;
-    margin-bottom: 1.5rem !important;
+    gap: 0.75rem !important;
+    margin-bottom: 1.25rem !important;
+}
+.footer-copyright-text {
+    font-size: 0.8rem !important;
+    color: rgba(255, 255, 255, 0.7) !important;
+    font-weight: 500 !important;
 }
 .footer-legal-inline-links {
     display: flex !important;
     align-items: center !important;
-    gap: 0.5rem !important;
+    gap: 0.35rem !important;
     flex-wrap: wrap !important;
     color: rgba(255, 255, 255, 0.7) !important;
-    font-size: 0.9rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
 }
 .footer-legal-inline-links .legal-label {
-    color: #ffffff !important;
+    color: rgba(255, 255, 255, 0.9) !important;
     font-weight: 600 !important;
+    font-size: 0.8rem !important;
 }
 .footer-legal-inline-links a {
     color: rgba(255, 255, 255, 0.85) !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
     text-decoration: none !important;
     transition: color 0.2s ease !important;
 }
@@ -12113,6 +12122,7 @@ body.subpage-body .section-eyebrow,
 }
 .footer-legal-inline-links .legal-dot {
     color: rgba(255, 255, 255, 0.3) !important;
+    font-size: 0.8rem !important;
 }
 
 .footer-badges-single-row {
