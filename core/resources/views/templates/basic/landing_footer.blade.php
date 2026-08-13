@@ -29,49 +29,53 @@
             <p class="footer-blurb">Turn your PMS into an intelligent growth engine. Designed from scratch for modern Indian hospitality properties.</p>
         </div>
 
-        <!-- Links column 1 -->
+        <!-- Links column 1: Product Solutions -->
         <div class="footer-nav-col">
-            <span class="footer-nav-title">Product</span>
+            <span class="footer-nav-title">Product Solutions</span>
             <ul class="footer-nav-list">
-                <li><a href="#modules">Hotel Management</a></li>
-                <li><a href="#modules">Restaurant POS</a></li>
-                <li><a href="#modules">Bar System</a></li>
-                <li><a href="#modules">Banquet &amp; Events</a></li>
-                <li><a href="#modules">Resort Management</a></li>
-                <li><a href="#mobile">Mobile App</a></li>
+                <li><a href="{{ route('solutions.hotels') }}">Hotel &amp; Room Bookings</a></li>
+                <li><a href="{{ route('solutions.restaurant') }}">Restaurant POS &amp; KOT</a></li>
+                <li><a href="{{ route('solutions.bar') }}">Bar &amp; Liquor System</a></li>
+                <li><a href="{{ route('solutions.banquet') }}">Banquet &amp; Event BEO</a></li>
+                <li><a href="{{ route('solutions.resort') }}">Resort Management</a></li>
+                <li><a href="{{ route('marketing.show', 'mobile-app') }}">Flutter Mobile Staff App</a></li>
+                <li><a href="{{ route('marketing.show', 'analytics-dashboard') }}">Live Revenue Analytics</a></li>
             </ul>
         </div>
 
-        <!-- Links column 2 -->
+        <!-- Links column 2: Company -->
         <div class="footer-nav-col">
             <span class="footer-nav-title">Company</span>
             <ul class="footer-nav-list">
-                <li><a href="#about">About PixelGo</a></li>
-                <li><a href="#mission">Our Mission</a></li>
-                <li><a href="#careers">Careers</a></li>
-                <li><a href="#partner">Partner Program</a></li>
-                <li><a href="#contact">Contact</a></li>
+                <li><a href="{{ route('marketing.show', 'about') }}">About PixelGo</a></li>
+                <li><a href="{{ route('marketing.show', 'mission') }}">Our Mission</a></li>
+                <li><a href="{{ route('marketing.show', 'careers') }}">Careers</a></li>
+                <li><a href="{{ route('marketing.show', 'partner-program') }}">Partner Program</a></li>
+                <li><a href="{{ route('marketing.show', 'support-center') }}">Support Center</a></li>
+                <li><a href="{{ route('contact') }}">Contact Us</a></li>
             </ul>
         </div>
 
-        <!-- Links column 3 -->
+        <!-- Links column 3: Get Started & Access -->
         <div class="footer-nav-col">
-            <span class="footer-nav-title">Get Started</span>
+            <span class="footer-nav-title">Get Started &amp; Access</span>
             <ul class="footer-nav-list">
-                <li><a href="#register" class="js-book-visit-btn"><span style="color: #080c19 !important; font-weight: 700 !important;">Register Business</span></a></li>
-                <li><a href="{{ route('owner.login') }}">Business Login</a></li>
-                <li><a href="#partner">Reseller Register</a></li>
-                <li><a href="#partner">Reseller Login</a></li>
+                <li><a href="{{ route('vendor.request') }}"><span style="color: #080c19 !important; font-weight: 700 !important;">Register Business (14-Day Free)</span></a></li>
+                <li><a href="{{ route('owner.login') }}">Vendor / Owner Login</a></li>
+                <li><a href="{{ route('marketing.show', 'partner-program') }}">Reseller Partner Register</a></li>
+                <li><a href="{{ route('owner.login') }}">Reseller Partner Login</a></li>
             </ul>
         </div>
 
-        <!-- Links column 4 -->
+        <!-- Links column 4: Legal & Compliance -->
         <div class="footer-nav-col">
-            <span class="footer-nav-title">Partner Integrations</span>
-            <ul class="footer-nav-list font-light" style="color: rgba(255,255,255,0.4)">
-                <li>Platform Integrations</li>
-                <li>Ambassador Program</li>
-                <li>PixelGo Horizon</li>
+            <span class="footer-nav-title">Legal &amp; Compliance</span>
+            <ul class="footer-nav-list">
+                <li><a href="{{ url('policy/privacy-policy') }}">Privacy Policy</a></li>
+                <li><a href="{{ url('policy/terms-and-conditions') }}">Terms &amp; Conditions</a></li>
+                <li><a href="{{ url('policy/refund-policy') }}">Refund &amp; Cancellation</a></li>
+                <li><a href="{{ route('cookie.policy') }}">Cookie Policy</a></li>
+                <li><a href="{{ route('dpdp.mydata') }}">DPDP Act &amp; Data Security</a></li>
             </ul>
         </div>
     </div>
@@ -81,10 +85,10 @@
         <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap: 1rem; align-items:center;">
             <span>© {{ date('Y') }} PixelGo HMS. All Rights Reserved.</span>
             <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                <a href="#terms">Terms of Service</a>
-                <a href="#privacy">Privacy Policy</a>
-                <a href="#security">Data Security</a>
-                <a href="#cookie">Cookie Policy</a>
+                <a href="{{ url('policy/terms-and-conditions') }}">Terms &amp; Conditions</a>
+                <a href="{{ url('policy/privacy-policy') }}">Privacy Policy</a>
+                <a href="{{ route('dpdp.mydata') }}">DPDP Act &amp; Data Security</a>
+                <a href="{{ route('cookie.policy') }}">Cookie Policy</a>
             </div>
         </div>
         <div class="footer-bottom-badges-row">

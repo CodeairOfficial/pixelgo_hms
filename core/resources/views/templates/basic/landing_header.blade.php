@@ -88,38 +88,45 @@
         <div class="menu-columns-grid">
             <details class="menu-accordion-item" open>
                 <summary class="menu-accordion-summary">
-                    <span class="menu-col-title">Operating Ecosystem</span>
+                    <span class="menu-col-title">Product &amp; Solutions</span>
                     <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
-                    <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Hotel &amp; Room Bookings</span></a>
-                    <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Restaurant &amp; Bar POS</span></a>
-                    <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Banquet &amp; Event BEO</span></a>
-                    <a href="#features" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Live Revenue Analytics</span></a>
+                    <a href="{{ route('solutions.hotels') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Hotel &amp; Room Bookings</span></a>
+                    <a href="{{ route('solutions.restaurant') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Restaurant POS &amp; KOT</span></a>
+                    <a href="{{ route('solutions.bar') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Bar &amp; Liquor System</span></a>
+                    <a href="{{ route('solutions.banquet') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Banquet &amp; Event BEO</span></a>
+                    <a href="{{ route('solutions.resort') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Resort Management</span></a>
+                    <a href="{{ route('marketing.show', 'mobile-app') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Flutter Mobile Staff App</span></a>
+                    <a href="{{ route('marketing.show', 'analytics-dashboard') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Live Revenue Analytics</span></a>
                 </div>
             </details>
 
             <details class="menu-accordion-item">
                 <summary class="menu-accordion-summary">
-                    <span class="menu-col-title">Property Solutions</span>
+                    <span class="menu-col-title">Company</span>
                     <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
-                    <a href="#modules" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Boutique Hotels &amp; Resorts</span></a>
-                    <a href="#modules" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Multi-Outlet Bars &amp; Dining</span></a>
-                    <a href="#mobile" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Flutter Mobile Staff App</span></a>
+                    <a href="{{ route('marketing.show', 'about') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">About PixelGo</span></a>
+                    <a href="{{ route('marketing.show', 'mission') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Our Mission</span></a>
+                    <a href="{{ route('marketing.show', 'careers') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Careers</span></a>
+                    <a href="{{ route('marketing.show', 'partner-program') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Partner Program</span></a>
+                    <a href="{{ route('marketing.show', 'support-center') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Support Center</span></a>
+                    <a href="{{ route('contact') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Contact Us</span></a>
                 </div>
             </details>
 
             <details class="menu-accordion-item">
                 <summary class="menu-accordion-summary">
-                    <span class="menu-col-title">Portals &amp; Access</span>
+                    <span class="menu-col-title">Get Started &amp; Portals</span>
                     <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
-                    <a href="{{ route('owner.login') }}" class="menu-link-item highlight-brand"><span class="link-bullet">&rarr;</span><span class="link-title">Vendor / Owner Login</span></a>
-                    <a href="#register" class="menu-link-item js-book-visit-btn" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Register Business (14-Day Free)</span></a>
-                    <a href="{{ route('owner.login') }}" class="menu-link-item"><span class="link-bullet">&rarr;</span><span class="link-title">Reseller Partner Login</span></a>
+                    <a href="{{ route('vendor.request') }}" class="menu-link-item highlight-brand" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Register Business (14-Day Free)</span></a>
+                    <a href="{{ route('owner.login') }}" class="menu-link-item" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Vendor / Owner Login</span></a>
+                    <a href="{{ route('marketing.show', 'partner-program') }}" class="menu-link-item" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Reseller Partner Register</span></a>
+                    <a href="{{ route('owner.login') }}" class="menu-link-item" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Reseller Partner Login</span></a>
                 </div>
             </details>
 
@@ -129,10 +136,11 @@
                     <span class="acc-toggle-icon"></span>
                 </summary>
                 <div class="menu-links-list">
-                    <a href="#privacy" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Privacy Policy</span></a>
-                    <a href="#terms" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Terms &amp; Conditions</span></a>
-                    <a href="#refund" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Refund &amp; Cancellation Policy</span></a>
-                    <a href="#disclaimer" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Disclaimer &amp; DPDP Act</span></a>
+                    <a href="{{ url('policy/privacy-policy') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Privacy Policy</span></a>
+                    <a href="{{ url('policy/terms-and-conditions') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Terms &amp; Conditions</span></a>
+                    <a href="{{ url('policy/refund-policy') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Refund &amp; Cancellation</span></a>
+                    <a href="{{ route('cookie.policy') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Cookie Policy</span></a>
+                    <a href="{{ route('dpdp.mydata') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">DPDP Act &amp; Data Security</span></a>
                 </div>
             </details>
         </div>
