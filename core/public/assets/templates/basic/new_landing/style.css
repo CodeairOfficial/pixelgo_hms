@@ -11835,77 +11835,25 @@ body.subpage-body .site-sticky-header,
     margin-bottom: 0.85rem !important;
 }
 
-/* 4. UNIFIED UNBREAKABLE SECTION FRAMING & EQUAL MARGINS ACROSS ALL SECTIONS */
-.about-section,
-.stats-section,
-.modules-section,
+/* 4. Section Corner Radius & Side Margins Uniformity across Home & Subpages */
 .problem-section,
-.features-section,
-.comparison-section,
-.mobile-section,
+.modules-section,
 .testimonials-section,
-.how-it-works-section,
-.blog-section,
 footer,
 .site-footer {
     border-radius: var(--radius-card-lg, 2rem) !important;
-    margin-left: 1.25rem !important;
-    margin-right: 1.25rem !important;
-    margin-bottom: 1.5rem !important;
-    margin-top: 0 !important;
-    width: auto !important;
-    max-width: calc(100vw - 2.5rem) !important;
+    margin: 0 1.5rem 1.5rem 1.5rem !important;
     overflow: hidden !important;
-    box-sizing: border-box !important;
-}
-
-/* Explicit Hero Reset (Guarantees Full-Bleed 100vw Frame Rendering) */
-.hero-scroll-section,
-.hero-sticky-viewport,
-.skiper-hero-frame {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    margin-top: 0 !important;
-    padding: 0 !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    border-radius: 0 !important;
 }
 
 @media (min-width: 1024px) {
-    .about-section,
-    .stats-section,
-    .modules-section,
     .problem-section,
-    .features-section,
-    .comparison-section,
-    .mobile-section,
+    .modules-section,
     .testimonials-section,
-    .how-it-works-section,
-    .blog-section,
     footer,
     .site-footer {
-        margin-left: 2.5rem !important;
-        margin-right: 2.5rem !important;
-        margin-bottom: 2.5rem !important;
-        margin-top: 0 !important;
-        width: auto !important;
-        max-width: calc(100vw - 5rem) !important;
+        margin: 0 2.5rem 2.5rem 2.5rem !important;
         border-radius: var(--radius-card-lg, 2rem) !important;
-        overflow: hidden !important;
-        box-sizing: border-box !important;
-    }
-
-    .hero-scroll-section,
-    .hero-sticky-viewport,
-    .skiper-hero-frame {
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-        margin-top: 0 !important;
-        padding: 0 !important;
-        width: 100vw !important;
-        max-width: 100vw !important;
-        border-radius: 0 !important;
     }
 }
 
@@ -11988,4 +11936,58 @@ html, body {
     color: #e2e8f0 !important;
     letter-spacing: 0.03em !important;
     margin: 0 !important;
+}
+
+
+/* ============================================================
+   STRICT NON-HERO SECTION FRAMING & MARGINS (ZERO HERO TOUCH)
+   ============================================================ */
+main > section:not(.hero-scroll-section):not(.skiper-hero-wrapper),
+.about-section,
+.stats-section,
+.modules-section,
+.problem-section,
+.features-section,
+.comparison-section,
+.mobile-section,
+.testimonials-section,
+.how-it-works-section,
+.blog-section,
+footer,
+.site-footer {
+    border-radius: 2rem !important;
+    margin-left: 1.25rem !important;
+    margin-right: 1.25rem !important;
+    margin-bottom: 1.5rem !important;
+    margin-top: 0 !important;
+    width: auto !important;
+    max-width: calc(100vw - 2.5rem) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+@media (min-width: 1024px) {
+    main > section:not(.hero-scroll-section):not(.skiper-hero-wrapper),
+    .about-section,
+    .stats-section,
+    .modules-section,
+    .problem-section,
+    .features-section,
+    .comparison-section,
+    .mobile-section,
+    .testimonials-section,
+    .how-it-works-section,
+    .blog-section,
+    footer,
+    .site-footer {
+        margin-left: 2.5rem !important;
+        margin-right: 2.5rem !important;
+        margin-bottom: 2.5rem !important;
+        margin-top: 0 !important;
+        width: auto !important;
+        max-width: calc(100vw - 5rem) !important;
+        border-radius: 2rem !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
 }
