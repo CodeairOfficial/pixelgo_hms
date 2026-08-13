@@ -43,10 +43,10 @@
                 }
             }
 
-            ctx.fillStyle = '#090200';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
             if (activeImg && activeImg.complete && activeImg.naturalWidth > 0) {
+                ctx.fillStyle = '#090200';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
                 const hRatio = canvas.width / activeImg.width;
                 const vRatio = canvas.height / activeImg.height;
                 const ratio = Math.max(hRatio, vRatio); // 100% Full Viewport Cover (Zero Black Bars)
@@ -71,8 +71,8 @@
 
         window.addEventListener('resize', resizeCanvas);
 
-        // Queue Concurrency Preloader (Max 6 concurrent downloads)
-        const maxConcurrency = 6;
+        // Queue Concurrency Preloader (Max 16 concurrent downloads)
+        const maxConcurrency = 16;
         let activeDownloads = 0;
         let queueIndex = 1;
 

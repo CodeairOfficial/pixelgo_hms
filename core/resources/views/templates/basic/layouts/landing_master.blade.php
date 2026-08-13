@@ -3095,7 +3095,9 @@ main {
     (function(){
         try {
             if (localStorage.getItem("dpdp_consent_granted_v2") === "true" || sessionStorage.getItem("dpdp_consent_granted_v2") === "true" || document.cookie.indexOf("dpdp_consent=") !== -1) {
-                document.write('<style>#dpdpBanner{display:none !important;}</style>');
+                var s = document.createElement("style");
+                s.innerHTML = "#dpdpBanner{display:none !important;}";
+                document.head.appendChild(s);
             }
         } catch(e){}
     })();
