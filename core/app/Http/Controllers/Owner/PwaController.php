@@ -261,12 +261,26 @@ class PwaController extends Controller
     {
         $pageTitle = 'Ground Staff Dashboard';
         $owner = authOwner();
+        if (!$owner) {
+            $notify[] = ['error', 'Session expired. Please log in again.'];
+            return to_route('owner.login')->withNotify($notify);
+        }
+
+        $ownerId = ($owner->parent_id > 0) ? $owner->parent_id : $owner->id;
         $hotelId = session()->get('active_hotel_id');
-        $activeHotel = Hotel::find($hotelId);
+        if (!$hotelId) {
+            $firstHotel = Hotel::where('owner_id', $ownerId)->active()->first();
+            if ($firstHotel) {
+                $hotelId = $firstHotel->id;
+                session()->put('active_hotel_id', $hotelId);
+            }
+        }
+
+        $activeHotel = $hotelId ? Hotel::find($hotelId) : null;
         $t = $this->getTrans();
         $currentLang = $this->getLang();
         
-        $hotels = Hotel::where('owner_id', $owner->parent_id ?: $owner->id)->active()->get(['id', 'name', 'business_type']);
+        $hotels = Hotel::where('owner_id', $ownerId)->active()->get(['id', 'name', 'business_type']);
 
         return view('owner.pwa.dashboard', compact('pageTitle', 'owner', 'activeHotel', 'hotels', 't', 'currentLang'));
     }
@@ -274,8 +288,22 @@ class PwaController extends Controller
     public function housekeeping(Request $request)
     {
         $owner = authOwner();
+        if (!$owner) {
+            $notify[] = ['error', 'Session expired. Please log in again.'];
+            return to_route('owner.login')->withNotify($notify);
+        }
+
+        $ownerId = ($owner->parent_id > 0) ? $owner->parent_id : $owner->id;
         $hotelId = session()->get('active_hotel_id');
-        $activeHotel = Hotel::find($hotelId);
+        if (!$hotelId) {
+            $firstHotel = Hotel::where('owner_id', $ownerId)->active()->first();
+            if ($firstHotel) {
+                $hotelId = $firstHotel->id;
+                session()->put('active_hotel_id', $hotelId);
+            }
+        }
+
+        $activeHotel = $hotelId ? Hotel::find($hotelId) : null;
         $t = $this->getTrans();
         $currentLang = $this->getLang();
 

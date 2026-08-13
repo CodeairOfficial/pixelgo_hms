@@ -400,5 +400,20 @@
         "subtitle": "Configure Channex API key and status for Indian OTA booking & inventory distribution.",
         "icon": "las la-exchange-alt",
         "route_name": "admin.setting.channex"
+    },
+    "pwa_configuration": {
+        "keyword": [
+            "pwa",
+            "progressive web app",
+            "mobile app",
+            "web push",
+            "fcm",
+            "firebase",
+            "install prompt"
+        ],
+        "title": "PWA & Web Push Configuration",
+        "subtitle": "Configure Progressive Web App branding, theme colors, install prompt banner & Firebase FCM Push.",
+        "icon": "las la-mobile",
+        "route_name": "admin.setting.pwa.index"
     }
 }

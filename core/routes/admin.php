@@ -425,6 +425,12 @@ Route::middleware('admin')->group(function () {
         Route::get('cookie', 'cookie')->name('setting.cookie');
         Route::post('cookie', 'cookieSubmit');
 
+        // PWA Configuration
+        Route::controller('PwaSettingController')->prefix('setting/pwa')->name('setting.pwa.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('update', 'update')->name('update');
+        });
+
         //maintenance_mode
         Route::get('maintenance-mode', 'maintenanceMode')->name('maintenance.mode');
         Route::post('maintenance-mode', 'maintenanceModeSubmit');

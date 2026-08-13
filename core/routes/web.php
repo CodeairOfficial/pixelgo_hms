@@ -21,6 +21,10 @@ Route::get('/pass/{token}', [PassViewController::class, 'show'])->name('vendor.p
 // (DoS vector). Now gated to local dev. In production, use `php artisan
 // optimize:clear` via SSH or add a signed-URL / token guard if you need
 // remote invocation.
+// Global PWA Routes (Manifest & Service Worker)
+Route::get('/manifest.json', [\App\Http\Controllers\PwaManifestController::class, 'manifest'])->name('global.manifest');
+Route::get('/sw.js', [\App\Http\Controllers\PwaManifestController::class, 'serviceWorker'])->name('global.sw');
+
 if (app()->isLocal()) {
     Route::get('/clear', function () {
         \Illuminate\Support\Facades\Artisan::call('optimize:clear');

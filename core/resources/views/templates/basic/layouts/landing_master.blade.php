@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PixelGo HMS — The Hotel Operating System</title>
     <meta name="description" content="Multi-vendor SaaS hospitality platform. Hotels, Restaurants, Bars, Resorts and Banquets — one unified OS.">
+    <link rel="manifest" href="{{ route('global.manifest') }}">
+    <meta name="theme-color" content="{{ gs()->pwa_theme_color ?? '#4C6FFF' }}">
 
     <!-- Font Onest -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4028,5 +4030,6 @@ main {
     <!-- Clean Native JS Module -->
     <script type="module" src="{{ asset('assets/templates/basic/new_landing/script.js') }}?v={{ time() }}"></script>
     @include('partials.dpdp_wizard')
+    @include('partials.pwa_install_banner')
 </body>
 </html>

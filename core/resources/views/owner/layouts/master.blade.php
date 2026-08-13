@@ -6,6 +6,8 @@
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ gs()->siteName($pageTitle ?? '') }}</title>
+    <link rel="manifest" href="{{ route('global.manifest') }}">
+    <meta name="theme-color" content="{{ gs()->pwa_theme_color ?? '#4C6FFF' }}">
     @include('partials.seo')
 
     <link href="{{ siteFavicon() }}" rel="shortcut icon" type="image/png">
@@ -191,6 +193,7 @@
     @endif
 
     @stack('script')
+    @include('partials.pwa_install_banner')
 </body>
 
 </html>
