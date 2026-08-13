@@ -12121,6 +12121,25 @@ body.subpage-body .section-eyebrow,
     text-align: left !important;
 }
 
+@media (max-width: 767px) {
+    .footer-bottom {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+    .footer-bottom-main-row {
+        order: 1 !important;
+        margin-bottom: 1.25rem !important;
+    }
+    .footer-disclaimer-card {
+        order: 2 !important;
+        margin-bottom: 1.25rem !important;
+    }
+    .footer-badges-single-row {
+        order: 3 !important;
+        margin-bottom: 0 !important;
+    }
+}
+
     /* 5. Mobile Mega Menu Top Padding & Off-Canvas Drilldown Navigation */
     .menu-panel {
         padding-top: 6.5rem !important; /* Cleans logo & close button overlap */
