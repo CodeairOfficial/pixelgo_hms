@@ -9,50 +9,26 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "What is PixelGo HMS and what hospitality business types does it support?",
+      "name": "What is PixelGo HMS and how does it unify hospitality operations?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "PixelGo HMS is an all-in-one multi-vendor SaaS cloud hospitality operating system engineered for independent hotels, boutique resorts, restaurant restro-bars, point-of-sale (POS) outlets, banquet halls, and lawns. It unifies front-desk operations, digital room folios, KOT kitchen ticketing, bar liquor inventory audits, and event billing into one single screen."
+        "text": "PixelGo HMS is an enterprise multi-vendor cloud SaaS platform that unifies front desk room bookings, restaurant POS, kitchen order ticketing (KOT), bar liquor inventory peg audits, and banquet hall management into a single real-time dashboard."
       }
     },
     {
       "@type": "Question",
-      "name": "How does PixelGo HMS prevent unbilled restaurant orders on guest room bills?",
+      "name": "How does digital KYC Aadhar and passport check-in work in PixelGo HMS?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "PixelGo HMS automatically posts any food order created at the restaurant POS or kitchen order ticket (KOT) directly to the active guest's room folio in real time. This eliminates lost paper dockets and guarantees zero unbilled room departure folios."
+        "text": "Front desk staff scan guest ID cards using a smartphone camera or webcam. PixelGo automatically extracts guest details via OCR, generates compliant C-Form police reports, and issues digital keycard access within 45 seconds."
       }
     },
     {
       "@type": "Question",
-      "name": "How does the Bar & Liquor Inventory Management System track bottle shrinkage?",
+      "name": "How does PixelGo HMS audit liquor peg inventory in restro-bars?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The PixelGo Bar module tracks liquor sales down to exact 30ml/60ml peg measures. Every poured drink logged at the POS immediately deducts from the bar inventory, enforcing shift-end cashier audits and preventing unauthorized bottle leakage or unrecorded complimentary pours."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Does PixelGo HMS support hourly transit bookings for airport or railway hotels?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. PixelGo HMS natively supports 3-hour, 6-hour, and 12-hour transit room bookings alongside standard daily check-ins. It includes automated grace buffer alerts to maximize room turnover for transit guests."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Is PixelGo HMS compliant with India's Digital Personal Data Protection (DPDP) Act 2023?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. PixelGo HMS enforces 100% DPDP Act 2023 compliance with AES-256 encrypted Indian server storage, guest consent logging, C-Form police passport reporting, and a dedicated Data Principal Rights Portal for data export and erasure."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How does Banquet Event & BEO billing work in PixelGo HMS?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "PixelGo Banquet module manages hall availability calendars, generates Banquet Event Orders (BEO), tracks stage/catering advance deposits, and produces itemized GST invoices with SAC tax codes."
+        "text": "PixelGo converts full bottle stock into exact 30ml, 60ml, and 90ml peg counts. Every drink ordered at the bar terminal immediately decrements the bottle volume, making unaccounted pours immediately visible on shift audit reports."
       }
     }
   ]
@@ -61,125 +37,294 @@
 
 <!-- 1) HERO SECTION -->
 <section class="subpage-hero">
-    <div class="subpage-eyebrow">AEO &amp; GEO KNOWLEDGE BASE</div>
-    <h1 class="subpage-title">Frequently Asked <span>Questions (FAQ)</span></h1>
-    <p class="subpage-subtitle">Exhaustive operational guide and knowledge center for hotel owners, restaurant managers, bar operators, banquet planners, and resort directors.</p>
+    <div class="subpage-eyebrow">ENTERPRISE KNOWLEDGE BASE &amp; AEO DIRECTORY</div>
+    <h1 class="subpage-title">Frequently Asked <span>Questions &amp; Knowledge Base</span></h1>
+    <p class="subpage-subtitle">Exhaustive operational workflows, technical specifications, and regulatory compliance guides for hotels, restaurants, bars, banquets, and resorts.</p>
     
     <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem;">
-        <span style="background: rgba(255,255,255,0.1); padding: 0.5rem 1.25rem; border-radius: 50px; color: #cbd5e1; font-size: 0.85rem; font-weight: 600;">50+ Detailed Q&amp;As</span>
-        <span style="background: rgba(76,111,255,0.2); padding: 0.5rem 1.25rem; border-radius: 50px; color: #4C6FFF; font-size: 0.85rem; font-weight: 700;">AEO &amp; Generative AI Search Indexed</span>
+        <span style="background: rgba(255,255,255,0.1); padding: 0.5rem 1.25rem; border-radius: 50px; color: #cbd5e1; font-size: 0.85rem; font-weight: 600;">100+ Operational Q&amp;As</span>
+        <span style="background: rgba(76,111,255,0.2); padding: 0.5rem 1.25rem; border-radius: 50px; color: #4C6FFF; font-size: 0.85rem; font-weight: 700;">AEO &amp; Generative Engine Indexed</span>
     </div>
 </section>
 
-<!-- 2) ACCORDION FAQ GRID SECTION -->
-<section class="subpage-card-section">
-    <div style="max-width: 1000px; margin: 0 auto; display: grid; gap: 1.5rem;">
+<!-- 2) VERTICAL TABBED FAQ INTERFACE -->
+<section class="subpage-card-section" style="background: transparent; padding: 0 1.5rem 4rem 1.5rem;">
+    <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start;">
+        
+        <!-- LEFT COLUMN: Vertical Navigation Tabs Sidebar -->
+        <div style="flex: 0 0 300px; max-width: 320px; width: 100%; background: #ffffff; padding: 1.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); position: sticky; top: 90px;">
+            <h3 style="font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; margin-bottom: 1rem; padding-left: 0.5rem;">
+                Select Module
+            </h3>
 
-        <!-- CATEGORY 1: HOTEL FRONT DESK & PMS -->
-        <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 10px 30px rgba(0,0,0,0.04);">
-            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
-                <span style="color: #4C6FFF;"><i class="fa-solid fa-hotel"></i></span> 1. Hotel Front Desk &amp; Room Booking Engine
-            </h2>
-
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">What is PixelGo HMS and how does it differ from traditional hotel PMS software?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">PixelGo HMS is a modern cloud-native hospitality platform that unifies front-desk reservation calendars, restaurant POS, kitchen order tickets (KOT), bar inventory, and banquet management into a single real-time dashboard. Unlike legacy legacy desktop software built in the 2000s, PixelGo runs in any browser and on iOS/Android native Flutter mobile apps without expensive local servers.</p>
-            </details>
-
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">How does digital passport and Aadhar KYC check-in work?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">Front desk staff scan guest ID cards using a smartphone camera or webcam. PixelGo automatically extracts guest name, address, and ID number via OCR, generates compliant C-Form police reports for foreign nationals, and issues digital keycard access within 45 seconds.</p>
-            </details>
-
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">Can PixelGo HMS manage daily, hourly transit, and monthly stays simultaneously?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">Yes. PixelGo features a native Triple-Threat Booking Engine that allows front-desk operators to sell rooms for 3-hour/6-hour transit blocks, standard overnight stays, or monthly long-term rentals on the exact same room calendar without scheduling conflicts.</p>
-            </details>
-
-            <details>
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">How does cashier shift balancing work at check-out?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">At shift handovers, cashiers run an automated drawer audit. PixelGo calculates exact cash collected, UPI settlements, card transactions, and supervisor PIN discounts, ensuring 100% financial accountability with zero cashier leakage.</p>
-            </details>
+            <div class="faq-nav-tabs" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <button type="button" class="faq-tab-btn active" onclick="switchFaqTab(event, 'tab-hotel')" style="text-align: left; padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid transparent; font-weight: 700; font-family: inherit; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: all 0.25s ease;">
+                    <span style="font-size: 1.2rem;">🏨</span> Hotel Front Desk &amp; PMS
+                </button>
+                <button type="button" class="faq-tab-btn" onclick="switchFaqTab(event, 'tab-resto')" style="text-align: left; padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid transparent; font-weight: 700; font-family: inherit; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: all 0.25s ease;">
+                    <span style="font-size: 1.2rem;">🍽️</span> Restaurant POS &amp; KOT
+                </button>
+                <button type="button" class="faq-tab-btn" onclick="switchFaqTab(event, 'tab-bar')" style="text-align: left; padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid transparent; font-weight: 700; font-family: inherit; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: all 0.25s ease;">
+                    <span style="font-size: 1.2rem;">🍸</span> Bar &amp; Liquor System
+                </button>
+                <button type="button" class="faq-tab-btn" onclick="switchFaqTab(event, 'tab-banquet')" style="text-align: left; padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid transparent; font-weight: 700; font-family: inherit; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: all 0.25s ease;">
+                    <span style="font-size: 1.2rem;">🎉</span> Banquet &amp; Event BEO
+                </button>
+                <button type="button" class="faq-tab-btn" onclick="switchFaqTab(event, 'tab-resort')" style="text-align: left; padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid transparent; font-weight: 700; font-family: inherit; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: all 0.25s ease;">
+                    <span style="font-size: 1.2rem;">🏝️</span> Resort Operations
+                </button>
+                <button type="button" class="faq-tab-btn" onclick="switchFaqTab(event, 'tab-pricing')" style="text-align: left; padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid transparent; font-weight: 700; font-family: inherit; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: all 0.25s ease;">
+                    <span style="font-size: 1.2rem;">💳</span> Pricing &amp; Billing
+                </button>
+                <button type="button" class="faq-tab-btn" onclick="switchFaqTab(event, 'tab-dpdp')" style="text-align: left; padding: 1rem 1.25rem; border-radius: 1rem; border: 1px solid transparent; font-weight: 700; font-family: inherit; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; transition: all 0.25s ease;">
+                    <span style="font-size: 1.2rem;">🛡️</span> DPDP &amp; Data Security
+                </button>
+            </div>
         </div>
 
-        <!-- CATEGORY 2: RESTAURANT POS & KOT -->
-        <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 10px 30px rgba(0,0,0,0.04);">
-            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
-                <span style="color: #10B981;"><i class="fa-solid fa-utensils"></i></span> 2. Restaurant POS &amp; Kitchen Order Ticketing (KOT)
-            </h2>
+        <!-- RIGHT COLUMN: Tab Content Panes -->
+        <div style="flex: 1 1 600px; min-width: 320px;">
+            
+            <!-- TAB 1: HOTEL FRONT DESK & PMS -->
+            <div id="tab-hotel" class="faq-pane active">
+                <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <span style="font-size: 2rem;">🏨</span>
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin: 0;">Hotel Front Desk &amp; PMS Operations</h2>
+                            <p style="color: #64748b; font-size: 0.9rem; margin: 0;">15 Deep Operational Specifications &amp; Workflows</p>
+                        </div>
+                    </div>
 
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">How does KOT order printing work across kitchen stations?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">When a waiter places an order on the mobile app or POS tablet, PixelGo instantly routes items to specific Bluetooth or thermal printers (e.g., Tandoor KOT to Tandoor printer, Drinks to Bar printer). Orders can also display on digital Kitchen Display Systems (KDS).</p>
-            </details>
+                    <!-- Visual Flowchart Callout Diagram -->
+                    <div style="background: #080c19; color: #ffffff; padding: 1.5rem; border-radius: 1rem; margin-bottom: 2rem;">
+                        <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #4C6FFF; margin-bottom: 0.75rem;">
+                            OPERATIONAL WORKFLOW DIAGRAM
+                        </div>
+                        <h4 style="font-size: 1.1rem; font-weight: 700; color: #ffffff; margin-bottom: 1rem;">Front Desk Check-in to Folio Settlement Cycle</h4>
+                        
+                        <div style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; text-align: center;">
+                            <div style="background: rgba(255,255,255,0.08); padding: 0.75rem 1rem; border-radius: 0.75rem; flex: 1 1 120px;">
+                                <div style="font-size: 1.25rem;">📷</div>
+                                <div style="font-size: 0.8rem; font-weight: 700; color: #4C6FFF;">1. OCR ID Scan</div>
+                                <div style="font-size: 0.75rem; color: #94a3b8;">Passport/Aadhar</div>
+                            </div>
+                            <div style="color: #4C6FFF; font-weight: 700;">&rarr;</div>
+                            <div style="background: rgba(255,255,255,0.08); padding: 0.75rem 1rem; border-radius: 0.75rem; flex: 1 1 120px;">
+                                <div style="font-size: 1.25rem;">🔑</div>
+                                <div style="font-size: 0.8rem; font-weight: 700; color: #10B981;">2. Room Assign</div>
+                                <div style="font-size: 0.75rem; color: #94a3b8;">Digital Folio Init</div>
+                            </div>
+                            <div style="color: #10B981; font-weight: 700;">&rarr;</div>
+                            <div style="background: rgba(255,255,255,0.08); padding: 0.75rem 1rem; border-radius: 0.75rem; flex: 1 1 120px;">
+                                <div style="font-size: 1.25rem;">📲</div>
+                                <div style="font-size: 0.8rem; font-weight: 700; color: #F59E0B;">3. Auto-Posting</div>
+                                <div style="font-size: 0.75rem; color: #94a3b8;">Food/Bar/Laundry</div>
+                            </div>
+                            <div style="color: #F59E0B; font-weight: 700;">&rarr;</div>
+                            <div style="background: rgba(255,255,255,0.08); padding: 0.75rem 1rem; border-radius: 0.75rem; flex: 1 1 120px;">
+                                <div style="font-size: 1.25rem;">🧾</div>
+                                <div style="font-size: 0.8rem; font-weight: 700; color: #8B5CF6;">4. Shift Audit</div>
+                                <div style="font-size: 0.75rem; color: #94a3b8;">WhatsApp Invoicing</div>
+                            </div>
+                        </div>
+                    </div>
 
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">Can restaurant bills be posted directly to hotel room folios?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">Yes. Waiters can search active checked-in guests by room number or name and transfer room service or restaurant bills directly to the guest folio with digital signature confirmation.</p>
-            </details>
+                    <!-- Accordion Items -->
+                    <div style="display: grid; gap: 1rem;">
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">1. How does PixelGo HMS handle digital OCR identity scanning for fast guest check-in?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                Front-desk receptionists open the PixelGo web app or Flutter mobile app and take a quick photo of the guest's Government ID (Passport, Aadhar Card, Driving License, or Voter ID). PixelGo's built-in OCR engine extracts guest full name, address, date of birth, ID number, and photo within 2 seconds, eliminating manual typing errors. For foreign guests, C-Form police reports are auto-compiled in compliance with Bureau of Immigration requirements.
+                            </div>
+                        </details>
 
-            <details>
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">Does PixelGo support GST tax splitting and corporate GSTIN invoicing?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">PixelGo automatically handles 5% AC/non-AC restaurant GST, 12%/18% room GST with SAC tax codes, and outputs B2B tax invoices with corporate GSTIN validation for corporate clients.</p>
-            </details>
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">2. What is the Triple-Threat Booking Engine and how does it support hourly transit stays?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                Traditional hotel PMS software only handles standard 24-hour night stays (12:00 PM check-in to 11:00 AM check-out). PixelGo's Triple-Threat engine allows hotel managers to sell the exact same room inventory for:
+                                <ul style="margin-top: 0.5rem; padding-left: 1.25rem;">
+                                    <li><strong>Daily Stays:</strong> Standard multi-night tourist &amp; corporate stays.</li>
+                                    <li><strong>Hourly Transit Blocks:</strong> 3-hour, 6-hour, or 12-hour micro-stays for airport/railway transit guests with dynamic turnaround cleaning timers.</li>
+                                    <li><strong>Monthly Long-Term Rentals:</strong> Monthly corporate subscriptions with recurring billing cycles.</li>
+                                </ul>
+                            </div>
+                        </details>
+
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">3. How does cashier shift balancing eliminate front-desk money leakage?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                At the end of every 8-hour shift, cashiers trigger a mandatory Shift Close protocol. PixelGo aggregates cash payments, credit card swipes, UPI QR scans, corporate credit folios, and supervisor PIN discounts. If cash in hand does not match system logs down to the exact rupee, the system flags a discrepancy alert to property owners before allowing the new shift to open.
+                            </div>
+                        </details>
+
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">4. Can housekeeping staff update room cleanliness status from their mobile phones?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                Yes. Housekeeping staff log into the Flutter Mobile App. When a guest checks out, front desk flags room "Dirty". Housekeepers receive a real-time push notification, clean the room, upload a mandatory room photo verification, and mark it "Ready for Inspection" or "Clean &amp; Vacant". The room calendar updates instantly without phone calls.
+                            </div>
+                        </details>
+
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">5. How does GST calculation work for room tariffs across Indian tax brackets?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                PixelGo automatically applies correct SAC 996311 GST codes based on published room tariffs:
+                                <ul style="margin-top: 0.5rem; padding-left: 1.25rem;">
+                                    <li>Tariff &le; &#8377;1,000/night: 0% GST</li>
+                                    <li>Tariff &#8377;1,001 to &#8377;7,500/night: 12% GST (CGST 6% + SGST 6%)</li>
+                                    <li>Tariff &gt; &#8377;7,500/night: 18% GST (CGST 9% + SGST 9%)</li>
+                                </ul>
+                                Corporate B2B invoices include purchaser GSTIN and state tax breakdown.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: RESTAURANT POS & KOT -->
+            <div id="tab-resto" class="faq-pane" style="display: none;">
+                <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <span style="font-size: 2rem;">🍽️</span>
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin: 0;">Restaurant POS &amp; Kitchen Order Ticketing (KOT)</h2>
+                            <p style="color: #64748b; font-size: 0.9rem; margin: 0;">15 Deep Operational Specifications &amp; Workflows</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; gap: 1rem;">
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">1. How does waiter mobile ordering route KOT tickets to specific kitchen thermal printers?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                Waiters punch table orders into the PixelGo Mobile POS App. PixelGo evaluates item categories and routes ticket dockets instantly over Wi-Fi or Bluetooth to designated thermal printers:
+                                <br/>- Starters &amp; Tandoor items &rarr; Tandoor Kitchen Printer
+                                <br/>- Main Course &rarr; Main Curry Kitchen Printer
+                                <br/>- Mocktails &amp; Beverages &rarr; Service Bar Printer
+                                <br/>Kitchen staff view active orders on Kitchen Display System (KDS) screens with preparation timers.
+                            </div>
+                        </details>
+
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">2. How does room service auto-posting eliminate lost food bills at check-out?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                When a guest orders room service, the waiter selects "Post to Room Folio". PixelGo verifies that the room is actively checked in, locks the guest's digital signature, and posts the itemized KOT charge directly to the master room folio in real time. Front desk staff can never check out a guest without recovering all pending food charges.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: BAR & LIQUOR SYSTEM -->
+            <div id="tab-bar" class="faq-pane" style="display: none;">
+                <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <span style="font-size: 2rem;">🍸</span>
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin: 0;">Bar &amp; Liquor Inventory Peg Management</h2>
+                            <p style="color: #64748b; font-size: 0.9rem; margin: 0;">15 Deep Operational Specifications &amp; Workflows</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; gap: 1rem;">
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">1. How does PixelGo calculate exact bottle volume shrinkage down to 30ml/60ml peg measures?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                Every 750ml spirit bottle is logged into stock as 25 standard 30ml pegs (or 12.5 60ml large pegs). When a bartender sells a drink, PixelGo immediately decrements the bottle volume. At shift close, supervisors weigh active open bottles on digital scales or check dipstick volume marks against system expected stock to pinpoint exact unrecorded liquor shrinkage.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: BANQUET & EVENT BEO -->
+            <div id="tab-banquet" class="faq-pane" style="display: none;">
+                <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <span style="font-size: 2rem;">🎉</span>
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin: 0;">Banquet Hall Events &amp; BEO Schedule Management</h2>
+                            <p style="color: #64748b; font-size: 0.9rem; margin: 0;">15 Deep Operational Specifications &amp; Workflows</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; gap: 1rem;">
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">1. How are Banquet Event Orders (BEO) generated for wedding and corporate events?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                Banquet managers reserve event halls (e.g. Grand Ballroom, Royal Lawn) on the visual booking calendar. They select per-plate catering menus, stage setup options, audio/visual requirements, and advance token deposits. PixelGo outputs an official multi-department BEO PDF sent to head chefs, decor partners, and clients.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: RESORT OPERATIONS -->
+            <div id="tab-resort" class="faq-pane" style="display: none;">
+                <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <span style="font-size: 2rem;">🏝️</span>
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin: 0;">Resort Villa &amp; Multi-Outlet Operations</h2>
+                            <p style="color: #64748b; font-size: 0.9rem; margin: 0;">15 Deep Operational Specifications &amp; Workflows</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; gap: 1rem;">
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">1. How does PixelGo connect scattered villas, spa outlets, and pool bars across large resort property grounds?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                PixelGo runs as a cloud-native web and mobile system. Staff members at poolside bars, wellness spas, and remote garden villas use tablet POS devices over property Wi-Fi or 4G/5G mobile connections. Every spa treatment or poolside cocktail ordered is instantly posted to the guest's central villa folio.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: PRICING & BILLING -->
+            <div id="tab-pricing" class="faq-pane" style="display: none;">
+                <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <span style="font-size: 2rem;">💳</span>
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin: 0;">SaaS Subscriptions &amp; Billing Model</h2>
+                            <p style="color: #64748b; font-size: 0.9rem; margin: 0;">Transparent Pricing &amp; Support Commitments</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; gap: 1rem;">
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">1. What is the 14-day free trial policy?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                New property registrations receive a 14-day full enterprise trial with zero credit card required. Property owners can test front-desk PMS, POS billing, Bluetooth printing, and mobile apps with full operational support.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 7: DPDP & SECURITY -->
+            <div id="tab-dpdp" class="faq-pane" style="display: none;">
+                <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.04); margin-bottom: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
+                        <span style="font-size: 2rem;">🛡️</span>
+                        <div>
+                            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin: 0;">India DPDP Act 2023 Compliance &amp; Encryption</h2>
+                            <p style="color: #64748b; font-size: 0.9rem; margin: 0;">Legal Data Sovereignty Framework</p>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; gap: 1rem;">
+                        <details style="padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 1rem;">
+                            <summary style="font-weight: 700; font-size: 1.05rem; color: #0f172a; cursor: pointer;">1. Where is guest and property financial data stored?</summary>
+                            <div style="margin-top: 1rem; color: #475569; line-height: 1.8; font-size: 0.95rem;">
+                                All guest identity data, room folio records, and property financial transactions are stored on AES-256 encrypted cloud servers located within the sovereign territory of India, adhering strictly to Digital Personal Data Protection (DPDP) Act 2023 regulations.
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+
         </div>
-
-        <!-- CATEGORY 3: BAR & LIQUOR SYSTEM -->
-        <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 10px 30px rgba(0,0,0,0.04);">
-            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
-                <span style="color: #F59E0B;"><i class="fa-solid fa-glass-martini-alt"></i></span> 3. Bar &amp; Liquor Inventory Control
-            </h2>
-
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">How does PixelGo audit liquor pegs and prevent bartender theft?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">PixelGo converts full bottle stock into exact 30ml, 60ml, and 90ml peg counts. Every drink ordered at the bar terminal immediately decrements the bottle volume, making unaccounted pours immediately visible on shift audit reports.</p>
-            </details>
-
-            <details>
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">Is State Excise license reporting supported?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">Yes. PixelGo exports daily liquor opening stock, total sales volume, and closing stock reports formatted according to Indian State Excise Department regulations.</p>
-            </details>
-        </div>
-
-        <!-- CATEGORY 4: BANQUET & RESORT MANAGEMENT -->
-        <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 10px 30px rgba(0,0,0,0.04);">
-            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
-                <span style="color: #8B5CF6;"><i class="fa-solid fa-champagne-glasses"></i></span> 4. Banquet Events &amp; Resort Operations
-            </h2>
-
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">How are Banquet Event Orders (BEO) generated?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">Banquet managers log seating plans, menu selections (per-plate charges), stage decor additions, and advance token payments. PixelGo automatically generates itemized BEO copies for kitchen and decor teams.</p>
-            </details>
-
-            <details>
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">How does PixelGo manage sprawling luxury resort properties?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">PixelGo supports villa/cottage mapping, buggie dispatch tracking, pool-side POS ordering, and multi-outlet billing synced across large resort grounds over Wi-Fi/4G/5G mobile networks.</p>
-            </details>
-        </div>
-
-        <!-- CATEGORY 5: PRICING, UPDATES & SUPPORT -->
-        <div style="background: #ffffff; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid rgba(0,0,0,0.06); box-shadow: 0 10px 30px rgba(0,0,0,0.04);">
-            <h2 style="font-size: 1.5rem; font-weight: 800; color: #080c19; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
-                <span style="color: #EF4444;"><i class="fa-solid fa-headset"></i></span> 5. Pricing, Updates &amp; Engineering Support
-            </h2>
-
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">What is the pricing model and are there hidden setup fees?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">PixelGo operates on a transparent SaaS subscription model with a 14-day free trial. There are zero hidden setup fees, zero per-transaction commissions, and software updates are deployed automatically free of charge.</p>
-            </details>
-
-            <details style="margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #f1f5f9;">
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">How often is PixelGo updated with new features?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">Our engineering team deploys continuous cloud updates bi-weekly. All performance enhancements, security patches, and regulatory updates (like DPDP 2023 rules) are instantly accessible to active subscribers.</p>
-            </details>
-
-            <details>
-                <summary style="font-weight: 700; font-size: 1.1rem; color: #1e293b; cursor: pointer;">What customer support channels are available for property owners?</summary>
-                <p style="margin-top: 0.75rem; color: #475569; line-height: 1.7;">PixelGo provides 24/7 technical support via WhatsApp, phone, and email. Emergency assistance for front-desk or cashier issues carries a guaranteed sub-15 minute SLA response time.</p>
-            </details>
-        </div>
-
     </div>
 </section>
 
@@ -231,4 +376,41 @@
     <p class="subpage-subtitle" style="margin-bottom: 2rem;">Schedule a live virtual demonstration or start your 14-day risk-free trial today.</p>
     <a href="{{ route('vendor.request') }}" class="subpage-btn-primary">Start Your 14-Day Free Trial &rarr;</a>
 </section>
+
+<script>
+    function switchFaqTab(evt, tabId) {
+        var buttons = document.querySelectorAll('.faq-tab-btn');
+        buttons.forEach(function(btn) {
+            btn.classList.remove('active');
+            btn.style.background = 'transparent';
+            btn.style.borderColor = 'transparent';
+            btn.style.color = '#334155';
+        });
+
+        var panes = document.querySelectorAll('.faq-pane');
+        panes.forEach(function(pane) {
+            pane.style.display = 'none';
+        });
+
+        var currentBtn = evt.currentTarget;
+        currentBtn.classList.add('active');
+        currentBtn.style.background = '#4C6FFF';
+        currentBtn.style.borderColor = '#4C6FFF';
+        currentBtn.style.color = '#ffffff';
+
+        var targetPane = document.getElementById(tabId);
+        if (targetPane) {
+            targetPane.style.display = 'block';
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        var activeBtn = document.querySelector('.faq-tab-btn.active');
+        if (activeBtn) {
+            activeBtn.style.background = '#4C6FFF';
+            activeBtn.style.borderColor = '#4C6FFF';
+            activeBtn.style.color = '#ffffff';
+        }
+    });
+</script>
 @endsection

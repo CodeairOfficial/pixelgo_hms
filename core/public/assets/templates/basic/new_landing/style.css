@@ -11809,3 +11809,44 @@ body.subpage-body .site-sticky-header,
     transform: none !important;
     visibility: visible !important;
 }
+
+/* 3. Legal Document Card Heading Font-Size Fix */
+.subpage-doc-card h2 {
+    font-size: clamp(1.2rem, 1.8vw, 1.4rem) !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    border-left: 4px solid #4C6FFF !important;
+    padding-left: 14px !important;
+    margin-top: 2rem !important;
+    margin-bottom: 0.75rem !important;
+    line-height: 1.4 !important;
+}
+.subpage-doc-card h3 {
+    font-size: 1.1rem !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin-top: 1.5rem !important;
+    margin-bottom: 0.5rem !important;
+}
+
+/* 4. Section Corner Radius & Side Margins Uniformity across Home & Subpages */
+.problem-section,
+.modules-section,
+.testimonials-section,
+footer,
+.site-footer {
+    border-radius: var(--radius-card-lg, 2rem) !important;
+    margin: 0 1.5rem 1.5rem 1.5rem !important;
+    overflow: hidden !important;
+}
+
+@media (min-width: 1024px) {
+    .problem-section,
+    .modules-section,
+    .testimonials-section,
+    footer,
+    .site-footer {
+        margin: 0 2.5rem 2.5rem 2.5rem !important;
+        border-radius: var(--radius-card-lg, 2rem) !important;
+    }
+}
