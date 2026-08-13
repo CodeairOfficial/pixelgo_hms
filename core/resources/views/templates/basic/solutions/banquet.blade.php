@@ -1,160 +1,75 @@
-@extends($activeTemplate . 'layouts.frontend')
-
+@extends('templates.basic.layouts.frontend')
 @section('content')
-@include($activeTemplate . 'partials.solution_theme_css')
-
-<!-- SEO Schema -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Enterprise Banquet & Event Management Software",
-  "operatingSystem": "Web, iOS, Android",
-  "applicationCategory": "BusinessApplication",
-  "description": "Complete Banquet & Event Management system with floor layout planner, BEO generator, per-plate catering profitability, and vendor management."
-}
-</script>
-
-<section class="sol-hero">
-  <div class="sol-hero-grid-bg"></div>
-  <div class="sol-hero-content">
-    <div class="sol-badge">🎪 Enterprise Banquet & Event Engine</div>
-    <h1 class="sol-hero-title">Flawless Event Execution & <span class="gradient-text">Automated BEO Generation</span></h1>
-    <p class="sol-hero-subtitle">Manage grand conventions, multi-day weddings, and corporate summits effortlessly with interactive floor planning, per-plate menu costing, advance deposit tracking, and automated Banquet Event Orders (BEO).</p>
-    <div class="sol-cta-group">
-      <a href="{{ route('vendor.request') }}" class="btn-sol-primary">Explore Banquet Suite →</a>
-      <a href="{{ route('contact') }}" class="btn-sol-gold">Schedule BEO Walkthrough</a>
+<section class="subpage-hero">
+    <div class="subpage-eyebrow">PIXELGO BANQUET SUITE</div>
+    <h1 class="subpage-title">Banquet & Event <span>BEO Management</span></h1>
+    <p class="subpage-subtitle">Seamless event booking, BEO creation, venue calendar management, advance payment tracking, and catering cost analysis.</p>
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="{ route('vendor.request') }" class="subpage-btn-primary">Register Business (14-Day Free) &rarr;</a>
+        <a href="{ route('contact') }" class="subpage-btn-secondary">Speak to an Architect</a>
     </div>
-  </div>
-  
-  <div class="sol-hero-visual">
-    <div class="parallax-mockup-frame">
-      <div class="mockup-top-bar">
-        <div class="mockup-dots">
-          <span class="mockup-dot red"></span>
-          <span class="mockup-dot yellow"></span>
-          <span class="mockup-dot green"></span>
-        </div>
-        <div class="mockup-title-bar">pixelgo-events://grand-ballroom/beo-dashboard</div>
-        <div style="font-size: 0.75rem; color: var(--sol-mint); font-weight:600;">● BEO #2049 LIVE</div>
-      </div>
-      
-      <div style="display: flex; flex-direction: column; gap: 14px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-          <div>
-            <div style="font-size: 0.8rem; color: var(--sol-muted);">Event: Global Tech Summit 2026</div>
-            <div style="font-size: 1.4rem; font-weight: 800; color: #ffffff;">Grand Ballroom <span style="font-size:0.85rem; color: var(--sol-gold-bright); font-weight: 600;">(450 Guests)</span></div>
-          </div>
-          <div style="text-align: right;">
-            <div style="font-size: 0.8rem; color: var(--sol-muted);">Catering Margin</div>
-            <div style="font-size: 1.4rem; font-weight: 800; color: var(--sol-mint);">34.2% Profit</div>
-          </div>
+</section>
+
+<section class="subpage-card-section">
+    <h2 class="subpage-heading" style="text-align: center; margin-bottom: 0.5rem;">Core Operational Capabilities</h2>
+    <p style="text-align: center; color: #64748b; margin-bottom: 2.5rem;">Engineered specifically for Indian hospitality enterprises requiring 100% financial accuracy and instant sync.</p>
+    <div class="subpage-grid">
+        
+        <div class="subpage-feature-card">
+            <div>
+                <div class="subpage-icon-box"><i class="fa-solid fa-calendar-check"></i></div>
+                <h3 class="subpage-card-title">BEO & Event Planning</h3>
+                <p class="subpage-card-desc">Generate detailed Banquet Event Orders (BEO) covering venue setup, menu breakdown, AV requirements, and schedule.</p>
+            </div>
         </div>
         
-        <div style="background: rgba(255,255,255,0.02); padding: 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center;">
-          <div>
-            <div style="font-size: 0.72rem; color: var(--sol-muted);">Advance Deposit</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: var(--sol-mint);">$12,500 Paid</div>
-          </div>
-          <div>
-            <div style="font-size: 0.72rem; color: var(--sol-muted);">Table Setup</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: #ffffff;">45 Round Tables</div>
-          </div>
-          <div>
-            <div style="font-size: 0.72rem; color: var(--sol-muted);">AV & Stage Decor</div>
-            <div style="font-size: 1.1rem; font-weight: 700; color: var(--sol-electric);">✔ Confirmed</div>
-          </div>
+        <div class="subpage-feature-card">
+            <div>
+                <div class="subpage-icon-box"><i class="fa-solid fa-file-signature"></i></div>
+                <h3 class="subpage-card-title">Advance Deposit & Payment Milestone</h3>
+                <p class="subpage-card-desc">Track event advance payments, security deposits, installment schedules, and automated GST billing invoices.</p>
+            </div>
         </div>
-      </div>
+        
+        <div class="subpage-feature-card">
+            <div>
+                <div class="subpage-icon-box"><i class="fa-solid fa-layer-group"></i></div>
+                <h3 class="subpage-card-title">Hall & Lawn Availability Grid</h3>
+                <p class="subpage-card-desc">Visual calendar matrix for venue availability, double-booking prevention, and tentative hold management.</p>
+            </div>
+        </div>
+        
+        <div class="subpage-feature-card">
+            <div>
+                <div class="subpage-icon-box"><i class="fa-solid fa-list-check"></i></div>
+                <h3 class="subpage-card-title">Vendor & Decor Coordinator Sync</h3>
+                <p class="subpage-card-desc">Share venue setup requirements and catering headcount directly with external decorators, sound teams, and chefs.</p>
+            </div>
+        </div>
+        
+        <div class="subpage-feature-card">
+            <div>
+                <div class="subpage-icon-box"><i class="fa-solid fa-bell"></i></div>
+                <h3 class="subpage-card-title">Event Day Checklist & Mobile Alert</h3>
+                <p class="subpage-card-desc">Real-time task tracking for event managers with staff duty assignments and kitchen preparation milestones.</p>
+            </div>
+        </div>
+        
+        <div class="subpage-feature-card">
+            <div>
+                <div class="subpage-icon-box"><i class="fa-solid fa-calculator"></i></div>
+                <h3 class="subpage-card-title">Costing & Margin Analysis</h3>
+                <p class="subpage-card-desc">Calculate gross profit margins per event based on raw catering costs, hall rental, staff overtime, and venue utility usage.</p>
+            </div>
+        </div>
+        
     </div>
-    
-    <div class="parallax-float-card float-card-1">
-      <span style="font-size: 1.6rem;">🗺️</span>
-      <div>
-        <div style="font-size: 0.76rem; color: var(--sol-muted); font-weight: 500;">Interactive 2D/3D Layouts</div>
-        <div style="font-size: 0.95rem; font-weight: 700; color: var(--sol-gold-bright);">Seating & Stage Planner</div>
-      </div>
-    </div>
-    <div class="parallax-float-card float-card-2">
-      <span style="font-size: 1.6rem;">📝</span>
-      <div>
-        <div style="font-size: 0.76rem; color: var(--sol-muted); font-weight: 500;">Automated BEO Generation</div>
-        <div style="font-size: 0.95rem; font-weight: 700; color: var(--sol-mint);">Instant Kitchen & AV Sync</div>
-      </div>
-    </div>
-  </div>
 </section>
 
-<section class="sol-stats-bar">
-  <div>
-    <div class="stat-item-num">1-Click</div>
-    <div class="stat-item-lbl">Banquet Event Order (BEO) Auto-Generator</div>
-  </div>
-  <div>
-    <div class="stat-item-num">100%</div>
-    <div class="stat-item-lbl">Accurate Per-Plate Catering Costing & Margin</div>
-  </div>
-  <div>
-    <div class="stat-item-num">0</div>
-    <div class="stat-item-lbl">Double-Booking Errors across Halls & Lawns</div>
-  </div>
-  <div>
-    <div class="stat-item-num">360°</div>
-    <div class="stat-item-lbl">Vendor, Decorator & Audio-Visual Task Sync</div>
-  </div>
-</section>
-
-<section class="sol-bento-section">
-  <div class="sol-section-header">
-    <span class="sol-section-tag">Event Architecture</span>
-    <h2 class="sol-section-title">Built for Multi-Day Conventions & Weddings</h2>
-    <p class="sol-section-desc">Coordinate complex itineraries, dietary requirements, and multi-stage deposits from initial client inquiry right through to final settlement.</p>
-  </div>
-  
-  <div class="bento-grid">
-    <div class="bento-card col-span-2">
-      <div class="bento-icon-wrap">📑</div>
-      <h3 class="bento-title">Digital Banquet Event Orders (BEO) & Department Sync</h3>
-      <p class="bento-desc">Generate professional, comprehensive BEO documents in one click. Every dietary preference, AV microphone requirement, seating arrangement, and floral arrangement is automatically dispatched to kitchen chefs, banqueting captains, and decorators.</p>
-      <div class="bento-visual-box" style="color:#ffffff;">
-        ✔ BEO Dispatched: Kitchen (Menu Approved) | Housekeeping (Stage Setup 2:00 PM) | Accounts (Advance Received)
-      </div>
-    </div>
-    
-    <div class="bento-card">
-      <div class="bento-icon-wrap">🍽️</div>
-      <h3 class="bento-title">Per-Plate Menu Costing & Profitability</h3>
-      <p class="bento-desc">Calculate exact food cost per plate based on recipe ingredients, helping you quote competitive buffet rates while protecting margins.</p>
-      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
-        <span>🍽️ Buffet Quote #302: $42/Plate | Raw Ingredient Cost: $11.80/Plate | Gross Margin: 71.9%</span>
-      </div>
-    </div>
-    
-    <div class="bento-card">
-      <div class="bento-icon-wrap">📅</div>
-      <h3 class="bento-title">Multi-Venue Interactive Booking Calendar</h3>
-      <p class="bento-desc">Color-coded master calendar displaying available ballrooms, conference halls, and outdoor lawns with setup and breakdown buffers.</p>
-      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
-        <span>📅 Grand Ballroom: Blocked for Wedding (Nov 14-16) | Setup Buffer: 4 Hours ✔ Verified</span>
-      </div>
-    </div>
-    
-    <div class="bento-card col-span-2">
-      <div class="bento-icon-wrap">💰</div>
-      <h3 class="bento-title">Milestone Billing & Deposit Ledger</h3>
-      <p class="bento-desc">Track initial confirmation deposits, pre-event milestone tranches, and post-event additional consumption invoices with automated payment reminder alerts via WhatsApp and Email.</p>
-      <div class="bento-visual-box" style="display: flex; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; line-height: 1.6;">
-        <span>💰 Invoice #9014: Total $25,000 | Tranche 1 ($10,000 Paid) | Final Settlement Due: 3 Days Prior</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="sol-final-cta">
-  <div class="sol-cta-card">
-    <h2 style="font-size: clamp(2rem, 3.5vw, 2.8rem); font-weight: 800; color: #ffffff; margin-bottom: 16px;">Elevate Your Banquet & Event Operations</h2>
-    <p style="color: var(--sol-muted); font-size: 1.1rem; max-width: 600px; margin: 0 auto 32px;">Bring absolute clarity and precision to your banqueting sales and operational teams.</p>
-    <a href="{{ route('vendor.request') }}" class="btn-sol-primary" style="padding: 16px 36px; font-size: 1.05rem;">Start Free Trial Now →</a>
-  </div>
+<section class="subpage-card-section dark-mode" style="text-align: center;">
+    <div class="subpage-eyebrow" style="background: rgba(76,111,255,0.2); border-color: rgba(76,111,255,0.4);">Zero Revenue Leakage Guarantee</div>
+    <h2 class="subpage-heading" style="color: #ffffff; max-width: 720px; margin: 0 auto 1.25rem auto;">Ready to Scale Your Property with PixelGo HMS?</h2>
+    <p class="subpage-subtitle" style="margin-bottom: 2rem;">Setup your workspace in under 10 minutes with automated data migration from legacy PMS servers.</p>
+    <a href="{ route('vendor.request') }" class="subpage-btn-primary">Start Your 14-Day Free Trial &rarr;</a>
 </section>
 @endsection
