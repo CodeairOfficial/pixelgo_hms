@@ -82,7 +82,7 @@
                 <div class="row align-items-center">
                     <div class="col-4"><i class="las la-puzzle-piece f-size--56"></i></div>
                     <div class="col-8 text-end">
-                        <span class="text-white text--small">@lang('Sections Customizer')</span>
+                        <span class="text-white text--small">@lang('Home Page')</span>
                         <h4 class="text-white">13 Sections</h4>
                     </div>
                 </div>
@@ -97,7 +97,7 @@
                 <div class="row align-items-center">
                     <div class="col-4"><i class="las la-sitemap f-size--56"></i></div>
                     <div class="col-8 text-end">
-                        <span class="text-white text--small">@lang('Multilevel Menus')</span>
+                        <span class="text-white text--small">@lang('Navigation Tree')</span>
                         <h4 class="text-white">FontAwesome</h4>
                     </div>
                 </div>
@@ -112,7 +112,7 @@
                 <div class="row align-items-center">
                     <div class="col-4"><i class="las la-cog f-size--56"></i></div>
                     <div class="col-8 text-end">
-                        <span class="text-white text--small">@lang('Logo & Utility Bar')</span>
+                        <span class="text-white text--small">@lang('Branding')</span>
                         <h4 class="text-white">Branding</h4>
                     </div>
                 </div>

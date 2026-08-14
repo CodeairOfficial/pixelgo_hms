@@ -39,7 +39,7 @@
                             <li class="sidebar-menu-item {{ menuActive('owner.website.sections') }}">
                                 <a class="nav-link" href="{{ route('owner.website.sections') }}?module=bar">
                                     <i class="menu-icon las la-home"></i>
-                                    <span class="menu-title">@lang('Nightlife Home Sections')</span>
+                                    <span class="menu-title">@lang('Home Page')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.outlets') }}">
@@ -51,7 +51,7 @@
                             <li class="sidebar-menu-item {{ menuActive('owner.website.settings') }}">
                                 <a class="nav-link" href="{{ route('owner.website.settings') }}">
                                     <i class="menu-icon las la-cog"></i>
-                                    <span class="menu-title">@lang('Branding & Utility Bar')</span>
+                                    <span class="menu-title">@lang('Branding')</span>
                                 </a>
                             </li>
                         </ul>

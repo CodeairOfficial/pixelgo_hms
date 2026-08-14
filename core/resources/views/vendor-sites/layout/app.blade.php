@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $vendorWebsite?->seo_title ?? ($vendorWebsite?->hotel?->name ?? 'Luxury Estate Hotel') }}</title>
-    <meta name="description" content="{{ $vendorWebsite?->seo_description ?? '' }}">
+    <title>{{ ($vendorWebsite ?? null)?->seo_title ?? (($vendorWebsite ?? null)?->hotel?->name ?? 'Luxury Estate Hotel') }}</title>
+    <meta name="description" content="{{ ($vendorWebsite ?? null)?->seo_description ?? '' }}">
     
-    @if($vendorWebsite?->favicon)
+    @if(($vendorWebsite ?? null)?->favicon)
     <link rel="icon" type="image/png" href="{{ asset('storage/' . $vendorWebsite->favicon) }}">
     @endif
 

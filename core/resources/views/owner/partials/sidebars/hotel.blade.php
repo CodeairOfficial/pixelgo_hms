@@ -45,13 +45,13 @@
                             <li class="sidebar-menu-item {{ menuActive('owner.website.sections') }}">
                                 <a class="nav-link" href="{{ route('owner.website.sections') }}">
                                     <i class="menu-icon las la-home"></i>
-                                    <span class="menu-title">@lang('Home Page Sections')</span>
+                                    <span class="menu-title">@lang('Home Page')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.pages.*') }}">
                                 <a class="nav-link" href="{{ route('owner.website.pages.index') }}">
                                     <i class="menu-icon las la-file-alt"></i>
-                                    <span class="menu-title">@lang('Inner & Legal Pages')</span>
+                                    <span class="menu-title">@lang('Inner Pages')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.offers') }}">
@@ -75,13 +75,13 @@
                             <li class="sidebar-menu-item {{ menuActive('owner.website.settings') }}">
                                 <a class="nav-link" href="{{ route('owner.website.settings') }}">
                                     <i class="menu-icon las la-cog"></i>
-                                    <span class="menu-title">@lang('Branding & Utility Bar')</span>
+                                    <span class="menu-title">@lang('Branding')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.menus') }}">
                                 <a class="nav-link" href="{{ route('owner.website.menus') }}">
                                     <i class="menu-icon las la-sitemap"></i>
-                                    <span class="menu-title">@lang('Multilevel Navigation Tree')</span>
+                                    <span class="menu-title">@lang('Navigation Tree')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.subscribers') }}">
@@ -93,13 +93,13 @@
                             <li class="sidebar-menu-item {{ menuActive('owner.website.features.*') }}">
                                 <a class="nav-link" href="{{ route('owner.website.features.index') }}">
                                     <i class="menu-icon las la-list-ul"></i>
-                                    <span class="menu-title">@lang('Features & Amenities')</span>
+                                    <span class="menu-title">@lang('Features')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.testimonials.*') }}">
                                 <a class="nav-link" href="{{ route('owner.website.testimonials.index') }}">
                                     <i class="menu-icon las la-comments"></i>
-                                    <span class="menu-title">@lang('Testimonials & Reviews')</span>
+                                    <span class="menu-title">@lang('Reviews')</span>
                                 </a>
                             </li>
                             <li class="sidebar-menu-item {{ menuActive('owner.website.sliders.*') }}">
