@@ -67,23 +67,6 @@ Route::controller(OwnerRequestController::class)->name('vendor.')->group(functio
     Route::post('send-form-data/{id}', 'storeFormData')->name('send.form.data');
 });
 
-if (app()->isLocal()) {
-
-
-
-
-
-
-
-
-
-
-
-
-
-// Local-only helper: credit first active owner's wallet balance
-
-
 Route::group([
     'middleware' => ['web', 'maintenance', \App\Http\Middleware\GuestDomainMiddleware::class]
 ], function () {
@@ -143,7 +126,7 @@ Route::group([
     Route::post('/booking/selection', [GuestBookingController::class, 'saveSelection'])->name('guest.booking.selection');
     Route::get('/booking/invoice/download/{booking_number}/{hash}', [GuestBookingController::class, 'downloadInvoice'])->name('guest.invoice.download');
     Route::get('/guest/bookings', [GuestDashboardController::class, 'bookings'])->middleware('auth:guest')->name('guest.bookings');
-    Route::get('/guest/booking/{id}', [GuestDashboardController::class, 'bookingDetail'])->middleware('auth:guest')->name('guest.booking.details');
+    Route::get('/guest/booking/{id}', [GuestDashboardController::class, 'bookingDetails'])->middleware('auth:guest')->name('guest.booking.details');
     Route::post('/guest/booking/check-in/{id}', [GuestDashboardController::class, 'checkIn'])->middleware('auth:guest')->name('guest.booking.checkin');
     Route::post('/guest/booking/check-out/{id}', [GuestDashboardController::class, 'checkOut'])->middleware('auth:guest')->name('guest.booking.checkout');
     Route::get('/guest/payments', [GuestDashboardController::class, 'paymentHistory'])->middleware('auth:guest')->name('guest.payments');
@@ -162,16 +145,9 @@ Route::group([
         Route::get('/booking/kyc', 'bookingKyc')->name('vendor.booking.kyc');
         Route::post('/booking/checkout', 'bookingCheckout')->name('vendor.booking.checkout');
         Route::get('/booking/summary', 'bookingSummary')->name('vendor.booking.summary');
-        Route::get('/page/{slug}', 'pages')->name('vendor.pages');
+        Route::get('/page/{slug}', 'page')->name('vendor.pages');
     });
 });
-
-
-
-
-
-
-}
 
 // Vendor Payment Webhooks
 Route::post('webhook/payment/{gateway}/{owner_id}', [\App\Http\Controllers\Gateway\PaymentController::class, 'vendorWebhook'])->name('webhook.payment');

@@ -60,6 +60,10 @@ use App\Http\Controllers\Owner\Restaurant\ReportController as RestoReportControl
 Route::get('pwa/manifest.json', [\App\Http\Controllers\Owner\PwaController::class, 'manifest'])->name('pwa.manifest');
 Route::get('pwa/service-worker.js', [\App\Http\Controllers\Owner\PwaController::class, 'serviceWorker'])->name('pwa.sw');
 
+// Aliases for vendor.login and vendor.register
+Route::get('vendor/login-alias', [LoginController::class, 'showLoginForm'])->name('vendor.login');
+Route::get('vendor/register-alias', [\App\Http\Controllers\OwnerRequestController::class, 'ownerRequest'])->name('vendor.register');
+
 Route::middleware('owner.guest')->group(function () {
     Route::controller(LoginController::class)->group(function () {
         Route::get('/', 'showLoginForm')->name('login');
@@ -931,6 +935,26 @@ Route::middleware('owner')->group(function () {
                 Route::get('aggregations/{module}', 'getAggregations')->name('aggregations');
             });
 
+            // Custom Report Aliases for Reports View & Builder View Compatibility
+            Route::controller(CustomReportController::class)->prefix('reports/custom')->name('reports.custom.')->group(function () {
+                Route::post('generate', 'generate')->name('generate');
+                Route::get('saved', 'savedReports')->name('saved');
+                Route::get('view/{id}', 'showSavedReport')->name('view');
+                Route::get('download/{id}', 'downloadReport')->name('download');
+                Route::get('template/load/{id}', 'showTemplate')->name('template.load');
+                Route::post('template/save', 'saveTemplate')->name('template.save');
+                Route::get('columns/{module?}', 'getColumns')->name('columns');
+                Route::post('preview', 'preview')->name('preview');
+            });
+
+            Route::controller(CustomReportController::class)->prefix('custom-reports-alias')->name('custom_reports.')->group(function () {
+                Route::get('generate/{id}', 'showSavedReport')->name('generate');
+                Route::get('edit/{id}', 'showTemplate')->name('edit');
+                Route::post('store', 'saveTemplate')->name('store');
+                Route::post('quick-generate', 'generate')->name('quick_generate');
+                Route::post('update/{id}', 'updateTemplate')->name('update');
+            });
+
             // Bar Reports
             Route::controller(\App\Http\Controllers\Owner\BarReportController::class)->prefix('bar/report')->name('bar.report.')->group(function () {
                 Route::get('daily-sales', 'dailySales')->name('daily');
@@ -1232,8 +1256,9 @@ Route::middleware('owner')->group(function () {
                 Route::post('/status/{id}', 'status')->name('status');
             });
 
-            Route::controller(\App\Http\Controllers\Owner\Restaurant\PosController::class)->prefix('pos')->name('pos.')->group(function () {
-                Route::get('/', 'index')->name('index');
+            Route::controller(\App\Http\Controllers\Owner\Bar\BarOrderController::class)->prefix('pos')->name('pos.')->group(function () {
+                Route::get('/', 'pos')->name('index');
+                Route::post('/order', 'placeOrder')->name('order');
             });
             
             Route::controller(\App\Http\Controllers\Owner\PassController::class)->prefix('passes')->name('passes.')->group(function () {
