@@ -1253,3 +1253,11 @@ Route::middleware('owner')->group(function () {
     });
 
 });
+
+    // In-Room Guest Service Requests
+    Route::controller('GuestRequestController')->prefix('guest-requests')->name('guest_requests.')->group(function(){
+        Route::get('/', 'index')->name('index');
+        Route::get('/live-api', 'liveApi')->name('live_api');
+        Route::post('/{id}/status', 'updateStatus')->name('status');
+    });
+

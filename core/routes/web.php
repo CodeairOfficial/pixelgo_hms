@@ -353,3 +353,10 @@ Route::prefix('privacy')->group(function () {
     Route::get('/export', [DpdpController::class, 'exportData'])->name('dpdp.export');
     Route::post('/erasure-request', [DpdpController::class, 'requestErasure'])->name('dpdp.erasure.request');
 });
+
+// Public In-Room QR Code Guest Service
+Route::controller(App\Http\Controllers\InRoomServiceController::class)->prefix('room-service')->name('room_service.')->group(function(){
+    Route::get('/{hotel_slug}/{room_number}', 'show')->name('show');
+    Route::post('/submit', 'submit')->name('submit');
+});
+
