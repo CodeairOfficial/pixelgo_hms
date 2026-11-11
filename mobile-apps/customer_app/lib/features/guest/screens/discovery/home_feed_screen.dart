@@ -442,7 +442,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           )
         else
           SizedBox(
-            height: 248,
+            height: 272,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -483,8 +483,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               child: logo != null && logo.isNotEmpty
                   ? Image.network(logo, height: 96, width: double.infinity, fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _vendorPlaceholder(name))
-                  : _vendorPlaceholder(name),
+                      errorBuilder: (_, _, _) => _vendorPhoto())
+                  : _vendorPhoto(),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
@@ -492,7 +492,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: MistralType.card),
                   const SizedBox(height: 4),
@@ -528,18 +528,15 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 
-  Widget _vendorPlaceholder(String name) {
-    return Container(
+  /// Vendor photo when the vendor has no logo (the API returns logo null
+  /// for every vendor today): a real hotel-room photo bundled with the app.
+  /// Never a grey box with a letter — that reads as a broken image.
+  Widget _vendorPhoto() {
+    return Image.asset(
+      'assets/images/vendor_placeholder.png',
       height: 96,
       width: double.infinity,
-      color: MistralColors.bgSoft,
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : 'P',
-          style: MistralType.display.copyWith(
-              fontWeight: FontWeight.w700, color: MistralColors.muted),
-        ),
-      ),
+      fit: BoxFit.cover,
     );
   }
 
@@ -681,7 +678,7 @@ class _HomeSkeleton extends StatelessWidget {
           Container(height: 20, width: 160, color: MistralColors.bgTert),
           const SizedBox(height: 12),
           SizedBox(
-            height: 248,
+            height: 272,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: 3,

@@ -23,14 +23,16 @@
     "home-discover": {
       "shot": "e2e-shots/home-discover.png",
       "status": "OK",
-      "stddev": 55.3,
-      "size": 39651
+      "stddev": 63.9,
+      "size": 67492,
+      "note": "§14 re-shoot: vendor name wraps to 2 lines in full (The Grand Indian Hospitality), real hotel-room photo replaces the grey letter box, rail height 248 -> 272"
     },
     "search": {
       "shot": "e2e-shots/search.png",
       "status": "OK",
-      "stddev": 33.6,
-      "size": 67497
+      "stddev": 20.2,
+      "size": 25579,
+      "note": "§14 re-shoot: one row per vendor (1 vendor · All places · Mumbai) instead of 10 identical outlet rows; vendor card shows photo, full name, 10 outlets, 5 module chips"
     },
     "demo-request": {
       "shot": "e2e-shots/demo-request.png",

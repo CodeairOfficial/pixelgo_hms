@@ -809,9 +809,188 @@ FLUTTER-WORK-LOG.md:388-390) and the list loaded.
 - guest-statics re-run also refreshed login/register/demo-request
   (byte-identical to §12: no code changed there).
 
+## 13. Sixth session — dead space after header: forgot-password fix + city picker check (2026-11-11 ~23:05 IST, new agent)
+
+User looked at the 7 screenshots and flagged the "pick a city" screen:
+content starts far too low, big empty space right after the header.
+
+### 13.1 Root cause — forgot-password: `Center` vertically centered the card
+
+`forgot_password_screen.dart` wrapped the form card in
+`body: Center(child: Container(...))`, so the small card sat in the
+middle of the 844px viewport with ~35-40% dead space above it.
+Fix (same file only): `body: SingleChildScrollView(padding: 20,
+child: Center(child: Container(maxWidth: 480, padding: 20, ...)))`
+with the inner redundant `SingleChildScrollView` removed. Card now
+flows directly under the AppBar at the standard 20px page padding.
+No ad-hoc sizes introduced; MistralType + 48-tall button spec
+unchanged. `flutter analyze` on the file: no issues; full-app
+analyze: 0 errors, 0 warnings (42 pre-existing info lints only).
+
+### 13.2 City picker screen — NO dead space (verified by screenshot)
+
+`location_picker_screen.dart` uses `CustomScrollView` + `SliverAppBar`
+with content flowing from the top (8px gap, then Use Current Location
+button, search field, city list). No `Center` wrapper on the content
+path. New extra shot `e2e-shots/city-picker.png` proves it: header,
+button, search, Mumbai (8 venues), Lonavala (1), Alibaug (1) all flow
+from the top. The home empty state `_buildPickCity` (padding 20,24)
+also flows from the top. Note: the picker still uses ad-hoc sizes
+(fontSize 17/13/12, radius 14, 52-tall button) — pre-existing, out of
+this fix's scope, flagged for a later design pass if the user wants it.
+First picker attempt hit the error state (`Failed to fetch,
+uri=https://pixelgo.live/api/public/locations`): the rebuild had used
+the default `BASE_DOMAIN=https://pixelgo.live`, which the sandbox
+proxy blocks for the browser (curl reaches it fine). Rebuilt with
+`--dart-define=BASE_DOMAIN=http://127.0.0.1:8000` per §11 (see
+FLUTTER-WORK-LOG.md:388-390) and the list loaded.
+
+### 13.3 Re-shoot (shoot2.py, same method as §12.6)
+
+- `forgot-password.png` 16,080 B, stddev 46.5 — card directly under
+  the header, no dead space above; empty area below is just end of
+  content on a tall viewport.
+- `city-picker.png` 23,476 B, stddev 20.9 — EXTRA shot, not one of
+  the 7. Both viewed by the agent.
+- guest-statics re-run also refreshed login/register/demo-request
+  (byte-identical to §12: no code changed there).
+
 ### 13.4 Git
 
 - Commit on beta (this session): forgot-password layout fix (1 file)
   + FLUTTER-WORK-LOG.md §13 + re-shot forgot-password.png +
   city-picker.png + report.json. NOT pushed, no version bump, no
   release. No Group 1/2 payment files touched.
+
+## 14. Seventh session — Phase 1 remaining nits: vendor name truncation, grey photo box, search all-one-vendor (2026-11-12 ~00:30 IST, new agent)
+
+User said yes to fixing the two held nits. All three root causes were
+verified against the LIVE local API before any code changed — none
+guessed. ub-mode followed: failing test first for the pure grouping
+function, smallest edits, analyze + tests + real-UI screenshots as
+proof. Worked in `mobile-apps/customer_app` only; no backend change.
+
+### 14.1 Root causes (live API, `http://127.0.0.1:8000`)
+
+- Truncation: the home vendor card is 180 wide and the name used
+  `maxLines: 1, ellipsis` — "The Grand Indian Hospitality" (29 chars)
+  rendered "The Grand Indian Ho…". Pure layout, not data.
+- Grey box: the DB has exactly TWO vendors total
+  (`/api/public/vendors` total 2) — "The Grand Indian Hospitality"
+  (10 outlets, Mumbai) and "Hans Ojha" (0 outlets) — and BOTH have
+  `logo: null`; every outlet has `logo: null` and every module
+  `hero_image: null`. There is NO real vendor photo anywhere in the
+  DB, so the card always fell through to `_vendorPlaceholder`, a grey
+  box with the first letter ("T"). Not a load failure — a data void.
+- Search 10 rows, one vendor: the search screen flattens every
+  vendor's outlets into one list, and Mumbai has exactly ONE vendor
+  with outlets, so all 10 rows were that vendor's outlets — all named
+  "The Grand Indian Hospitality Pvt Ltd", differing only by address.
+  Not an API bug: the API is correct, the screen showed the wrong
+  granularity.
+
+### 14.2 FIX 1 — vendor name wraps in full (home card)
+
+`home_feed_screen.dart` `_buildVendorCard`: name `maxLines: 1` →
+`maxLines: 2` (ellipsis only if a name ever exceeds two lines).
+"The Grand Indian Hospitality" now renders "The Grand Indian" /
+"Hospitality" in full. Rail height 248 → 272 (and the `_HomeSkeleton`
+to match) so the extra line plus all 5 module chips stay inside the
+card — measured content is ~268px, 272 leaves headroom. No ad-hoc
+sizes: card text still MistralType.card.
+
+### 14.3 FIX 2 — real photo instead of the grey letter box (home card)
+
+- Placeholder photo: `assets/images/hotel/cover/68b84dde04e601756909022.png`
+  from the platform's own seeded imagery — a clean hotel-room photo
+  with NO third-party brand signage (the other hotel covers show
+  "fab HOTELS" / "DESTINY HOTELS" signs, so they were rejected).
+  Copied to `mobile-apps/customer_app/assets/images/vendor_placeholder.png`
+  and declared in `pubspec.yaml` assets. The template's own
+  `assets/images/default.png` was also rejected: it IS a grey box with
+  an image icon.
+- `_vendorPlaceholder(name)` (grey box + first letter) DELETED.
+  `_vendorPhoto()` returns the bundled photo; the card uses it when
+  `logo` is null AND in the `Image.network` errorBuilder when a logo
+  URL fails. When a vendor later uploads a logo, the network image
+  shows and the placeholder is never used.
+
+### 14.4 FIX 3 — search shows distinct vendors, not outlets
+
+- Pure function `lib/features/guest/search/vendor_grouping.dart`:
+  `groupOutletsByVendor` groups the flattened outlet list by
+  `_vendor_slug` (first-seen order, slug-less outlets dropped), each
+  group carrying name, city, outlet count, per-module counts.
+- TDD: `test/vendor_grouping_test.dart` written FIRST (3 tests: 10
+  outlets of 1 vendor → 1 group with module counts 2/2/2/2/2; 2
+  vendors stay 2 groups in order; slug-less/empty → empty). Failed
+  before the function existed, 3/3 pass after.
+- `guest_search_screen.dart` now renders one card per vendor:
+  photo thumbnail, full name (`maxLines: 2`), "N outlets · City",
+  module chips, chevron. Tap opens vendor detail
+  (`/discover/vendor/$slug`) instead of an outlet. Header changed
+  from "10 places" to "1 vendor · All places · Mumbai". The search
+  query and module filter still flow through `fetchVendors(search:)`
+  unchanged.
+
+### 14.5 Verification
+
+- `flutter analyze`: 0 errors, 0 warnings (42 pre-existing info
+  lints, same count as §12).
+- `flutter test`: 6/6 pass (3 new grouping + 3 Mistral theme).
+- HTML renderer note: the brief said shoot with the HTML renderer,
+  but this Flutter SDK has NO `--web-renderer` flag (removed
+  upstream; `flutter build web -h` lists no renderer option — the
+  HTML renderer no longer exists in this SDK). Built with the default
+  renderer and shot with the proven shoot2.py method from §12/§13
+  (persistent guest profile, real UI city pick, double capture).
+  The "CanvasKit wedge" from §11 was the LogService bug, already
+  fixed — CanvasKit itself is not wedging.
+- Rebuilt with `--dart-define=BASE_DOMAIN=http://127.0.0.1:8000`
+  (per §13.2). Fresh guest profile (`rm -rf e2e-profile-guest`,
+  §12.6 gotcha). `shoot2.py home-mumbai` (CHOOSE CITY 195,327;
+  Mumbai 195,261). Both new shots VIEWED by the agent:
+  - `home-discover.png` 67,492 B, stddev 63.9 — real hotel-room photo
+    on the card, full name on two lines, all 5 chips inside the card.
+  - `search.png` 25,579 B, stddev 20.2 — "1 vendor · All places ·
+    Mumbai", one vendor card with photo, full name, "10 outlets ·
+    Mumbai", 5 module chips.
+- Real UI login verified: the §12 test account
+  `fluttertest@pixelgo.local` was GONE from the live DB (a watchdog
+  DB restore after a VM wipe rolled the DB back to the dump, which
+  predates the account) — so the first login-submit run landed on the
+  guest home and the profile shot showed the verify flow. Recreated
+  the account the honest way (real `POST /api/register`, then tinker
+  on the LIVE DB only: ev=1, sv=1, profile_complete=1, id 4 again,
+  same as §12.5). Fresh authed profile + `shoot2.py login-submit`:
+  profile shot is the logged-in "Flutter Test" profile
+  (fluttertest@pixelgo.local, "Log out" visible), 37,786 B — same as
+  §12. (The printed after-login URL still said `/#/login` at +8s;
+  §12.6 timing quirk — the screenshots, not the printed URL, are the
+  proof.) No auth code was changed in this session.
+- `e2e-shots/report.json` updated for the two re-shot routes.
+
+### 14.6 Still open (not in this fix's scope)
+
+- "Book by occasion" tiles on home still truncate the outlet name
+  ("The Grand Indian H…") — same truncation pattern, different
+  component; needs its own pass (tile is a fixed 2-column grid cell,
+  a 2-line name needs a layout rethink there).
+- Vendor detail hero still has no photo (`hero_image` is null in the
+  API) — the same bundled placeholder could be applied there in a
+  later pass.
+- One console 404 during the home-mumbai shoot (unidentified
+  resource, single line, shots unaffected — the placeholder photo
+  visibly loaded in both shots).
+- The test account will vanish again on the next DB restore; the
+  §12.5/§14.5 register+tinker recipe is the recovery path.
+
+### 14.7 Git
+
+- Commit on beta (this session): home card name wrap + rail/skeleton
+  height (`home_feed_screen.dart`), placeholder asset + pubspec,
+  vendor grouping function + unit test, search vendor cards
+  (`guest_search_screen.dart`), FLUTTER-WORK-LOG.md §14, re-shot
+  home-discover.png + search.png + profile.png + report.json. NOT
+  pushed (redesign agent owns beta push timing), no version bump, no
+  release. No Group 1/2 payment files touched. No backend change.

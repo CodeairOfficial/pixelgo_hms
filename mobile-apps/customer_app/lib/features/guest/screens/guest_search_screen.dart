@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import '../search/vendor_grouping.dart';
 import '../providers/discovery_provider.dart';
 import 'discovery/location_picker_screen.dart';
 
-/// Search results: real outlets from real vendor data. A vendor's outlets
-/// are fetched from GET /api/public/vendors/{slug} (the vendors list has
-/// no outlet arrays). No hardcoded listings, no prices, no ratings — the
-/// list endpoint hardcodes 4.0 server-side, so ratings are never shown.
+/// Search results: one row per vendor, never one row per outlet. Mumbai has
+/// a single vendor with 10 outlets, so the old outlet list rendered 10
+/// near-identical rows. Grouping lives in vendor_grouping.dart (unit-tested).
+/// A vendor's outlets are fetched from GET /api/public/vendors/{slug} (the
+/// vendors list has no outlet arrays). No hardcoded listings, no prices, no
+/// ratings — the list endpoint hardcodes 4.0 server-side, so ratings are
+/// never shown.
 class GuestSearchScreen extends StatefulWidget {
   const GuestSearchScreen({super.key});
 
@@ -29,7 +33,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
 
   bool _loading = false;
   String? _error;
-  final List<Map<String, dynamic>> _outlets = [];
+  final List<VendorSearchGroup> _vendors = [];
   final _searchCtrl = TextEditingController();
   Timer? _searchDebounce;
 
@@ -59,14 +63,14 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
       setState(() {
         _loading = false;
         _error = null;
-        _outlets.clear();
+        _vendors.clear();
       });
       return;
     }
     setState(() {
       _loading = true;
       _error = null;
-      _outlets.clear();
+      _vendors.clear();
     });
     try {
       await provider.fetchVendors(search: search);
@@ -95,7 +99,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
       }
       if (!mounted) return;
       setState(() {
-        _outlets.addAll(results);
+        _vendors.addAll(groupOutletsByVendor(results));
         _loading = false;
       });
     } catch (e) {
@@ -107,9 +111,9 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
     }
   }
 
-  void _openOutlet(int outletId) {
-    if (outletId <= 0) return;
-    context.push('/guest/hotel/$outletId');
+  void _openVendor(String slug) {
+    if (slug.isEmpty) return;
+    context.push('/discover/vendor/$slug');
   }
 
   @override
@@ -141,7 +145,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
               ? const Center(child: CircularProgressIndicator(color: MistralColors.steel950))
               : _error != null
                   ? _buildError()
-                  : _outlets.isEmpty
+                  : _vendors.isEmpty
                       ? _buildEmpty(provider, moduleLabel)
                       : _buildResults(provider, moduleLabel),
     );
@@ -246,21 +250,16 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Text(
-            '${_outlets.length} ${_outlets.length == 1 ? 'place' : 'places'} · $moduleLabel · ${provider.selectedCity}',
+            '${_vendors.length} ${_vendors.length == 1 ? 'vendor' : 'vendors'} · $moduleLabel · ${provider.selectedCity}',
             style: MistralType.caption,
           ),
         ),
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            itemCount: _outlets.length,
+            itemCount: _vendors.length,
             itemBuilder: (context, index) {
-              final outlet = _outlets[index];
-              final name = outlet['name']?.toString() ?? 'Outlet';
-              final vendorName = outlet['_vendor_name']?.toString() ?? '';
-              final address = outlet['address']?.toString() ?? '';
-              final module = outlet['module']?.toString() ?? '';
-              final id = (outlet['id'] as num?)?.toInt() ?? 0;
+              final vendor = _vendors[index];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Material(
@@ -271,29 +270,18 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => _openOutlet(id),
+                    onTap: () => _openVendor(vendor.slug),
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: MistralColors.bgSoft,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              module == 'restaurant'
-                                  ? Icons.restaurant_outlined
-                                  : module == 'bar'
-                                      ? Icons.local_bar_outlined
-                                      : module == 'banquet'
-                                          ? Icons.celebration_outlined
-                                          : module == 'resort'
-                                              ? Icons.pool_outlined
-                                              : Icons.hotel_outlined,
-                              color: MistralColors.ink,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.asset(
+                              'assets/images/vendor_placeholder.png',
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -301,29 +289,37 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(name,
-                                    maxLines: 1,
+                                Text(vendor.name,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: MistralType.card),
                                 const SizedBox(height: 4),
                                 Text(
-                                  [vendorName, address].where((s) => s.isNotEmpty).join(' · '),
-                                  maxLines: 2,
+                                  '${vendor.outletCount} ${vendor.outletCount == 1 ? 'outlet' : 'outlets'}'
+                                  '${vendor.city.isNotEmpty ? ' · ${vendor.city}' : ''}',
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: MistralType.caption,
                                 ),
-                                if (module.isNotEmpty) ...[
+                                if (vendor.moduleCounts.isNotEmpty) ...[
                                   const SizedBox(height: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: MistralColors.bgSoft,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      _moduleLabels[module] ?? module,
-                                      style: MistralType.chip,
-                                    ),
+                                  Wrap(
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    children: vendor.moduleCounts.entries.map((e) {
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: MistralColors.bgSoft,
+                                          borderRadius: BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          '${_moduleLabels[e.key] ?? e.key} · ${e.value}',
+                                          style: MistralType.chip,
+                                        ),
+                                      );
+                                    }).toList(),
                                   ),
                                 ],
                               ],
