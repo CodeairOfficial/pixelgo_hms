@@ -3,12 +3,23 @@
     
     $activeApp = session('active_admin_app', 'dashboard');
     $appMap = [
-        'dashboard' => ['dashboard', 'gst_reports'],
+        'dashboard' => ['dashboard', 'demo_requests', 'contact_submissions', 'gst_reports'],
         'users' => ['manage_users', 'manage_hotels', 'vendor_requests', 'manage_resellers'],
         'finance' => ['deposits', 'withdrawals', 'plans_group'],
         'settings' => ['system_setting', 'cloudflare_settings', 'hotel_attributes', 'manage_locations', 'custom_domains', 'ads'],
         'support' => ['support_ticket', 'contact_submissions', 'demo_requests', 'reports', 'report_and_request', 'extra']
     ];
+
+    // Auto-detect active app if current route matches an app section
+    foreach ($appMap as $appName => $keys) {
+        foreach ($keys as $k) {
+            if (isset($sideBarLinks[$k]['menu_active']) && request()->routeIs($sideBarLinks[$k]['menu_active'])) {
+                $activeApp = $appName;
+                break 2;
+            }
+        }
+    }
+
     $allowedKeys = $appMap[$activeApp] ?? $appMap['dashboard'];
     
     // Filter the sidebar links to only include the allowed keys
