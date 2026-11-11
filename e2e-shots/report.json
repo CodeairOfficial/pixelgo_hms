@@ -1,5 +1,5 @@
 {
-  "method": "shoot2.py (persistent contexts, real UI city pick + UI login, Mumbai, double-capture font fix)",
+  "method": "shoot2.py (persistent contexts, real UI city pick + UI login, Mumbai, double-capture font fix) + layout fix re-shoot 2026-11-11 ~23:05 IST",
   "routes": {
     "login": {
       "shot": "e2e-shots/login.png",
@@ -17,7 +17,8 @@
       "shot": "e2e-shots/forgot-password.png",
       "status": "OK",
       "stddev": 46.5,
-      "size": 16203
+      "size": 16080,
+      "note": "Center() dead space removed; card now flows directly under the AppBar (20px page padding)"
     },
     "home-discover": {
       "shot": "e2e-shots/home-discover.png",
@@ -42,6 +43,13 @@
       "status": "OK",
       "stddev": 47.0,
       "size": 37786
+    },
+    "city-picker": {
+      "shot": "e2e-shots/city-picker.png",
+      "status": "OK",
+      "stddev": 20.9,
+      "size": 23476,
+      "note": "Extra shot, not one of the 7. No dead space: header, Use Current Location, search, city list (Mumbai 8, Lonavala 1, Alibaug 1) flow from the top"
     }
   }
 }

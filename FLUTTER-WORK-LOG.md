@@ -762,3 +762,56 @@ visually-grounded coordinates (CanvasKit has no DOM); `document.fonts
 - `mobile-apps/shared_core/analysis_options.yaml` shows a 3-line
   analyzer-exclude change in git status — pre-existing, NOT mine,
   left uncommitted. No Group 1/2 payment files touched.
+
+## 13. Sixth session — dead space after header: forgot-password fix + city picker check (2026-11-11 ~23:05 IST, new agent)
+
+User looked at the 7 screenshots and flagged the "pick a city" screen:
+content starts far too low, big empty space right after the header.
+
+### 13.1 Root cause — forgot-password: `Center` vertically centered the card
+
+`forgot_password_screen.dart` wrapped the form card in
+`body: Center(child: Container(...))`, so the small card sat in the
+middle of the 844px viewport with ~35-40% dead space above it.
+Fix (same file only): `body: SingleChildScrollView(padding: 20,
+child: Center(child: Container(maxWidth: 480, padding: 20, ...)))`
+with the inner redundant `SingleChildScrollView` removed. Card now
+flows directly under the AppBar at the standard 20px page padding.
+No ad-hoc sizes introduced; MistralType + 48-tall button spec
+unchanged. `flutter analyze` on the file: no issues; full-app
+analyze: 0 errors, 0 warnings (42 pre-existing info lints only).
+
+### 13.2 City picker screen — NO dead space (verified by screenshot)
+
+`location_picker_screen.dart` uses `CustomScrollView` + `SliverAppBar`
+with content flowing from the top (8px gap, then Use Current Location
+button, search field, city list). No `Center` wrapper on the content
+path. New extra shot `e2e-shots/city-picker.png` proves it: header,
+button, search, Mumbai (8 venues), Lonavala (1), Alibaug (1) all flow
+from the top. The home empty state `_buildPickCity` (padding 20,24)
+also flows from the top. Note: the picker still uses ad-hoc sizes
+(fontSize 17/13/12, radius 14, 52-tall button) — pre-existing, out of
+this fix's scope, flagged for a later design pass if the user wants it.
+First picker attempt hit the error state (`Failed to fetch,
+uri=https://pixelgo.live/api/public/locations`): the rebuild had used
+the default `BASE_DOMAIN=https://pixelgo.live`, which the sandbox
+proxy blocks for the browser (curl reaches it fine). Rebuilt with
+`--dart-define=BASE_DOMAIN=http://127.0.0.1:8000` per §11 (see
+FLUTTER-WORK-LOG.md:388-390) and the list loaded.
+
+### 13.3 Re-shoot (shoot2.py, same method as §12.6)
+
+- `forgot-password.png` 16,080 B, stddev 46.5 — card directly under
+  the header, no dead space above; empty area below is just end of
+  content on a tall viewport.
+- `city-picker.png` 23,476 B, stddev 20.9 — EXTRA shot, not one of
+  the 7. Both viewed by the agent.
+- guest-statics re-run also refreshed login/register/demo-request
+  (byte-identical to §12: no code changed there).
+
+### 13.4 Git
+
+- Commit on beta (this session): forgot-password layout fix (1 file)
+  + FLUTTER-WORK-LOG.md §13 + re-shot forgot-password.png +
+  city-picker.png + report.json. NOT pushed, no version bump, no
+  release. No Group 1/2 payment files touched.

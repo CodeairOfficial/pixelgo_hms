@@ -130,41 +130,41 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Scaffold(
       backgroundColor: MistralColors.bg,
       appBar: AppBar(title: Text(AppStrings.t(context, 'auth.forgot_password'))),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 480),
-          margin: const EdgeInsets.all(20),
-          padding: const EdgeInsets.all(20),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 480),
+            padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: MistralColors.surface,
             border: Border.all(color: MistralColors.line),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _stepIndicator(),
-                const SizedBox(height: 24),
-                if (_error != null)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFDECEA),
-                      border: Border.all(color: MistralColors.red),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(_error!.replaceFirst('Exception: ', ''),
-                        style: MistralType.body.copyWith(color: MistralColors.redDark)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _stepIndicator(),
+              const SizedBox(height: 24),
+              if (_error != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDECEA),
+                    border: Border.all(color: MistralColors.red),
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                if (_error != null) const SizedBox(height: 16),
-                if (_step == 0) ..._buildRequestStep(),
-                if (_step == 1) ..._buildVerifyStep(),
-                if (_step == 2) ..._buildResetStep(),
-              ],
-            ),
+                  child: Text(_error!.replaceFirst('Exception: ', ''),
+                      style: MistralType.body.copyWith(color: MistralColors.redDark)),
+                ),
+              if (_error != null) const SizedBox(height: 16),
+              if (_step == 0) ..._buildRequestStep(),
+              if (_step == 1) ..._buildVerifyStep(),
+              if (_step == 2) ..._buildResetStep(),
+            ],
           ),
         ),
+      ),
       ),
     );
   }
