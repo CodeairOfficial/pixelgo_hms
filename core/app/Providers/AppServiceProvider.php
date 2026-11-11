@@ -62,6 +62,19 @@ class AppServiceProvider extends ServiceProvider
             'room_type'      => \App\Models\RoomType::class,
             'resort_package' => \App\Models\ResortPackage::class,
             'event_venue'    => \App\Models\EventVenue::class,
+            // Sanctum tokenables — WITHOUT these, every API login/register
+            // 500s: Sanctum's createToken() calls getMorphClass(), which
+            // throws ClassMorphViolationException ("No morph map defined
+            // for model [App\Models\User]") under enforceMorphMap.
+            // Tokenable models are the six HasApiTokens models. Existing
+            // tokens stored with the FQCN still resolve: getMorphedModel()
+            // falls back to the stored value when it is not an alias.
+            'user'           => \App\Models\User::class,
+            'owner'          => \App\Models\Owner::class,
+            'admin'          => \App\Models\Admin::class,
+            'guest'          => \App\Models\Guest::class,
+            'guest_account'  => \App\Models\GuestAccount::class,
+            'reseller'       => \App\Models\Reseller::class,
         ]);
 
         if (function_exists('ini_get') && ini_get('zlib.output_compression')) {
