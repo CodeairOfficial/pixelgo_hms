@@ -1,57 +1,65 @@
 {
-  "method": "shoot2.py (persistent contexts, real UI city pick + UI login, Mumbai, double-capture font fix) + layout fix re-shoot 2026-11-11 ~23:05 IST",
-  "routes": {
-    "login": {
-      "shot": "e2e-shots/login.png",
-      "status": "OK",
-      "stddev": 52.5,
-      "size": 29110
-    },
-    "register": {
-      "shot": "e2e-shots/register.png",
-      "status": "OK",
-      "stddev": 50.8,
-      "size": 41289
-    },
-    "forgot-password": {
-      "shot": "e2e-shots/forgot-password.png",
-      "status": "OK",
-      "stddev": 46.5,
-      "size": 16080,
-      "note": "Center() dead space removed; card now flows directly under the AppBar (20px page padding)"
-    },
-    "home-discover": {
-      "shot": "e2e-shots/home-discover.png",
-      "status": "OK",
-      "stddev": 63.9,
-      "size": 67492,
-      "note": "§14 re-shoot: vendor name wraps to 2 lines in full (The Grand Indian Hospitality), real hotel-room photo replaces the grey letter box, rail height 248 -> 272"
-    },
-    "search": {
-      "shot": "e2e-shots/search.png",
-      "status": "OK",
-      "stddev": 20.2,
-      "size": 25579,
-      "note": "§14 re-shoot: one row per vendor (1 vendor · All places · Mumbai) instead of 10 identical outlet rows; vendor card shows photo, full name, 10 outlets, 5 module chips"
-    },
-    "demo-request": {
-      "shot": "e2e-shots/demo-request.png",
-      "status": "OK",
-      "stddev": 51.7,
-      "size": 32449
-    },
-    "profile": {
-      "shot": "e2e-shots/profile.png",
-      "status": "OK",
-      "stddev": 47.0,
-      "size": 37786
-    },
-    "city-picker": {
-      "shot": "e2e-shots/city-picker.png",
-      "status": "OK",
-      "stddev": 20.9,
-      "size": 23476,
-      "note": "Extra shot, not one of the 7. No dead space: header, Use Current Location, search, city list (Mumbai 8, Lonavala 1, Alibaug 1) flow from the top"
-    }
+ "method": "shoot2.py (persistent contexts, real UI city pick + UI login, Mumbai, double-capture font fix) + layout fix re-shoot 2026-11-11 ~23:05 IST",
+ "routes": {
+  "login": {
+   "shot": "e2e-shots/login.png",
+   "status": "OK",
+   "stddev": 52.5,
+   "size": 29110
+  },
+  "register": {
+   "shot": "e2e-shots/register.png",
+   "status": "OK",
+   "stddev": 50.8,
+   "size": 41289
+  },
+  "forgot-password": {
+   "shot": "e2e-shots/forgot-password.png",
+   "status": "OK",
+   "stddev": 46.5,
+   "size": 16080,
+   "note": "Center() dead space removed; card now flows directly under the AppBar (20px page padding)"
+  },
+  "home-discover": {
+   "shot": "e2e-shots/home-discover.png",
+   "status": "OK",
+   "stddev": 64.4,
+   "size": 70081,
+   "note": "\u00a715 re-shoot: occasion tiles show full outlet name on 2 lines (The Grand Indian Hospitality Pvt Ltd), no truncation; tile aspect 2.2 -> 1.5"
+  },
+  "search": {
+   "shot": "e2e-shots/search.png",
+   "status": "OK",
+   "stddev": 20.2,
+   "size": 25579,
+   "note": "\u00a714 re-shoot: one row per vendor (1 vendor \u00b7 All places \u00b7 Mumbai) instead of 10 identical outlet rows; vendor card shows photo, full name, 10 outlets, 5 module chips"
+  },
+  "demo-request": {
+   "shot": "e2e-shots/demo-request.png",
+   "status": "OK",
+   "stddev": 51.7,
+   "size": 32449
+  },
+  "profile": {
+   "shot": "e2e-shots/profile.png",
+   "status": "OK",
+   "stddev": 47.0,
+   "size": 37786,
+   "note": "\u00a715 re-shoot: real UI login as Flutter Test (fluttertest@pixelgo.local), fresh authed profile"
+  },
+  "city-picker": {
+   "shot": "e2e-shots/city-picker.png",
+   "status": "OK",
+   "stddev": 20.9,
+   "size": 23476,
+   "note": "Extra shot, not one of the 7. No dead space: header, Use Current Location, search, city list (Mumbai 8, Lonavala 1, Alibaug 1) flow from the top"
+  },
+  "vendor-detail": {
+   "shot": "e2e-shots/vendor-detail.png",
+   "status": "OK",
+   "stddev": 78.7,
+   "size": 120690,
+   "note": "\u00a715 NEW: hero shows the seeded hotel-room photo (cover/banner/image all null in API); single scrim kept for title legibility"
   }
+ }
 }

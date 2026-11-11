@@ -994,3 +994,117 @@ sizes: card text still MistralType.card.
   home-discover.png + search.png + profile.png + report.json. NOT
   pushed (redesign agent owns beta push timing), no version bump, no
   release. No Group 1/2 payment files touched. No backend change.
+
+## 15. Eighth session — Phase 1 final pass: occasion-tile truncation + vendor-detail hero photo (2026-11-12 ~00:47 IST, new agent)
+
+Parent brief: the two items §14.6 left open. Both root causes were
+re-verified against the LIVE local API and the §14 screenshots before
+any code changed — none guessed. ub-mode followed: smallest edits,
+one decision in one place, analyze + existing tests + real-UI
+screenshots as proof. Worked in `mobile-apps/customer_app` only; no
+backend change, no auth code change.
+
+### 15.1 Root causes (re-verified)
+
+- Occasion tiles: reproduced in `home-discover.png` (§14 shot) — all
+  four "Book by occasion" tiles show "The Grand Indian H…". The tile
+  is a fixed 2-column grid cell (`childAspectRatio: 2.2`, tile 169px
+  wide, text column ~115px after icon + padding) and the outlet name
+  used `maxLines: 1, ellipsis`. "The Grand Indian Hospitality Pvt
+  Ltd" cannot fit on one 12px line — pure layout, not data. Note the
+  occasion label itself also wraps ("Weekend" / "Getaway", 2 lines),
+  so the height budget must cover label 2 lines + name 2 lines.
+- Vendor-detail hero: live `GET /api/public/vendors/grandindian`
+  returns NO cover/banner/image keys at all, `logo: null`, and every
+  module `hero_image: null` — same data void as §14.1. The hero
+  always fell through to `_coverPlaceholder`, a primary-colour
+  gradient container with no photo. Route is `/discover/vendor/:slug`
+  (slug `grandindian`).
+
+### 15.2 FIX 1 — occasion-tile name wraps in full (home)
+
+`home_feed_screen.dart` `_buildOccasions`, smallest edit:
+- outlet name `maxLines: 1` → `maxLines: 2` (ellipsis only if a
+  name ever exceeds two lines, same pattern as §14.2).
+- `childAspectRatio: 2.2` → `1.5`. Measured budget at 390px: tile
+  169px wide → 112.7px tall, 24px padding → 88.7px content height;
+  worst case label 2 lines (2 × 21px bodyStrong) + name 2 lines
+  (2 × 16.8px caption) = 75.6px, 13px slack. No ad-hoc sizes: name
+  still MistralType.caption, label still MistralType.bodyStrong.
+- No unit test added: the tile is a private builder on the screen
+  state with a live provider behind it — no honest pure function to
+  extract, and ub-mode says do not write a bad test. Proof is
+  analyze + existing tests + the viewed screenshot below.
+
+### 15.3 FIX 2 — vendor-detail hero shows the seeded photo
+
+`vendor_detail_screen.dart`: `_coverPlaceholder` (gradient container)
+DELETED as a visual; it now returns the same bundled asset as the
+home card (§14.3), `assets/images/vendor_placeholder.png`
+(`BoxFit.cover`). The `FlexibleSpaceBar` background was restructured
+into ONE Stack — photo-or-placeholder underneath, ONE scrim on top —
+so the scrim is not duplicated between the cover branch and the
+fallback (previously the errorBuilder path could have stacked two
+scrims). When a vendor later uploads a cover/banner/image, the
+network image shows and the placeholder is never used; the
+`errorBuilder` still falls back to the photo on load failure.
+
+### 15.4 Verification
+
+- `flutter analyze`: 0 errors, 0 warnings (42 pre-existing info
+  lints, same count as §12/§14).
+- `flutter test`: 6/6 pass (3 grouping + 3 Mistral theme).
+- Rebuilt with `--dart-define=BASE_DOMAIN=http://127.0.0.1:8000`.
+  Fresh guest profile (`rm -rf e2e-profile-guest`, §12.6 gotcha).
+  `shoot2.py home-mumbai` (CHOOSE CITY 195,327; Mumbai 195,261)
+  + NEW stage `shoot2.py vendor-detail` (direct route
+  `/#/discover/vendor/grandindian`, added to the gitignored workdir
+  tool — no city selection needed, the detail fetches by slug).
+  All three new shots VIEWED by the agent:
+  - `home-discover.png` 70,081 B, stddev 64.4 — all 4 occasion
+    tiles show "The Grand Indian / Hospitality Pvt Ltd" in full, no
+    truncation, no mid-word cut. Vendor card unchanged (photo +
+    2-line name + 5 chips).
+  - `vendor-detail.png` 120,690 B, stddev 78.7 — NEW shot: hero
+    shows the seeded hotel-room photo, title legible over the scrim.
+  - `search.png` 25,579 B, stddev 20.2 — re-shot unchanged (still
+    "1 vendor · All places · Mumbai").
+- Real UI login verified: curl login as `fluttertest@pixelgo.local`
+  succeeds (id 4, flags ev=1 sv=1 profile_complete=1 in live DB).
+  First `login-submit` run used the STALE authed profile (stored
+  token, `_user` never populated on boot, so `/guest/profile`
+  redirected to `/verify` — `needsVerification` is true until a
+  fresh login populates `_user`; pre-existing app behaviour, not a
+  regression). Fresh authed profile (`rm -rf e2e-profile-authed`)
+  + `login-submit` (email 195,391; password 195,460; LOGIN 195,524):
+  `profile.png` 37,786 B, stddev 47.0 — logged-in "Flutter Test"
+  (fluttertest@pixelgo.local, "Log out" visible), same as §12/§14.
+  (Printed after-login URL still said `/#/login` at +8s — the §12.6
+  timing quirk; the screenshots, not the printed URL, are the
+  proof. The after-login shot shows the logged-in bottom nav.)
+- `e2e-shots/report.json` updated (home-discover + profile notes,
+  vendor-detail route added).
+- One console 404 during both shoots (unidentified resource, single
+  line, shots unaffected — same as §14.6).
+
+### 15.5 Found during verification, NOT fixed (out of scope)
+
+- Vendor-detail AppBar title reads "Vendor", not the vendor name:
+  the screen reads `vendor['name'] ?? vendor['company_name']`, but
+  the API payload carries the name as `title` ("The Grand Indian
+  Hospitality") — neither `name` nor `company_name` exists. One-line
+  fix (`?? vendor['title']`), left for the parent to approve.
+- Vendor-detail tab labels (Hotel / Restaurant / Bar / …) still
+  render dark-on-dark over the header image — known gap from §12,
+  unchanged by this session.
+
+### 15.6 Git
+
+- Commit on beta (this session): occasion-tile name wrap + aspect
+  (`home_feed_screen.dart`), vendor-detail hero photo + single-scrim
+  restructure (`vendor_detail_screen.dart`), FLUTTER-WORK-LOG.md
+  §15, re-shot home-discover.png + search.png + profile.png, NEW
+  vendor-detail.png + report.json. NOT pushed (redesign agent owns
+  beta push timing), no version bump, no release. Workdir tool
+  `shoot2.py` gained a `vendor-detail` stage (gitignored, not
+  committed). No Group 1/2 payment files touched. No backend change.

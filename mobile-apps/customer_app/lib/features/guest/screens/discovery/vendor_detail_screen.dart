@@ -122,25 +122,25 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
               ),
             ),
             flexibleSpace: FlexibleSpaceBar(
-              background: cover != null && cover.isNotEmpty
-                  ? Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.network(cover, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                _coverPlaceholder(theme)),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Colors.black54],
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : _coverPlaceholder(theme),
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  cover != null && cover.isNotEmpty
+                      ? Image.network(cover, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              _coverPlaceholder())
+                      : _coverPlaceholder(),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Colors.black54],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             bottom: _tabLabels.length > 1
                 ? TabBar(
@@ -166,13 +166,14 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     );
   }
 
-  Widget _coverPlaceholder(ThemeData theme) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [theme.colorScheme.primary, theme.colorScheme.primaryContainer],
-        ),
-      ),
+  /// Seeded hotel-room photo used when the vendor has no cover, banner
+  /// or image (the live API returns none of them) and when a network
+  /// cover fails to load. Same bundled asset as the home vendor card
+  /// (§14.3); a real vendor upload replaces it automatically via `cover`.
+  Widget _coverPlaceholder() {
+    return Image.asset(
+      'assets/images/vendor_placeholder.png',
+      fit: BoxFit.cover,
     );
   }
 

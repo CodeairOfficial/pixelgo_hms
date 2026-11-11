@@ -559,7 +559,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
               crossAxisCount: 2,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 2.2,
+              childAspectRatio: 1.5,
             ),
             itemCount: tiles.length,
             itemBuilder: (context, index) {
@@ -592,7 +592,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                               Text(tile['label'] as String, style: MistralType.bodyStrong),
                               if (outletName.isNotEmpty)
                                 Text(outletName,
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: MistralType.caption),
                             ],
