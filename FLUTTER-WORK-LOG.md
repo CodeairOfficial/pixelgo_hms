@@ -480,3 +480,143 @@ submission without the user's word.
   push timing). Only FLUTTER-WORK-LOG.md changed this session (no code
   defect found to fix); e2e-check.py + diag3.py are gitignored workdir
   tools, not committed.
+
+## 11. Fourth session — 390px visual proof OBTAINED + LogService web wedge fixed (2026-11-11 ~14:00-15:45 UTC, new agent)
+
+Task: the ONE missing piece of the redesign finish — REAL 390px screenshots
+of the 7 customer-app screens against the live backend. Previous sessions
+left only the old BLANK 2740-byte PNGs in e2e-shots/.
+
+### 11.1 Root cause found: it was never the VM or CanvasKit — it was the app
+
+- The HTML renderer does NOT exist in this SDK: Flutter 3.47.7
+  `flutter build web` has no `--web-renderer` flag, and
+  `packages/flutter_tools/lib/src/web/compile.dart` `WebRendererMode` has
+  only `canvaskit` and `skwasm`. The brief's approach #1 (HTML renderer) is
+  impossible; no further time spent on it.
+- Probe 2 (Playwright trace) proved the wedge is in the app, not the GPU:
+  the RENDERER process spun at ~58% -> 80% CPU with RSS 250MB -> 433MB over
+  60s while the GPU process sat idle (~3-20%). The console repeated ONE
+  message 447 times in ~75s: `Error writing log to file:
+  MissingPluginException(No implementation found for method
+  getApplicationDocumentsDirectory on channel
+  plugins.flutter.io/path_provider)`.
+- Cause, in `mobile-apps/shared_core/lib/core/services/log_service.dart`
+  `_processQueue()`: on web, `getApplicationDocumentsDirectory()` throws
+  MissingPluginException (path_provider has no web implementation). The
+  catch only printed the error; the failed log entry was NEVER removed from
+  `_pendingLogs` (removeAt happens inside the while loop that never ran),
+  and the finally block re-invoked `_processQueue()` whenever the queue was
+  non-empty — an unbounded re-queue loop. Any single log entry at boot
+  (API error log, navigation log) wedged the event loop before the first
+  frame: trivial CDP `evaluate()` never returned in 150s+ (probe 1), the
+  CPU profiler could not even stop (probe 3). No `while(true)` anywhere —
+  the loop is async, via the microtask/event queue.
+- Fix (this session, minimal, mobile behaviour unchanged):
+  `LogService.init()` returns early on `kIsWeb`; `_processQueue()` clears
+  the queue and returns on `kIsWeb` (logs stay in memory only); the catch
+  now DROPS the failed batch (`_pendingLogs.clear()`) instead of
+  re-queueing it forever. This is a real bug fix in the shared core (used
+  by both apps), not a verification-only patch: without it the web build
+  wedges on ANY machine, not just this VM. It is NOT a Group 2 file.
+- Rebuild: `flutter build web --release
+  --dart-define=BASE_DOMAIN=http://127.0.0.1:8000` (254.6s, success).
+  Backend during the shots: local http://127.0.0.1:8000 200, tunnel
+  http://bore.pub:3883 200 (TUNNEL.md at the time).
+
+### 11.2 Screenshot method (shots.py, gitignored workdir tool)
+
+- Served `mobile-apps/customer_app/build/web` on port 80 (not 8908): the
+  backend CORS allow-list (`core/config/cors.php`) permits
+  `http://127.0.0.1` but NOT `http://127.0.0.1:8908`, so on 8908 every API
+  call was preflight-blocked. Port 80 makes the app origin CORS-allowed.
+- Fonts: the theme font is Roboto, which CanvasKit fetches at runtime from
+  fonts.gstatic.com — the sandbox proxy blocks the BROWSER's fetch, so all
+  text rendered invisible (layout + icons only, first screenshot run).
+  Fix: Playwright route interception for `**/fonts.gstatic.com/**`,
+  serving woff2 files fetched via curl (curl reaches gstatic fine) from a
+  local cache `e2e-fonts/` (not committed). First run still caught the
+  font download mid-flight (home-discover attempt 1 blank 2740 B); attempt
+  2 rendered. Early shots show the Hindi/Tamil language pills as "MMMMM"
+  while those fonts were still loading; once loaded they render correctly
+  (see profile.png).
+- CanvasKit is served from the bundled `canvaskit/` dir via the same
+  verification-only `canvasKitBaseUrl` patch as before (applied to the
+  served build only).
+- Playwright headless Chromium, viewport 390x844, dsf=1, one fresh page
+  per route, blank rejection by pixel stddev (< 2.0).
+
+### 11.3 Results — 7/7 VERIFIED, each viewed by the agent
+
+| Screen | Route | stddev | Size | What it shows |
+|---|---|---|---|---|
+| home-discover | /#/discover | 58.1 | 25,046 B | PixelGo HMS header, "Pick a city", search "Where are you going?", Hotels/Resorts/Restaurants categories, "Pick a city to start" card + CHOOSE CITY. Empty state: no city selected, so no vendor list yet. |
+| login | /#/login | 48.1 | 27,726 B | "Welcome back", Username/Email + Password fields, LOGIN button, Forgot password? / Register, language pills English / हिन्दी / தமிழ். |
+| register | /#/register | 46.2 | 43,078 B | "Join PixelGo HMS", First name / Last name / Email / Password, CREATE GUEST ACCOUNT, "Are you a Hotel Owner?" vendor section + Apply as Vendor. NIT: "First na…" is truncated at 390px (two-column name row too narrow). |
+| forgot-password | /#/forgot-password | 40.8 | 16,005 B | "Forgot password?", 3-step progress bar (step 1 orange), "Enter your username or email to receive a code", Send code. |
+| search | /#/guest/search | 26.5 | 12,784 B | "Search", "Pick a city first — Places are listed by city." + CHOOSE CITY. Empty state, no city selected. |
+| demo-request | /#/guest/demo-request | 47.1 | 32,747 B | "List your property / Get PixelGo for your business", Your name *, Phone/WhatsApp *, Property name, Property type, City, "Biggest pain in running your property", REQUEST A DEMO. |
+| profile (guest) | /#/guest/profile | 34.1 | 34,316 B | Blue "G" avatar, "Guest", Edit profile, Loyalty & Rewards, My bookings, Language (English / हिन्दी / தமிழ், correctly rendered), Notifications, Resort Packages, List your property, Log out. |
+
+Files: `e2e-shots/{home-discover,login,register,forgot-password,search,
+demo-request,profile}.png` + `e2e-shots/report.json`. All 7 viewed by the
+agent; none is blank. The old BLANK 2740-byte PNGs are replaced.
+
+### 11.4 Authenticated profile — NOT obtained (genuine web-login defect)
+
+- Token injection via localStorage does NOT work: flutter_secure_storage
+  on web AES-encrypts values under the key
+  `FlutterSecureStorage.<name>` (default publicKey 'FlutterSecureStorage',
+  verified in pub cache flutter_secure_storage_web 1.2.1), so a raw token
+  written to `localStorage['auth_token']` is unreadable by the app.
+- UI login was then attempted for real (10 runs: scan-to-focus the
+  CanvasKit fields, real `keyboard.type` into the focused hidden input —
+  verified by DOM value lengths 25/14 — and button/Enter submit, with full
+  request logging). Both fields fill correctly. The submit runs login(),
+  which throws client-side BEFORE any network request: `TypeError:
+  Instance of 'minified:G4'. type 'minified:G4' is not a subtype of type
+  'minified:dR'` (shown in the app's red error box; zero requests logged
+  across 3 submit attempts). The API login with the IDENTICAL payload
+  succeeds via curl (login_success, §11.5). So the web build's UI login
+  flow is broken client-side; the API is fine. This needs a fix before an
+  authenticated profile shot (or any web login test) is possible — flag
+  for the Group 5/8 follow-up, not papered over here. The guest
+  profile.png above stands as the profile screen.
+- Side notes from the attempts: (a) the backend rate-limits failed logins
+  ("Too many attempts. Please try again in 11 minutes.") — triggered by
+  my early empty-submit attempts; waited out before the real attempts.
+  (b) CanvasKit field Y positions shift ~30-70px between runs (font-load
+  timing + the error box pushing the form down when present), so fixed
+  coordinates are unreliable; field-finding must scan. (c) The engine
+  keeps the STALE text-editing input in the DOM when focus moves fields —
+  always select inputs by type/active state, never first-match.
+  (d) Never click y>=630 on the login screen (language pills switch the
+  locale) or near the LOGIN button while scanning (an empty submit shows
+  the error box and burns a rate-limit attempt).
+
+### 11.5 Test account (local backend only — record is in this log ONLY, never in chat/reports)
+
+- fluttertest@pixelgo.local, id 4, re-registered after the 2026-11-11
+  19:43 IST VM wipe (DB re-import had wiped it again). Password:
+  FtHRZUq8xV!7xQ
+- Login verified via curl: `POST /api/user/login` with
+  `{"username": "fluttertest@pixelgo.local", "password": <above>}` ->
+  login_success, fresh Sanctum token (50-51 chars). Old passwords
+  (Test@1234, 2HvlhRfc3xqQw3!, lKIchfNCvtDZ9Qz@) are stale.
+- Also verified via curl with the app's exact payload shape
+  (`{"username": ..., "password": ...}`): login_success, well-formed JSON.
+  The UI-login TypeError (§11.4) is therefore client-side, not backend.
+
+### 11.6 Git
+
+- Commit on beta (this session, subject "390px visual proof: fix
+  LogService web wedge, add 7 verified customer-app screenshots"): the
+  LogService web fix
+  (`mobile-apps/shared_core/lib/core/services/log_service.dart`) +
+  FLUTTER-WORK-LOG.md §11 + the 7 e2e-shots PNGs + report.json. NOT
+  pushed (parent decides push timing), no version bump, no release.
+- Workdir tools NOT committed (gitignored `*.py`): shots.py,
+  authed-shot.py, probe1/2/3.py, e2e-check.py, diag3.py, font-probe.py,
+  login-*.py, authed-shot.json, probe reports; `e2e-fonts/` woff2 cache
+  also not committed.
+- No Group 2 files touched. No other code changed.
