@@ -92,11 +92,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Center(
           child: Container(
             constraints: const BoxConstraints(maxWidth: 480),
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: MistralColors.surface,
               border: Border.all(color: MistralColors.line),
@@ -108,17 +108,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const PixelGoWordmark(),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   const Text(
                     'Join PixelGo HMS',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: MistralColors.ink, letterSpacing: -0.7),
+                    style: MistralType.display,
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'Create a guest account to book rooms, banquets, and more.',
-                    style: TextStyle(fontSize: 16, color: MistralColors.ink2),
+                    style: MistralType.body,
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   if (auth.error != null)
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -130,7 +130,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       child: Text(
                         auth.error!.replaceFirst('Exception: ', ''),
-                        style: const TextStyle(color: MistralColors.redDark),
+                        style: MistralType.body.copyWith(color: MistralColors.redDark),
                       ),
                     ),
                   Row(
@@ -140,7 +140,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _firstNameController,
                           decoration: InputDecoration(
                             labelText: AppStrings.t(context, 'auth.first_name'),
-                            prefixIcon: const Icon(Icons.person_outline),
                           ),
                           validator: (value) => value?.isEmpty ?? true ? 'Required' : null,
                         ),
@@ -189,7 +188,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     obscureText: _obscure,
                     validator: _validatePassword,
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: auth.isLoading ? null : _handleRegister,
                     child: auth.isLoading
@@ -198,24 +197,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
-                        : const Text(
-                            'CREATE GUEST ACCOUNT',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                          ),
+                        : const Text('CREATE GUEST ACCOUNT'),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                   const Divider(),
                   const SizedBox(height: 24),
                   const Text(
                     'Are you a Hotel Owner?',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: MistralColors.ink),
+                    style: MistralType.section,
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'Vendor registration requires business document verification (GST, FSSAI, etc.). Please apply via our web portal.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: MistralColors.ink2),
+                    style: MistralType.body,
                   ),
                   const SizedBox(height: 16),
                   OutlinedButton.icon(

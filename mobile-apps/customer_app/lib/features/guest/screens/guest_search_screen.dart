@@ -150,25 +150,27 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
   Widget _buildNoCity() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(Icons.location_city_outlined, size: 48, color: MistralColors.muted),
-            const SizedBox(height: 12),
-            const Text('Pick a city first',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: MistralColors.ink)),
-            const SizedBox(height: 6),
-            const Text('Places are listed by city.', style: TextStyle(color: MistralColors.muted)),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
-                );
-                if (mounted) _loadResults();
-              },
-              child: const Text('CHOOSE CITY'),
+            const Text('Pick a city first', style: MistralType.screen),
+            const SizedBox(height: 8),
+            const Text('Places are listed by city.', style: MistralType.caption),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
+                  );
+                  if (mounted) _loadResults();
+                },
+                child: const Text('CHOOSE CITY'),
+              ),
             ),
           ],
         ),
@@ -179,15 +181,18 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
   Widget _buildError() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
-            const SizedBox(height: 12),
-            Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            ElevatedButton(onPressed: _loadResults, child: const Text('RETRY')),
+            Text(_error!, textAlign: TextAlign.center, style: MistralType.body),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(onPressed: _loadResults, child: const Text('RETRY')),
+            ),
           ],
         ),
       ),
@@ -197,18 +202,16 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
   Widget _buildEmpty(DiscoveryProvider provider, String moduleLabel) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(Icons.search_off_outlined, size: 48, color: MistralColors.muted),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text('No $moduleLabel in ${provider.selectedCity} yet',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: MistralColors.ink)),
-            const SizedBox(height: 6),
-            const Text('Try another vertical or city.',
-                style: TextStyle(color: MistralColors.muted)),
+                textAlign: TextAlign.center, style: MistralType.screen),
+            const SizedBox(height: 8),
+            const Text('Try another vertical or city.', style: MistralType.caption),
           ],
         ),
       ),
@@ -244,7 +247,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Text(
             '${_outlets.length} ${_outlets.length == 1 ? 'place' : 'places'} · $moduleLabel · ${provider.selectedCity}',
-            style: const TextStyle(fontSize: 13, color: MistralColors.muted, fontWeight: FontWeight.w500),
+            style: MistralType.caption,
           ),
         ),
         Expanded(
@@ -270,7 +273,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                   child: InkWell(
                     onTap: () => _openOutlet(id),
                     child: Padding(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
                           Container(
@@ -301,25 +304,25 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                                 Text(name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: MistralColors.ink)),
-                                const SizedBox(height: 3),
+                                    style: MistralType.card),
+                                const SizedBox(height: 4),
                                 Text(
                                   [vendorName, address].where((s) => s.isNotEmpty).join(' · '),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13, color: MistralColors.muted),
+                                  style: MistralType.caption,
                                 ),
                                 if (module.isNotEmpty) ...[
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: 8),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
                                       color: MistralColors.bgSoft,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
                                       _moduleLabels[module] ?? module,
-                                      style: const TextStyle(fontSize: 11, color: MistralColors.ink2, fontWeight: FontWeight.w500),
+                                      style: MistralType.chip,
                                     ),
                                   ),
                                 ],

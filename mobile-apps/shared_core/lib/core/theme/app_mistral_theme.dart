@@ -30,6 +30,41 @@ class MistralColors {
   static const sky = Color(0xFFA9CCF5);
 }
 
+/// ONE typography scale for the customer app (Phase 1 consistency fix,
+/// 2026-11-11). Every text style in the guest screens maps to exactly one
+/// of these roles; no ad-hoc fontSize/weight anywhere. Sizes used: 28 / 20
+/// / 18 / 15 / 14 / 12 / 11. Spacing grid is 4pt (gaps 8 / 12 / 16 / 24,
+/// tight step 4; page padding 20, card padding 12, section gaps 24/16).
+/// see [MistralTheme] elevated/outlined themes (48 tall, radius 6, label
+/// 15/600, full-width primary CTAs).
+class MistralType {
+  /// Auth hero titles ("Welcome back", "Join PixelGo HMS").
+  static const display = TextStyle(
+      fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -0.7, color: MistralColors.ink, height: 1.25);
+  /// AppBar titles + in-page screen titles.
+  static const screen = TextStyle(
+      fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink, height: 1.3);
+  /// Section headings ("Places in Mumbai", "Book by occasion").
+  static const section = TextStyle(
+      fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.45, color: MistralColors.ink, height: 1.35);
+  /// Card / row titles (vendor name, outlet name, trip name).
+  static const card = TextStyle(
+      fontSize: 15, fontWeight: FontWeight.w700, color: MistralColors.ink, height: 1.35);
+  /// Descriptions, subtitles.
+  static const body = TextStyle(fontSize: 14, color: MistralColors.ink2, height: 1.5);
+  /// List titles, labels, emphasized body.
+  static const bodyStrong = TextStyle(
+      fontSize: 14, fontWeight: FontWeight.w600, color: MistralColors.ink, height: 1.5);
+  /// Meta lines, helper text.
+  static const caption = TextStyle(fontSize: 12, color: MistralColors.muted, height: 1.4);
+  /// Module chips.
+  static const chip = TextStyle(
+      fontSize: 11, fontWeight: FontWeight.w500, color: MistralColors.ink2, height: 1.4);
+  /// Coloured inline actions ("Manage").
+  static const action = TextStyle(
+      fontSize: 12, fontWeight: FontWeight.w700, color: MistralColors.orange, height: 1.4);
+}
+
 /// The pixel hotel-building mark from the homepage logo, as data.
 /// 8x8 grid, 8px cells on a 64x64 canvas; the mark itself is the 6x6
 /// block from (8,8) to (56,56). Values are the pixel colours; null means
@@ -265,20 +300,20 @@ class MistralTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: MistralColors.steel950,
           foregroundColor: Colors.white,
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.5),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: MistralColors.ink,
-          minimumSize: const Size(0, 40),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           side: const BorderSide(color: MistralColors.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.5),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -290,8 +325,8 @@ class MistralTheme {
       chipTheme: ChipThemeData(
         backgroundColor: MistralColors.surface,
         selectedColor: MistralColors.steel950,
-        labelStyle: const TextStyle(fontSize: 13, color: MistralColors.ink),
-        secondaryLabelStyle: const TextStyle(fontSize: 13, color: Colors.white),
+        labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink),
+        secondaryLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
         side: const BorderSide(color: MistralColors.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

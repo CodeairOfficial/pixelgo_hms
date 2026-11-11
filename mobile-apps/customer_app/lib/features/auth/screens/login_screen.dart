@@ -33,10 +33,10 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: MistralColors.bg,
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: Container(
             constraints: const BoxConstraints(maxWidth: 480),
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: MistralColors.surface,
               border: Border.all(color: MistralColors.line),
@@ -50,12 +50,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 const Text(
                   'Welcome back',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, color: MistralColors.ink, letterSpacing: -0.7),
+                  style: MistralType.display,
                 ),
                 const SizedBox(height: 8),
                 const Text(
                   'Log in to book stays, restaurants, banquets and more.',
-                  style: TextStyle(color: MistralColors.ink2),
+                  style: MistralType.body,
                 ),
                 const SizedBox(height: 24),
                 if (auth.error != null)
@@ -68,7 +68,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: Text(
                       auth.error!.replaceFirst('Exception: ', ''),
-                      style: const TextStyle(color: MistralColors.redDark),
+                      style: MistralType.body.copyWith(color: MistralColors.redDark),
                     ),
                   ),
                 if (auth.error != null) const SizedBox(height: 16),
@@ -111,8 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? const SizedBox(
                           width: 20, height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Text(AppStrings.t(context, 'auth.login').toUpperCase(),
-                          style: const TextStyle(fontSize: 16)),
+                      : Text(AppStrings.t(context, 'auth.login').toUpperCase()),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -160,9 +159,6 @@ class _LanguagePickerStrip extends StatelessWidget {
             label: Text(_label(loc.languageCode)),
             selected: current == loc.languageCode,
             selectedColor: MistralColors.steel950,
-            labelStyle: TextStyle(
-              color: current == loc.languageCode ? Colors.white : MistralColors.ink,
-            ),
             onSelected: (_) => provider.setLocale(loc),
           ),
       ],

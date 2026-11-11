@@ -133,8 +133,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       body: Center(
         child: Container(
           constraints: const BoxConstraints(maxWidth: 480),
-          margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(24),
+          margin: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: MistralColors.surface,
             border: Border.all(color: MistralColors.line),
@@ -155,9 +155,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(_error!.replaceFirst('Exception: ', ''),
-                        style: const TextStyle(color: MistralColors.redDark)),
+                        style: MistralType.body.copyWith(color: MistralColors.redDark)),
                   ),
-                if (_error != null) const SizedBox(height: 12),
+                if (_error != null) const SizedBox(height: 16),
                 if (_step == 0) ..._buildRequestStep(),
                 if (_step == 1) ..._buildVerifyStep(),
                 if (_step == 2) ..._buildResetStep(),
@@ -187,8 +187,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   List<Widget> _buildRequestStep() => [
         const Text('Enter your username or email to receive a code',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
+            style: MistralType.bodyStrong),
+        const SizedBox(height: 16),
         TextField(
           controller: _usernameCtrl,
           keyboardType: TextInputType.emailAddress,
@@ -208,8 +208,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   List<Widget> _buildVerifyStep() => [
         Text('${AppStrings.t(context, 'auth.code_sent_prefix')} ${_email ?? "your inbox"}.',
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
+            style: MistralType.bodyStrong),
+        const SizedBox(height: 16),
         TextField(
           controller: _codeCtrl,
           keyboardType: TextInputType.number,
@@ -232,8 +232,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ];
 
   List<Widget> _buildResetStep() => [
-        const Text('Set your new password', style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
+        const Text('Set your new password', style: MistralType.bodyStrong),
+        const SizedBox(height: 16),
         TextField(
           controller: _passwordCtrl,
           obscureText: true,

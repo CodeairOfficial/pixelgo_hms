@@ -1,50 +1,47 @@
 {
+  "method": "shoot2.py (persistent contexts, real UI city pick + UI login, Mumbai, double-capture font fix)",
   "routes": {
-    "home-discover": {
-      "url": "http://127.0.0.1:80/#/discover",
-      "shot": "/home/hatch/workspace/pixelgo-hms-flutter/e2e-shots/home-discover.png",
-      "status": "OK",
-      "stddev": 58.109118384760805
-    },
     "login": {
-      "url": "http://127.0.0.1:80/#/login",
-      "shot": "/home/hatch/workspace/pixelgo-hms-flutter/e2e-shots/login.png",
+      "shot": "e2e-shots/login.png",
       "status": "OK",
-      "stddev": 48.07129518635828
+      "stddev": 52.5,
+      "size": 29110
     },
     "register": {
-      "url": "http://127.0.0.1:80/#/register",
-      "shot": "/home/hatch/workspace/pixelgo-hms-flutter/e2e-shots/register.png",
+      "shot": "e2e-shots/register.png",
       "status": "OK",
-      "stddev": 46.20936657626905
+      "stddev": 50.8,
+      "size": 41289
     },
     "forgot-password": {
-      "url": "http://127.0.0.1:80/#/forgot-password",
-      "shot": "/home/hatch/workspace/pixelgo-hms-flutter/e2e-shots/forgot-password.png",
+      "shot": "e2e-shots/forgot-password.png",
       "status": "OK",
-      "stddev": 40.77272860373184
+      "stddev": 46.5,
+      "size": 16203
+    },
+    "home-discover": {
+      "shot": "e2e-shots/home-discover.png",
+      "status": "OK",
+      "stddev": 55.3,
+      "size": 39651
     },
     "search": {
-      "url": "http://127.0.0.1:80/#/guest/search",
-      "shot": "/home/hatch/workspace/pixelgo-hms-flutter/e2e-shots/search.png",
+      "shot": "e2e-shots/search.png",
       "status": "OK",
-      "stddev": 26.459976264703233
+      "stddev": 33.6,
+      "size": 67497
     },
     "demo-request": {
-      "url": "http://127.0.0.1:80/#/guest/demo-request",
-      "shot": "/home/hatch/workspace/pixelgo-hms-flutter/e2e-shots/demo-request.png",
+      "shot": "e2e-shots/demo-request.png",
       "status": "OK",
-      "stddev": 47.12573004881719
+      "stddev": 51.7,
+      "size": 32449
     },
     "profile": {
-      "url": "http://127.0.0.1:80/#/guest/profile",
-      "shot": "/home/hatch/workspace/pixelgo-hms-flutter/e2e-shots/profile.png",
+      "shot": "e2e-shots/profile.png",
       "status": "OK",
-      "stddev": 34.07180525530561
+      "stddev": 47.0,
+      "size": 37786
     }
-  },
-  "authed_profile": {
-    "status": "NOT OBTAINED - UI login on the web build throws a client-side TypeError before any network request (see FLUTTER-WORK-LOG.md section 11); the guest profile.png above is the profile screen",
-    "note": "profile-authed.png deleted (it was a duplicate of the guest profile, not an authenticated shot)"
   }
 }

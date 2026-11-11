@@ -620,3 +620,145 @@ agent; none is blank. The old BLANK 2740-byte PNGs are replaced.
   login-*.py, authed-shot.json, probe reports; `e2e-fonts/` woff2 cache
   also not committed.
 - No Group 2 files touched. No other code changed.
+
+## 12. Fifth session — Phase 1 UI fix: design consistency + real listings + logged-in profile (2026-11-11 ~22:00 IST, new agent)
+
+User verdict on the §11 shots: third-class UI — font sizes inconsistent,
+button thickness/width inconsistent, bad button and text placement,
+elements misaligned. This session fixed the design system, fixed web
+login, fixed the city picker, and re-shot all 7 screens with real
+listings and a logged-in profile. All 7 PNGs viewed by the agent.
+
+### 12.1 One typography scale + one button spec (the fix for the complaint)
+
+New `MistralType` in
+`mobile-apps/shared_core/lib/core/theme/app_mistral_theme.dart` — the
+ONLY sizes/weights used anywhere in the 7 screens (verified by grep:
+zero ad-hoc `fontSize`, zero off-brand `Colors.grey/blue/red` left in
+them):
+- display 28/600 ls -0.7 (auth hero titles) · screen 20/600 ls -0.5
+  (AppBar + in-page titles) · section 18/600 ls -0.45 (section heads)
+- card 15/700 (vendor/outlet/trip names) · body 14/400 ink2 · bodyStrong
+  14/600 ink · caption 12/400 muted · chip 11/500 ink2 · action 12/700
+  orange (coloured inline actions)
+- Button spec (theme, elevated + outlined): 48 tall, radius 6, label
+  15/600 ls 0.5, horizontal padding 16; every primary CTA full-width.
+  Chip theme label 13 → 12/600. Spacing grid 4pt (gaps 8/12/16/24,
+  tight 4; page padding 20, card padding 12, section gaps 24/16).
+- Screens refactored to it (8 files): login, register, forgot-password,
+  home_feed, guest_search, demo_request, guest_profile + theme.
+  Register "First na…" truncation fixed by dropping the first-name
+  prefixIcon. Profile off-brand blue avatar → steel950, name 24 bold →
+  display 28/600, menu titles → bodyStrong, destructive red →
+  MistralColors.red. Auth padding 24 → 20 everywhere.
+- `flutter analyze`: 0 errors, 0 warnings (42 pre-existing info only).
+
+### 12.2 Web login TypeError — FIXED (child agent, folded in here)
+
+Root cause (reproduced, not guessed): `NotificationService` field
+initializer `final FirebaseMessaging _fcm = FirebaseMessaging.instance`
+(`mobile-apps/shared_core/lib/core/services/notification_service.dart:14`)
+calls `Firebase.app()`; on web Firebase is never initialized (no web
+app, no JS SDK), so the JS-interop call throws `NullError is not a
+subtype of JavaScriptObject` (minified: `G4` vs `dR`). It fired AFTER
+the login POST + token store, when `AuthProvider.login()` constructs
+`NotificationService()` for `syncTokenNow()` — so login looked like a
+pre-network failure with zero requests. Fix (that file only): `_fcm`
+lazy (`late final`) + `kIsWeb` early return in `initialize()` and
+`syncTokenNow()`. Verified by the child in a release build: real UI
+login → POST 200, token stored, navigated to /verify (fresh account
+was unverified then). Proof `e2e-shots/login-verified.png` (child's,
+NOT committed — not one of the 7).
+
+### 12.3 City picker crash — list-envelope bug (found while shooting)
+
+The picker opened to `Invalid argument (index): "data"`. Cause:
+`ApiClient._processResponse` unwraps the `{status, data}` envelope, so
+list payloads arrive as a bare `List` — and `DiscoveryProvider`
+indexed `response['data']` on it, which throws on a List. Affected
+`public/locations`, `public/cities/search`, `public/vendors` — i.e. NO
+city could ever be selected and home/search could NEVER show listings
+(the §11 empty states were this bug, not missing data). Fix (caller
+layer only, `discovery_provider.dart`): `_asList` helper accepting
+both shapes, used at the 3 list call sites. No shared
+`_processResponse` change (vendor app + loyalty/order-options guards
+untouched). Rebuilt + re-shot: picker lists Mumbai (8 venues),
+Lonavala (1), Alibaug (1).
+
+### 12.4 Vendor card overflow — found while shooting
+
+Vendor card height 208 cut the 5 module chips: "Banquets · 2" /
+"Bars · 2" spilled outside the card border over "Book by occasion".
+Fixed: rail + skeleton height 208 → 248
+(`home_feed_screen.dart`, both sites). Re-shot clean.
+
+### 12.5 Test account verification (local backend only)
+
+Router sends an unverified signed-in guest to `/verify` before ANY
+`/guest` page, so the logged-in profile shot needed a verified
+account. Set via tinker on the LOCAL DB only (no migration, no .env):
+`fluttertest@pixelgo.local` (id 4, "Flutter Test") `ev=1, sv=1,
+profile_complete=1`. Curl login returns `login_success` with ev/sv 1.
+Note: `email_verified_at` is NOT a column on this users table (the
+model casts it, the DB has no such column) — ev/sv are the flags.
+
+### 12.6 Shoot method (shoot2.py, gitignored workdir tool)
+
+Replaces shots.py: persistent Playwright contexts (guest + authed) so
+city selection and session survive stages; real UI clicks at
+visually-grounded coordinates (CanvasKit has no DOM); `document.fonts
+.ready` + long waits; double-capture per shot (see below).
+- City: Raipur has ZERO vendors (`/api/public/vendors?city=Raipur`
+  total 0) — the brief's example city was wrong. Used Mumbai (8
+  vendors, 1 vendor "The Grand Indian Hospitality", 10 outlets).
+- Login pills tofu: Noto Sans Devanagari/Tamil ARE fetched (served
+  from the `e2e-fonts/` cache, no failures) but CanvasKit does not
+  repaint static text when a lazy webfont arrives — a single capture
+  still shows tofu at t=45s. Fix: throwaway first capture forces a
+  BeginFrame, second capture ~8s later has real glyphs (probe: A at
+  32s tofu, B at 40s clean). All 7 shots use the double capture.
+- UI login (real typing into CanvasKit fields at grounded coords):
+  email field (195,391), password (195,460), LOGIN (195,524). Filled
+  form verified by screenshot (email visible, 14 password dots);
+  submit → logged-in home with bottom nav; profile shows the user.
+  Note: `page.url` still printed `/#/login` at +8s while the
+  screenshot already showed the logged-in home — the redirect
+  committed between the print and the capture; the screenshots are
+  the proof, not the printed URL.
+- City pick coords: CHOOSE CITY (195,327), Mumbai row (195,261).
+  Gotcha: a second run in the same guest profile already had Mumbai
+  selected, so (195,327) hit the vendor card and opened vendor
+  detail — the stage must run on a FRESH guest profile (rm -rf
+  e2e-profile-guest first). Vendor detail itself is out of scope
+  (not one of the 7); noted: its tab labels render dark-on-dark
+  over the header image.
+
+### 12.7 Screenshots (all viewed, 390px, real UI)
+
+`e2e-shots/` + `report.json` (regenerated by shoot2 method):
+- login.png 29,110 B — "Welcome back", clean हिन्दी/தமிழ் pills, no tofu.
+- register.png 41,289 B — "First name"/"Last name" fully visible.
+- forgot-password.png 16,203 B — step 1, Send code.
+- home-discover.png 39,651 B — "Places in Mumbai", Grand Indian card
+  (10 outlets, 5 chips inside the card), Book by occasion tiles.
+- search.png 67,497 B — "10 places · All places · Mumbai", real
+  outlet cards with addresses + module chips.
+- demo-request.png 32,449 B — "Get PixelGo for your business".
+- profile.png 37,786 B — LOGGED-IN "Flutter Test",
+  fluttertest@pixelgo.local, steel950 avatar, Log out. NOT guest.
+
+### 12.8 Git
+
+- Commit on beta (this session): design pass (8 files) + login
+  TypeError fix (`notification_service.dart`) + discovery `_asList`
+  fix (`discovery_provider.dart`) + card height fix
+  (`home_feed_screen.dart`) + FLUTTER-WORK-LOG.md §12 + the 7
+  e2e-shots PNGs + report.json. NOT pushed (parent decides push
+  timing), no version bump, no release.
+- Workdir tools NOT committed (gitignored `*.py`): shoot2.py,
+  fontprobe scripts, e2e-fonts/ cache, e2e-profile-*/ browser
+  profiles, /tmp/shoot2-*.png, `e2e-shots/login-verified.png`
+  (child's proof shot, kept untracked).
+- `mobile-apps/shared_core/analysis_options.yaml` shows a 3-line
+  analyzer-exclude change in git status — pre-existing, NOT mine,
+  left uncommitted. No Group 1/2 payment files touched.

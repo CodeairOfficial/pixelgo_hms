@@ -11,7 +11,15 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FirebaseMessaging _fcm = FirebaseMessaging.instance;
+  // _fcm is LAZY on purpose: reading FirebaseMessaging.instance calls
+  // Firebase.app(), which throws on web (Firebase is never initialized
+  // there — no web app in the Firebase project, no JS SDK loaded; see
+  // main.dart). This singleton is constructed from AuthProvider.login()
+  // on web, so an eager initializer throws on EVERY successful web login
+  // (after the token is already stored): "type 'NullError' is not a
+  // subtype of type 'JavaScriptObject'". FCM entry points below return
+  // early on web, so _fcm is never touched there.
+  late final FirebaseMessaging _fcm = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   final ApiClient _api = ApiClient();
   final _storage = const FlutterSecureStorage();
@@ -20,6 +28,8 @@ class NotificationService {
   static final StreamController<Map<String, dynamic>> onClickNotification = StreamController<Map<String, dynamic>>.broadcast();
 
   Future<void> initialize() async {
+    // No Firebase on web (see main.dart): never touch FCM here.
+    if (kIsWeb) return;
     // 1. Request permissions
     await _fcm.requestPermission(
       alert: true,
@@ -132,6 +142,9 @@ class NotificationService {
   /// `initialize()` runs at app boot — at which point `user_role` is unset,
   /// so the initial token sync silently no-ops. This method bridges that gap.
   Future<void> syncTokenNow() async {
+    // No Firebase on web (see main.dart): there is no FCM token to sync.
+    // Do NOT touch _fcm here — its lazy initializer throws on web.
+    if (kIsWeb) return;
     try {
       final token = await _fcm.getToken();
       if (token != null) {

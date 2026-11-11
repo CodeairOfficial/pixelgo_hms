@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'guest_profile_edit_screen.dart';
 
@@ -73,24 +74,23 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                   const SizedBox(height: 24),
                   CircleAvatar(
                     radius: 50,
-                    backgroundColor: Colors.blue,
+                    backgroundColor: MistralColors.steel950,
                     child: Text(
                       _displayName().isNotEmpty
                           ? _displayName()[0].toUpperCase()
                           : '?',
-                      style: const TextStyle(
-                          fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold),
+                      style: MistralType.display.copyWith(
+                          fontWeight: FontWeight.w700, color: Colors.white),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     _displayName(),
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    style: MistralType.display,
                   ),
                   if (_displayEmail() != null) ...[
                     const SizedBox(height: 4),
-                    Text(_displayEmail()!,
-                        style: TextStyle(color: Colors.grey[700], fontSize: 14)),
+                    Text(_displayEmail()!, style: MistralType.body),
                   ],
                   const SizedBox(height: 24),
                   _menuItem(
@@ -122,8 +122,8 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                   // Sprint 9.1 — language picker. Tapping a chip flips
                   // LocaleProvider, which persists and rebuilds MaterialApp.
                   ListTile(
-                    leading: Icon(Icons.language, color: Colors.grey.shade700),
-                    title: const Text('Language'),
+                    leading: const Icon(Icons.language, color: MistralColors.muted),
+                    title: const Text('Language', style: MistralType.bodyStrong),
                     subtitle: Builder(builder: (ctx) {
                       final lp = LocaleProvider.of(ctx);
                       return Wrap(
@@ -158,7 +158,7 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                     subtitle: 'Own a hotel, resort, restaurant, banquet or bar? Request a demo.',
                     onTap: () => context.push('/guest/demo-request'),
                   ),
-                  const Divider(height: 32),
+                  const Divider(height: 24),
                   _menuItem(
                     context,
                     Icons.logout,
@@ -196,15 +196,14 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
     VoidCallback? onTap,
   }) {
     return ListTile(
-      leading: Icon(icon, color: isDestructive ? Colors.red : Colors.grey.shade700),
+      leading: Icon(icon,
+          color: isDestructive ? MistralColors.red : MistralColors.muted),
       title: Text(
         title,
-        style: TextStyle(
-          color: isDestructive ? Colors.red : Colors.black87,
-          fontWeight: isDestructive ? FontWeight.bold : FontWeight.normal,
-        ),
+        style: MistralType.bodyStrong
+            .copyWith(color: isDestructive ? MistralColors.red : null),
       ),
-      subtitle: subtitle == null ? null : Text(subtitle, style: const TextStyle(fontSize: 12)),
+      subtitle: subtitle == null ? null : Text(subtitle, style: MistralType.caption),
       trailing: isDestructive ? null : const Icon(Icons.chevron_right),
       onTap: onTap,
     );

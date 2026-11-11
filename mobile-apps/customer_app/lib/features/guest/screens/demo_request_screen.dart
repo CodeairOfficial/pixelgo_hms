@@ -105,12 +105,12 @@ class _DemoRequestScreenState extends State<DemoRequestScreen> {
             children: [
               const Text(
                 'Get PixelGo for your business',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: MistralColors.ink),
+                style: MistralType.screen,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               const Text(
                 'Tell us about your property and we will call you to set up a demo of the hotel operations platform.',
-                style: TextStyle(color: MistralColors.ink2),
+                style: MistralType.body,
               ),
               const SizedBox(height: 24),
               TextFormField(
@@ -166,7 +166,7 @@ class _DemoRequestScreenState extends State<DemoRequestScreen> {
                     color: MistralColors.red.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(_error!, style: const TextStyle(color: MistralColors.red)),
+                  child: Text(_error!, style: MistralType.body.copyWith(color: MistralColors.red)),
                 ),
               ],
               const SizedBox(height: 24),

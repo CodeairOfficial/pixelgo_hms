@@ -172,17 +172,17 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   Widget _buildHeader(DiscoveryProvider provider) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Row(
         children: [
-          const PixelGoWordmark(markSize: 27, fontSize: 17),
+          const PixelGoWordmark(),
           const Spacer(),
           TextButton.icon(
             onPressed: _changeLocation,
             icon: const Icon(Icons.location_on_outlined, size: 18, color: MistralColors.ink),
             label: Text(
               provider.selectedCity.isEmpty ? 'Pick a city' : provider.selectedCity,
-              style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600),
+              style: MistralType.bodyStrong,
             ),
             style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
           ),
@@ -211,7 +211,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   Widget _buildSearchPill(DiscoveryProvider provider) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Material(
         color: MistralColors.steel950,
         borderRadius: BorderRadius.circular(999),
@@ -219,7 +219,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           borderRadius: BorderRadius.circular(999),
           onTap: _openSearchSheet,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
                 const Icon(Icons.search, color: MistralColors.orange, size: 22),
@@ -229,7 +229,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     _pillText(provider),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500),
+                    style: MistralType.bodyStrong.copyWith(color: Colors.white),
                   ),
                 ),
                 const Icon(Icons.tune_outlined, color: Colors.white70, size: 20),
@@ -275,14 +275,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   children: [
                     Icon(meta['icon'] as IconData,
                         size: 18, color: isActive ? MistralColors.ink : MistralColors.muted),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 8),
                     Text(
                       meta['label'] as String,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                        color: isActive ? MistralColors.ink : MistralColors.muted,
-                      ),
+                      style: isActive
+                          ? MistralType.bodyStrong
+                          : MistralType.body.copyWith(color: MistralColors.muted),
                     ),
                   ],
                 ),
@@ -311,7 +309,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     final image = booking['image']?.toString() ?? booking['photo']?.toString();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
       child: Material(
         color: MistralColors.surface,
         shape: RoundedRectangleBorder(
@@ -322,7 +320,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         child: InkWell(
           onTap: () => context.push('/guest/bookings'),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 ClipRRect(
@@ -340,14 +338,13 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       Text(name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: MistralColors.ink)),
-                      const SizedBox(height: 3),
-                      Text(when, style: const TextStyle(fontSize: 13, color: MistralColors.ink2)),
+                          style: MistralType.card),
+                      const SizedBox(height: 4),
+                      Text(when, style: MistralType.caption),
                     ],
                   ),
                 ),
-                const Text('Manage',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: MistralColors.orange)),
+                const Text('Manage', style: MistralType.action),
               ],
             ),
           ),
@@ -370,13 +367,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     final slug = provider.lastViewedVendorSlug ?? '';
     if (slug.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Continue where you left off',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: MistralColors.ink)),
-          const SizedBox(height: 10),
+          const Text('Continue where you left off', style: MistralType.section),
+          const SizedBox(height: 12),
           Material(
             color: MistralColors.surface,
             shape: RoundedRectangleBorder(
@@ -387,7 +383,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             child: InkWell(
               onTap: () => context.push('/discover/vendor/$slug'),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 child: Row(
                   children: [
                     const Icon(Icons.history, size: 20, color: MistralColors.ink),
@@ -396,7 +392,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       child: Text(name.isEmpty ? slug : name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: MistralColors.ink)),
+                          style: MistralType.bodyStrong),
                     ),
                     const Icon(Icons.chevron_right, size: 20, color: MistralColors.muted),
                   ],
@@ -419,7 +415,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
           child: Text(
             'Places in $city',
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: MistralColors.ink),
+            style: MistralType.section,
           ),
         ),
         if (vendors.isEmpty)
@@ -437,18 +433,16 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 children: [
                   Icon(Icons.search_off_outlined, size: 32, color: MistralColors.muted),
                   SizedBox(height: 8),
-                  Text('No places listed here yet',
-                      style: TextStyle(fontWeight: FontWeight.w600, color: MistralColors.ink)),
+                  Text('No places listed here yet', style: MistralType.bodyStrong),
                   SizedBox(height: 4),
-                  Text('Try another city or vertical.',
-                      style: TextStyle(color: MistralColors.muted)),
+                  Text('Try another city or vertical.', style: MistralType.caption),
                 ],
               ),
             ),
           )
         else
           SizedBox(
-            height: 208,
+            height: 248,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -500,11 +494,10 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                   Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: MistralColors.ink)),
+                      style: MistralType.card),
                   const SizedBox(height: 4),
                   if (totalOutlets.isNotEmpty)
-                    Text('$totalOutlets outlets',
-                        style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
+                    Text('$totalOutlets outlets', style: MistralType.caption),
                   if (activeModules.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Wrap(
@@ -513,14 +506,14 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                       children: activeModules.map((m) {
                         final count = _outletCountFor(vendor, m['code'] as String);
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: MistralColors.bgSoft,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             '${m['label']} · $count',
-                            style: const TextStyle(fontSize: 11, color: MistralColors.ink2, fontWeight: FontWeight.w500),
+                            style: MistralType.chip,
                           ),
                         );
                       }).toList(),
@@ -543,7 +536,8 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : 'P',
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: MistralColors.muted),
+          style: MistralType.display.copyWith(
+              fontWeight: FontWeight.w700, color: MistralColors.muted),
         ),
       ),
     );
@@ -557,8 +551,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
-          child: Text('Book by occasion',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: MistralColors.ink)),
+          child: Text('Book by occasion', style: MistralType.section),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -593,19 +586,18 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     child: Row(
                       children: [
                         Icon(tile['icon'] as IconData, size: 22, color: MistralColors.ink),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(tile['label'] as String,
-                                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: MistralColors.ink)),
+                              Text(tile['label'] as String, style: MistralType.bodyStrong),
                               if (outletName.isNotEmpty)
                                 Text(outletName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
+                                    style: MistralType.caption),
                             ],
                           ),
                         ),
@@ -635,15 +627,17 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Pick a city to start',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: MistralColors.ink)),
-            const SizedBox(height: 6),
+            const Text('Pick a city to start', style: MistralType.section),
+            const SizedBox(height: 8),
             const Text('Places, restaurants, banquets and bars are listed by city.',
-                style: TextStyle(color: MistralColors.ink2)),
+                style: MistralType.body),
             const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _changeLocation,
-              child: const Text('CHOOSE CITY'),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _changeLocation,
+                child: const Text('CHOOSE CITY'),
+              ),
             ),
           ],
         ),
@@ -653,17 +647,20 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
 
   Widget _buildError(DiscoveryProvider provider) {
     return Padding(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(24),
       child: Column(
         children: [
           const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
-          const SizedBox(height: 12),
-          Text((provider.error ?? 'Something went wrong').replaceFirst('Exception: ', ''),
-              textAlign: TextAlign.center),
           const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () => provider.fetchVendors(),
-            child: const Text('RETRY'),
+          Text((provider.error ?? 'Something went wrong').replaceFirst('Exception: ', ''),
+              textAlign: TextAlign.center, style: MistralType.body),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => provider.fetchVendors(),
+              child: const Text('RETRY'),
+            ),
           ),
         ],
       ),
@@ -684,7 +681,7 @@ class _HomeSkeleton extends StatelessWidget {
           Container(height: 20, width: 160, color: MistralColors.bgTert),
           const SizedBox(height: 12),
           SizedBox(
-            height: 208,
+            height: 248,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: 3,
@@ -763,14 +760,14 @@ class _SearchSheetState extends State<_SearchSheet> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: MistralColors.ink)),
+        Text(label, style: MistralType.bodyStrong),
         Row(
           children: [
             IconButton(
               icon: const Icon(Icons.remove_circle_outline),
               onPressed: value > 0 ? onMinus : null,
             ),
-            SizedBox(width: 28, child: Center(child: Text('$value', style: const TextStyle(fontWeight: FontWeight.w700)))),
+            SizedBox(width: 28, child: Center(child: Text('$value', style: MistralType.bodyStrong))),
             IconButton(
               icon: const Icon(Icons.add_circle_outline),
               onPressed: onPlus,
@@ -802,14 +799,13 @@ class _SearchSheetState extends State<_SearchSheet> {
                 color: MistralColors.line, borderRadius: BorderRadius.circular(2))),
             ),
             const SizedBox(height: 16),
-            const Text('Search',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: MistralColors.ink)),
+            const Text('Search', style: MistralType.screen),
             const SizedBox(height: 16),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.location_on_outlined, color: MistralColors.ink),
               title: Text(provider.selectedCity.isEmpty ? 'Pick a city' : provider.selectedCity,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: MistralType.bodyStrong),
               trailing: const Icon(Icons.chevron_right, color: MistralColors.muted),
               onTap: () async {
                 await Navigator.of(context).push(
@@ -822,7 +818,7 @@ class _SearchSheetState extends State<_SearchSheet> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.calendar_today_outlined, color: MistralColors.ink),
               title: Text(_checkIn == null ? 'Check-in date' : 'Check-in · ${dateFmt.format(_checkIn!)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: MistralType.bodyStrong),
               trailing: const Icon(Icons.chevron_right, color: MistralColors.muted),
               onTap: () => _pickDate(true),
             ),
@@ -830,7 +826,7 @@ class _SearchSheetState extends State<_SearchSheet> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.calendar_today_outlined, color: MistralColors.ink),
               title: Text(_checkOut == null ? 'Check-out date' : 'Check-out · ${dateFmt.format(_checkOut!)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: MistralType.bodyStrong),
               trailing: const Icon(Icons.chevron_right, color: MistralColors.muted),
               onTap: () => _pickDate(false),
             ),

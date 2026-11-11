@@ -138,11 +138,22 @@ class DiscoveryProvider extends ChangeNotifier {
     _persist();
   }
 
+  /// `_processResponse` unwraps the `{status, data}` envelope, so a list
+  /// payload arrives as a bare List and `response['data']` throws
+  /// "Invalid argument (index): 'data'" on it (locations, cities/search,
+  /// vendors all return lists). Accept both shapes.
+  static List<Map<String, dynamic>> _asList(dynamic response) {
+    final data =
+        response is List ? response : (response is Map ? response['data'] : null);
+    if (data is! List) return <Map<String, dynamic>>[];
+    return List<Map<String, dynamic>>.from(data);
+  }
+
   Future<void> fetchLocations() async {
     _isLoading = true; _error = null; notifyListeners();
     try {
       final response = await _api.getPublic('public/locations');
-      _locations = List<Map<String, dynamic>>.from(response['data'] ?? []);
+      _locations = _asList(response);
     } catch (e) { _error = e.toString(); }
     _isLoading = false; notifyListeners();
   }
@@ -151,7 +162,7 @@ class DiscoveryProvider extends ChangeNotifier {
     if (query.length < 2) return [];
     try {
       final response = await _api.getPublic('public/cities/search?q=${Uri.encodeComponent(query)}');
-      return List<Map<String, dynamic>>.from(response['data'] ?? []);
+      return _asList(response);
     } catch (e) {
       return [];
     }
@@ -185,7 +196,7 @@ class DiscoveryProvider extends ChangeNotifier {
         url += '&search=${Uri.encodeComponent(search.trim())}';
       }
       final response = await _api.getPublic(url);
-      _vendors = List<Map<String, dynamic>>.from(response['data'] ?? []);
+      _vendors = _asList(response);
     } catch (e) { _error = e.toString(); }
     _isLoading = false; notifyListeners();
   }
