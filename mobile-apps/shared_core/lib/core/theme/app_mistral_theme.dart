@@ -1,0 +1,301 @@
+import 'package:flutter/material.dart';
+
+/// PixelGo Mistral design tokens, ported 1:1 from the live homepage
+/// (`core/resources/views/templates/basic/mistral_home.blade.php` and
+/// `redesign-2026-11-10/DESIGN-TOKENS.md`).
+///
+/// Light only, one accent (orange #ff8204). No gradients, no second accent,
+/// no pill buttons (6px radius), cards 12px with a 1px border OR a soft
+/// shadow, never both.
+class MistralColors {
+  static const bg = Color(0xFFFBFBF8);
+  static const bgSoft = Color(0xFFF5F4EF);
+  static const bgTert = Color(0xFFEBE9E0);
+  static const surface = Color(0xFFFFFFFF);
+  static const ink = Color(0xFF18181B);
+  static const ink2 = Color(0xFF3A3A41);
+  static const muted = Color(0xFF6D6D78);
+  static const steel950 = Color(0xFF101013);
+  static const steel900 = Color(0xFF1A1A1E);
+  static const line = Color(0xFFE4E3DE);
+  static const yellow = Color(0xFFFFAF01);
+  static const orange = Color(0xFFFF8204);
+  static const orangeDeep = Color(0xFFFF5229);
+  static const red = Color(0xFFE51300);
+  static const redDark = Color(0xFFC4001D);
+  static const green = Color(0xFF0A6C3A);
+  static const greenDeep = Color(0xFF07522C);
+  static const mint = Color(0xFFA8DCC0);
+  static const blue = Color(0xFF1D6FE0);
+  static const sky = Color(0xFFA9CCF5);
+}
+
+/// The pixel hotel-building mark from the homepage logo, as data.
+/// 8x8 grid, 8px cells on a 64x64 canvas; the mark itself is the 6x6
+/// block from (8,8) to (56,56). Values are the pixel colours; null means
+/// the cell is empty (ink background shows through).
+///
+/// Source: the inline SVG in mistral_home.blade.php line 567, decoded
+/// cell by cell. Do not "improve" it: this exact pattern is the brand.
+class PixelGoMarkData {
+  static const int size = 8;
+  // Full 8x8 grid: cell (row, col) maps to SVG rect at x=col*8, y=row*8.
+  static const List<List<Color?>> cells = [
+    // y = 0
+    [null, null, null, null, null, null, null, null],
+    // y = 8
+    [null, null, MistralColors.orange, MistralColors.orange,
+     MistralColors.orange, MistralColors.orange, null, null],
+    // y = 16
+    [null, MistralColors.orange, MistralColors.orange, MistralColors.orange,
+     MistralColors.orange, MistralColors.orange, MistralColors.orange, null],
+    // y = 24
+    [null, MistralColors.orange, MistralColors.yellow, MistralColors.orange,
+     MistralColors.orange, MistralColors.yellow, MistralColors.orange, null],
+    // y = 32
+    [null, MistralColors.orange, MistralColors.orange, MistralColors.orange,
+     MistralColors.orange, MistralColors.orange, MistralColors.orange, null],
+    // y = 40
+    [null, MistralColors.orange, MistralColors.yellow, MistralColors.orange,
+     MistralColors.orange, MistralColors.yellow, MistralColors.orange, null],
+    // y = 48
+    [null, MistralColors.orange, MistralColors.orange, null,
+     null, MistralColors.orange, MistralColors.orange, null],
+    // y = 56
+    [null, null, null, null, null, null, null, null],
+  ];
+}
+
+/// The PixelGo mark: ink rounded square with the pixel hotel building.
+/// Never a generic letter logo (user hard rule).
+class PixelGoMark extends StatelessWidget {
+  final double size;
+  final double borderRadius;
+
+  const PixelGoMark({super.key, this.size = 27, this.borderRadius = 7});
+
+  @override
+  Widget build(BuildContext context) {
+    final cell = size / PixelGoMarkData.size;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: MistralColors.steel950,
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+      child: CustomPaint(painter: _PixelMarkPainter(cellSize: cell)),
+    );
+  }
+}
+
+class _PixelMarkPainter extends CustomPainter {
+  final double cellSize;
+  const _PixelMarkPainter({required this.cellSize});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var row = 0; row < PixelGoMarkData.size; row++) {
+      for (var col = 0; col < PixelGoMarkData.size; col++) {
+        final color = PixelGoMarkData.cells[row][col];
+        if (color == null) continue;
+        canvas.drawRect(
+          Rect.fromLTWH(col * cellSize, row * cellSize, cellSize, cellSize),
+          Paint()..color = color,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// PixelGo wordmark: mark + "PixelGo" with "HMS" mono small below,
+/// as on the homepage header.
+class PixelGoWordmark extends StatelessWidget {
+  final double markSize;
+  final double fontSize;
+
+  const PixelGoWordmark({super.key, this.markSize = 27, this.fontSize = 18});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PixelGoMark(size: markSize),
+        const SizedBox(width: 10),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'PixelGo',
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.02 * fontSize,
+                color: MistralColors.ink,
+                height: 1,
+              ),
+            ),
+            const SizedBox(height: 3),
+            const Text(
+              'HMS',
+              style: TextStyle(
+                fontSize: 9,
+                letterSpacing: 0.3 * 9,
+                color: MistralColors.muted,
+                height: 1,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Mistral ThemeData for the Flutter apps. Light only (the homepage is
+/// light-only); both the light and dark slots of MaterialApp point here so
+/// the app never renders the old blue/indigo themes.
+class MistralTheme {
+  static ThemeData get light {
+    const textTheme = TextTheme(
+      displayLarge: TextStyle(
+          fontSize: 40, fontWeight: FontWeight.w600, letterSpacing: -1.0, color: MistralColors.ink, height: 1.2),
+      displayMedium: TextStyle(
+          fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -0.7, color: MistralColors.ink, height: 1.25),
+      headlineLarge: TextStyle(
+          fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -0.6, color: MistralColors.ink, height: 1.3),
+      headlineMedium: TextStyle(
+          fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink, height: 1.3),
+      titleLarge: TextStyle(
+          fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.45, color: MistralColors.ink, height: 1.35),
+      titleMedium: TextStyle(
+          fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.4, color: MistralColors.ink, height: 1.4),
+      titleSmall: TextStyle(
+          fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: -0.35, color: MistralColors.ink, height: 1.4),
+      bodyLarge: TextStyle(fontSize: 16, color: MistralColors.ink2, height: 1.5),
+      bodyMedium: TextStyle(fontSize: 14, color: MistralColors.ink2, height: 1.5),
+      bodySmall: TextStyle(fontSize: 12, color: MistralColors.muted, height: 1.5),
+      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: MistralColors.ink),
+      labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink),
+      labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.14 * 11, color: MistralColors.muted),
+    );
+
+    return ThemeData(
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: MistralColors.bg,
+      primaryColor: MistralColors.steel950,
+      colorScheme: const ColorScheme.light(
+        primary: MistralColors.steel950,
+        onPrimary: Colors.white,
+        secondary: MistralColors.orange,
+        onSecondary: Colors.white,
+        surface: MistralColors.surface,
+        onSurface: MistralColors.ink,
+        error: MistralColors.red,
+        onError: Colors.white,
+      ),
+      textTheme: textTheme,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: MistralColors.bg,
+        foregroundColor: MistralColors.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+            fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink),
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: MistralColors.surface,
+        selectedItemColor: MistralColors.steel950,
+        unselectedItemColor: MistralColors.muted,
+        elevation: 0,
+        type: BottomNavigationBarType.fixed,
+        showSelectedLabels: true,
+        showUnselectedLabels: true,
+      ),
+      cardTheme: CardThemeData(
+        color: MistralColors.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: MistralColors.line),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: MistralColors.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: MistralColors.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: MistralColors.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: MistralColors.orange, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: MistralColors.red),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: const BorderSide(color: MistralColors.red, width: 1.5),
+        ),
+        hintStyle: const TextStyle(color: MistralColors.muted),
+        labelStyle: const TextStyle(color: MistralColors.ink2),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: MistralColors.steel950,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: MistralColors.ink,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          side: const BorderSide(color: MistralColors.line),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: MistralColors.ink,
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: MistralColors.surface,
+        selectedColor: MistralColors.steel950,
+        labelStyle: const TextStyle(fontSize: 13, color: MistralColors.ink),
+        secondaryLabelStyle: const TextStyle(fontSize: 13, color: Colors.white),
+        side: const BorderSide(color: MistralColors.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      ),
+      snackBarTheme: const SnackBarThemeData(
+        backgroundColor: MistralColors.steel950,
+        contentTextStyle: TextStyle(color: Colors.white, fontSize: 14),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(6))),
+      ),
+      dividerTheme: const DividerThemeData(color: MistralColors.line, thickness: 1),
+    );
+  }
+}

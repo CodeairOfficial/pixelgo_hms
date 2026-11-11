@@ -91,6 +91,30 @@ class ApiClient {
     return _processResponse(response);
   }
 
+  /// Public (unauthenticated) endpoints live only under `/api` — never under
+  /// a role base. [_getBaseUrl] defaults to `/api/owner` when no role is
+  /// stored, so calling a public endpoint through [get]/[post] 404s for
+  /// every logged-out user. Use these for `public/*`, `general-setting`,
+  /// `bookings/lookup` and any other role-independent path.
+  Future<dynamic> getPublic(String endpoint) async {
+    final path = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
+    final response = await _withTimeout(http.get(
+      Uri.parse('$baseDomain/api/$path'),
+      headers: await _getHeaders(),
+    ));
+    return _processResponse(response);
+  }
+
+  Future<dynamic> postPublic(String endpoint, Map<String, dynamic> data) async {
+    final path = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
+    final response = await _withTimeout(http.post(
+      Uri.parse('$baseDomain/api/$path'),
+      headers: await _getHeaders(),
+      body: jsonEncode(data),
+    ));
+    return _processResponse(response);
+  }
+
   Future<dynamic> post(String endpoint, Map<String, dynamic> data) async {
     final baseUrl = await _getBaseUrl();
     final response = await _withTimeout(http.post(
@@ -212,6 +236,19 @@ class ApiClient {
       LogService.instance.logWarning('Session expired (401 Unauthorized) for URL: ${response.request?.url}', tag: 'API');
       throw UnauthorizedException();
     }
+    if (response.statusCode == 429) {
+      // Rate limit: the body is a plain {"message","retry_after"} envelope,
+      // not the usual {status,message,data} shape.
+      var retryAfter = 60;
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['retry_after'] is num) {
+          retryAfter = (decoded['retry_after'] as num).toInt();
+        }
+      } catch (_) {}
+      final minutes = (retryAfter / 60).ceil();
+      throw Exception('Too many attempts. Please try again in $minutes minute${minutes == 1 ? '' : 's'}.');
+    }
     try {
       final decoded = jsonDecode(response.body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -239,9 +276,10 @@ class ApiClient {
       }
     } catch (e, st) {
       if (e is FormatException) {
-        final errorText = 'Invalid JSON response format from ${response.request?.url}';
-        LogService.instance.logError(errorText, tag: 'API', error: e, stackTrace: st);
-        throw Exception('Invalid server response: ${response.statusCode} - ${response.body.length > 100 ? response.body.substring(0, 100) : response.body}');
+        // Non-JSON body (typically a 500 HTML error page). Never leak raw
+        // HTML into the UI: log the detail, show a plain message.
+        LogService.instance.logError('Non-JSON response (${response.statusCode}) from ${response.request?.url}', tag: 'API', error: e, stackTrace: st);
+        throw Exception('Something went wrong on the server. Please try again.');
       }
       LogService.instance.logError('Exception during response processing for ${response.request?.url}', tag: 'API', error: e, stackTrace: st);
       rethrow;

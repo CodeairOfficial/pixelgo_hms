@@ -1,8 +1,18 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class DiscoveryProvider extends ChangeNotifier {
   final ApiClient _api = ApiClient();
+
+  static const _kCity = 'discovery_city';
+  static const _kFilters = 'discovery_last_search';
+  static const _kLastVendorSlug = 'discovery_last_vendor_slug';
+  static const _kLastVendorName = 'discovery_last_vendor_name';
+  static const _kLastOutletId = 'discovery_last_outlet_id';
+  static const _kLastOutletName = 'discovery_last_outlet_name';
+  static const _kRecentCities = 'discovery_recent_cities';
 
   List<Map<String, dynamic>> _locations = [];
   List<Map<String, dynamic>> _vendors = [];
@@ -12,6 +22,8 @@ class DiscoveryProvider extends ChangeNotifier {
   String? _error;
   String _selectedCity = '';
   String _activeModule = '';
+  Map<String, dynamic>? _upcomingBooking;
+  bool _upcomingLoaded = false;
 
   // IKEA Effect persistent state
   String? _lastViewedVendorSlug;
@@ -37,6 +49,65 @@ class DiscoveryProvider extends ChangeNotifier {
   String? get lastViewedOutletName => _lastViewedOutletName;
   List<String> get recentCities => List.unmodifiable(_recentCities);
   bool get hasExistingState => _hasExistingState;
+  Map<String, dynamic>? get upcomingBooking => _upcomingBooking;
+  bool get upcomingLoaded => _upcomingLoaded;
+  bool get hasSearched => _lastSearchFilters.isNotEmpty;
+
+  /// Restores persisted discovery state (city, last search, last viewed).
+  /// Call once at startup; home renders from it before any network call.
+  Future<void> bootstrap() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final city = prefs.getString(_kCity) ?? '';
+      final filtersRaw = prefs.getString(_kFilters);
+      if (filtersRaw != null && filtersRaw.isNotEmpty) {
+        final decoded = jsonDecode(filtersRaw);
+        if (decoded is Map) _lastSearchFilters = Map<String, dynamic>.from(decoded);
+      }
+      _lastViewedVendorSlug = prefs.getString(_kLastVendorSlug);
+      _lastViewedVendorName = prefs.getString(_kLastVendorName);
+      _lastViewedOutletId = prefs.getInt(_kLastOutletId);
+      _lastViewedOutletName = prefs.getString(_kLastOutletName);
+      _recentCities
+        ..clear()
+        ..addAll(prefs.getStringList(_kRecentCities) ?? []);
+      if (city.isNotEmpty) {
+        _selectedCity = city;
+        _addRecentCity(city);
+      }
+      _markState();
+      notifyListeners();
+      if (_selectedCity.isNotEmpty) {
+        // ignore: discarded_futures
+        fetchVendors();
+      }
+    } catch (_) {
+      // Persistence is a convenience, never a blocker.
+    }
+  }
+
+  Future<void> _persist() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_selectedCity.isNotEmpty) {
+        await prefs.setString(_kCity, _selectedCity);
+      }
+      await prefs.setString(_kFilters, jsonEncode(_lastSearchFilters));
+      if (_lastViewedVendorSlug != null) {
+        await prefs.setString(_kLastVendorSlug, _lastViewedVendorSlug!);
+      }
+      if (_lastViewedVendorName != null) {
+        await prefs.setString(_kLastVendorName, _lastViewedVendorName!);
+      }
+      if (_lastViewedOutletId != null) {
+        await prefs.setInt(_kLastOutletId, _lastViewedOutletId!);
+      }
+      if (_lastViewedOutletName != null) {
+        await prefs.setString(_kLastOutletName, _lastViewedOutletName!);
+      }
+      await prefs.setStringList(_kRecentCities, _recentCities);
+    } catch (_) {}
+  }
 
   void _markState() {
     _hasExistingState = _selectedCity.isNotEmpty || _recentCities.isNotEmpty || _lastViewedVendorSlug != null;
@@ -54,6 +125,8 @@ class DiscoveryProvider extends ChangeNotifier {
     _lastViewedVendorName = name;
     _markState();
     notifyListeners();
+    // ignore: discarded_futures
+    _persist();
   }
 
   void trackOutletView(int outletId, String name) {
@@ -61,12 +134,14 @@ class DiscoveryProvider extends ChangeNotifier {
     _lastViewedOutletName = name;
     _markState();
     notifyListeners();
+    // ignore: discarded_futures
+    _persist();
   }
 
   Future<void> fetchLocations() async {
     _isLoading = true; _error = null; notifyListeners();
     try {
-      final response = await _api.get('public/locations');
+      final response = await _api.getPublic('public/locations');
       _locations = List<Map<String, dynamic>>.from(response['data'] ?? []);
     } catch (e) { _error = e.toString(); }
     _isLoading = false; notifyListeners();
@@ -75,7 +150,7 @@ class DiscoveryProvider extends ChangeNotifier {
   Future<List<Map<String, dynamic>>> searchCities(String query) async {
     if (query.length < 2) return [];
     try {
-      final response = await _api.get('public/cities/search?q=${Uri.encodeComponent(query)}');
+      final response = await _api.getPublic('public/cities/search?q=${Uri.encodeComponent(query)}');
       return List<Map<String, dynamic>>.from(response['data'] ?? []);
     } catch (e) {
       return [];
@@ -86,6 +161,8 @@ class DiscoveryProvider extends ChangeNotifier {
     _selectedCity = city;
     _addRecentCity(city);
     notifyListeners();
+    // ignore: discarded_futures
+    _persist();
     fetchVendors();
   }
 
@@ -102,7 +179,7 @@ class DiscoveryProvider extends ChangeNotifier {
     try {
       var url = 'public/vendors?city=${Uri.encodeComponent(_selectedCity)}&per_page=20';
       if (_activeModule.isNotEmpty) url += '&module=$_activeModule';
-      final response = await _api.get(url);
+      final response = await _api.getPublic(url);
       _vendors = List<Map<String, dynamic>>.from(response['data'] ?? []);
     } catch (e) { _error = e.toString(); }
     _isLoading = false; notifyListeners();
@@ -111,7 +188,7 @@ class DiscoveryProvider extends ChangeNotifier {
   Future<void> fetchVendorDetail(String slug) async {
     _isLoading = true; notifyListeners();
     try {
-      final response = await _api.get('public/vendors/$slug');
+      final response = await _api.getPublic('public/vendors/$slug');
       _selectedVendor = response['data'] as Map<String, dynamic>;
       final name = _selectedVendor?['owner_name'] ?? _selectedVendor?['title'] ?? '';
       trackVendorView(slug, name.toString());
@@ -122,7 +199,7 @@ class DiscoveryProvider extends ChangeNotifier {
   Future<void> fetchOutletDetail(int outletId) async {
     _isLoading = true; notifyListeners();
     try {
-      final response = await _api.get('public/outlets/$outletId');
+      final response = await _api.getPublic('public/outlets/$outletId');
       _selectedOutlet = response['data'] as Map<String, dynamic>;
       final name = _selectedOutlet?['name'] ?? '';
       trackOutletView(outletId, name.toString());
@@ -141,6 +218,45 @@ class DiscoveryProvider extends ChangeNotifier {
     return [];
   }
 
+  /// Next upcoming active booking for the signed-in guest, or null.
+  /// Source: GET /api/booking/history (auth:sanctum, guest role). Returns
+  /// null for logged-out users instead of throwing.
+  Future<void> fetchUpcomingBooking() async {
+    _upcomingLoaded = false;
+    try {
+      final response = await _api.get('/booking/history');
+      final list = response is Map
+          ? (response['data'] as List<dynamic>? ??
+              response['bookings'] as List<dynamic>? ?? [])
+          : [];
+      Map<String, dynamic>? next;
+      final now = DateTime.now();
+      for (final item in list) {
+        if (item is! Map) continue;
+        final row = Map<String, dynamic>.from(item);
+        final status = (row['status']?.toString() ?? '').toLowerCase();
+        if (status.contains('cancel') || status.contains('refund')) continue;
+        final checkInRaw = row['check_in']?.toString() ?? row['checkin_date']?.toString();
+        if (checkInRaw == null || checkInRaw.isEmpty) continue;
+        final checkIn = DateTime.tryParse(checkInRaw);
+        if (checkIn == null) continue;
+        if (checkIn.isBefore(now.subtract(const Duration(days: 1)))) continue;
+        if (next == null) {
+          next = row;
+        } else {
+          final prevRaw = next['check_in']?.toString() ?? next['checkin_date']?.toString();
+          final prev = DateTime.tryParse(prevRaw ?? '');
+          if (prev == null || checkIn.isBefore(prev)) next = row;
+        }
+      }
+      _upcomingBooking = next;
+    } catch (_) {
+      _upcomingBooking = null;
+    }
+    _upcomingLoaded = true;
+    notifyListeners();
+  }
+
   /// Persisted filter state for smart defaults across navigation
   Map<String, dynamic> _lastSearchFilters = {};
 
@@ -153,6 +269,8 @@ class DiscoveryProvider extends ChangeNotifier {
     if (checkIn != null) _lastSearchFilters['check_in'] = checkIn;
     if (checkOut != null) _lastSearchFilters['checkout'] = checkOut;
     notifyListeners();
+    // ignore: discarded_futures
+    _persist();
   }
 
   void clearSelection() {

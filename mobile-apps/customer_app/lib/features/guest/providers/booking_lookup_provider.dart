@@ -43,7 +43,7 @@ class BookingLookupProvider extends ChangeNotifier {
     _lookupResult = null;
     notifyListeners();
     try {
-      final response = await _api.post('bookings/lookup', {
+      final response = await _api.postPublic('bookings/lookup', {
         'booking_number': bookingNumber,
         'last_name': lastName,
       });

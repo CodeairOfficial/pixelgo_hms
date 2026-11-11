@@ -6,6 +6,7 @@ import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
 import '../../features/auth/screens/forgot_password_screen.dart';
+import '../../features/auth/screens/verification_screen.dart';
 import '../../features/guest/screens/guest_main_navigation.dart';
 import '../../features/guest/screens/guest_search_screen.dart';
 import '../../features/guest/screens/hotel_detail_screen.dart';
@@ -34,6 +35,21 @@ final router = GoRouter(
 
     final isAuthPage = loc == '/login' || loc == '/register' || loc == '/forgot-password';
     final isGuestOk = loc.startsWith('/discover') || loc.startsWith('/guest');
+    final isVerifyPage = loc == '/verify';
+
+    // Verification flow: a signed-in guest who still needs profile/email/
+    // SMS verification is sent to /verify before any /guest page, because
+    // the backend blocks every authed call until verification is done.
+    // Discovery stays public: browsing never forces verification.
+    if (isAuth && auth.needsVerification && !isVerifyPage && loc.startsWith('/guest')) {
+      return '/verify';
+    }
+    if (isAuth && !auth.needsVerification && isVerifyPage) {
+      return '/guest/dashboard';
+    }
+    if (!isAuth && isVerifyPage) {
+      return '/login';
+    }
 
     // Allow guest pages without auth
     if (isGuestOk) return null;
@@ -89,6 +105,10 @@ final router = GoRouter(
     GoRoute(
       path: '/register',
       builder: (context, state) => const RegisterScreen(),
+    ),
+    GoRoute(
+      path: '/verify',
+      builder: (context, state) => const VerificationScreen(),
     ),
 
     // ── Guest Dashboard (AUTH REQUIRED) ────────────────────
