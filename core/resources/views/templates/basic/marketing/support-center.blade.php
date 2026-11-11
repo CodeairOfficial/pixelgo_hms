@@ -34,7 +34,7 @@
         margin: 0 auto 24px;
     }
     .support-title span {
-        background: linear-gradient(135deg, #00d4a8, var(--gold), #FFE599);
+        background: linear-gradient(135deg, #00d4a8, var(--gold), #8a6d2b);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
@@ -85,7 +85,7 @@
     .kb-card:hover {
         transform: translateY(-6px);
         border-color: rgba(0, 212, 168, 0.4);
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 25px rgba(0, 212, 168, 0.12);
+        box-shadow: 0 20px 40px rgba(24, 24, 27, 0.12), 0 0 25px rgba(0, 212, 168, 0.12);
     }
     .kb-card-icon {
         width: 56px;
@@ -159,7 +159,7 @@
         line-height: 1.7;
     }
     .support-cta-box {
-        background: linear-gradient(135deg, rgba(0, 212, 168, 0.12), rgba(15, 17, 24, 0.95));
+        background: linear-gradient(135deg, rgba(0, 212, 168, 0.12), rgba(245, 244, 239, 0.95));
         border: 1px solid rgba(0, 212, 168, 0.35);
         border-radius: 28px;
         padding: 70px 40px;
@@ -187,14 +187,14 @@
     <p class="support-sub">
         Our support architects and technical engineers are on standby 24 hours a day, 365 days a year. Whether you need immediate emergency terminal troubleshooting or custom API guidance, we resolve issues in minutes, not days.
     </p>
-    <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
-        <a href="#submit-ticket" class="h-auth-btn primary" style="padding: 14px 34px; font-size: 0.92rem; background: linear-gradient(135deg, #00d4a8, #008f71); box-shadow: 0 4px 20px rgba(0,212,168,0.28); color: #fff;">Open Support Ticket</a>
-        <a href="#knowledge-base" class="h-auth-btn" style="padding: 14px 34px; font-size: 0.92rem;">Browse Knowledge Base</a>
+    <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap">
+        <a href="#submit-ticket" class="h-auth-btn primary" style="padding: 14px 34px; font-size: 0.92rem; background: linear-gradient(135deg, #00d4a8, #008f71); box-shadow: 0 4px 20px rgba(0,212,168,0.28); color: #fff">Open Support Ticket</a>
+        <a href="#knowledge-base" class="h-auth-btn" style="padding: 14px 34px; font-size: 0.92rem">Browse Knowledge Base</a>
     </div>
 </section>
 
 <!-- SECTION 2: KNOWLEDGE BASE CATEGORIES -->
-<section id="knowledge-base" style="padding: 100px 0; border-bottom: 1px solid var(--border-color);" class="gsap-reveal">
+<section id="knowledge-base" style="padding: 100px 0; border-bottom: 1px solid var(--border-color)" class="gsap-reveal">
     <div class="section-header">
         <div class="support-eyebrow">Instant Help Topics</div>
         <h2 class="section-title">Knowledge Base &amp; Tutorials</h2>
@@ -202,32 +202,32 @@
     </div>
     <div class="support-grid-3">
         <a href="{{ route('contact') }}" class="kb-card">
-            <div class="kb-card-icon"><i class="las la-desktop"></i></div>
+            <div class="kb-card-icon"><span class="mk"></span></div>
             <h3 class="kb-card-title">Front-Desk Check-In &amp; KYC</h3>
             <p class="kb-card-desc">Step-by-step walkthroughs for rapid guest check-in, ID scanning verification, room transfer, and group billing folios.</p>
         </a>
         <a href="{{ route('contact') }}" class="kb-card">
-            <div class="kb-card-icon"><i class="las la-utensils"></i></div>
+            <div class="kb-card-icon"><span class="mk"></span></div>
             <h3 class="kb-card-title">Restaurant POS &amp; KDS Setup</h3>
             <p class="kb-card-desc">How to configure kitchen display routing, manage recipe ingredients, set up dynamic QR codes, and handle split checks.</p>
         </a>
         <a href="{{ route('contact') }}" class="kb-card">
-            <div class="kb-card-icon"><i class="las la-print"></i></div>
+            <div class="kb-card-icon"><span class="mk"></span></div>
             <h3 class="kb-card-title">Hardware &amp; Printer Pairing</h3>
             <p class="kb-card-desc">Troubleshooting Ethernet/USB thermal KOT printers, cash drawer relays, biometric scanners, and RFID card encoders.</p>
         </a>
         <a href="{{ route('contact') }}" class="kb-card">
-            <div class="kb-card-icon"><i class="las la-box"></i></div>
+            <div class="kb-card-icon"><span class="mk"></span></div>
             <h3 class="kb-card-title">Inventory &amp; Store Management</h3>
             <p class="kb-card-desc">Best practices for daily stock counts, automated supplier purchase orders, low-stock alerts, and bar volume variance reports.</p>
         </a>
         <a href="{{ route('contact') }}" class="kb-card">
-            <div class="kb-card-icon"><i class="las la-calculator"></i></div>
+            <div class="kb-card-icon"><span class="mk"></span></div>
             <h3 class="kb-card-title">Accounting &amp; GST/VAT Tax Setup</h3>
             <p class="kb-card-desc">Configuring regional tax slabs, HSN/SAC codes, night audit balances, and direct export ledgers to Tally and QuickBooks.</p>
         </a>
         <a href="{{ route('contact') }}" class="kb-card">
-            <div class="kb-card-icon"><i class="las la-code"></i></div>
+            <div class="kb-card-icon"><span class="mk"></span></div>
             <h3 class="kb-card-title">API &amp; Channel Manager Integration</h3>
             <p class="kb-card-desc">Connecting external booking engines (Agoda, Booking.com, Airbnb), webhook endpoints, and third-party loyalty apps.</p>
         </a>
@@ -235,43 +235,43 @@
 </section>
 
 <!-- SECTION 3: SYSTEM HEALTH & SLA GUARANTEES -->
-<section style="padding: 100px 0; background: var(--bg-muted); border-bottom: 1px solid var(--border-color);" class="gsap-reveal">
+<section style="padding: 100px 0; background: var(--bg-muted); border-bottom: 1px solid var(--border-color)" class="gsap-reveal">
     <div class="support-grid-2">
         <div>
-            <div class="support-eyebrow" style="margin-bottom: 16px;">SLA Guarantees</div>
-            <h2 class="section-title" style="text-align: left; margin-bottom: 24px;">Support When Every Second Counts</h2>
-            <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px;">
+            <div class="support-eyebrow" style="margin-bottom: 16px">SLA Guarantees</div>
+            <h2 class="section-title" style="text-align: left; margin-bottom: 24px">Support When Every Second Counts</h2>
+            <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px">
                 We understand that in hospitality, a hardware glitch or network delay during peak checkout hour is an emergency. That's why our support SLAs are strictly measured in minutes with direct access to Level-2 engineers, bypassing robotic chatbots.
             </p>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px;">
-                <div style="padding: 20px; background: var(--bg-surface); border-radius: 16px; border: 1px solid var(--border-color);">
-                    <div style="font-family: var(--font-display); font-size: 1.8rem; color: #00d4a8; font-weight: 700;">&lt; 5 mins</div>
-                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Emergency Ticket Response</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px">
+                <div style="padding: 20px; background: var(--bg-surface); border-radius: 16px; border: 1px solid var(--border-color)">
+                    <div style="font-family: var(--font-display); font-size: 1.8rem; color: #00d4a8; font-weight: 700">&lt; 5 mins</div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px">Emergency Ticket Response</div>
                 </div>
-                <div style="padding: 20px; background: var(--bg-surface); border-radius: 16px; border: 1px solid var(--border-color);">
-                    <div style="font-family: var(--font-display); font-size: 1.8rem; color: #00d4a8; font-weight: 700;">24 / 7 / 365</div>
-                    <div style="font-size: 0.85rem; color: var(--text-muted);">Continuous Live Monitoring</div>
+                <div style="padding: 20px; background: var(--bg-surface); border-radius: 16px; border: 1px solid var(--border-color)">
+                    <div style="font-family: var(--font-display); font-size: 1.8rem; color: #00d4a8; font-weight: 700">24 / 7 / 365</div>
+                    <div style="font-size: 0.85rem; color: var(--text-muted)">Continuous Live Monitoring</div>
                 </div>
             </div>
         </div>
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 24px; padding: 40px; box-shadow: var(--shadow-xl);">
-            <h4 style="font-family: var(--font-display); font-size: 1.4rem; color: #fff; margin-bottom: 24px;">Live Infrastructure Status</h4>
-            <div style="display: flex; flex-direction: column; gap: 16px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                    <span style="color: var(--text-primary); font-weight: 500;">Core Cloud Database &amp; API</span>
-                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;"><i class="las la-check-circle"></i> Operational</span>
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 24px; padding: 40px; box-shadow: var(--shadow-xl)">
+            <h4 style="font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 24px">Live Infrastructure Status</h4>
+            <div style="display: flex; flex-direction: column; gap: 16px">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(24, 24, 27, 0.03); border-radius: 12px; border: 1px solid rgba(24, 24, 27, 0.06)">
+                    <span style="color: var(--text-primary); font-weight: 500">Core Cloud Database &amp; API</span>
+                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px"><span class="mk"></span> Operational</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                    <span style="color: var(--text-primary); font-weight: 500;">Kitchen Display System (KDS) Sync</span>
-                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;"><i class="las la-check-circle"></i> Operational</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(24, 24, 27, 0.03); border-radius: 12px; border: 1px solid rgba(24, 24, 27, 0.06)">
+                    <span style="color: var(--text-primary); font-weight: 500">Kitchen Display System (KDS) Sync</span>
+                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px"><span class="mk"></span> Operational</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                    <span style="color: var(--text-primary); font-weight: 500;">OTA Channel Manager Webhooks</span>
-                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;"><i class="las la-check-circle"></i> Operational</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(24, 24, 27, 0.03); border-radius: 12px; border: 1px solid rgba(24, 24, 27, 0.06)">
+                    <span style="color: var(--text-primary); font-weight: 500">OTA Channel Manager Webhooks</span>
+                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px"><span class="mk"></span> Operational</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(255,255,255,0.03); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                    <span style="color: var(--text-primary); font-weight: 500;">Payment Gateway &amp; Billing Engine</span>
-                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px;"><i class="las la-check-circle"></i> Operational</span>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(24, 24, 27, 0.03); border-radius: 12px; border: 1px solid rgba(24, 24, 27, 0.06)">
+                    <span style="color: var(--text-primary); font-weight: 500">Payment Gateway &amp; Billing Engine</span>
+                    <span style="color: #00d4a8; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px"><span class="mk"></span> Operational</span>
                 </div>
             </div>
         </div>
@@ -279,36 +279,36 @@
 </section>
 
 <!-- SECTION 4: DIRECT EMERGENCY HOTLINES -->
-<section style="padding: 100px 0; border-bottom: 1px solid var(--border-color);" class="gsap-reveal">
+<section style="padding: 100px 0; border-bottom: 1px solid var(--border-color)" class="gsap-reveal">
     <div class="section-header">
         <div class="support-eyebrow">Immediate Contact</div>
         <h2 class="section-title">Support Channels By Tier</h2>
         <p class="section-sub">Reach our technical dispatch desk through any of the verified channels below.</p>
     </div>
     <div class="support-grid-3">
-        <div class="kb-card" style="text-align: center;">
-            <i class="las la-headset" style="font-size: 2.8rem; color: #00d4a8; margin-bottom: 16px;"></i>
-            <h4 style="font-family: var(--font-display); font-size: 1.3rem; color: #fff; margin-bottom: 10px;">General Ticketing Desk</h4>
-            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px;">For standard configuration questions, staff training requests, or billing inquiries.</p>
-            <span style="color: var(--gold); font-weight: 600;">support@pixelgo.live</span>
+        <div class="kb-card" style="text-align: center">
+            <span class="mk" style="background: #00d4a8"></span>
+            <h4 style="font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 10px">General Ticketing Desk</h4>
+            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px">For standard configuration questions, staff training requests, or billing inquiries.</p>
+            <span style="color: var(--gold); font-weight: 600">support@pixelgo.live</span>
         </div>
-        <div class="kb-card" style="text-align: center; border-color: #00d4a8; background: linear-gradient(180deg, rgba(0,212,168,0.06), var(--bg-surface));">
-            <i class="las la-phone-volume" style="font-size: 2.8rem; color: #00d4a8; margin-bottom: 16px;"></i>
-            <h4 style="font-family: var(--font-display); font-size: 1.3rem; color: #fff; margin-bottom: 10px;">Level-2 Technical Hotline</h4>
-            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px;">Direct phone access for active restaurant, hotel, and bar enterprise license holders.</p>
-            <span style="color: #00d4a8; font-weight: 600; font-size: 1.05rem;">+91 (800) PIXELGO</span>
+        <div class="kb-card" style="text-align: center; border-color: #00d4a8; background: linear-gradient(180deg, rgba(0,212,168,0.06), var(--bg-surface))">
+            <span class="mk" style="background: #00d4a8"></span>
+            <h4 style="font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 10px">Level-2 Technical Hotline</h4>
+            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px">Direct phone access for active restaurant, hotel, and bar enterprise license holders.</p>
+            <span style="color: #00d4a8; font-weight: 600; font-size: 1.05rem">+91 (800) PIXELGO</span>
         </div>
-        <div class="kb-card" style="text-align: center;">
-            <i class="lab la-whatsapp" style="font-size: 2.8rem; color: #00d4a8; margin-bottom: 16px;"></i>
-            <h4 style="font-family: var(--font-display); font-size: 1.3rem; color: #fff; margin-bottom: 10px;">WhatsApp Instant Dispatch</h4>
-            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px;">Fast asynchronous chat support with image and log upload capabilities.</p>
-            <span style="color: var(--gold); font-weight: 600;">24/7 Priority Chat</span>
+        <div class="kb-card" style="text-align: center">
+            <span class="mk" style="background: #00d4a8"></span>
+            <h4 style="font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 10px">WhatsApp Instant Dispatch</h4>
+            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px">Fast asynchronous chat support with image and log upload capabilities.</p>
+            <span style="color: var(--gold); font-weight: 600">24/7 Priority Chat</span>
         </div>
     </div>
 </section>
 
 <!-- SECTION 5: VIDEO TUTORIALS & ACADEMY -->
-<section style="padding: 100px 0; background: var(--bg-surface); border-bottom: 1px solid var(--border-color);" class="gsap-reveal">
+<section style="padding: 100px 0; background: var(--bg-surface); border-bottom: 1px solid var(--border-color)" class="gsap-reveal">
     <div class="support-grid-2">
         <div style="border-radius: 24px; overflow: hidden; border: 1px solid rgba(0, 212, 168, 0.25); box-shadow: 0 25px 50px rgba(0,0,0,0.6); background: linear-gradient(135deg, #161B24, #0A0D14); padding: 50px 40px;">
             <div style="font-family: var(--font-display); font-size: 1.6rem; color: #fff; margin-bottom: 20px;"><i class="las la-play-circle" style="color: #00d4a8;"></i> PixelGo Academy Video Library</div>
@@ -318,27 +318,27 @@
             <a href="{{ route('contact') }}" class="h-auth-btn" style="padding: 12px 28px; font-size: 0.85rem; display: inline-block;">Access Video Training Portal &rarr;</a>
         </div>
         <div>
-            <div class="support-eyebrow" style="margin-bottom: 16px;">Self-Service Power</div>
-            <h2 class="section-title" style="text-align: left; margin-bottom: 24px;">Empowering Your Staff With Instant Answers</h2>
-            <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px;">
+            <div class="support-eyebrow" style="margin-bottom: 16px">Self-Service Power</div>
+            <h2 class="section-title" style="text-align: left; margin-bottom: 24px">Empowering Your Staff With Instant Answers</h2>
+            <p style="color: var(--text-secondary); font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px">
                 Every PixelGo terminal has an embedded 'Quick Help' shortcut right inside the top navigation bar. If a cashier gets stuck on how to apply an approved corporate discount, one tap displays the exact visual tooltip without interrupting service.
             </p>
-            <a href="{{ route('contact') }}" class="h-auth-btn primary" style="padding: 14px 32px; font-size: 0.9rem; display: inline-block; background: linear-gradient(135deg, #00d4a8, #008f71); box-shadow: 0 4px 20px rgba(0,212,168,0.28); color: #fff;">Request Live Staff Training</a>
+            <a href="{{ route('contact') }}" class="h-auth-btn primary" style="padding: 14px 32px; font-size: 0.9rem; display: inline-block; background: linear-gradient(135deg, #00d4a8, #008f71); box-shadow: 0 4px 20px rgba(0,212,168,0.28); color: #fff">Request Live Staff Training</a>
         </div>
     </div>
 </section>
 
 <!-- SECTION 6: SUBMIT A TICKET CTA -->
-<section id="submit-ticket" class="gsap-reveal" style="padding: 0 20px;">
+<section id="submit-ticket" class="gsap-reveal" style="padding: 0 20px">
     <div class="support-cta-box">
-        <div class="support-eyebrow" style="background: rgba(0,0,0,0.5);">We Are Here For You</div>
-        <h2 class="section-title" style="margin-bottom: 20px;">Need Direct Technical Intervention?</h2>
-        <p style="color: var(--text-secondary); font-size: 1.15rem; max-width: 680px; margin: 0 auto 36px;">
+        <div class="support-eyebrow" style="background: rgba(0,0,0,0.5)">We Are Here For You</div>
+        <h2 class="section-title" style="margin-bottom: 20px">Need Direct Technical Intervention?</h2>
+        <p style="color: var(--text-secondary); font-size: 1.15rem; max-width: 680px; margin: 0 auto 36px">
             Open a high-priority support ticket right now. Our technical engineers will review your system diagnostics and respond immediately.
         </p>
-        <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;">
-            <a href="{{ route('contact') }}" class="h-auth-btn primary" style="padding: 16px 36px; font-size: 0.95rem; background: linear-gradient(135deg, #00d4a8, #008f71); box-shadow: 0 4px 20px rgba(0,212,168,0.28); color: #fff;">Submit Support Ticket Now</a>
-            <a href="{{ route('vendor.request') }}" class="h-auth-btn" style="padding: 16px 36px; font-size: 0.95rem;">Register New Property</a>
+        <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap">
+            <a href="{{ route('contact') }}" class="h-auth-btn primary" style="padding: 16px 36px; font-size: 0.95rem; background: linear-gradient(135deg, #00d4a8, #008f71); box-shadow: 0 4px 20px rgba(0,212,168,0.28); color: #fff">Submit Support Ticket Now</a>
+            <a href="{{ route('vendor.request') }}" class="h-auth-btn" style="padding: 16px 36px; font-size: 0.95rem">Register New Property</a>
         </div>
     </div>
 </section>

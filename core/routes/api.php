@@ -46,9 +46,9 @@ Route::name('api.')->group(function () {
         });
 
     // ── Booking Lookup & Creation API (no auth required for guest checkout) ──
-    Route::post('bookings/lookup', 'App\Http\Controllers\Api\BookingLookupController@lookup');
-    Route::post('v1/bookings/create-offline-booking', 'App\Http\Controllers\Guest\BookingController@createOfflineBooking');
-    Route::post('v1/bookings/create-razorpay-order', 'App\Http\Controllers\Guest\BookingController@createRazorpayOrder');
+    Route::post('bookings/lookup', [\App\Http\Controllers\Api\BookingLookupController::class, 'lookup']);
+    Route::post('v1/bookings/create-offline-booking', [\App\Http\Controllers\Guest\BookingController::class, 'createOfflineBooking']);
+    Route::post('v1/bookings/create-razorpay-order', [\App\Http\Controllers\Guest\BookingController::class, 'createRazorpayOrder']);
 
     Route::group([], function () {
         Route::controller('App\Http\Controllers\Api\Auth\LoginController')->group(function () {

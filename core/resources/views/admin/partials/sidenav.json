@@ -671,9 +671,14 @@
         "icon": "las la-inbox",
         "route_name": "admin.contact.submissions.index",
         "menu_active": "admin.contact.submissions*",
-        "counters": [
-            "unreadContactSubmissionsCount"
-        ]
+        "counter": "unreadContactSubmissionsCount"
+    },
+    "demo_requests": {
+        "title": "Demo Requests",
+        "icon": "las la-calendar-check",
+        "route_name": "admin.demo.requests.index",
+        "menu_active": "admin.demo.requests*",
+        "counter": "unreadDemoRequestsCount"
     },
     "newsletter_subscribers": {
         "title": "Newsletter",

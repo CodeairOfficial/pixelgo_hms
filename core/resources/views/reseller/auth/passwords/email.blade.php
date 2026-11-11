@@ -1,40 +1,34 @@
-@extends('reseller.layouts.master')
-
+@extends('Template::layouts.frontend')
 @section('content')
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card bg-dark text-white border-0 shadow">
-                <div class="card-body p-4">
-                    <h4 class="text-center mb-4">Reset Password</h4>
-                    
-                    @if (session('status'))
-                        <div class="alert alert-success" role="alert">
-                            {{ session('status') }}
-                        </div>
-                    @endif
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h1>Reset Password</h1>
+        <p class="auth-sub">Enter your email address and we will send you a password reset link.</p>
 
-                    <form method="POST" action="{{ route('reseller.password.email') }}">
-                        @csrf
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email Address</label>
-                            <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" 
-                                   name="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
-                            @error('email')
-                                <span class="invalid-feedback" role="alert">
-                                    <strong>{{ $message }}</strong>
-                                </span>
-                            @enderror
-                        </div>
-                        <button type="submit" class="btn btn-primary w-100">Send Password Reset Link</button>
-                    </form>
-                    
-                    <div class="text-center mt-3">
-                        <a href="{{ route('reseller.login') }}" class="text-decoration-none">Back to Login</a>
-                    </div>
-                </div>
+        @if(session('notify'))
+            @foreach(session('notify') as $notification)
+                <div class="alert alert-{{ $notification[0] === 'error' ? 'error' : ($notification[0] === 'success' ? 'success' : 'info') }}">{{ $notification[1] }}</div>
+            @endforeach
+        @endif
+        @if(session('status'))
+            <div class="alert alert-success" role="alert">
+                {{ session('status') }}
             </div>
-        </div>
+        @endif
+
+        <form method="POST" action="{{ route('reseller.password.email') }}">
+            @csrf
+            <div class="field">
+                <label for="email">Email Address</label>
+                <input id="email" type="email" class="input @error('email') is-invalid @enderror" name="email" value="{{ old('email') }}" required autocomplete="email" autofocus>
+                @error('email')
+                    <div class="field-err">{{ $message }}</div>
+                @enderror
+            </div>
+            <button type="submit" class="btn btn-block">Send Password Reset Link</button>
+        </form>
+
+        <p class="auth-alt"><a href="{{ route('reseller.login') }}">Back to Login</a></p>
     </div>
 </div>
 @endsection

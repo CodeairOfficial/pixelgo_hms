@@ -173,16 +173,18 @@ class TaxHelper
             return [
                 'cgst' => 0.0,
                 'sgst' => 0.0,
-                'igst' => round($totalTax, 2)
+                'igst' => round($totalTax, 2),
+                'total_tax' => round($totalTax, 2),
             ];
         }
-        
+
         // Intra-state splits 50/50 between CGST and SGST
         $halfTax = round($totalTax / 2, 2);
         return [
             'cgst' => $halfTax,
             'sgst' => $halfTax,
-            'igst' => 0.0
+            'igst' => 0.0,
+            'total_tax' => round($totalTax, 2),
         ];
     }
 

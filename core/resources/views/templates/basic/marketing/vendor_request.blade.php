@@ -6,180 +6,145 @@
         $elements = getContent('owner_request.element', false, null, true);
     @endphp
 
-    <section class="page-hero">
-        <div class="page-hero-inner">
-            <div class="page-hero-grid">
-                <div>
-                    <div class="s-label">Onboarding</div>
-                    <h1 class="hero-title">Register your <em>business</em> on PixelGo</h1>
-                    <p class="s-desc">Hotels, restaurants, bars, banquets, resorts — choose your business model(s) and get a guided rollout.</p>
-                    <div class="cta-row">
-                        <a class="btn-outline" href="{{ route('owner.login') }}">Business Login</a>
-                        <a class="btn-outline" href="{{ route('reseller.register') }}">Become Reseller</a>
-                    </div>
-                </div>
-                <div class="hero-media">
-                    <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1400&q=85&auto=format" alt="Hospitality business">
-                </div>
-            </div>
+    <section class="pg-hero">
+        <h1>Register your <span class="accent">business</span> on PixelGo</h1>
+        <p class="lede">Hotels, restaurants, bars, banquets, resorts. Choose your business model(s) and get a guided rollout.</p>
+        <div class="cta-row">
+            <a class="btn btn-ghost" href="{{ route('owner.login') }}">Business login</a>
+            <a class="btn btn-ghost" href="{{ route('reseller.register') }}">Become a reseller</a>
         </div>
     </section>
 
-    <section class="section-wrap">
-        <div class="media-split">
-            <div>
-                <div class="s-label">What You Get</div>
-                <h2 class="s-title">Built for <em>multi‑outlet</em> operations</h2>
-                <p class="s-desc">One system to manage bookings, POS, billing, staff workflows, and analytics across business models.</p>
-
-                <div class="mini-grid">
-                    @foreach ($elements as $item)
-                        <div class="card">
-                            <div class="card-title">{{ __($item->data_values->title) }}</div>
-                            <div class="card-desc">{{ __($item->data_values->description) }}</div>
-                        </div>
-                    @endforeach
-                </div>
+    <section class="sec">
+        <div class="wrap">
+            <div class="sec-head">
+                <h2>Built for multi-outlet operations</h2>
+                <p>One system to manage bookings, POS, billing, staff workflows, and analytics across business models.</p>
+            </div>
+            <div class="card-grid" style="margin-bottom:40px">
+                @foreach ($elements as $item)
+                    <div class="m-card">
+                        <h3>{{ __($item->data_values->title) }}</h3>
+                        <p>{{ __($item->data_values->description) }}</p>
+                    </div>
+                @endforeach
             </div>
 
-            <div class="card" style="padding:28px;">
-                <div class="card-title">Register Your Business</div>
-                <div class="card-desc">Submit your details to start onboarding.</div>
+            <div class="m-card" style="max-width:720px;margin:0 auto">
+                <h2>Register your business</h2>
+                <p>Submit your details to start onboarding.</p>
 
-                <form action="{{ route('vendor.request.send') }}" method="POST" class="disableSubmission" style="margin-top:18px;">
+                <form action="{{ route('vendor.request.send') }}" method="POST" class="disableSubmission" style="margin-top:24px;">
                     @csrf
 
                     @php
                         $modes = [
-                            'hotel' => ['title' => 'Hotels', 'emoji' => '🏨'],
-                            'restaurant' => ['title' => 'Restaurant', 'emoji' => '🍽️'],
-                            'bar' => ['title' => 'Bar', 'emoji' => '🍸'],
-                            'banquet' => ['title' => 'Banquet', 'emoji' => '🎉'],
-                            'resort' => ['title' => 'Resort', 'emoji' => '🏝️'],
+                            'hotel' => 'Hotels',
+                            'restaurant' => 'Restaurant',
+                            'bar' => 'Bar',
+                            'banquet' => 'Banquet',
+                            'resort' => 'Resort',
                         ];
                     @endphp
 
-                    <div style="margin-top:14px;">
-                        <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Business Models <span style="color:#ff6b6b;">*</span></div>
-                        <div class="mini-grid" style="margin-top:10px;">
-                            @foreach ($modes as $key => $mode)
-                                <label class="card" style="padding:14px; cursor:none; display:flex; gap:10px; align-items:center;">
-                                    <input type="checkbox" name="business_modes[]" value="{{ $key }}" style="accent-color: var(--gold);" @checked($key === 'hotel')>
-                                    <div style="font-size:1.1rem;">{{ $mode['emoji'] }}</div>
-                                    <div style="color:rgba(237,232,223,0.92); font-size:0.92rem;">{{ __($mode['title']) }}</div>
+                    <div class="field">
+                        <label>Business models <span class="req">*</span></label>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px">
+                            @foreach ($modes as $key => $title)
+                                <label class="check" style="border:1px solid var(--line);border-radius:6px;padding:10px 12px;cursor:pointer">
+                                    <input type="checkbox" name="business_modes[]" value="{{ $key }}" @checked($key === 'hotel')> {{ __($title) }}
                                 </label>
                             @endforeach
                         </div>
                         @error('business_modes')
-                            <div style="margin-top:10px; color:#ff6b6b; font-size:0.85rem;">{{ $message }}</div>
+                            <div class="field-err">{{ $message }}</div>
                         @enderror
                     </div>
 
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top:14px;">
-                        <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Business Name <span style="color:#ff6b6b;">*</span></div>
-                            <input name="hotel_name" type="text" required value="{{ old('hotel_name') }}"
-                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                        </div>
-                        <div id="starRatingWrapper">
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Star Rating</div>
-                            <select name="star_rating"
-                                    style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                                <option value="" selected disabled>Select Rating</option>
-                                @for ($i = 1; $i <= gs()->max_star_rating; $i++)
-                                    <option value="{{ $i }}" @selected(old('star_rating') == $i)>{{ $i }} Star</option>
-                                @endfor
-                            </select>
-                        </div>
+                    <div class="field">
+                        <label for="hotel_name">Business name <span class="req">*</span></label>
+                        <input id="hotel_name" name="hotel_name" type="text" class="input" required value="{{ old('hotel_name') }}">
                     </div>
 
-                    <div style="margin-top:12px;">
-                        <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Country <span style="color:#ff6b6b;">*</span></div>
-                        <select name="country" id="countrySelect" required
-                                style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                            <option value="" selected disabled>Select Country</option>
+                    <div class="field" id="starRatingWrapper">
+                        <label for="star_rating">Star rating</label>
+                        <select id="star_rating" name="star_rating" class="select">
+                            <option value="" selected disabled>Select rating</option>
+                            @for ($i = 1; $i <= gs()->max_star_rating; $i++)
+                                <option value="{{ $i }}" @selected(old('star_rating') == $i)>{{ $i }} Star</option>
+                            @endfor
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="countrySelect">Country <span class="req">*</span></label>
+                        <select name="country" id="countrySelect" class="select" required>
+                            <option value="" selected disabled>Select country</option>
                             @foreach ($countries as $country)
-                                <option value="{{ $country->id }}"
-                                        data-code="{{ $country->code }}"
-                                        data-mobile_code="{{ $country->dial_code }}"
-                                        @selected(old('country') == $country->id)>{{ __($country->name) }}</option>
+                                <option value="{{ $country->id }}" data-code="{{ $country->code }}" data-mobile_code="{{ $country->dial_code }}" @selected(old('country') == $country->id)>{{ __($country->name) }}</option>
                             @endforeach
                         </select>
                         <input type="hidden" name="country_code" id="countryCode" value="{{ old('country_code') }}">
                         <input type="hidden" name="mobile_code" id="mobileCode" value="{{ old('mobile_code') }}">
                     </div>
 
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top:12px;">
-                        <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">City <span style="color:#ff6b6b;">*</span></div>
-                            <input type="hidden" name="city" id="cityId" value="{{ old('city') }}">
-                            <input name="city_name" id="cityInput" type="text" required value="{{ old('city_name') }}"
-                                   class="city-autocomplete"
-                                   placeholder="Type city"
-                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                            <div id="cityQuickList" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
-                            @error('city_name')
-                                <div style="margin-top:10px; color:#ff6b6b; font-size:0.85rem;">{{ $message }}</div>
-                            @enderror
-                        </div>
-                        <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Location</div>
-                            <input type="hidden" name="location" id="locationId" value="{{ old('location') }}">
-                            <input name="location_name" id="locationInput" type="text" value="{{ old('location_name') }}"
-                                   class="location-autocomplete"
-                                   placeholder="Type location"
-                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                            <div id="locationQuickList" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
-                            @error('location_name')
-                                <div style="margin-top:10px; color:#ff6b6b; font-size:0.85rem;">{{ $message }}</div>
-                            @enderror
-                        </div>
+                    <div class="field">
+                        <label for="cityInput">City <span class="req">*</span></label>
+                        <input type="hidden" name="city" id="cityId" value="{{ old('city') }}">
+                        <input name="city_name" id="cityInput" type="text" class="input city-autocomplete" required value="{{ old('city_name') }}" placeholder="Type city">
+                        <div id="cityQuickList" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"></div>
+                        @error('city_name')
+                            <div class="field-err">{{ $message }}</div>
+                        @enderror
                     </div>
 
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top:12px;">
-                        <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Owner First Name <span style="color:#ff6b6b;">*</span></div>
-                            <input name="firstname" type="text" required value="{{ old('firstname') }}"
-                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                        </div>
-                        <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Owner Last Name <span style="color:#ff6b6b;">*</span></div>
-                            <input name="lastname" type="text" required value="{{ old('lastname') }}"
-                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                        </div>
+                    <div class="field">
+                        <label for="locationInput">Location</label>
+                        <input type="hidden" name="location" id="locationId" value="{{ old('location') }}">
+                        <input name="location_name" id="locationInput" type="text" class="input location-autocomplete" value="{{ old('location_name') }}" placeholder="Type location">
+                        <div id="locationQuickList" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"></div>
+                        @error('location_name')
+                            <div class="field-err">{{ $message }}</div>
+                        @enderror
                     </div>
 
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top:12px;">
-                        <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Mobile <span style="color:#ff6b6b;">*</span></div>
-                            <div style="display:flex; gap:10px; align-items:center; margin-top:8px;">
-                                <div id="mobileCodeText" style="padding:12px 12px; border:1px solid var(--border); border-radius:12px; background: rgba(201,168,76,0.06); color: var(--gold); min-width:72px; text-align:center;">+91</div>
-                                <input name="mobile" id="mobileInput" type="text" inputmode="numeric" required value="{{ old('mobile') }}"
-                                       style="width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                            </div>
-                            <div id="mobileExist" style="margin-top:8px; color:#ff6b6b; font-size:0.85rem;"></div>
-                        </div>
-                        <div>
-                            <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Email <span style="color:#ff6b6b;">*</span></div>
-                            <input name="email" id="emailInput" type="email" required value="{{ request()->email ?? old('email') }}"
-                                   style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
-                            <div id="emailExist" style="margin-top:8px; color:#ff6b6b; font-size:0.85rem;"></div>
-                        </div>
+                    <div class="field">
+                        <label for="firstname">Owner first name <span class="req">*</span></label>
+                        <input id="firstname" name="firstname" type="text" class="input" required value="{{ old('firstname') }}">
                     </div>
 
-                    <div style="margin-top:12px;">
-                        <div style="color:var(--text-3); font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;">Referral Code (Optional)</div>
-                        <input name="referral_code" type="text" value="{{ request()->ref ?? old('referral_code') }}"
-                               style="margin-top:8px; width:100%; padding:12px 12px; background:var(--bg3); border:1px solid var(--border); color:var(--text); border-radius:12px; outline:none;">
+                    <div class="field">
+                        <label for="lastname">Owner last name <span class="req">*</span></label>
+                        <input id="lastname" name="lastname" type="text" class="input" required value="{{ old('lastname') }}">
                     </div>
 
-                    <div style="margin-top:12px;">
+                    <div class="field">
+                        <label for="mobileInput">Mobile <span class="req">*</span></label>
+                        <div style="display:flex;gap:10px;align-items:center">
+                            <div id="mobileCodeText" style="padding:12px;border:1px solid var(--line-dark);border-radius:6px;min-width:72px;text-align:center">+91</div>
+                            <input name="mobile" id="mobileInput" type="text" inputmode="numeric" class="input" required value="{{ old('mobile') }}">
+                        </div>
+                        <div id="mobileExist" class="field-err"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="emailInput">Email <span class="req">*</span></label>
+                        <input name="email" id="emailInput" type="email" class="input" required value="{{ request()->email ?? old('email') }}">
+                        <div id="emailExist" class="field-err"></div>
+                    </div>
+
+                    <div class="field">
+                        <label for="referral_code">Referral code (optional)</label>
+                        <input id="referral_code" name="referral_code" type="text" class="input" value="{{ request()->ref ?? old('referral_code') }}">
+                    </div>
+
+                    <div class="field">
                         <x-captcha />
                     </div>
 
-                    <div class="cta-row" style="margin-top:14px;">
-                        <button type="submit" class="btn-gold" style="border:none; cursor:none;">Submit Registration</button>
-                        <a class="btn-outline" href="{{ route('home') }}">Back to Home</a>
+                    <div class="cta-row" style="margin-top:14px">
+                        <button type="submit" class="btn btn-block">Submit registration</button>
+                        <a class="btn btn-ghost" href="{{ route('home') }}">Back to home</a>
                     </div>
                 </form>
             </div>
@@ -216,7 +181,7 @@
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.textContent = item.name;
-                    btn.style.cssText = 'padding:8px 10px;border:1px solid var(--border);background:rgba(201,168,76,0.06);color:rgba(237,232,223,0.88);border-radius:999px;font-size:0.78rem;letter-spacing:0.03em;cursor:none;';
+                    btn.style.cssText = 'padding:8px 10px;border:1px solid var(--line-dark);background:#fff;color:var(--ink);border-radius:6px;font-size:0.85rem;cursor:pointer;';
                     btn.addEventListener('click', () => onPick(item));
                     container.appendChild(btn);
                 });

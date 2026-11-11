@@ -27,21 +27,23 @@ class StaffPerformanceController extends Controller
         // Get time range from request or default to 30 days
         $timeRange = $request->input('time_range', '30days');
         $departmentId = $request->input('department_id');
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         $staffId = $request->input('staff_id');
-        
+        $staffId = ($staffId !== null && $staffId !== '') ? (int) $staffId : null;
+
         // Get date range based on time range
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
-        
+
         // Get performance data
         $performanceData = $this->performanceService->getStaffPerformance($startDate, $endDate, $departmentId, $staffId);
-        
+
         // Get department performance for comparison
-        $departmentPerformance = $this->performanceService->getDepartmentPerformance($startDate, $endDate);
-        
+        $departmentPerformance = $this->performanceService->getDepartmentPerformance($startDate, $endDate, $departmentId);
+
         // Get performance trends
-        $trends = $this->getPerformanceTrends($startDate, $endDate);
+        $trends = $this->performanceService->getPerformanceTrends($startDate, $endDate, $departmentId);
         
         return view('owner.staff_performance.index', compact(
             'pageTitle',
@@ -67,13 +69,16 @@ class StaffPerformanceController extends Controller
         $endDate = $dateRange['end'];
         
         // Get detailed performance report for specific staff
-        $report = $this->performanceService->getPerformanceReport($staffId, $startDate, $endDate);
-        
+        $report = $this->performanceService->getPerformanceReport((int) $staffId, $startDate, $endDate);
+        if (isset($report['error'])) {
+            abort(404, $report['error']);
+        }
+
         // Get performance trends for this staff
-        $staffTrends = $this->getStaffPerformanceTrends($staffId, $startDate, $endDate);
-        
-        // Get recommendations for improvement
-        $recommendations = $this->performanceService->generateRecommendations($report);
+        $staffTrends = $this->performanceService->getStaffTrends((int) $staffId, $startDate, $endDate);
+
+        // Recommendations are part of the report
+        $recommendations = $report['recommendations'] ?? [];
         
         return view('owner.staff_performance.report', compact(
             'pageTitle',
@@ -91,7 +96,8 @@ class StaffPerformanceController extends Controller
     public function departmentPerformance(Request $request, $departmentId = null)
     {
         $pageTitle = 'Department Performance';
-        
+
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         $timeRange = $request->input('time_range', '30days');
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
@@ -99,12 +105,12 @@ class StaffPerformanceController extends Controller
         
         // Get department performance data
         $departmentData = $this->performanceService->getDepartmentPerformance($startDate, $endDate, $departmentId);
-        
+
         // Get department comparison
         $comparisonData = $this->performanceService->getDepartmentComparison($startDate, $endDate);
-        
+
         // Get top performers in department
-        $topPerformers = $this->getTopPerformers($startDate, $endDate, $departmentId);
+        $topPerformers = $this->performanceService->getTopPerformers($startDate, $endDate, $departmentId);
         
         return view('owner.staff_performance.department', compact(
             'pageTitle',
@@ -132,14 +138,14 @@ class StaffPerformanceController extends Controller
         $endDate = $dateRange['end'];
         
         // Get trend data
-        $trendData = $this->getPerformanceTrendData($startDate, $endDate, $metric, $departmentId);
-        
+        $trendData = $this->performanceService->getMetricTrendData($metric, $startDate, $endDate, $departmentId);
+
         // Get comparison with previous period
         $previousPeriod = $this->getPreviousPeriod($startDate, $endDate);
-        $previousTrendData = $this->getPerformanceTrendData(
+        $previousTrendData = $this->performanceService->getMetricTrendData(
+            $metric,
             $previousPeriod['start'],
             $previousPeriod['end'],
-            $metric,
             $departmentId
         );
         
@@ -161,6 +167,7 @@ class StaffPerformanceController extends Controller
         $timeRange = $request->input('time_range', '30days');
         $reportType = $request->input('report_type', 'summary');
         $departmentId = $request->input('department_id');
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
@@ -184,7 +191,7 @@ class StaffPerformanceController extends Controller
                     $notify[] = ['error', 'Staff ID is required for individual report'];
                     return back()->withNotify($notify);
                 }
-                $report = $this->performanceService->getPerformanceReport($staffId, $startDate, $endDate);
+                $report = $this->performanceService->getPerformanceReport((int) $staffId, $startDate, $endDate);
                 $filename = 'staff_' . $staffId . '_performance_' . date('Y-m-d') . '.pdf';
                 break;
                 
@@ -211,7 +218,9 @@ class StaffPerformanceController extends Controller
     {
         $timeRange = $request->input('time_range', '30days');
         $departmentId = $request->input('department_id');
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         $staffId = $request->input('staff_id');
+        $staffId = ($staffId !== null && $staffId !== '') ? (int) $staffId : null;
         
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
@@ -242,8 +251,8 @@ class StaffPerformanceController extends Controller
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
         
-        $trendData = $this->getPerformanceTrendData($startDate, $endDate, $metric, $departmentId);
-        
+        $trendData = $this->performanceService->getMetricTrendData($metric, $startDate, $endDate, $departmentId);
+
         return response()->json([
             'success' => true,
             'data' => $trendData,
@@ -289,113 +298,9 @@ class StaffPerformanceController extends Controller
         ];
     }
 
-    /**
-     * Get performance trends data
-     */
-    private function getPerformanceTrends(Carbon $startDate, Carbon $endDate): array
-    {
-        // In a real implementation, this would query the database
-        // For now, return sample trend data
-        $daysDiff = $startDate->diffInDays($endDate);
-        $trends = [];
-        
-        for ($i = 0; $i <= $daysDiff; $i += 7) { // Weekly data points
-            $date = $startDate->copy()->addDays($i);
-            $trends[] = [
-                'date' => $date->format('Y-m-d'),
-                'overall_score' => rand(70, 95),
-                'task_efficiency' => rand(75, 98),
-                'guest_satisfaction' => rand(80, 100),
-                'attendance_rate' => rand(85, 100)
-            ];
-        }
-        
-        return $trends;
-    }
 
-    /**
-     * Get staff performance trends
-     */
-    private function getStaffPerformanceTrends($staffId, Carbon $startDate, Carbon $endDate): array
-    {
-        $daysDiff = $startDate->diffInDays($endDate);
-        $trends = [];
-        
-        for ($i = 0; $i <= $daysDiff; $i += 7) {
-            $date = $startDate->copy()->addDays($i);
-            $trends[] = [
-                'date' => $date->format('Y-m-d'),
-                'overall_score' => rand(65, 95),
-                'tasks_completed' => rand(5, 20),
-                'avg_task_time' => rand(30, 120),
-                'guest_rating' => rand(3, 5)
-            ];
-        }
-        
-        return $trends;
-    }
 
-    /**
-     * Get top performers
-     */
-    private function getTopPerformers(Carbon $startDate, Carbon $endDate, $departmentId = null): array
-    {
-        // In a real implementation, this would query the database
-        // For now, return sample data
-        return [
-            [
-                'id' => 1,
-                'name' => 'John Doe',
-                'department' => 'Housekeeping',
-                'overall_score' => 95,
-                'tasks_completed' => 42,
-                'guest_rating' => 4.8
-            ],
-            [
-                'id' => 2,
-                'name' => 'Jane Smith',
-                'department' => 'Front Desk',
-                'overall_score' => 92,
-                'tasks_completed' => 38,
-                'guest_rating' => 4.9
-            ],
-            [
-                'id' => 3,
-                'name' => 'Robert Johnson',
-                'department' => 'Maintenance',
-                'overall_score' => 90,
-                'tasks_completed' => 35,
-                'guest_rating' => 4.7
-            ]
-        ];
-    }
 
-    /**
-     * Get performance trend data for charts
-     */
-    private function getPerformanceTrendData(Carbon $startDate, Carbon $endDate, string $metric, $departmentId = null): array
-    {
-        $daysDiff = $startDate->diffInDays($endDate);
-        $data = [];
-        
-        // Generate weekly data points
-        $weeks = ceil($daysDiff / 7);
-        for ($i = 0; $i < $weeks; $i++) {
-            $weekStart = $startDate->copy()->addDays($i * 7);
-            $weekEnd = $weekStart->copy()->addDays(6);
-            if ($weekEnd > $endDate) {
-                $weekEnd = $endDate;
-            }
-            
-            $data[] = [
-                'period' => 'Week ' . ($i + 1) . ' (' . $weekStart->format('M d') . ' - ' . $weekEnd->format('M d') . ')',
-                'value' => $this->getMetricValue($metric),
-                'date' => $weekStart->format('Y-m-d')
-            ];
-        }
-        
-        return $data;
-    }
 
     /**
      * Get previous period for comparison
@@ -410,21 +315,4 @@ class StaffPerformanceController extends Controller
         ];
     }
 
-    /**
-     * Helper to get metric value (simulated)
-     */
-    private function getMetricValue(string $metric): float
-    {
-        $ranges = [
-            'overall_score' => [70, 95],
-            'task_efficiency' => [75, 98],
-            'guest_satisfaction' => [80, 100],
-            'attendance_rate' => [85, 100],
-            'maintenance_efficiency' => [70, 95],
-            'skill_rating' => [3, 5]
-        ];
-        
-        $range = $ranges[$metric] ?? [70, 95];
-        return rand($range[0] * 100, $range[1] * 100) / 100;
-    }
 }

@@ -25,7 +25,7 @@ use App\Services\VendorContext;
 function systemDetails()
 {
     $system['name'] = 'PixelGo HMS';
-    $system['version'] = '4.3.0';
+    $system['version'] = '5.0.0';
     $system['build_version'] = '6.2.0';
     return $system;
 }

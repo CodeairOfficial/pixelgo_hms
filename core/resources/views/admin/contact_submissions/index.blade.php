@@ -6,17 +6,17 @@
         <div class="card b-radius--10 mb-4">
             <div class="card-body p-3">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-                    <div class="btn-group" role="group">
-                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'all']) }}" class="btn btn-sm {{ $status == 'all' ? 'btn--primary' : 'btn--outline-primary' }}">
+                    <div class="btn-group flex-nowrap mw-100" role="group" style="overflow-x:auto;">
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'all']) }}" class="btn btn-sm gap-2 text-nowrap {{ $status == 'all' ? 'btn--primary' : 'btn--outline-primary' }}">
                             All <span class="badge {{ $status == 'all' ? 'bg--white text--primary' : 'bg--primary text--white' }}">{{ $counts['all'] }}</span>
                         </a>
-                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'unread']) }}" class="btn btn-sm {{ $status == 'unread' ? 'btn--warning' : 'btn--outline-warning' }}">
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'unread']) }}" class="btn btn-sm gap-2 text-nowrap {{ $status == 'unread' ? 'btn--warning' : 'btn--outline-warning' }}">
                             Unread <span class="badge {{ $status == 'unread' ? 'bg--white text--warning' : 'bg--warning text--white' }}">{{ $counts['unread'] }}</span>
                         </a>
-                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'read']) }}" class="btn btn-sm {{ $status == 'read' ? 'btn--info' : 'btn--outline-info' }}">
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'read']) }}" class="btn btn-sm gap-2 text-nowrap {{ $status == 'read' ? 'btn--info' : 'btn--outline-info' }}">
                             Read <span class="badge {{ $status == 'read' ? 'bg--white text--info' : 'bg--info text--white' }}">{{ $counts['read'] }}</span>
                         </a>
-                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'replied']) }}" class="btn btn-sm {{ $status == 'replied' ? 'btn--success' : 'btn--outline-success' }}">
+                        <a href="{{ route('admin.contact.submissions.index', ['status' => 'replied']) }}" class="btn btn-sm gap-2 text-nowrap {{ $status == 'replied' ? 'btn--success' : 'btn--outline-success' }}">
                             Replied <span class="badge {{ $status == 'replied' ? 'bg--white text--success' : 'bg--success text--white' }}">{{ $counts['replied'] }}</span>
                         </a>
                     </div>
@@ -26,7 +26,7 @@
                             <input type="hidden" name="status" value="{{ $status }}">
                         @endif
                         <input type="text" name="search" class="form-control form-control-sm" placeholder="Search by name, email, subject..." value="{{ $search }}" style="min-width: 250px;">
-                        <button class="btn btn-sm btn--primary type="submit"><i class="las la-search"></i> Search</button>
+                        <button class="btn btn-sm btn--primary text-nowrap" type="submit">Search</button>
                         @if($search)
                             <a href="{{ route('admin.contact.submissions.index', ['status' => $status]) }}" class="btn btn-sm btn--danger"><i class="las la-times"></i></a>
                         @endif

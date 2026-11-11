@@ -25,21 +25,23 @@ class StaffPerformanceController extends Controller
         // Get time range from request or default to 30 days
         $timeRange = $request->input('time_range', '30days');
         $departmentId = $request->input('department_id');
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         $staffId = $request->input('staff_id');
-        
+        $staffId = ($staffId !== null && $staffId !== '') ? (int) $staffId : null;
+
         // Get date range based on time range
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
-        
+
         // Get performance data
         $performanceData = $this->performanceService->getStaffPerformance($startDate, $endDate, $departmentId, $staffId);
-        
+
         // Get department performance for comparison
-        $departmentPerformance = $this->performanceService->getDepartmentPerformance($startDate, $endDate);
-        
+        $departmentPerformance = $this->performanceService->getDepartmentPerformance($startDate, $endDate, $departmentId);
+
         // Get performance trends
-        $trends = $this->getPerformanceTrends($startDate, $endDate);
+        $trends = $this->performanceService->getPerformanceTrends($startDate, $endDate, $departmentId);
         
         return responseSuccess('success', 'Staff performance data fetched successfully', [
             'performance_data' => $performanceData,
@@ -60,13 +62,14 @@ class StaffPerformanceController extends Controller
     {
         $timeRange = $request->input('time_range', '30days');
         $departmentId = $request->input('department_id');
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
         
-        $trends = $this->getPerformanceTrends($startDate, $endDate, $departmentId);
-        
+        $trends = $this->performanceService->getPerformanceTrends($startDate, $endDate, $departmentId);
+
         return responseSuccess('success', 'Performance trends fetched successfully', [
             'trends' => $trends,
             'time_range' => $timeRange,
@@ -88,13 +91,16 @@ class StaffPerformanceController extends Controller
         $endDate = $dateRange['end'];
         
         // Get detailed performance report for specific staff
-        $report = $this->performanceService->getPerformanceReport($staffId, $startDate, $endDate);
-        
+        $report = $this->performanceService->getPerformanceReport((int) $staffId, $startDate, $endDate);
+        if (isset($report['error'])) {
+            return response()->json(['success' => false, 'message' => $report['error']], 404);
+        }
+
         // Get performance trends for this staff
-        $staffTrends = $this->getStaffPerformanceTrends($staffId, $startDate, $endDate);
-        
-        // Get recommendations for improvement
-        $recommendations = $this->performanceService->generateRecommendations($report);
+        $staffTrends = $this->performanceService->getStaffTrends((int) $staffId, $startDate, $endDate);
+
+        // Recommendations are part of the report
+        $recommendations = $report['recommendations'] ?? [];
         
         return responseSuccess('success', 'Staff performance report fetched successfully', [
             'report' => $report,
@@ -114,6 +120,7 @@ class StaffPerformanceController extends Controller
     public function departmentPerformance(Request $request, $departmentId = null)
     {
         $timeRange = $request->input('time_range', '30days');
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
@@ -143,6 +150,7 @@ class StaffPerformanceController extends Controller
         $timeRange = $request->input('time_range', '30days');
         $format = $request->input('format', 'pdf');
         $departmentId = $request->input('department_id');
+        $departmentId = ($departmentId !== null && $departmentId !== '') ? (int) $departmentId : null;
         
         $dateRange = $this->getDateRange($timeRange);
         $startDate = $dateRange['start'];
@@ -192,51 +200,5 @@ class StaffPerformanceController extends Controller
         ];
     }
 
-    /**
-     * Get performance trends
-     */
-    private function getPerformanceTrends($startDate, $endDate, $departmentId = null)
-    {
-        // This would typically fetch trend data from the service
-        // For now, return sample data structure
-        return [
-            'overall_trend' => 'improving',
-            'metrics' => [
-                'productivity' => [
-                    'current' => 85,
-                    'previous' => 78,
-                    'change' => '+7%'
-                ],
-                'efficiency' => [
-                    'current' => 92,
-                    'previous' => 88,
-                    'change' => '+4%'
-                ],
-                'quality' => [
-                    'current' => 88,
-                    'previous' => 85,
-                    'change' => '+3%'
-                ]
-            ]
-        ];
-    }
 
-    /**
-     * Get staff performance trends
-     */
-    private function getStaffPerformanceTrends($staffId, $startDate, $endDate)
-    {
-        // This would typically fetch staff-specific trend data
-        // For now, return sample data structure
-        return [
-            'staff_id' => $staffId,
-            'trends' => [
-                'weekly' => [
-                    'labels' => ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-                    'productivity' => [75, 80, 85, 88],
-                    'efficiency' => [80, 85, 88, 90]
-                ]
-            ]
-        ];
-    }
 }
