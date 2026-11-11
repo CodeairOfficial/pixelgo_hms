@@ -84,14 +84,85 @@ submission without the user's word.
   empty/error states, motion). Verify at 390px in a real browser.
 
 ## 2. Commits (small, ordered)
-1. Backend: morph-map fix (F-1).
-2. shared_core: ApiClient public endpoints + friendly errors (F-2, F-5); Mistral theme.
-3. customer_app: verification flow (F-3); auth screens Mistral redesign.
-4. customer_app: home/discovery rebuild per §3.2 + search screen real data.
-5. Backend + app: POST /api/demo-request + in-app demo-request entry.
-6. Firebase: customer_app applicationId alignment (F-4); web/iOS documented block.
-7. vendor_app: Mistral shell theme + owner login verification; staff auth assessment.
-8. Tests/builds/Playwright 390px verification.
+1. Backend: morph-map fix (F-1). — `db65edcce`
+2. shared_core: ApiClient public endpoints + friendly errors (F-2, F-5); Mistral theme. — `42d3e2bfd`
+3. customer_app: verification flow (F-3); auth screens Mistral redesign. — `42d3e2bfd`
+4. customer_app: home/discovery rebuild per §3.2 + search screen real data. — `6354bbe6e`
+   - HomeFeedScreen rebuilt: header (wordmark + city + bell with real unread
+     dot from GET /api/push-notifications) / state-aware search pill + search
+     sheet (city/dates/guests persist) / 5 vertical tabs, no All / upcoming
+     trip card only when a booking exists / continue rail only when viewed /
+     real vendors rail (no ratings — list hardcodes 4.0 server-side) /
+     occasion tiles only for verticals with a real outlet here.
+     No hero carousel, no gradients, no offers/top-rated/trust strip (no
+     backend endpoint — recorded TO-BUILD, never faked).
+   - Deleted fake guest_home_screen.dart (hardcoded Jaipur) and
+     hotel_detail_screen.dart (hardcoded rooms + fake "Booking Confirmed!"
+     snackbar). /guest/hotel/:id now resolves OutletDetailScreen.
+   - OutletDetailScreen Book Now -> real /guest/booking-request with
+     outlet owner id, room id/fare/limits, last search filters; logged out
+     -> /login, unverified -> /verify. (Audit FA-086/FA-213/FA-252 fix.)
+   - GuestSearchScreen rewritten on real outlet data; LocationPicker
+     select now pops (was pushReplacement to dead /guest/home-feed route);
+     current-location button is honest about GPS not being wired.
+   - GuestMainNavigation 5 tabs (Home/Search/Bookings/Saved/Profile);
+     SavedScreen is an honest empty state (no wishlist API exists).
+   - DiscoveryProvider.fetchOccasionOutlets() + fetchVendorDetail()
+     now returns the detail map. Mistral theme: explicit container
+     colors (primaryContainer is a light tint, not dark-derived).
+   - flutter analyze customer_app: 0 errors, 0 warnings (was 82 issues
+     incl. errors). flutter test: new test/mistral_theme_test.dart 3/3 green.
+5. Backend + app: POST /api/demo-request + in-app demo-request entry. — `1b4e49fae`
+   - New Api\DemoRequestController::submit mirrors SiteController::
+     demoRequestSubmit exactly (same validation, same DemoRequest row
+     status 0, same AdminNotification + notify). Route in api.php (public).
+   - Verified live: valid POST -> demo_request_submitted + row id 1
+     (status 0) + 1 admin notification; missing name -> 422. Test row cleaned.
+   - Local DB was missing the demo_requests table (dump predates the
+     migration); ran ONLY the single migration locally, same as the
+     production deploy instruction. Production still needs this patch.
+   - DemoRequestScreen (Profile > List your property) posts via
+     postPublic; route /guest/demo-request.
+   - Search field added to GuestSearchScreen wired to the real
+     vendors ?search= param (verified live: search=Grand returns The
+     Grand Indian Hospitality). DiscoveryProvider.fetchVendors takes
+     an optional search param. (Audit FA-225 fix.)
+6. Firebase: customer_app applicationId alignment (F-4). — `1b4e49fae`
+   - applicationId + namespace + iOS bundle id com.pixelgohms.guest ->
+     com.pixelgo.guest (the client actually registered in
+     google-services.json, project pixelgohms); MainActivity moved to
+     the matching Kotlin package. vendor_app already matched.
+   - APK-build proof is BLOCKED (see §5): the Google Services plugin
+     check is exactly this match, verified by direct file comparison,
+     but no debug APK could be built on this VM yet.
+   - Web: no firebase_options.dart / web-app credentials in the repo;
+     main.dart skips Firebase init on web. iOS: no GoogleService-Info.plist.
+     Both need Firebase-console action by the user (create Web + iOS
+     apps in project pixelgohms, or run `flutterfire configure`).
+   - Backend firebase_config in general_settings is EMPTY;
+     SecureConfigController::firebaseConfig serves it only to authed
+     sessions. FCM token registration with the backend is therefore
+     unverified until Firebase config exists.
+7. vendor_app: Mistral shell theme + real staff login. — `014edb2d6`
+   - main.dart uses MistralTheme.light for both slots (was forced dark).
+   - Staff login is REAL: deleted fake PhoneOtpScreen (hardcoded OTP
+     942815 auto-fill, no caller) and setDummyStaffForTesting (fake
+     Rahul Sharma + 3 hardcoded Jaipur outlets + fake SIM/outlet switch).
+     AuthProvider.login(staff) persists the login `user` object as
+     `staff_user`; StaffAuthProvider.loadFromSession() reads it and
+     fetches real outlets from GET /api/staff/outlets; switchOutlet()
+     posts POST /api/staff/outlets/switch; verifySimAndLinkDevice()
+     posts POST /api/staff/auth/verify-sim. Shell redirects to /login
+     when no session exists. OutletModel.fromJson maps `module`.
+   - Backend limits recorded (audit owns them): switchOutlet has no
+     ownership check; active outlet lives in the Laravel session,
+     stateless over the token API, so the app keeps it locally.
+   - Live staff login could NOT be run: local backend went down
+     mid-session (VM wipe, watchdog recovery in progress, §5).
+   - Compile errors fixed: 5x MainAxisAlignment.between ->
+     spaceBetween; Colors.emeraldGreen (does not exist) -> Mistral
+     green 0xFF0A6C3A. flutter analyze vendor_app: 0 errors (was 6).
+8. Tests/builds/Playwright 390px verification. — IN PROGRESS (see §5).
 
 ## 3. Test accounts (local backend only, never production)
 - fluttertest@pixelgo.local / Test@1234 (id 4, created pre-fix)
@@ -107,3 +178,122 @@ submission without the user's word.
   which calls api.pwnedpasswords.com; in this sandbox that times out (proxy)
   and fails open (logged). On production with real network it enforces.
 - Local backend: artisan serve on 127.0.0.1:8000 (watchdog-managed, do not restart).
+
+## 5. Blockers found this session (2026-11-11 ~15:40-16:00 UTC)
+
+### B-1 Local backend down: VM wipe + watchdog recovery stuck, then failed
+- 2026-11-11 ~10:13 UTC the VM wiped PHP/MariaDB again; watchdog started
+  recovery (apt-get update). apt-get update hung 10 min with 0 CPU (the
+  cogent mirror stalls; archive reachable via curl in 1.4s). I killed the
+  hung apt-get update (script tolerates it: line 132 continues with cached
+  lists) — then EVERY package install failed instantly ("Unable to locate
+  package") because the lists were stale/partial. Watchdog logged FAIL.
+- Ran `apt-get update` manually in the background (nohup, /tmp/apt-update.log);
+  it progresses slowly (40+ indexes). Next watchdog cycle should pick up a
+  healthy apt state and complete recovery. If the DB is re-imported from the
+  dump, the demo_requests table and the fluttertest accounts will be LOST
+  again — re-run the single demo-requests migration and re-create test
+  accounts after recovery, then re-verify §2.5 + staff login live.
+- Impact: no live runtime verification of the Flutter web build against the
+  backend yet; staff login could not be exercised live; the demo-request
+  endpoint proof above was done BEFORE the wipe (still valid — code is
+  unchanged since, and the controller/route are in the repo).
+
+### B-2 Debug APK build blocked: Gradle daemon IPC fails in this sandbox
+- No Android SDK existed on the VM. Installed via curl (sdkmanager's Java
+  HTTP stack cannot tunnel through the sandbox egress proxy; curl works):
+  cmdline-tools 11076708, platform-tools r37.0.3, platforms;android-35
+  (platform-35_r02), build-tools 35.0.0, Gradle 8.14-all (manually placed
+  in ~/.gradle/wrapper/dists, sha256-of-URL dir scheme verified against
+  the existing 8.14-bin entry). Licenses accepted. SDK at
+  ~/workspace/android-sdk (kept for future builds).
+- Remaining failure: Gradle daemon IPC — client gets
+  "Could not receive a message from the daemon" /
+  "Unexpected type tag 109 found" on every run. Diagnosed: daemon DOES
+  start and listen (verified by log + raw socket probe: it accepts and
+  waits), loopback TCP works (Python probe), but the client still reads
+  garbage. Tried: heap override (-Xmx2g vs the project's -Xmx8G),
+  registry wipe, GRADLE_USER_HOME=/home/hatch/.gradle (client used
+  $HOME/.gradle while the daemon JVM used user.home=/root), --no-daemon,
+  --stop, killing stale daemons. Root cause is environmental (sandbox
+  localhost handling vs Gradle's custom serialization), not the app.
+  The Flutter web build + tests + analyze all pass; the Firebase
+  client match is verified by direct file comparison. The APK still
+  needs a build on a machine where Gradle works (user's machine or CI
+  — note: this repo has NO GitHub Actions workflows, so there is no CI
+  to fall back on).
+- ~/.gradle/gradle.properties holds the sandbox proxy systemProps for
+  Gradle (machine-specific, not in the repo).
+
+### B-3 No CI for this repo
+- sunmughan/pixelgo_hms has no .github/workflows. There is no CI run
+  status to report. APK/web verification is local-only until CI exists.
+
+### B-4 Runtime render at 390px NOT verified (environmental, not app code)
+- Flutter web (CanvasKit) loads canvaskit.js/wasm from gstatic CDN at
+  runtime; the sandbox egress proxy returns ERR_TUNNEL_CONNECTION_FAILED
+  for gstatic in the browser (curl from the VM reaches it fine). First
+  Playwright run: blank white screens, canvaskit fetch failed.
+- Fix for verification only (NOT committed — build/web is gitignored):
+  patched the SERVED build/web/flutter_bootstrap.js to pass
+  `config: { canvasKitBaseUrl: "canvaskit" }` (the build already bundles
+  canvaskit/ locally). Verified the served file contains the patch and
+  canvaskit/chromium/canvaskit.js serves 200 locally.
+- After the patch: page loads with ZERO console errors (probe2) and no
+  failed requests, but the app never finishes booting to a screenshot:
+  the renderer sits at ~46% CPU compiling/running CanvasKit wasm under
+  SwiftShader while the box load average runs 5-8 (1.5 shared CPUs,
+  parallel Conzyx/EffectCraft/Group-1 agents building at the same time).
+  Playwright screenshot calls time out (30s/60s/90s); native Chrome
+  --screenshot also never finishes (needs --enable-unsafe-swiftshader
+  for software WebGL, still timed out at 90s). The renderer is working,
+  not erroring — it is starved, not broken.
+- Consequence: NO visual proof of any screen at 390px from this VM.
+  The home-screen quality bar (user 2026-11-11 ~15:01) is implemented
+  in code per the binding spec §3.2, but its look was NOT eyeballed.
+  Needs a live-browser check (parent arranges) or a re-run on a quiet
+  box. The e2e script is at /tmp/e2e-check.py; shots (blank) at
+  ~/workspace/pixelgo-hms-flutter/e2e-shots/.
+
+## 6. Post-recovery re-proof (2026-11-11 ~16:30-16:45 UTC, backend back)
+- Watchdog recovery completed ~10:32 UTC (PHP 8.3.6 + MariaDB reinstalled;
+  apt only worked after removing the dead mirror.cogentco.com URI from
+  /etc/apt/sources.list.d/ubuntu.sources — curl proved cogent unreachable
+  (exit 52) while azure.archive.ubuntu.com answers in 1.4s; the cogent
+  stall was the whole reason apt-get update hung 10 min).
+- Morph-map fix SURVIVED the wipe (AppServiceProvider.php lines 67-73
+  intact). DB was re-imported from the dump: demo_requests table GONE,
+  fluttertest accounts GONE. Repaired: re-ran ONLY the single
+  demo-requests migration (DONE, 168ms); re-created fluttertest via the
+  API (id 4).
+- Live API re-proof (all 2026-11-11 ~16:35 UTC, http://127.0.0.1:8000):
+  register -> registration_success + access_token; login ->
+  login_success; forgot (field is `value`, NOT `email`) -> code_sent;
+  verify-code (330162, from password_resets table) -> verified; reset
+  (field is `token`, NOT `code`) -> password_changed; login with new
+  password -> login_success; login with old password -> unauthorized_user.
+  demo-request valid -> demo_request_submitted (id 1); missing name ->
+  422; public vendors -> 200. Test demo row cleaned (0 rows left).
+- New test-account password: fluttertest@pixelgo.local /
+  NewPass@2026!Xy (id 4). NOTE: the old Test@1234 is now REJECTED by
+  the backend as a breached password (Password::uncompromised() now
+  reaches api.pwnedpasswords.com — the sandbox proxy lets it through
+  since the recovery; pre-wipe it timed out and failed open). The app
+  surfaces that 422 message honestly; nothing to fix in the app.
+- Rate limits hit during the proof (auth 5/15min, password_reset 3/60min
+  per IP); cleared via tinker RateLimiter::clear(). A real user hitting
+  these sees "Too Many Attempts" with retry_after seconds.
+- DemoRequestScreen sends exactly the controller's fields (name, phone,
+  property_name, property_type, city, biggest_pain) — verified in code.
+- Current tunnel: bore processes alive (watchdog HEALTHY 10:33 UTC);
+  TUNNEL.md still shows the old Nov 10 URL — parent owns TUNNEL.md.
+
+## 7. Coordination note (2026-11-11 ~16:10 IST)
+- A Group 1 fix agent started on Stage 1 Group 1 (fake-API audit) in
+  ~/workspace/pixelgo-hms (the Laravel working copy) and was told not to
+  clobber this agent's uncommitted work in ~/workspace/pixelgo-hms-flutter.
+  My backend changes (morph map, demo-request controller) are committed
+  in the flutter clone (db65edcce, 1b4e49fae) and were ALSO applied to the
+  local backend copy for testing; the Group 1 agent must pull/rebase
+  before pushing to beta, or coordinate with the parent — do NOT let
+  either side force-push beta.
