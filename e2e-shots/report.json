@@ -45,7 +45,7 @@
    "status": "OK",
    "stddev": 47.0,
    "size": 37786,
-   "note": "\u00a715 re-shoot: real UI login as Flutter Test (fluttertest@pixelgo.local), fresh authed profile"
+   "note": "\u00a716 re-shoot: real UI login as Flutter Test (fluttertest@pixelgo.local), fresh authed profile"
   },
   "city-picker": {
    "shot": "e2e-shots/city-picker.png",
@@ -57,9 +57,9 @@
   "vendor-detail": {
    "shot": "e2e-shots/vendor-detail.png",
    "status": "OK",
-   "stddev": 78.7,
-   "size": 120690,
-   "note": "\u00a715 NEW: hero shows the seeded hotel-room photo (cover/banner/image all null in API); single scrim kept for title legibility"
+   "stddev": 77.8,
+   "size": 124655,
+   "note": "\u00a716 re-shoot: AppBar title is the real vendor name (The Grand Indian Hospitality, read from API title field); tab labels white on the photo/scrim when expanded, white on the dark steel950 bar when collapsed (collapsed state in vendor-detail-collapsed2.png)"
   }
  }
 }

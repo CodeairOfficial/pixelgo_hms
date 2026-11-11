@@ -1108,3 +1108,114 @@ network image shows and the placeholder is never used; the
   beta push timing), no version bump, no release. Workdir tool
   `shoot2.py` gained a `vendor-detail` stage (gitignored, not
   committed). No Group 1/2 payment files touched. No backend change.
+
+## 16. Ninth session — Phase 1 final pass: vendor-detail title + tab labels (2026-11-12 ~01:00 IST, new agent)
+
+Parent brief: the two §15.5 defects, both seen by the parent in the
+screenshots. Root causes re-verified against the LIVE local API and
+the §15 screenshots before any code changed — none guessed. ub-mode
+followed: TDD for the name fix (failing test first), smallest edits,
+analyze + full tests + real-UI screenshots as proof. Worked in
+`mobile-apps/customer_app` only; no backend change, no auth code
+change.
+
+### 16.1 Root causes (re-verified)
+
+- AppBar title: live `GET /api/public/vendors/grandindian` returns
+  `title: "The Grand Indian Hospitality"` and NO `name` or
+  `company_name` key at vendor level. The screen read
+  `vendor['name'] ?? vendor['company_name'] ?? 'Vendor'`, so it
+  always fell through to "Vendor".
+- Tab labels: the TabBar in the SliverAppBar bottom slot used
+  `labelColor: onSurface` (dark ink) over the header photo — the
+  §12 known gap, dark-on-dark, unreadable when expanded.
+
+### 16.2 FIX 1 — vendor name from the `title` field
+
+New pure function `vendorDisplayName` in
+`lib/features/guest/discovery/vendor_display_name.dart` (same pattern
+as the §14 grouping function + test): `title` first (the API's
+canonical field), then `name`, then `company_name`, then `'Vendor'`.
+The screen now calls it instead of the inline chain. Test
+`test/vendor_display_name_test.dart` (4 cases: title wins, title
+beats name, name/company_name fallback, empty map → 'Vendor') was
+written FIRST and failed for the expected reason (function missing),
+then passed after the fix.
+
+### 16.3 FIX 2 — tab labels readable in BOTH bar states
+
+First attempt (REJECTED by screenshot, kept out of the commit):
+switch the label colours off `innerBoxIsScrolled`, the same flag the
+title already used. The collapsed-state shot proved the flag NEVER
+flips on this screen — title stayed white after 8000px of scroll
+(20 wheel events; title-row dark-pixel count 0/2940). So that switch
+would have traded the expanded-state bug for a collapsed-state one
+(white-on-white). Root cause of the stuck flag not chased: the fix
+below does not need it.
+
+Shipped fix: the bar itself is dark in every state.
+`SliverAppBar(backgroundColor: MistralColors.steel950)` + title and
+tabs ALWAYS white (`labelColor: white`, `unselectedLabelColor:
+white70`, `indicatorColor: white`). One colour scheme covers all
+three states — expanded (white on photo + bottom scrim), mid-scroll
+(white on photo), collapsed (white on steel950). No scroll tracking,
+no threshold tuning. Side benefit: the pre-existing collapsed-state
+title bug (white-on-light, same stuck flag) is fixed by the same
+change. The unused `innerBoxIsScrolled` builder parameter is now
+`_` with a comment explaining why it must not be used here.
+
+### 16.4 Verification
+
+- `flutter analyze`: 0 errors, 0 warnings (42 pre-existing info
+  lints, same count as §12/§14/§15).
+- `flutter test`: 10/10 pass (6 existing + 4 new display-name).
+- Rebuilt with `--dart-define=BASE_DOMAIN=http://127.0.0.1:8000`.
+  Fresh guest profile (`rm -rf e2e-profile-guest`, §12.6 gotcha).
+  `shoot2.py vendor-detail` + a throwaway scroll script
+  (`/tmp/check-collapsed.py`, NOT committed) for the collapsed
+  state. All shots VIEWED by the agent:
+  - `vendor-detail.png` 124,655 B, stddev 77.8 — EXPANDED: title
+    "The Grand Indian Hospitality", tabs Overview/Hotel/Restaurant/
+    Bar white and legible over the photo/scrim. (Byte-identical to
+    the §15 shot: the expanded pixels are unchanged — the new
+    backgroundColor sits behind the opaque photo. The collapsed shot
+    below proves the new build is live.)
+  - `vendor-detail-collapsed2.png` 32,644 B — COLLAPSED (deep
+    scroll): dark steel950 bar, white title, white tabs with white
+    indicator, all legible. The first-attempt collapsed shot
+    (`vendor-detail-collapsed.png`, white-on-white) is kept in
+    e2e-shots/ as the rejected-attempt evidence.
+- Real UI login verified: curl login as `fluttertest@pixelgo.local`
+  succeeds (id 4, ev=1 sv=1 — account survived this time, no
+  re-register needed). Fresh authed profile (`rm -rf
+  e2e-profile-authed`) + `shoot2.py login-submit` (email 195,391;
+  password 195,460; LOGIN 195,524): `profile.png` 37,786 B,
+  stddev 47.0 — logged-in "Flutter Test"
+  (fluttertest@pixelgo.local, "Log out" visible), same as §12/§14/
+  §15. (Printed after-login URL still said `/#/login` at +8s — the
+  §12.6 timing quirk; the profile shot is the proof.)
+- `e2e-shots/report.json` updated (vendor-detail + profile notes).
+- One console 404 during the shoots (unidentified resource, single
+  line, shots unaffected — same as §14.6/§15.4).
+
+### 16.5 Still open (not in this fix's scope)
+
+- `innerBoxIsScrolled` never flipping on this screen is unexplained
+  (NestedScrollView + TabBarView + ListView body is the standard
+  setup; the flag is simply not trusted here any more). If a future
+  screen needs a scroll-dependent colour, track the offset with a
+  NotificationListener instead of that flag — do not reintroduce it
+  on this screen.
+- The vendor-detail hero still uses the bundled placeholder photo
+  (API has no cover/banner/image) — same data void as §14.1/§15.1.
+
+### 16.6 Git
+
+- Commit on beta (this session): vendor display-name pure function
+  + unit test, screen wiring, dark collapsed bar + always-white
+  title/tabs (`vendor_detail_screen.dart`), FLUTTER-WORK-LOG.md
+  §16, re-shot vendor-detail.png + profile.png, NEW
+  vendor-detail-collapsed.png (rejected attempt) +
+  vendor-detail-collapsed2.png (shipped state) + report.json. NOT
+  pushed (redesign agent owns beta push timing), no version bump,
+  no release. No Group 1/2 payment files touched. No backend change.

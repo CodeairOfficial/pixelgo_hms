@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../../providers/discovery_provider.dart';
+import '../../discovery/vendor_display_name.dart';
 import 'outlet_detail_screen.dart';
 
 class VendorDetailScreen extends StatefulWidget {
@@ -100,26 +102,28 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
 
     if (_tabLabels.isEmpty) _rebuildTabs(vendor);
 
-    final name = vendor['name']?.toString() ??
-        vendor['company_name']?.toString() ??
-        'Vendor';
+    final name = vendorDisplayName(vendor);
     final cover = vendor['cover']?.toString() ??
         vendor['banner']?.toString() ??
         vendor['image']?.toString();
 
     return Scaffold(
       body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+        // NOTE: do NOT key the title/tab colours off innerBoxIsScrolled.
+        // It never flips on this screen (verified by screenshot: title
+        // stayed white after 8000px of scroll), which left white text
+        // on the light surface when collapsed. Instead the bar itself
+        // is dark (steel950) in every state, so white title/tabs are
+        // readable expanded (over the photo + bottom scrim), mid-scroll
+        // (over the photo), and collapsed (over steel950).
+        headerSliverBuilder: (context, _) => [
           SliverAppBar(
             expandedHeight: 200,
             pinned: true,
+            backgroundColor: MistralColors.steel950,
             title: Text(
               name,
-              style: TextStyle(
-                color: innerBoxIsScrolled
-                    ? theme.colorScheme.onSurface
-                    : Colors.white,
-              ),
+              style: const TextStyle(color: Colors.white),
             ),
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
@@ -147,8 +151,14 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                     controller: _tabController,
                     isScrollable: true,
                     tabs: _tabLabels.map((label) => Tab(text: label)).toList(),
-                    labelColor: theme.colorScheme.onSurface,
-                    unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+                    // White on the dark bar in every state (see the note
+                    // on headerSliverBuilder above): over the header
+                    // photo + bottom scrim when expanded, over steel950
+                    // when collapsed. The old dark onSurface labels sat
+                    // on the dark photo: unreadable.
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.white70,
+                    indicatorColor: Colors.white,
                   )
                 : null,
           ),
