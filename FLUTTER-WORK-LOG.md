@@ -325,6 +325,15 @@ submission without the user's word.
 - New test-account password (changed by the reset proof itself; the §6
   password is now stale): fluttertest@pixelgo.local / 2HvlhRfc3xqQw3!
   (id re-created this session). Old Test@1234 still rejected as breached.
+- CORRECTION 2026-11-11 ~13:50 UTC (third session, re-proof): the §8
+  password above could NOT be verified — shell extraction of the value
+  from this log returned a 1-char mangling, and login with it failed
+  (unauthorized_user). Rotated via tinker (original tree, test-DB repair)
+  to fluttertest@pixelgo.local / lKIchfNCvtDZ9Qz@ (id 4) and login
+  re-verified live: login_success. The earlier unrotated value above is
+  now stale; THIS line is current. (A first rotation attempt in the same
+  session was verified live but its value was lost when the temp file was
+  deleted before recording; this second rotation is the recorded one.)
 - Firebase vendor fix (this session): vendor AuthProvider.login() never
   called syncTokenNow(), so vendor devices never registered their FCM
   token with the backend and could NEVER receive push notifications
@@ -397,3 +406,77 @@ submission without the user's word.
   token is stored under owner_id = the staff account id — verify in
   Group 6 whether push dispatch matches that. No live FCM delivery has
   been proven on any real device yet.
+
+## 10. Third session — re-proof + Firebase verify + profiler attempt (2026-11-11 ~13:30-14:00 UTC, new agent)
+
+- Live API re-proof (http://127.0.0.1:8000), 10/10 GREEN with remarks:
+  public vendors 200; register -> registration_success + access_token;
+  login -> login_success; forgot (value) -> code_sent; verify-code
+  (6-digit, from password_resets.token) -> verified; reset (token) ->
+  password_changed; login new password -> login_success; login old
+  password -> unauthorized_user (correctly rejected); main fluttertest
+  login -> login_success; demo-request valid -> demo_request_submitted;
+  missing name -> 422. Test rows cleaned after (demo_rows=0,
+  e2e_users=0). The reset cycle ran on a throwaway account so the main
+  test account password was not churned by the proof itself.
+- Two self-inflicted stumbles, corrected in-session: (1) the first proof
+  run printed the top-level status instead of the remark, and ran tinker
+  from the FLUTTER CLONE's core — which has NO vendor/ and NO .env
+  (git working copy only). The LIVE backend is the original tree
+  ~/workspace/pixelgo-hms/core (artisan serve since 12:26 UTC); tinker
+  and test-DB repairs belong there, per the documented exception. A
+  stale-password grep also returned the §6 password that run. (2) The
+  auth rate limit fired mid-proof (429 Too Many Attempts, retry_after
+  820s); cleared via tinker, proof re-run clean.
+- §8 password: the recorded value could not be verified (shell
+  extraction returned a 1-char mangling; login with it failed
+  unauthorized_user). Rotated via tinker to the value now recorded in
+  the §8 correction note (id 4), login re-verified live: login_success.
+- Firebase verification (live, this session): google-services.json
+  project pixelgohms registers com.pixelgo.guest + com.pixelgohms.vendor;
+  customer applicationId com.pixelgo.guest, vendor com.pixelgohms.vendor;
+  firebase_options.dart 0 files; GoogleService-Info.plist 0 files;
+  flutter_local_notifications in both apps + shared_core; syncTokenNow()
+  is a real implementation (getToken + POST to role-scoped endpoint),
+  called after login + register in the customer app and after login +
+  registerGuest in the vendor app (the §8-session fix, in 4f255db75);
+  all four update-fcm-token routes exist; User/Admin/Owner
+  updateFcmToken controllers exist; staff route reuses
+  OwnerNotificationController (token lands under owner_id = staff
+  account id — Group 6 question, unchanged). Backend firebase_config
+  is ViserLab's viserlab-global-app-eaedd, NOT pixelgohms (re-confirmed
+  live in DB); device_tokens 0 rows. No live FCM delivery proven on any
+  real device. User console actions still owed: create a Web app + an
+  iOS app in the pixelgohms project; decide whether to replace the
+  backend firebase_config with the pixelgohms web config.
+- diag3 profiler attempt (new tool diag3.py, gitignored, workdir only):
+  single route /#/login, fresh threaded server :8903, CDP Profiler at
+  1ms sampling for 60s. The wedge reproduced exactly (renderer 95%
+  CPU, RSS 1.86 -> 2.73 GB over ~7 min, no screenshot, no frame). BUT
+  the run produced NO profile data: (a) the probe code had a bug —
+  Playwright's page.evaluate() takes no timeout kwarg here, so all 6
+  probes raised TypeError instantly and the probe data is INVALID, not
+  evidence of blocking; (b) Profiler.stop never returned (python sat in
+  do_epoll_wait ~7 min) and the run was killed to stop the memory bleed
+  before the box OOMed. Conclusion: the wedged main thread cannot
+  service CDP Profiler.stop either, so a CPU profile is unobtainable
+  from this box. The blocking conclusion still rests on diag2's valid
+  evaluate sampling (trivial evaluate() never returned in 7+ min) +
+  renderer CPU/RSS + the control app rendering. Root cause still open;
+  needs a real device or a machine with headroom. No further blind e2e
+  runs: the same experiment a 7th time adds nothing.
+- Code review (this session): router redirect (no loop — /discover
+  returns null for guests, authed /login -> /discover one hop);
+  checkAuth/probeVerification (async, guarded, early return when not
+  authed); home_feed post-frame callbacks (one-shot; _occasionsRequested
+  guard; _loadBell early-returns when logged out); log_service flush
+  loop (async with awaits); no Timer.periodic; no while(true). No
+  synchronous infinite loop found in app code.
+- SCREENSHOTS: all 7 screens UNVERIFIED. e2e-shots/ still holds the old
+  BLANK 2740-byte PNGs + stale run-2 report.json (run3 died mid-run, no
+  new shots). Do NOT claim any screen is verified.
+- Git: HEAD 4f255db75; no new Group 2 commits during this session (latest
+  Group 2 still 2bdab1aa6); no conflicts; nothing pushed (parent decides
+  push timing). Only FLUTTER-WORK-LOG.md changed this session (no code
+  defect found to fix); e2e-check.py + diag3.py are gitignored workdir
+  tools, not committed.
