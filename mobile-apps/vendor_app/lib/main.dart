@@ -10,7 +10,7 @@ import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/notification_service.dart';
 import 'package:shared_core/core/services/log_service.dart';
 import 'package:shared_core/core/theme/theme_provider.dart';
-import 'package:shared_core/core/theme/app_themes.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
@@ -144,9 +144,12 @@ class _PixelGoVendorAppState extends State<PixelGoVendorApp> {
           provider: localeProvider,
           child: MaterialApp.router(
             title: 'PixelGo Vendor/Staff',
-            theme: AppThemes.darkTheme,
-            darkTheme: AppThemes.darkTheme,
-            themeMode: ThemeMode.dark,
+            // Mistral theme (same as the customer app and the homepage):
+            // light only, both slots point here so the old dark theme
+            // never renders.
+            theme: MistralTheme.light,
+            darkTheme: MistralTheme.light,
+            themeMode: ThemeMode.light,
             routerConfig: router,
             debugShowCheckedModeBanner: false,
             locale: localeProvider.locale,

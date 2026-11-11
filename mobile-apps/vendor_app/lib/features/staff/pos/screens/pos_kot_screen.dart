@@ -79,7 +79,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
                               ? Colors.redAccent
                               : isReserved
                                   ? Colors.amber
-                                  : Colors.emeraldGreen;
+                                  : const Color(0xFF0A6C3A); // Mistral green (was Colors.emeraldGreen, which does not exist)
 
                       return GestureDetector(
                         onTap: () => setState(() => _selectedTableId = table['id']),
@@ -99,7 +99,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
                               Text(table['name'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12), maxLines: 1),
                               const SizedBox(height: 4),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.between,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text('${table['seats']} Seats', style: const TextStyle(color: Colors.white54, fontSize: 10)),
                                   Container(
@@ -160,7 +160,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
                               Text(item['name'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12), maxLines: 1),
                               const SizedBox(height: 4),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.between,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text('₹${item['price']}', style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 13)),
                                   const Icon(Icons.add_circle_rounded, size: 22, color: Color(0xFFD4AF37)),

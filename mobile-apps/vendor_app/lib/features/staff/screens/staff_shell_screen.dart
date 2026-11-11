@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../auth/providers/staff_auth_provider.dart';
 import '../widgets/outlet_switcher_widget.dart';
@@ -20,10 +21,14 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final staffAuth = Provider.of<StaffAuthProvider>(context, listen: false);
       if (staffAuth.currentStaff == null) {
-        staffAuth.setDummyStaffForTesting();
+        // Real session restore: persisted staff user + real outlets.
+        // No dummy staff is ever created. Without a session, the staff
+        // member must log in again.
+        final ok = await staffAuth.loadFromSession();
+        if (!ok && mounted) context.go('/login');
       }
     });
   }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
@@ -52,7 +54,18 @@ class AuthProvider with ChangeNotifier {
       if (token != null) {
         await _storage.write(key: 'auth_token', value: token);
         await _storage.write(key: 'user_role', value: loginRole.name);
-        
+
+        // Staff sessions need the staff identity (name, outlet, role) for
+        // the staff shell: the backend has no staff /me endpoint, so the
+        // login response's `user` object is persisted here and read by
+        // StaffAuthProvider.loadFromSession(). Cleared on logout.
+        if (loginRole == UserRole.staff && response['user'] is Map) {
+          await _storage.write(
+            key: 'staff_user',
+            value: jsonEncode(response['user']),
+          );
+        }
+
         _isAuthenticated = true;
         _role = loginRole;
         _isLoading = false;

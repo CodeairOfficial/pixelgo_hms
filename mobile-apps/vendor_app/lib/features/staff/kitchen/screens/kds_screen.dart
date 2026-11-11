@@ -109,7 +109,7 @@ class _KdsScreenState extends State<KdsScreen> {
                       border: Border(bottom: BorderSide(color: headerColor)),
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.between,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           '${ticket['id']} • ${ticket['table']}',

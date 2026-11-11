@@ -80,7 +80,9 @@ class OutletModel {
     return OutletModel(
       id: json['id'] ?? 0,
       name: json['name'] ?? 'Main Outlet',
-      type: json['type'] ?? 'hotel',
+      // BusinessOutlet serializes the vertical as `module`
+      // (hotel/resort/restaurant/banquet/bar); older payloads use `type`.
+      type: json['type']?.toString() ?? json['module']?.toString() ?? 'hotel',
       address: json['address'] ?? '',
     );
   }
