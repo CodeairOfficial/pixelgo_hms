@@ -91,7 +91,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('update/{id}', 'update');
         Route::get('send-notification/{id}', 'showNotificationSingleForm');
         Route::post('send-notification/{id}', 'sendNotificationSingle');
-        Route::get('login/{id}', 'login');
         Route::post('status/{id}', 'status');
 
         Route::get('send-notification', 'showNotificationAllForm');
@@ -124,7 +123,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('send-notification/{id}', 'showNotificationSingleForm');
         Route::post('send-notification/{id}', 'sendNotificationSingle');
 
-        Route::get('login/{id}', 'login');
         Route::post('status/{id}', 'status');
         Route::post('add-sub-balance/{id}', 'addSubBalance');
 

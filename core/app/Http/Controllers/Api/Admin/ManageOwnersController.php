@@ -523,10 +523,4 @@ class ManageOwnersController extends Controller
 
         return responseSuccess('success', ['Feature status updated successfully']);
     }
-
-    public function login($id)
-    {
-        Auth::guard('owner')->loginUsingId($id);
-        return responseSuccess('success', ['Action completed']);
-    }
 }

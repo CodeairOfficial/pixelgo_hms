@@ -241,6 +241,19 @@ class RestaurantController extends Controller
             })->findOrFail($orderId);
         $due = (float)$order->grand_total - (float)$order->paid_amount;
         if ($due <= 0) { return response()->json(['error' => 'No payment due'], 400); }
+        // Group 2 (FA-416/PAY-20): the order id in the URL must be an order
+        // our server created for THIS restaurant order, for this due. A
+        // client-supplied id for another order (or a minted cheap order) is
+        // rejected before any checkout data is handed out.
+        try {
+            $fetched = app(\App\Services\RazorpayVerifyService::class)->fetchOrder($rzp);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => 'Could not validate the order'], 400);
+        }
+        if (!str_starts_with((string) ($fetched['receipt'] ?? ''), 'restaurant_' . $order->id . '_')
+            || (int) ($fetched['amount'] ?? -1) !== (int) round($due * 100)) {
+            return response()->json(['error' => 'Order does not match this restaurant order'], 422);
+        }
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
@@ -263,26 +276,40 @@ class RestaurantController extends Controller
                 $q->where('owner_id', getOwnerParentId())
                   ->orWhere('vendor_id', getOwnerParentId());
             })->findOrFail($request->order_id);
-        $attributes = [
-            'razorpay_order_id' => $request->razorpay_order_id,
-            'razorpay_payment_id' => $request->razorpay_payment_id,
-            'razorpay_signature' => $request->razorpay_signature,
-        ];
-        try { $this->razorpay->utility->verifyPaymentSignature($attributes); } catch (\Throwable $e) {
-            return response()->json(['error' => 'Signature verification failed'], 400);
-        }
+        // Group 2 (FA-053/PAY-21, FA-061/X1, FA-062/X2, X3): the old code
+        // verified the signature alone and credited the full server-side
+        // due. Now the payment is fetched from Razorpay, must be captured,
+        // must belong to an order our server created for THIS restaurant
+        // order (receipt "restaurant_{id}_..."), and exactly the confirmed
+        // amount is credited, once.
         $due = (float)$order->grand_total - (float)$order->paid_amount;
         if ($due <= 0) { return response()->json(['error' => 'No payment due'], 400); }
-        DB::transaction(function() use ($order, $request, $due) {
+        if (\App\Models\Restaurant\RestaurantOrderPayment::where('order_id', $order->id)
+            ->where('reference', $request->razorpay_payment_id)->exists()) {
+            return response()->json(['error' => 'This payment has already been processed'], 422);
+        }
+        try {
+            $confirmed = app(\App\Services\RazorpayVerifyService::class)->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['restaurant_' . $order->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+        $amount = $confirmed['amount'];
+        DB::transaction(function() use ($order, $request, $amount) {
             \App\Models\Restaurant\RestaurantOrderPayment::create([
                 'vendor_id' => getOwnerParentId(),
                 'order_id' => $order->id,
                 'method' => 'razorpay',
-                'amount' => $due,
+                'amount' => $amount,
                 'reference' => $request->razorpay_payment_id,
             ]);
 
-            $paid = (float) $order->paid_amount + (float) $due;
+            $paid = (float) $order->paid_amount + (float) $amount;
             $order->paid_amount = $paid;
             if ($paid >= (float) $order->grand_total) {
                 $order->status = 'paid';

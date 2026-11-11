@@ -250,6 +250,25 @@ class PaymentController extends Controller
     /**
      * Verify payment
      *
+     * Group 2 (FA-084/PAY-60): the old code marked any payment complete on
+     * a client-supplied transaction id, credited the booking, and awarded
+     * loyalty — with no gateway check of any kind. Now there are two
+     * paths and only one completes anything:
+     *  - Gateway path (razorpay_order_id + razorpay_payment_id +
+     *    razorpay_signature): the signature is verified, the payment is
+     *    fetched from Razorpay and must be captured for exactly this
+     *    payment row's amount, and the payment id must not already be
+     *    credited elsewhere. Only then is the row completed.
+     *  - Manual path (transaction id and/or proof only): the proof is
+     *    stored and the row STAYS pending for a human to approve. It is
+     *    never completed, never credited, and never earns loyalty here.
+     *
+     * NOTE (pre-existing, blocks live verification): App\Models\Payment
+     * does not exist and there is no `payments` table, so this whole
+     * controller currently fatals on the Payment load. The v1 payment
+     * flow is a rebuild-or-delete decision for Group 5; this fix makes
+     * the verify safe for the day the model exists again.
+     *
      * @param Request $request
      * @param int $id
      * @return \Illuminate\Http\JsonResponse
@@ -258,6 +277,9 @@ class PaymentController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'transaction_id' => 'required|string',
+            'razorpay_order_id' => 'nullable|string',
+            'razorpay_payment_id' => 'nullable|string',
+            'razorpay_signature' => 'nullable|string',
             'payment_proof' => 'nullable|image|mimes:jpeg,png,jpg,pdf|max:2048',
         ]);
 
@@ -270,39 +292,102 @@ class PaymentController extends Controller
         }
 
         $user = $request->user();
-        
+
         $payment = Payment::where('user_id', $user->id)
             ->where('id', $id)
             ->where('status', 'pending')
             ->first();
-        
+
         if (!$payment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Payment not found or already processed'
             ], 404);
         }
-        
+
+        $isGateway = $request->filled('razorpay_order_id')
+            && $request->filled('razorpay_payment_id')
+            && $request->filled('razorpay_signature');
+
+        if (!$isGateway) {
+            // Manual proof only: record it, keep the payment pending.
+            if ($request->hasFile('payment_proof')) {
+                $payment->payment_proof = $request->file('payment_proof')->store('payments/proofs', 'public');
+            }
+            $payment->transaction_id = $request->transaction_id;
+            $payment->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Payment proof submitted. It stays pending until the vendor verifies it manually.',
+                'data' => ['payment' => $payment]
+            ]);
+        }
+
+        // Gateway path: the same payment id must not already be credited.
+        if (Payment::where('transaction_id', $request->razorpay_payment_id)
+            ->where('status', 'completed')->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This payment has already been processed'
+            ], 422);
+        }
+
+        // Gateway path: signature + payment fetch + captured + exact
+        // amount, using the service primitives directly. confirmPayment()
+        // is not used here because there is no receipt to bind to — the
+        // v1 create flow (PAY-59) never creates a Razorpay order — so the
+        // receipt check would always fail. The exact-amount + captured
+        // checks are what stop a smaller payment settling this row; the
+        // payment's order id must still match the presented order id, and
+        // the order's amount must equal the payment's amount.
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        try {
+            $verify->verifySignature(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature
+            );
+            $fetched = $verify->fetchPayment($request->razorpay_payment_id);
+            $fetchedOrder = $verify->fetchOrder($request->razorpay_order_id);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage()
+            ], 422);
+        }
+
+        $expectedPaise = (int) round((float) $payment->amount * 100);
+        if (($fetched['status'] ?? null) !== 'captured'
+            || ($fetched['order_id'] ?? null) !== $request->razorpay_order_id
+            || (int) ($fetched['amount'] ?? 0) !== $expectedPaise
+            || (int) ($fetchedOrder['amount'] ?? -1) !== $expectedPaise) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Payment amount does not match the amount due'
+            ], 422);
+        }
+
         DB::beginTransaction();
-        
+
         try {
             // Update payment
-            $payment->transaction_id = $request->transaction_id;
+            $payment->transaction_id = $request->razorpay_payment_id;
             $payment->status = 'completed';
             $payment->paid_at = now();
-            
+
             // Handle payment proof upload
             if ($request->hasFile('payment_proof')) {
                 $path = $request->file('payment_proof')->store('payments/proofs', 'public');
                 $payment->payment_proof = $path;
             }
-            
+
             $payment->save();
-            
+
             // Update booking paid amount
             $booking = $payment->booking;
             $booking->paid_amount += $payment->amount;
-            
+
             // If fully paid, update booking status
             if ($booking->paid_amount >= $booking->total_amount) {
                 $booking->status = 'confirmed';
@@ -320,7 +405,7 @@ class PaymentController extends Controller
                     'Booking #' . $booking->id . ' payment'
                 );
             }
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Payment verified successfully',
@@ -329,10 +414,10 @@ class PaymentController extends Controller
                     'booking' => $booking
                 ]
             ]);
-            
+
         } catch (\Exception $e) {
             DB::rollBack();
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to verify payment',

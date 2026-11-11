@@ -76,6 +76,24 @@ class SubscriptionCheckoutController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Signature verification failed.'], 422);
         }
 
+        // Group 2 (FA-062/X2, FA-419/PAY-49): the order id and signature
+        // were already bound to the server-side pending purchase; now the
+        // payment itself is fetched from Razorpay and must be captured
+        // for exactly the pending amount before anything is activated.
+        try {
+            app(\App\Services\RazorpayVerifyService::class)->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round((float) $pending['amount'] * 100),
+                ['sub_' . $pending['owner_id'] . '_'],
+                (int) round((float) $pending['amount'] * 100),
+                $api,
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
+        }
+
         $owner = Owner::findOrFail($pending['owner_id']);
         $plan = BusinessPlan::findOrFail($pending['plan_id']);
 

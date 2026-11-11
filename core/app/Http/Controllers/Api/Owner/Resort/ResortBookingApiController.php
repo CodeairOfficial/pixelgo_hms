@@ -309,6 +309,11 @@ class ResortBookingApiController extends Controller
 
         $order = $api->order->create($orderData);
 
+        // Group 2 (FA-061/X1): persist the order id on the booking so
+        // verify can require the presented order id to be this one.
+        $booking->razorpay_order_id = $order['id'];
+        $booking->save();
+
         if ($splitAttached) {
             RazorpayTransfer::create([
                 'payment_log_id'         => 0,
@@ -357,6 +362,12 @@ class ResortBookingApiController extends Controller
 
     /**
      * Verify a Razorpay payment signature and mark the booking paid.
+     *
+     * Group 2 (FA-018/PAY-16, FA-061/X1, FA-062/X2, X3): the old code
+     * verified the signature alone and set paid_amount to the full total.
+     * Now the order must be the one stored on this booking, the payment
+     * must be fetched from Razorpay and captured, and exactly the
+     * confirmed amount is credited. Paid/confirmed flip only on full payment.
      */
     public function verifyRazorpay(Request $request, $id)
     {
@@ -368,38 +379,57 @@ class ResortBookingApiController extends Controller
 
         $booking = ResortBooking::currentOwner()->findOrFail($id);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        $due = (float) $booking->total_due;
+        if ($due <= 0) {
+            return response()->json(['status' => 'error', 'message' => 'No payment due on this booking'], 400);
+        }
+
+        if ($booking->razorpay_order_id && $booking->razorpay_order_id !== $request->razorpay_order_id) {
+            return response()->json(['status' => 'error', 'message' => 'Order id does not match this booking'], 422);
+        }
+
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+
+        if ($verify->alreadyCredited($request->razorpay_payment_id)) {
+            return response()->json(['status' => 'error', 'message' => 'This payment has already been processed'], 422);
+        }
 
         try {
-            $api = new RazorpayApi($key, $secret);
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
-            return response()->json(['status' => 'error', 'message' => 'Signature verification failed'], 422);
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['rb_' . $booking->id . '_', 'resort_' . $booking->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
         }
 
-        $booking->paid_amount    = $booking->total_amount;
-        $booking->payment_status = 'paid';
-        $booking->payment_method = 'razorpay';
-        if ($booking->status === ResortBooking::PENDING) {
-            $booking->status       = ResortBooking::CONFIRMED;
-            $booking->confirmed_by = authOwner()->id;
-        }
-        $booking->save();
+        \Illuminate\Support\Facades\DB::transaction(function () use ($booking, $request, $confirmed) {
+            $booking->razorpay_order_id   = $request->razorpay_order_id;
+            $booking->razorpay_payment_id = $request->razorpay_payment_id;
+            $booking->paid_amount         = (float) $booking->paid_amount + $confirmed['amount'];
+            $booking->payment_method      = 'razorpay';
+            if ((float) $booking->paid_amount >= (float) $booking->total_amount) {
+                $booking->payment_status = 'paid';
+                if ($booking->status === ResortBooking::PENDING) {
+                    $booking->status       = ResortBooking::CONFIRMED;
+                    $booking->confirmed_by = authOwner()->id;
+                }
+            }
+            $booking->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $booking->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transfer) {
-            $transfer->status       = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
-        }
+            $transfer = RazorpayTransfer::where('booking_id', $booking->id)
+                ->where('status', 'pending')
+                ->latest()
+                ->first();
+            if ($transfer) {
+                $transfer->status       = 'processed';
+                $transfer->processed_at = now();
+                $transfer->save();
+            }
+        });
 
         return response()->json(['status' => 'success', 'message' => 'Payment verified']);
     }

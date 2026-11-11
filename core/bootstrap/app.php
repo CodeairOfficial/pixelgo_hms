@@ -167,7 +167,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->validateCsrfTokens(
-            except: ['user/deposit', 'ipn*', 'subscription/checkout/*/verify', 'webhook/razorpay/*']
+            except: ['user/deposit', 'ipn*', 'subscription/checkout/*/verify', 'webhook/razorpay/*', 'webhook/payment/*'] // Group 2 (FA-120/PAY-12): the vendor webhook lives at webhook/payment/{gateway}/{owner_id}, which the old 'webhook/razorpay/*' pattern did NOT cover, so every real Razorpay webhook POST was rejected with 419 before reaching the handler.
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {

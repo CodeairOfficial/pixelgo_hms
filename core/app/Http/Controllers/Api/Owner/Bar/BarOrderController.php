@@ -259,22 +259,39 @@ class BarOrderController extends Controller
         $owner_id = getOwnerParentId() ?? auth()->user()->id;
         $order = BarOrder::where('owner_id', $owner_id)->findOrFail($id);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-
-        try {
-            $api = new RazorpayApi($key, $secret);
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
-            return responseError('validation_error', ['Signature verification failed'], 422);
+        // Group 2 (FA-015/PAY-28, FA-061/X1, FA-062/X2, X3): the old code
+        // verified the signature alone and set paid_amount to the full
+        // total. Now the payment is fetched from Razorpay, must be
+        // captured, must belong to an order our server created for THIS bar
+        // order (receipt "bar_{id}_..."), and exactly the confirmed amount
+        // is credited. Paid flips only on full payment.
+        $due = max(0, (float) $order->total_amount - (float) ($order->paid_amount ?? 0));
+        if ($due <= 0) {
+            return responseError('validation_error', ['No payment due for this order.'], 400);
         }
 
-        $order->paid_amount    = $order->total_amount;
-        $order->payment_status = 'paid';
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+
+        if ($verify->alreadyCredited($request->razorpay_payment_id)) {
+            return responseError('validation_error', ['This payment has already been processed'], 422);
+        }
+
+        try {
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['bar_' . $order->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('validation_error', [$e->getMessage()], 422);
+        }
+
+        $order->paid_amount    = (float) ($order->paid_amount ?? 0) + $confirmed['amount'];
+        if ((float) $order->paid_amount >= (float) $order->total_amount) {
+            $order->payment_status = 'paid';
+        }
         $order->payment_method = 'razorpay';
         $order->save();
 
@@ -290,7 +307,7 @@ class BarOrderController extends Controller
 
         return responseSuccess('success', ['Payment verified'], [
             'order_id' => $order->id,
-            'status'   => 'paid',
+            'status'   => $order->payment_status,
         ]);
     }
 

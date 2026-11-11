@@ -338,6 +338,12 @@ class ResortBookingController extends Controller
 
     /**
      * Verify Razorpay payment signature.
+     *
+     * Group 2 (FA-048/PAY-18, FA-061/X1, FA-062/X2, X3): the old code
+     * verified the signature alone and set paid_amount to the full total.
+     * Now the order must be the one stored on this booking, the payment
+     * must be fetched from Razorpay and captured, and exactly the
+     * confirmed amount is credited. Paid/confirmed flip only on full payment.
      */
     public function verifyRazorpay(Request $request)
     {
@@ -349,32 +355,51 @@ class ResortBookingController extends Controller
         ]);
 
         $booking = ResortBooking::currentOwner()->findOrFail($request->resort_booking_id);
+        $detailRoute = redirect()->route('owner.resort.booking.detail', $booking->id);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-        $api    = new Api($key, $secret);
+        $due = (float) $booking->total_due;
+        if ($due <= 0) {
+            $notify[] = ['error', 'No payment due on this booking'];
+            return $detailRoute->withNotify($notify);
+        }
+
+        if ($booking->razorpay_order_id && $booking->razorpay_order_id !== $request->razorpay_order_id) {
+            $notify[] = ['error', 'Order id does not match this booking'];
+            return $detailRoute->withNotify($notify);
+        }
+
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+
+        if ($verify->alreadyCredited($request->razorpay_payment_id)) {
+            $notify[] = ['error', 'This payment has already been processed'];
+            return $detailRoute->withNotify($notify);
+        }
 
         try {
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
-            $notify[] = ['error', 'Payment verification failed'];
-            return redirect()->route('owner.resort.booking.detail', $booking->id)->withNotify($notify);
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['resort_' . $booking->id . '_', 'rb_' . $booking->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            $notify[] = ['error', $e->getMessage()];
+            return $detailRoute->withNotify($notify);
         }
 
         // Mark payment
         $booking->razorpay_order_id   = $request->razorpay_order_id;
         $booking->razorpay_payment_id = $request->razorpay_payment_id;
-        $booking->paid_amount         = $booking->total_amount;
-        $booking->payment_status      = 'paid';
+        $booking->paid_amount         = (float) $booking->paid_amount + $confirmed['amount'];
         $booking->payment_method      = 'razorpay';
 
-        if ($booking->status === ResortBooking::PENDING) {
-            $booking->status       = ResortBooking::CONFIRMED;
-            $booking->confirmed_by = authOwner()->id;
+        if ((float) $booking->paid_amount >= (float) $booking->total_amount) {
+            $booking->payment_status = 'paid';
+            if ($booking->status === ResortBooking::PENDING) {
+                $booking->status       = ResortBooking::CONFIRMED;
+                $booking->confirmed_by = authOwner()->id;
+            }
         }
 
         $booking->save();
@@ -391,7 +416,7 @@ class ResortBookingController extends Controller
         }
 
         $notify[] = ['success', 'Payment verified successfully'];
-        return redirect()->route('owner.resort.booking.detail', $booking->id)->withNotify($notify);
+        return $detailRoute->withNotify($notify);
     }
 
     /**
@@ -466,6 +491,11 @@ class ResortBookingController extends Controller
         }
 
         $rzpOrder = $api->order->create($orderData);
+
+        // Group 2 (FA-061/X1): persist the order id on the booking so
+        // verify can require the presented order id to be this one.
+        $booking->razorpay_order_id = $rzpOrder->id;
+        $booking->save();
 
         // Record transfer
         if (isset($orderData['transfers'])) {

@@ -277,6 +277,14 @@ class PaymentController extends Controller
     /**
      * Verify a Razorpay payment signature submitted by the customer app
      * after the native checkout returns success.
+     *
+     * Group 2 (FA-068/PAY-03, FA-061/X1, FA-062/X2, X3): the old code trusted
+     * the signature alone and credited a client-supplied amount without
+     * ever touching paid_amount. Now the payment is fetched from Razorpay,
+     * must be captured, must belong to an order our server created for
+     * THIS booking (receipt "b_{bookingId}_..."), and must not exceed the
+     * remaining due. Exactly the confirmed amount is credited, and a
+     * payment id can never be credited twice.
      */
     public function razorpayVerify(Request $request, $bookingId)
     {
@@ -284,7 +292,6 @@ class PaymentController extends Controller
             'razorpay_order_id'   => 'required|string',
             'razorpay_payment_id' => 'required|string',
             'razorpay_signature'  => 'required|string',
-            'amount'              => 'required|numeric|gt:0',
         ]);
 
         $user = auth()->user();
@@ -294,41 +301,54 @@ class PaymentController extends Controller
             return responseError('validation_error', ['Booking not found']);
         }
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        $due = (float) $booking->due_amount;
+        if ($due <= 0) {
+            return responseError('validation_error', ['No payment due on this booking']);
+        }
+
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+
+        if ($verify->alreadyCredited($request->razorpay_payment_id)) {
+            return responseError('validation_error', ['This payment has already been processed'], 422);
+        }
 
         try {
-            $api = new RazorpayApi($key, $secret);
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
-            return responseError('validation_error', ['Signature verification failed'], 422);
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['b_' . $booking->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('validation_error', [$e->getMessage()], 422);
         }
 
-        $amount = (float) $request->amount;
+        $log = null;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($booking, $confirmed, &$log) {
+            $log = new PaymentLog();
+            $log->booking_id     = $booking->id;
+            $log->amount         = $confirmed['amount'];
+            $log->type           = 'RECEIVED';
+            $log->gateway_name   = 'razorpay';
+            $log->transaction_id = $confirmed['payment_id'];
+            $log->status         = 'completed';
+            $log->save();
 
-        $log = new PaymentLog();
-        $log->booking_id     = $booking->id;
-        $log->amount         = $amount;
-        $log->type           = 'RECEIVED';
-        $log->gateway_name   = 'razorpay';
-        $log->transaction_id = $request->razorpay_payment_id;
-        $log->status         = 'completed';
-        $log->save();
+            $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
+            $booking->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $booking->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transfer) {
-            $transfer->payment_log_id = $log->id;
-            $transfer->status         = 'processed';
-            $transfer->processed_at   = now();
-            $transfer->save();
-        }
+            $transfer = RazorpayTransfer::where('booking_id', $booking->id)
+                ->where('status', 'pending')
+                ->latest()
+                ->first();
+            if ($transfer) {
+                $transfer->payment_log_id = $log->id;
+                $transfer->status         = 'processed';
+                $transfer->processed_at   = now();
+                $transfer->save();
+            }
+        });
 
         // Sprint 7.3 — trigger e-invoice IRN generation. Wrapped in try so
         // an IRP error (or unconfigured provider) cannot break payment

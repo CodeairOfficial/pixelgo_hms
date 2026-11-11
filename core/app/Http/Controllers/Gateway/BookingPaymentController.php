@@ -39,12 +39,12 @@ class BookingPaymentController extends Controller
                 ]);
                 
                 $booking = Booking::findOrFail($request->booking_id);
-                
 
-
-
-
-                $payableAmount = $booking->paid_amount;
+                // Group 2 (FA-045/PAY-06): charge the amount still DUE
+                // (total - paid - waived), never the amount already paid.
+                // The old code charged paid_amount, so a fully-paid booking
+                // was charged its whole paid total again.
+                $payableAmount = (float) $booking->due_amount;
 
                 if ($payableAmount <= 0) {
                     return response()->json(['error' => 'No payment required'], 400);
@@ -163,6 +163,12 @@ class BookingPaymentController extends Controller
 
 public function verify(Request $request)
 {
+    $request->validate([
+        'razorpay_order_id' => 'required|string',
+        'razorpay_payment_id' => 'required|string',
+        'razorpay_signature' => 'required|string',
+    ]);
+
     try {
 
         $deposit = Deposit::with('booking')
@@ -179,6 +185,26 @@ public function verify(Request $request)
             return response()->json(['error' => 'Associated booking not found.'], 404);
         }
 
+        // Group 2 (FA-046/PAY-08, FA-061/X1, FA-062/X2): the old code did
+        // NO signature check and NO gateway check at all — any caller who
+        // knew an order id could mark the deposit paid. Now the checkout
+        // signature is verified, the payment is fetched from Razorpay and
+        // must be captured for exactly the deposit amount, and the order
+        // must be the one this deposit created (receipt "booking_{id}_...").
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        try {
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round((float) $deposit->final_amount * 100),
+                ['booking_' . $booking->id . '_'],
+                (int) round((float) $deposit->final_amount * 100),
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
         DB::beginTransaction();
 
         try {
@@ -190,14 +216,15 @@ public function verify(Request $request)
             $deposit->status = 1;
             $deposit->save();
 
-
+            // Credit exactly what Razorpay confirmed, not the deposit amount.
+            $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
             $booking->save();
 
             $booking->createPaymentLog(
-                $deposit->amount, 
-                'BOOKING_PAYMENT_RECEIVED', 
-                'Razorpay', 
-                true, 
+                $confirmed['amount'],
+                'BOOKING_PAYMENT_RECEIVED',
+                'Razorpay',
+                true,
                 $booking->owner_id
             );
 
@@ -205,7 +232,7 @@ public function verify(Request $request)
             if ($user) {
                 notify($user, 'DIRECT_PAYMENT_SUCCESSFUL', [
                     'booking_number' => $booking->booking_number,
-                    'amount' => showAmount($deposit->amount, currencyFormat: false),
+                    'amount' => showAmount($confirmed['amount'], currencyFormat: false),
                     'charge' => showAmount($deposit->charge, currencyFormat: false),
                     'method_name' => 'Razorpay',
                     'method_currency' => $deposit->method_currency,

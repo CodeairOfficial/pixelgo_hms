@@ -207,6 +207,13 @@ class EventBookingController extends Controller
     /**
      * Verify the Razorpay signature returned by the native checkout and mark
      * the event booking as paid + confirmed.
+     *
+     * Group 2 (FA-016/PAY-33, FA-061/X1, FA-062/X2, X3): the old code
+     * verified the signature alone and set paid_amount to the full total.
+     * Now the payment is fetched from Razorpay, must be captured, must
+     * belong to an order our server created for THIS event booking
+     * (receipt "eb_{id}_..." or "banquet_{id}_..."), and exactly the
+     * confirmed amount is credited. Confirmed flips only on full payment.
      */
     public function verifyRazorpay(Request $request, $id)
     {
@@ -219,22 +226,33 @@ class EventBookingController extends Controller
         $owner_id = getOwnerParentId() ?? auth()->user()->id;
         $booking = EventBooking::where('owner_id', $owner_id)->findOrFail($id);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-
-        try {
-            $api = new RazorpayApi($key, $secret);
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
-            return responseError('validation_error', ['Signature verification failed'], 422);
+        $due = max(0, (float) $booking->total_amount - (float) $booking->paid_amount);
+        if ($due <= 0) {
+            return responseError('validation_error', ['No amount due for this booking.']);
         }
 
-        $booking->paid_amount = $booking->total_amount;
-        $booking->status      = 'confirmed';
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+
+        if ($verify->alreadyCredited($request->razorpay_payment_id)) {
+            return responseError('validation_error', ['This payment has already been processed'], 422);
+        }
+
+        try {
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['eb_' . $booking->id . '_', 'banquet_' . $booking->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('validation_error', [$e->getMessage()], 422);
+        }
+
+        $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
+        if ((float) $booking->paid_amount >= (float) $booking->total_amount) {
+            $booking->status = 'confirmed';
+        }
         $booking->save();
 
         $transfer = RazorpayTransfer::where('booking_id', $booking->id)
@@ -249,7 +267,7 @@ class EventBookingController extends Controller
 
         return responseSuccess('event_razorpay_verified', ['Payment verified'], [
             'booking_id' => $booking->id,
-            'status'     => 'confirmed',
+            'status'     => $booking->status,
         ]);
     }
 }

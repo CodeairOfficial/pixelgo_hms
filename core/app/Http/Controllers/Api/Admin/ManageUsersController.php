@@ -184,12 +184,6 @@ class ManageUsersController extends Controller
         return responseSuccess('success', ['User details updated successfully']);
     }
 
-    public function login($id)
-    {
-        Auth::loginUsingId($id);
-        return responseSuccess('success', ['Action completed']);
-    }
-
     public function status(Request $request, $id)
     {
         $user = User::findOrFail($id);
