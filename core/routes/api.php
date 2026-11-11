@@ -45,6 +45,11 @@ Route::name('api.')->group(function () {
             Route::get('outlets/{id}/rooms', 'outletRooms');
         });
 
+    // ── Demo request (public; mirrors POST /demo-request web) ──
+    // Lets a property owner ask for a demo from inside the app without
+    // an account. Lands in the same demo_requests table + admin inbox.
+    Route::post('demo-request', [\App\Http\Controllers\Api\DemoRequestController::class, 'submit']);
+
     // ── Booking Lookup & Creation API (no auth required for guest checkout) ──
     Route::post('bookings/lookup', [\App\Http\Controllers\Api\BookingLookupController::class, 'lookup']);
     Route::post('v1/bookings/create-offline-booking', [\App\Http\Controllers\Guest\BookingController::class, 'createOfflineBooking']);

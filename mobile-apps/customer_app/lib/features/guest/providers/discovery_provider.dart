@@ -172,13 +172,18 @@ class DiscoveryProvider extends ChangeNotifier {
     fetchVendors(module: module.isEmpty ? null : module);
   }
 
-  Future<void> fetchVendors({String? module}) async {
+  Future<void> fetchVendors({String? module, String? search}) async {
     if (_selectedCity.isEmpty) return;
     _isLoading = true; _error = null; _activeModule = module ?? _activeModule;
     notifyListeners();
     try {
       var url = 'public/vendors?city=${Uri.encodeComponent(_selectedCity)}&per_page=20';
       if (_activeModule.isNotEmpty) url += '&module=$_activeModule';
+      // The vendors endpoint supports ?search= (matches seo_title and
+      // the owner's first/last name). Wired to the search screen's field.
+      if (search != null && search.trim().isNotEmpty) {
+        url += '&search=${Uri.encodeComponent(search.trim())}';
+      }
       final response = await _api.getPublic(url);
       _vendors = List<Map<String, dynamic>>.from(response['data'] ?? []);
     } catch (e) { _error = e.toString(); }

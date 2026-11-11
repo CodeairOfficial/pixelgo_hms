@@ -1,4 +1,4 @@
-package com.pixelgohms.guest
+package com.pixelgo.guest
 
 import io.flutter.embedding.android.FlutterActivity
 

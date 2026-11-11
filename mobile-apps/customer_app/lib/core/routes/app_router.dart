@@ -8,6 +8,7 @@ import '../../features/auth/screens/verification_screen.dart';
 import '../../features/guest/screens/guest_main_navigation.dart';
 import '../../features/guest/screens/guest_search_screen.dart';
 import '../../features/guest/screens/booking_request_screen.dart';
+import '../../features/guest/screens/demo_request_screen.dart';
 import '../../features/guest/screens/guest_bookings_screen.dart';
 import '../../features/guest/screens/payment_screen.dart';
 import '../../features/guest/screens/resort_browse_screen.dart';
@@ -198,6 +199,10 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/loyalty',
       builder: (context, state) => const GuestLoyaltyScreen(),
+    ),
+    GoRoute(
+      path: '/guest/demo-request',
+      builder: (context, state) => const DemoRequestScreen(),
     ),
     GoRoute(
       path: '/guest/notifications',

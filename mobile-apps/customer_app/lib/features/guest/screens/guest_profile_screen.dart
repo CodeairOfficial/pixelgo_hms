@@ -151,6 +151,13 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                     'Resort Packages',
                     onTap: () => context.push('/guest/resorts'),
                   ),
+                  _menuItem(
+                    context,
+                    Icons.storefront_outlined,
+                    'List your property',
+                    subtitle: 'Own a hotel, resort, restaurant, banquet or bar? Request a demo.',
+                    onTap: () => context.push('/guest/demo-request'),
+                  ),
                   const Divider(height: 32),
                   _menuItem(
                     context,
@@ -184,6 +191,7 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
     BuildContext context,
     IconData icon,
     String title, {
+    String? subtitle,
     bool isDestructive = false,
     VoidCallback? onTap,
   }) {
@@ -196,6 +204,7 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
           fontWeight: isDestructive ? FontWeight.bold : FontWeight.normal,
         ),
       ),
+      subtitle: subtitle == null ? null : Text(subtitle, style: const TextStyle(fontSize: 12)),
       trailing: isDestructive ? null : const Icon(Icons.chevron_right),
       onTap: onTap,
     );

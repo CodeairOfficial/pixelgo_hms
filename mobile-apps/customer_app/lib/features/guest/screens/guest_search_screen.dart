@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -28,6 +30,8 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
   bool _loading = false;
   String? _error;
   final List<Map<String, dynamic>> _outlets = [];
+  final _searchCtrl = TextEditingController();
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -35,7 +39,21 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadResults());
   }
 
-  Future<void> _loadResults() async {
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      _loadResults(search: query.trim().isEmpty ? null : query.trim());
+    });
+  }
+
+  Future<void> _loadResults({String? search}) async {
     final provider = context.read<DiscoveryProvider>();
     if (provider.selectedCity.isEmpty) {
       setState(() {
@@ -51,9 +69,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
       _outlets.clear();
     });
     try {
-      if (provider.vendors.isEmpty) {
-        await provider.fetchVendors();
-      }
+      await provider.fetchVendors(search: search);
       final module = provider.activeModule;
       final results = <Map<String, dynamic>>[];
       for (final vendor in provider.vendors) {
@@ -204,7 +220,28 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: TextField(
+            controller: _searchCtrl,
+            onChanged: _onSearchChanged,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search places or owners in ${provider.selectedCity}',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _searchCtrl.text.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchCtrl.clear();
+                        _loadResults();
+                      },
+                    ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Text(
             '${_outlets.length} ${_outlets.length == 1 ? 'place' : 'places'} · $moduleLabel · ${provider.selectedCity}',
             style: const TextStyle(fontSize: 13, color: MistralColors.muted, fontWeight: FontWeight.w500),
