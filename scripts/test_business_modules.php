@@ -1,7 +1,8 @@
 <?php
 
-require __DIR__ . '/../core/vendor/autoload.php';
-$app = require_once __DIR__ . '/../core/bootstrap/app.php';
+$coreDir = file_exists(__DIR__ . '/vendor/autoload.php') ? __DIR__ : (file_exists(__DIR__ . '/core/vendor/autoload.php') ? __DIR__ . '/core' : __DIR__ . '/../core');
+require $coreDir . '/vendor/autoload.php';
+$app = require_once $coreDir . '/bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 

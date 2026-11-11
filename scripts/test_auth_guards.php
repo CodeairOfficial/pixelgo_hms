@@ -1,7 +1,8 @@
 <?php
 
-require __DIR__ . '/../core/vendor/autoload.php';
-$app = require_once __DIR__ . '/../core/bootstrap/app.php';
+$coreDir = file_exists(__DIR__ . '/vendor/autoload.php') ? __DIR__ : (file_exists(__DIR__ . '/core/vendor/autoload.php') ? __DIR__ . '/core' : __DIR__ . '/../core');
+require $coreDir . '/vendor/autoload.php';
+$app = require_once $coreDir . '/bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
@@ -61,24 +62,24 @@ try {
     $results['owner'] = ['status' => 'ERROR', 'error' => $e->getMessage()];
 }
 
-// 3. Staff
+// 3. Web User
 try {
-    $staff = Staff::first();
-    if (!$staff) {
-        $results['staff'] = ['status' => 'SKIPPED', 'message' => 'No staff record found in database'];
+    $webUser = \App\Models\User::first();
+    if (!$webUser) {
+        $results['web_user'] = ['status' => 'SKIPPED', 'message' => 'No web user record found in database'];
     } else {
-        Auth::guard('staff')->login($staff);
-        $check = Auth::guard('staff')->check();
-        $user = Auth::guard('staff')->user();
-        $results['staff'] = [
-            'status' => $check && $user->id === $staff->id ? 'PASSED' : 'FAILED',
+        Auth::guard('web')->login($webUser);
+        $check = Auth::guard('web')->check();
+        $user = Auth::guard('web')->user();
+        $results['web_user'] = [
+            'status' => $check && $user->id === $webUser->id ? 'PASSED' : 'FAILED',
             'username' => $user->username ?? $user->email,
-            'guard' => 'staff',
-            'role' => $user->role ?? 'staff'
+            'guard' => 'web',
+            'email' => $user->email
         ];
     }
 } catch (\Throwable $e) {
-    $results['staff'] = ['status' => 'ERROR', 'error' => $e->getMessage()];
+    $results['web_user'] = ['status' => 'ERROR', 'error' => $e->getMessage()];
 }
 
 // 4. Reseller

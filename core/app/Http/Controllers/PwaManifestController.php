@@ -56,7 +56,6 @@ class PwaManifestController extends Controller
 const CACHE_NAME = 'pixelgo-hms-pwa-v2';
 const PRECACHE_ASSETS = [
     '/',
-    '/assets/templates/basic/new_landing/style.css',
     '/assets/global/css/bootstrap.min.css',
     '/assets/global/css/all.min.css'
 ];

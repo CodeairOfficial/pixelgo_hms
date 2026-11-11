@@ -1,74 +1,54 @@
-@extends('owner.layouts.master')
+@extends('Template::layouts.frontend')
 @section('content')
-    <div class="login-main" style="background-image: url('{{ asset('assets/owner/images/login.jpg') }}')">
-        <div class="container custom-container d-flex justify-content-center">
-            <div class="login-area">
-                <div class="text-center mb-3">
-                    <h2 class="text-white mb-2">@lang('Verify Code')</h2>
-                    <p class="text-white mb-2">@lang('Please check your email and enter the verification code you got in your email.')</p>
-                </div>
-                <form action="{{ route('owner.password.verify.code') }}" method="POST" class="login-form w-100">
-                    @csrf
+<div class="auth-wrap">
+    <div class="auth-card">
+        <h1>Verify Code</h1>
+        <p class="auth-sub">Please check your email and enter the verification code you got in your email{{ isset($email) && $email ? ' (' . $email . ')' : '' }}.</p>
 
-                    <div class="code-box-wrapper d-flex w-100">
-                        <div class="form-group mb-3 flex-fill">
-                            <span class="text-white fw-bold">@lang('Verification Code')</span>
-                            <div class="verification-code">
-                                <input type="text" name="code" class="overflow-hidden" autocomplete="off">
-                                <div class="boxes">
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                    <span>-</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+        @if(session('notify'))
+            @foreach(session('notify') as $notification)
+                <div class="alert alert-{{ $notification[0] === 'error' ? 'error' : ($notification[0] === 'success' ? 'success' : 'info') }}">{{ $notification[1] }}</div>
+            @endforeach
+        @endif
 
-                    <div class="d-flex flex-wrap justify-content-between">
-                        <a href="{{ route('owner.password.reset') }}" class="forget-text">@lang('Try to send again')</a>
-                    </div>
-                    <button type="submit" class="btn cmn-btn w-100 mt-4">@lang('Submit')</button>
-                </form>
-                <a href="{{ route('owner.login') }}" class="text-white mt-4"><i class="las la-sign-in-alt" aria-hidden="true"></i>@lang('Back to Login')</a>
+        <form action="{{ route('owner.password.verify.code') }}" method="POST" class="login-form w-100" id="ownerCodeForm">
+            @csrf
+            <input type="hidden" name="email" value="{{ $email ?? '' }}">
+            <div class="field">
+                <label for="code">Verification Code</label>
+                <input type="text" class="input @error('code') is-invalid @enderror" id="code" name="code" maxlength="6" autocomplete="off" required style="text-align:center;letter-spacing:.3em;font-size:1.25rem;" placeholder="123456">
+                @error('code')
+                    <div class="field-err">{{ $message }}</div>
+                @enderror
             </div>
+            <button type="submit" class="btn btn-block" id="ownerCodeSubmit">Submit</button>
+        </form>
+
+        <div class="auth-links">
+            <a href="{{ route('owner.password.reset') }}">Try to send again</a>
+            <a href="{{ route('owner.login') }}">Back to Login</a>
         </div>
     </div>
-
-
+</div>
 @endsection
 
-@push('style')
-    <link rel="stylesheet" href="{{ asset('assets/owner/css/verification_code.css') }}">
-@endpush
-
 @push('script')
-    <script>
-        (function($){
-            'use strict';
-            $('[name=code]').on('input', function () {
-
-                $(this).val(function(i, val){
-                    if (val.length >= 6) {
-                        $('form').find('button[type=submit]').html('<i class="las la-spinner fa-spin"></i>');
-                        $('form').find('button[type=submit]').removeClass('disabled');
-                        $('form')[0].submit();
-                    }else{
-                        $('form').find('button[type=submit]').addClass('disabled');
-                    }
-                    if(val.length > 6){
-                        return val.substring(0, val.length - 1);
-                    }
-                    return val;
-                });
-
-                for (let index = $(this).val().length; index >= 0 ; index--) {
-                    $($('.boxes span')[index]).html('');
-                }
-            });
-
-        })(jQuery)
-    </script>
+<script>
+(function () {
+    'use strict';
+    var input = document.getElementById('code');
+    var form = document.getElementById('ownerCodeForm');
+    var submit = document.getElementById('ownerCodeSubmit');
+    if (!input || !form) return;
+    input.addEventListener('input', function () {
+        if (input.value.length > 6) {
+            input.value = input.value.substring(0, 6);
+        }
+        if (input.value.length >= 6) {
+            submit.disabled = true;
+            form.submit();
+        }
+    });
+})();
+</script>
 @endpush

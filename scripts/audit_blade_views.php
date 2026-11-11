@@ -1,7 +1,8 @@
 <?php
 
-require __DIR__ . '/../core/vendor/autoload.php';
-$app = require_once __DIR__ . '/../core/bootstrap/app.php';
+$coreDir = file_exists(__DIR__ . '/vendor/autoload.php') ? __DIR__ : (file_exists(__DIR__ . '/core/vendor/autoload.php') ? __DIR__ . '/core' : __DIR__ . '/../core');
+require $coreDir . '/vendor/autoload.php';
+$app = require_once $coreDir . '/bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
@@ -47,19 +48,14 @@ foreach ($files as $file) {
         $content = File::get($file->getRealPath());
         $compiled = $bladeCompiler->compileString($content);
         
-        // Also syntax check compiled PHP string using php -l
-        $tmpFile = tempnam(sys_get_temp_dir(), 'blade_test_');
-        file_put_contents($tmpFile, $compiled);
-        $output = [];
-        $returnVar = 0;
-        exec("php -l " . escapeshellarg($tmpFile) . " 2>&1", $output, $returnVar);
-        unlink($tmpFile);
-
-        if ($returnVar !== 0) {
+        // Also syntax check compiled PHP string using token_get_all
+        try {
+            @token_get_all($compiled, TOKEN_PARSE);
+        } catch (\ParseError $e) {
             $results[$scope]['errors'][] = [
                 'view' => $relPath,
                 'type' => 'PHP_SYNTAX_ERROR',
-                'detail' => implode("\n", $output)
+                'detail' => $e->getMessage()
             ];
             continue;
         }

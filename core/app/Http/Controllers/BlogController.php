@@ -8,8 +8,22 @@ use Illuminate\Http\Request;
 
 class BlogController extends Controller
 {
+
+    /** No-cache headers — same reason as SiteController@index (2026-11-10):
+     * these pages are single self-contained responses (CSS+JS inlined)
+     * served over a flaky tunnel to phones; never let a proxy/browser
+     * cache serve a stale copy again. */
+    private function noCache($view, $data = [])
+    {
+        return response()->view($view, $data)
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
+
     public function index(Request $request)
     {
+
         $pageTitle = 'Engineering & Hospitality SaaS Insights';
         $search = $request->search;
         $category = $request->category;
@@ -48,7 +62,7 @@ class BlogController extends Controller
         $recentPosts = BlogPost::published()->latest('published_at')->take(4)->get();
         $popularPosts = BlogPost::published()->popular()->take(4)->get();
 
-        return view('Template::blog.index', compact('pageTitle', 'posts', 'categories', 'recentPosts', 'popularPosts', 'search', 'category', 'tag'));
+        return $this->noCache('Template::blog.index', compact('pageTitle', 'posts', 'categories', 'recentPosts', 'popularPosts', 'search', 'category', 'tag'));
     }
 
     public function detail($slug)
@@ -61,7 +75,7 @@ class BlogController extends Controller
             if ($legacyBlog) {
                 // Migrate on the fly or render legacy
                 $pageTitle = @$legacyBlog->data_values->title ?: 'Blog Detail';
-                return view('Template::blog_details', ['blog' => $legacyBlog, 'pageTitle' => $pageTitle]);
+                return $this->noCache('Template::blog_details', ['blog' => $legacyBlog, 'pageTitle' => $pageTitle]);
             }
             abort(404);
         }
@@ -103,7 +117,7 @@ class BlogController extends Controller
         
         $seoImage = $post->coverImageUrl;
 
-        return view('Template::blog.detail', compact('post', 'pageTitle', 'relatedPosts', 'seoContents', 'seoImage'));
+        return $this->noCache('Template::blog.detail', compact('post', 'pageTitle', 'relatedPosts', 'seoContents', 'seoImage'));
     }
 
     public function byCategory($category)

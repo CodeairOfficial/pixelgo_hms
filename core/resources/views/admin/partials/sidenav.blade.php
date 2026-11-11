@@ -7,7 +7,7 @@
         'users' => ['manage_users', 'manage_hotels', 'vendor_requests', 'manage_resellers'],
         'finance' => ['deposits', 'withdrawals', 'plans_group'],
         'settings' => ['system_setting', 'cloudflare_settings', 'hotel_attributes', 'manage_locations', 'custom_domains', 'ads'],
-        'support' => ['support_ticket', 'reports', 'report_and_request', 'extra']
+        'support' => ['support_ticket', 'contact_submissions', 'demo_requests', 'reports', 'report_and_request', 'extra']
     ];
     $allowedKeys = $appMap[$activeApp] ?? $appMap['dashboard'];
     

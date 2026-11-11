@@ -264,11 +264,44 @@ class MarketingController extends Controller
         return $pages[$key];
     }
 
+
+    /** No-cache headers — same reason as SiteController@index (2026-11-10):
+     * these pages are single self-contained responses (CSS+JS inlined)
+     * served over a flaky tunnel to phones; never let a proxy/browser
+     * cache serve a stale copy again. */
+    private function noCache($view, $data = [])
+    {
+        return response()->view($view, $data)
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0');
+    }
+
+    /**
+     * Inline a Mistral photo as a base64 data URI so the page makes zero
+     * separate image requests (the free tunnel drops them on slow phone
+     * connections and the images render broken). Files on disk are the
+     * source of truth; result is cached per request. Falls back to the
+     * plain URL if the file is ever missing.
+     */
+    private function mistralDataUri(string $file): string
+    {
+        static $cache = [];
+        if (!isset($cache[$file])) {
+            $path = public_path('assets/templates/basic/mistral/images/' . $file);
+            $cache[$file] = is_file($path)
+                ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($path))
+                : '/assets/templates/basic/mistral/images/' . $file;
+        }
+        return $cache[$file];
+    }
+
     public function show(string $key)
     {
+
         if ($key === 'support-center') {
             $pageTitle = 'Support Center';
-            return view('Template::marketing.support_center', compact('pageTitle'));
+            return $this->noCache('Template::marketing.support_center', compact('pageTitle'));
         }
 
         $page = $this->pageData($key);
@@ -276,48 +309,48 @@ class MarketingController extends Controller
 
         $images = [
             'hotel-management' => [
-                'hero' => 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img2.jpeg'),
+                'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
             'restaurant-pos' => [
-                'hero' => 'https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img1.jpeg'),
+                'mid' => $this->mistralDataUri('img5.jpeg'),
             ],
             'bar-system' => [
-                'hero' => 'https://images.unsplash.com/photo-1525268323446-0505b6fe7778?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1514361892635-6b07e31e75f9?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img1.jpeg'),
+                'mid' => $this->mistralDataUri('img5.jpeg'),
             ],
             'banquet-events' => [
-                'hero' => 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1519167758481-83f29c52b74b?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img1.jpeg'),
+                'mid' => $this->mistralDataUri('img2.jpeg'),
             ],
             'resort-management' => [
-                'hero' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img2.jpeg'),
+                'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
             'mobile-app' => [
-                'hero' => 'https://images.unsplash.com/photo-1523475472560-d2df97ec485c?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1523475472560-d2df97ec485c?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img5.jpeg'),
+                'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
             'analytics-dashboard' => [
-                'hero' => 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1545239351-1141bd82e8a6?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img5.jpeg'),
+                'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
             'about' => [
-                'hero' => 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img2.jpeg'),
+                'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
             'mission' => [
-                'hero' => 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img4.jpeg'),
+                'mid' => $this->mistralDataUri('img5.jpeg'),
             ],
             'careers' => [
-                'hero' => 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img4.jpeg'),
+                'mid' => $this->mistralDataUri('img5.jpeg'),
             ],
             'partner-program' => [
-                'hero' => 'https://images.unsplash.com/photo-1556761175-4b46a572b786?w=1400&q=85&auto=format',
-                'mid' => 'https://images.unsplash.com/photo-1556761175-4b46a572b786?w=1400&q=85&auto=format',
+                'hero' => $this->mistralDataUri('img5.jpeg'),
+                'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
         ];
 
@@ -340,7 +373,7 @@ class MarketingController extends Controller
 
         $viewName = 'Template::marketing.' . $key;
         if (view()->exists($viewName)) {
-            return view($viewName, [
+            return $this->noCache($viewName, [
                 'pageTitle' => $pageTitle,
                 'eyebrow' => $page['eyebrow'],
                 'hero' => $page['hero'],
@@ -355,7 +388,7 @@ class MarketingController extends Controller
             ]);
         }
 
-        return view('Template::marketing.page', [
+        return $this->noCache('Template::marketing.page', [
             'pageTitle' => $pageTitle,
             'eyebrow' => $page['eyebrow'],
             'hero' => $page['hero'],

@@ -8,6 +8,7 @@ use App\Models\AdminNotification;
 use App\Models\Booking;
 use App\Models\BookingRequest;
 use App\Models\ContactSubmission;
+use App\Models\DemoRequest;
 use App\Models\Deposit;
 use App\Models\Frontend;
 use App\Models\Owner;
@@ -101,6 +102,7 @@ class AppServiceProvider extends ServiceProvider
                 'mobileUnverifiedUsersCount' => User::mobileUnverified()->count(),
                 'pendingTicketCount' => SupportTicket::whereIN('status', [Status::TICKET_OPEN, Status::TICKET_REPLY])->count(),
                 'unreadContactSubmissionsCount' => ContactSubmission::unread()->count(),
+                'unreadDemoRequestsCount' => DemoRequest::unread()->count(),
                 'pendingDepositsCount' => Deposit::pending()->count(),
                 'pendingWithdrawCount' => Withdrawal::pending()->count(),
                 'bannedOwnersCount' => Owner::owner()->banned()->count(),

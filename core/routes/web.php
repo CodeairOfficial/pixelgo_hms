@@ -247,6 +247,7 @@ Route::controller(\App\Http\Controllers\BlogController::class)->prefix('blog')->
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     Route::post('/contact', 'contactSubmit');
+    Route::post('/demo-request', 'demoRequestSubmit')->name('demo.request');
     Route::get('/faq', 'faq')->name('faq');
     Route::get('/change/{lang?}', 'changeLanguage')->name('lang');
 
