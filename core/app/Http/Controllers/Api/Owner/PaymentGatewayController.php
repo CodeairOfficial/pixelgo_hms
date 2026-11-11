@@ -18,8 +18,12 @@ class PaymentGatewayController extends Controller
         $owner = auth()->user();
         $outletId = function_exists('getCurrentOutletId') ? getCurrentOutletId() : null;
 
+        // makeVisible('credentials') is deliberate: the owner is reading
+        // their OWN gateway settings here so the vendor app can pre-fill its
+        // gateway form. Credentials stay hidden everywhere else (FA-106).
         $gateways = OwnerPaymentGateway::where('owner_id', $owner->id)
             ->get()
+            ->each->makeVisible('credentials')
             ->keyBy('gateway_name');
 
         // Outlet activity rollup: aggregate recent transactions per gateway so

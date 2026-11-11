@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\Route;
 // Public routes
 Route::controller(\App\Http\Controllers\Api\User\Auth\LoginController::class)->group(function () {
     Route::post('login', 'login');
-    Route::post('social-login', 'socialLogin');
+    // NOTE: the unverified POST social-login route was removed (Group 1,
+    // FA-043). Social login lives only in the verified flow:
+    // App\Http\Controllers\Api\Auth\LoginController (POST /api/social-login
+    // and POST /api/v1/social-login), which verifies the token server-side.
 });
 
 // Temporarily commented out to allow migrations to run - missing __invoke method

@@ -31,9 +31,11 @@ class PaymentController extends Controller
             $gate->where('status', Status::ENABLE);
         })->with('method')->orderby('name')->get();
 
+        // Group 1 (FA-106): fetch only safe columns. The full model carries
+        // the vendor's stored gateway credentials and must never reach a guest.
         $vendorGateways = \App\Models\OwnerPaymentGateway::where('owner_id', $booking->owner_id)
                             ->where('is_active', 1)
-                            ->get();
+                            ->get(['id', 'gateway_name', 'is_active']);
 
         $notify[] = 'Payment Methods';
 
@@ -109,9 +111,14 @@ class PaymentController extends Controller
                 ]);
             } else {
                 // For other automated vendor gateways, logic will redirect to checkout view
-                // For API we'll just return the gateway details so the app can handle it
+                // For API we'll just return the gateway name so the app can handle it.
+                // Group 1 (FA-106): the full gateway record carries the vendor's
+                // stored credentials and must never be returned to a guest.
                 return responseSuccess('vendor_payment_initiated', ['Proceed to gateway'], [
-                    'gateway' => $vendorGateway,
+                    'gateway' => [
+                        'gateway_name' => $vendorGateway->gateway_name,
+                        'is_active' => (bool) $vendorGateway->is_active,
+                    ],
                     'amount' => $request->amount,
                     'booking' => $booking
                 ]);

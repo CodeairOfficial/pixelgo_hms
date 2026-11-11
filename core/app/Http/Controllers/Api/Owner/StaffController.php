@@ -9,7 +9,6 @@ use App\Models\Role;
 use App\Models\HrmDepartment;
 use App\Models\HrmPosition;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class StaffController extends Controller
@@ -91,11 +90,5 @@ class StaffController extends Controller
             'hrm_position_id'   => 'nullable|exists:hrm_positions,id',
             'password'    => !$id ? 'required|min:6' : 'nullable',
         ]);
-    }
-
-    public function login($id)
-    {
-        Auth::guard('owner')->loginUsingId($id);
-        return to_route('owner.dashboard');
     }
 }

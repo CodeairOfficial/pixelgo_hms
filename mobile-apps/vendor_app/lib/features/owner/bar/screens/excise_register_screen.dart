@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Sprint 6.2 — vendor excise register UI.
 ///
@@ -8,7 +9,12 @@ import 'package:shared_core/core/api/api_client.dart';
 ///   GET  /pricing/excise-register?from&to       — list snapshot rows
 ///   POST /pricing/excise-register/generate      — build today's snapshot
 ///   POST /pricing/excise-register/{id}/physical — record closing count
-///   POST /pricing/excise-register/{id}/submit   — flag submitted-to-excise
+///   POST /pricing/excise-register/{id}/submit   — mark ready for excise
+///          filing (Group 1, BAR-EXC-04: there is NO state excise portal
+///          integration, so this files nothing and is never shown as a
+///          verified filing)
+///   POST /pricing/excise-register/export-url    — mint a signed CSV link
+///          (opened with launchUrl, same pattern as the KYC file download)
 class ExciseRegisterScreen extends StatefulWidget {
   const ExciseRegisterScreen({super.key});
 
@@ -77,10 +83,42 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
   Future<void> _submitRow(int id) async {
     try {
       await _api.post('/pricing/excise-register/$id/submit', {});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Marked ready for excise filing. Export the register file to file it with the excise department.'),
+            backgroundColor: Colors.amber,
+          ),
+        );
+      }
       _fetch();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Submit failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Mark ready failed: $e')));
+      }
+    }
+  }
+
+  Future<void> _exportRegister() async {
+    // Bearer tokens don't survive launchUrl, so ask the API for a temporary
+    // signed URL the system browser can open without auth (same pattern as
+    // the KYC file download).
+    try {
+      final res = await _api.post('/pricing/excise-register/export-url', {
+        'from': _fmtDate(_range.start),
+        'to': _fmtDate(_range.end),
+      });
+      final url = (res is Map) ? res['url']?.toString() : null;
+      if (url == null || url.isEmpty) {
+        throw Exception('Export link missing in response');
+      }
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open export link')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -234,6 +272,11 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
                 },
               ),
               IconButton(icon: const Icon(Icons.refresh), onPressed: _fetch),
+              IconButton(
+                icon: const Icon(Icons.download),
+                tooltip: 'Export register CSV',
+                onPressed: _exportRegister,
+              ),
             ]),
             Text(
               '${_fmtDate(_range.start)} → ${_fmtDate(_range.end)}',
@@ -261,11 +304,13 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
                               dense: true,
                               leading: CircleAvatar(
                                 backgroundColor: submitted
-                                    ? Colors.green.withValues(alpha: 0.15)
+                                    ? Colors.amber.withValues(alpha: 0.15)
                                     : Colors.indigo.withValues(alpha: 0.12),
                                 child: Icon(
-                                  submitted ? Icons.verified : Icons.local_bar,
-                                  color: submitted ? Colors.green : Colors.indigo,
+                                  // Group 1 (BAR-EXC-04): ready-to-file is
+                                  // amber, never a green verified filing.
+                                  submitted ? Icons.assignment_turned_in : Icons.local_bar,
+                                  color: submitted ? Colors.amber.shade800 : Colors.indigo,
                                   size: 18,
                                 ),
                               ),
@@ -277,7 +322,8 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
                                 'Open ${r['opening_qty']} qty / ${r['opening_ml'] ?? '—'} ml  •  '
                                 'Consumed ${r['consumed_qty']} / ${r['consumed_ml'] ?? 0} ml  •  '
                                 'Close ${r['closing_qty']} / ${r['closing_ml'] ?? '—'} ml'
-                                '${hasVariance ? '  •  Variance ${variance}ml' : ''}',
+                                '${hasVariance ? '  •  Variance ${variance}ml' : ''}'
+                                '${submitted ? '  •  Ready to file' : ''}',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: hasVariance ? Colors.red : Colors.black54,
@@ -291,7 +337,7 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
                                 itemBuilder: (_) => [
                                   const PopupMenuItem(value: 'physical', child: Text('Enter physical count')),
                                   if (!submitted)
-                                    const PopupMenuItem(value: 'submit', child: Text('Submit to excise')),
+                                    const PopupMenuItem(value: 'submit', child: Text('Mark ready to file')),
                                 ],
                               ),
                             );

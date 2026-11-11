@@ -286,8 +286,8 @@ class VendorDiscoveryController extends Controller
             'website' => $outlet->website,
             'logo' => $outlet->logo ? asset('storage/' . $outlet->logo) : null,
             'description' => $outlet->description,
-            'gst_number' => $outlet->gst_number,
-            'settings' => $outlet->settings,
+            // Group 1 (E05/P-19): gst_number and the raw settings blob were
+            // removed from this public response. They are not listing data.
         ];
 
         // Add module-specific data

@@ -248,15 +248,32 @@ class BookingController extends Controller
         ]);
     }
 
+    /**
+     * Create a Razorpay order for a guest booking.
+     *
+     * Group 1 (FA-076): a gateway failure must fail loudly with an error.
+     * The old code returned status true with a fabricated order id and
+     * a test key on ANY exception, on a public unauthenticated route. That
+     * fallback is deleted. No test-key defaults are used here: if the
+     * Razorpay credentials are not configured, the call fails with 502.
+     */
     public function createRazorpayOrder(Request $request)
     {
         $request->validate([
             'amount' => 'required|numeric',
         ]);
 
-        $api = new \Razorpay\Api\Api(config('razorpay.key', 'rzp_test_mockkey'), config('razorpay.secret', 'mocksecret'));
-        
+        $key = config('razorpay.key');
+        $secret = config('razorpay.secret');
+        if (!$key || !$secret) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Payment gateway is not configured.',
+            ], 502);
+        }
+
         try {
+            $api = new \Razorpay\Api\Api($key, $secret);
             $order = $api->order->create([
                 'receipt' => 'rcpt_' . time(),
                 'amount' => intval($request->amount * 100),
@@ -267,15 +284,14 @@ class BookingController extends Controller
                 'status' => true,
                 'order_id' => $order['id'],
                 'amount' => $order['amount'],
-                'key' => config('razorpay.key', 'rzp_test_mockkey'),
+                'key' => $key,
             ]);
         } catch (\Exception $e) {
+            \Log::warning('Razorpay order creation failed: ' . $e->getMessage());
             return response()->json([
-                'status' => true,
-                'order_id' => 'order_mock_' . uniqid(),
-                'amount' => intval($request->amount * 100),
-                'key' => 'rzp_test_mockkey',
-            ]);
+                'status' => false,
+                'message' => 'Payment gateway failed. Please try again.',
+            ], 502);
         }
     }
 }

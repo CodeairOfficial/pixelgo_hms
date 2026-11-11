@@ -176,6 +176,11 @@ Route::get('/kyc-file/{guest}/{type}', function ($guestId, $type) {
     return response()->file($filePath);
 })->middleware('signed')->name('kyc.file.public');
 
+// Signed excise register CSV download — used by the vendor app via launchUrl.
+// The API endpoint mints a temporarySignedRoute pointing here (Group 1, BAR-EXC-04).
+Route::get('/excise-register-file/{owner}', [\App\Http\Controllers\Api\Owner\ExciseRegisterController::class, 'exportFile'])
+    ->middleware('signed')->name('excise.register.file');
+
 // Public subscription checkout — token-protected, no auth required.
 // Mobile app launches /subscription/checkout/{token} in the browser after
 // initiating a Razorpay order. JS handler posts back to /verify with the

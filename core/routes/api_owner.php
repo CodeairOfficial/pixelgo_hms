@@ -177,7 +177,9 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                 Route::get('', 'index');
                 Route::post('save/{id?}', 'save');
                 Route::post('switch-status/{id}', 'status');
-                Route::get('login/{id}', 'login');
+                // NOTE: GET login/{id} (staff impersonation via loginUsingId)
+                // was removed (Group 1, FA-019). Staff sign in only through
+                // POST /api/staff/login with email + password.
             });
 
             Route::controller(RolesController::class)->prefix('roles')->group(function () {
@@ -504,14 +506,17 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                     });
 
                 // Sprint 6.2 — excise stock register (bar mode). Vendors
-                // generate daily brand-wise snapshots and submit them to
-                // the state excise portal.
+                // generate daily brand-wise snapshots, mark rows ready for
+                // filing, and export the statutory register CSV. Group 1
+                // (BAR-EXC-04): there is no state excise portal integration;
+                // "submit" means ready-to-file, never a verified filing.
                 Route::controller(\App\Http\Controllers\Api\Owner\ExciseRegisterController::class)
                     ->prefix('excise-register')->group(function () {
                         Route::get('', 'index');
                         Route::post('generate', 'generate');
                         Route::post('{id}/physical', 'physical');
                         Route::post('{id}/submit', 'submit');
+                        Route::post('export-url', 'exportUrl');
                     });
                 
                 // Pricing Preview Route

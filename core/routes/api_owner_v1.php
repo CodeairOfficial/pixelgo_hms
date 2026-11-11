@@ -92,7 +92,9 @@ Route::middleware(['auth:sanctum', 'owner', 'outlet.resolve'])->group(function (
         Route::get('/', 'index');
         Route::post('/', 'save');
         Route::get('/{id}', 'status');
-        Route::post('/{id}/login', 'login');
+        // NOTE: POST /{id}/login (staff impersonation via loginUsingId) was
+        // removed (Group 1, FA-029). Staff sign in only through
+        // POST /api/staff/login with email + password.
     });
     
     Route::controller(\App\Http\Controllers\Api\Owner\HotelController::class)->prefix('hotel')->group(function () {
