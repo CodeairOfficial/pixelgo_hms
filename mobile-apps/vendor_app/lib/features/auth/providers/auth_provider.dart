@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/services/notification_service.dart';
 
 enum UserRole { admin, owner, staff, guest, none }
 
@@ -55,6 +56,15 @@ class AuthProvider with ChangeNotifier {
         await _storage.write(key: 'auth_token', value: token);
         await _storage.write(key: 'user_role', value: loginRole.name);
 
+        // Register this device with the backend for push notifications.
+        // NotificationService.initialize() runs at boot before user_role
+        // exists in storage, so its initial token sync silently no-ops.
+        // syncTokenNow() bridges that gap (customer app does the same
+        // in its login(); without this the vendor app never receives
+        // any push notification).
+        // ignore: discarded_futures
+        NotificationService().syncTokenNow();
+
         // Staff sessions need the staff identity (name, outlet, role) for
         // the staff shell: the backend has no staff /me endpoint, so the
         // login response's `user` object is persisted here and read by
@@ -104,6 +114,9 @@ class AuthProvider with ChangeNotifier {
         _role = UserRole.guest;
         await _storage.write(key: 'user_role', value: UserRole.guest.name);
         await _storage.write(key: 'auth_token', value: token);
+        // Push registration — see comment in login() above.
+        // ignore: discarded_futures
+        NotificationService().syncTokenNow();
         _isAuthenticated = true;
       }
     } catch (e) {

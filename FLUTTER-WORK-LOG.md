@@ -297,3 +297,103 @@ submission without the user's word.
   local backend copy for testing; the Group 1 agent must pull/rebase
   before pushing to beta, or coordinate with the parent — do NOT let
   either side force-push beta.
+
+## 8. Second session — re-proof + Firebase vendor fix (2026-11-11 ~17:45 IST, new agent)
+
+- VM wiped again ~12:10 UTC (17:40 IST). Watchdog recovery stalled the same
+  way as §5 B-1: apt-get update hung ~10 min on the dead mirror.cogentco.com
+  URI (fresh VM image re-adds it). Fix applied: removed the cogent URI from
+  /etc/apt/sources.list.d/ubuntu.sources (azure only), killed the hung
+  apt-get update, ran a manual apt-get update (azure, fetched 638 kB in
+  30s). The recovery script's first run then failed on stale lists (flock
+  released); the next watchdog cycle recovered fully 12:26:56 UTC:
+  local 200 + marker, tunnel up at bore.pub:47158 (TUNNEL.md updated by
+  the watchdog). NOTE for the next wipe: the cogent URI comes back with
+  every fresh VM image; the watchdog script does not remove it.
+- DB re-import again lost the demo_requests table and the fluttertest
+  accounts. Repaired exactly as §6: ran ONLY the single demo-requests
+  migration (19.65ms DONE); re-created fluttertest via the API register.
+- Live API re-proof (2026-11-11 ~12:28 UTC, http://127.0.0.1:8000), ALL
+  GREEN: public vendors 200; register -> registration_success +
+  data.access_token; login -> login_success + token; forgot (value) ->
+  code_sent; verify-code (6-digit code from password_resets.token) ->
+  verified; reset (token) -> password_changed; login with new password
+  -> login_success; login with old password -> unauthorized_user;
+  demo-request valid -> demo_request_submitted; missing name -> 422.
+  Test demo row cleaned (0 rows left). Morph-map fix intact in both
+  trees (AppServiceProvider.php lines 61-74).
+- New test-account password (changed by the reset proof itself; the §6
+  password is now stale): fluttertest@pixelgo.local / 2HvlhRfc3xqQw3!
+  (id re-created this session). Old Test@1234 still rejected as breached.
+- Firebase vendor fix (this session): vendor AuthProvider.login() never
+  called syncTokenNow(), so vendor devices never registered their FCM
+  token with the backend and could NEVER receive push notifications
+  (initialize() at boot no-ops: user_role is unset then). Fixed:
+  syncTokenNow() now runs after vendor login() and registerGuest(),
+  mirroring the customer app; all four update-fcm-token backend routes
+  exist (admin/owner/staff/user). Vendor main.dart now guards Firebase
+  init with !kIsWeb like the customer app (was throwing on every web
+  boot). flutter analyze vendor_app: 0 errors.
+- Firebase status: Android clients match (google-services.json project
+  pixelgohms registers com.pixelgo.guest + com.pixelgohms.vendor;
+  customer applicationId com.pixelgo.guest, vendor com.pixelgohms.vendor).
+  Customer syncTokenNow() runs after login + register. Web: no
+  firebase_options.dart (no web app in the Firebase project) — Firebase
+  skipped on web in both apps; iOS: no GoogleService-Info.plist. Both
+  still need Firebase-console action by the user. Backend
+  general_settings.firebase_config is EMPTY (per §2 F-4, unverified live
+  this session — needs DB read once backend is up). No live FCM delivery
+  has been proven on any real device yet.
+- 390px visual proof: e2e-check.py (new, in repo root, untracked for now)
+  serves the fresh customer web build with the verification-only
+  canvaskit patch and screenshots 7 routes at 390px, rejecting blank
+  shots. Result recorded in e2e-shots/report.json (see §9 or final report).
+
+## 9. Render block — 390px visual proof STILL NOT OBTAINED (2026-11-11 ~18:00-19:15 IST)
+
+- Five runs, same result: the customer web build never reaches a first
+  frame on this VM. Evidence (all on a quiet box, load 1.6-3):
+  * Run 1 (headless_shell, prod BASE_DOMAIN): renderer burned CPU 17 min,
+    zero screenshots.
+  * Run 2 (full Chromium, prod BASE_DOMAIN): home-discover screenshot
+    timeout 240s; login/register goto timeout 60s.
+  * Run 3 (full Chromium, BASE_DOMAIN=http://127.0.0.1:8000): same.
+  * diag2 (single route, eval sampling): main thread BLOCKED — a trivial
+    evaluate() never returned in 7+ min; renderer main thread 83-95% CPU,
+    RSS grew 0.7 -> 3.9 GB (GC oscillation 1.9-3.9 GB), compositor idle.
+  * Wasm build (dart2wasm, local backend): IDENTICAL — main thread
+    blocked, RSS 1.2 GB at 2:34, no eval, no frame.
+- Control experiment (stock Flutter counter app, same box/browser):
+  main thread RESPONSIVE (evaluates return every 10s), partial frame
+  painted in ~60s (purple app bar + FAB visible; body text missing).
+  So the environment CAN render Flutter web — the PixelGo build itself
+  wedges its main thread at boot. No synchronous infinite loop was found
+  in code review of the boot path (router redirect, home build,
+  provider bootstrap, main.dart awaits, ApiClient — no retry loop).
+  Root cause still open: needs a real-device check or a profiler run on
+  a machine with headroom. DO NOT claim the screens are verified.
+- Two test-setup bugs found and fixed along the way (mine, not the app):
+  * e2e-check.py built URLs as base + "/" + "/#/..." producing
+    "//#/discover", which makes go_router throw a replaceState
+    SecurityError at boot. Fixed to single-slash URLs.
+  * The web build defaults BASE_DOMAIN to https://pixelgo.live
+    (AppConfig default); verification builds must pass
+    --dart-define=BASE_DOMAIN=http://127.0.0.1:8000 or the app talks
+    to production (run 2 showed a failed request to
+    pixelgo.live/api/owner/booking/history).
+- e2e-check.py (repo root) now: full Chromium, shadow-DOM-aware canvas
+  check, 240s screenshot timeout, blank rejection by pixel stddev.
+  Report for the last full run is in e2e-shots/report.json (all FAILED).
+  e2e-shots/ PNGs are still the old BLANK ones from the previous agent.
+- Firebase backend correction (verified live in DB this session): the
+  work log §2 F-4 claim "backend firebase_config is EMPTY" is WRONG for
+  the current DB — general_settings.firebase_config EXISTS but it is the
+  script vendor's project (authDomain viserlab-global-app-eaedd), NOT
+  pixelgohms. Web push config is the wrong project; replacing it with
+  the pixelgohms web-app config is a user decision (Firebase console).
+- FCM token storage verified in code: user/owner/admin updateFcmToken
+  store via DeviceToken (is_app=1); device_tokens table exists, 0 rows
+  (fresh DB). Staff route reuses OwnerNotificationController, so a staff
+  token is stored under owner_id = the staff account id — verify in
+  Group 6 whether push dispatch matches that. No live FCM delivery has
+  been proven on any real device yet.

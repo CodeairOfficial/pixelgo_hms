@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'dart:ui';
 import 'package:provider/provider.dart';
 import 'dart:io';
 import 'package:permission_handler/permission_handler.dart';
@@ -24,11 +24,19 @@ void main() async {
   // Initialize the persistent logging system
   await LogService.instance.init();
   
-  try {
-    await Firebase.initializeApp();
-    await NotificationService().initialize();
-  } catch (e, stack) {
-    LogService.instance.logError('Firebase/Notification Init Error', tag: 'SYSTEM', error: e, stackTrace: stack);
+  // Firebase: Android/iOS read their platform config files. Web has no
+  // firebase_options.dart (no web app registered in the Firebase project
+  // yet — see FLUTTER-WORK-LOG.md F-4), so Firebase is skipped on web
+  // instead of failing inside the try/catch on every boot.
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp();
+      await NotificationService().initialize();
+    } catch (e, stack) {
+      LogService.instance.logError('Firebase/Notification Init Error', tag: 'SYSTEM', error: e, stackTrace: stack);
+    }
+  } else {
+    LogService.instance.logInfo('Firebase skipped on web: firebase_options.dart is missing (no web app in Firebase project pixelgohms yet).', tag: 'SYSTEM');
   }
 
   FlutterError.onError = (FlutterErrorDetails details) {
