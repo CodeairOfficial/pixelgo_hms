@@ -65,7 +65,7 @@ class AuthProvider with ChangeNotifier {
     try {
       final res = await _api.get('/user-info');
       if (res is Map) {
-        _user = Map<String, dynamic>.from(res as Map);
+        _user = Map<String, dynamic>.from(res);
         notifyListeners();
       }
     } catch (e) {

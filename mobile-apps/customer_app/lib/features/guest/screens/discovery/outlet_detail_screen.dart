@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../../auth/providers/auth_provider.dart';
 import '../../providers/discovery_provider.dart';
 
 class OutletDetailScreen extends StatefulWidget {
@@ -222,6 +224,53 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     );
   }
 
+  /// Book Now goes to the REAL booking-request flow
+  /// (POST /api/booking-request/send) with this room's real id/fare and
+  /// the outlet's real owner id. Booking requests need a signed-in,
+  /// verified guest: send logged-out users to /login and unverified
+  /// users to /verify instead of letting the request fail server-side.
+  void _bookRoom(Map<String, dynamic> room) {
+    final auth = context.read<AuthProvider>();
+    if (!auth.isAuthenticated) {
+      context.push('/login');
+      return;
+    }
+    if (auth.needsVerification) {
+      context.push('/verify');
+      return;
+    }
+    final provider = context.read<DiscoveryProvider>();
+    final outlet = provider.selectedOutlet;
+    final ownerId = (outlet?['owner_id'] as num?)?.toInt() ?? 0;
+    final roomTypeId = (room['id'] as num?)?.toInt() ?? 0;
+    if (ownerId <= 0 || roomTypeId <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This room cannot be booked yet. Please try another.')),
+      );
+      return;
+    }
+    final filters = provider.lastSearchFilters;
+    final fare = room['fare'] ?? room['price'] ?? room['rate'] ?? 0;
+    final name = room['name']?.toString() ?? room['title']?.toString() ?? 'Room';
+    final maxAdult = room['max_adult'] ?? room['max_guest'] ?? 2;
+    final maxChild = room['max_child'] ?? 0;
+    final q = {
+      'owner_id': '$ownerId',
+      'room_type_id': '$roomTypeId',
+      'room_type_name': name,
+      'fare': '$fare',
+      'max_adult': '$maxAdult',
+      'max_child': '$maxChild',
+      'check_in': (filters['check_in']?.toString() ?? ''),
+      'checkout': (filters['checkout']?.toString() ?? ''),
+      'adults': '${filters['adults'] ?? 2}',
+      'children': '${filters['children'] ?? 0}',
+      'rooms': '${filters['rooms'] ?? 1}',
+    };
+    final query = q.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+    context.push('/guest/booking-request?$query');
+  }
+
   Widget _buildRoomCard(Map<String, dynamic> room, ThemeData theme) {
     final name = room['name']?.toString() ??
         room['title']?.toString() ??
@@ -347,14 +396,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                   width: double.infinity,
                   height: 46,
                   child: FilledButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                              'Booking will be available soon. Use the booking request flow.'),
-                        ),
-                      );
-                    },
+                    onPressed: () => _bookRoom(room),
                     icon: const Icon(Icons.book_online),
                     label: const Text('Book Now'),
                   ),

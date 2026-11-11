@@ -185,15 +185,16 @@ class DiscoveryProvider extends ChangeNotifier {
     _isLoading = false; notifyListeners();
   }
 
-  Future<void> fetchVendorDetail(String slug) async {
+  Future<Map<String, dynamic>?> fetchVendorDetail(String slug) async {
     _isLoading = true; notifyListeners();
     try {
       final response = await _api.getPublic('public/vendors/$slug');
       _selectedVendor = response['data'] as Map<String, dynamic>;
       final name = _selectedVendor?['owner_name'] ?? _selectedVendor?['title'] ?? '';
       trackVendorView(slug, name.toString());
-    } catch (e) { _error = e.toString(); }
-    _isLoading = false; notifyListeners();
+      return _selectedVendor;
+    } catch (e) { _error = e.toString(); return null; }
+    finally { _isLoading = false; notifyListeners(); }
   }
 
   Future<void> fetchOutletDetail(int outletId) async {
@@ -216,6 +217,49 @@ class DiscoveryProvider extends ChangeNotifier {
       }
     }
     return [];
+  }
+
+  Map<String, Map<String, dynamic>> _occasionOutlets = {};
+  bool _occasionLoading = false;
+
+  Map<String, Map<String, dynamic>> get occasionOutlets =>
+      Map.unmodifiable(_occasionOutlets);
+  bool get occasionLoading => _occasionLoading;
+
+  /// One representative outlet per vertical, picked from real vendor data
+  /// in the current city (first outlet of the first vendor that has one).
+  /// Used only for the home "Book by occasion" tiles. A vertical with no
+  /// outlet in this city simply has no tile — never a placeholder.
+  Future<void> fetchOccasionOutlets() async {
+    if (_selectedCity.isEmpty || _vendors.isEmpty || _occasionLoading) return;
+    _occasionLoading = true;
+    notifyListeners();
+    try {
+      const modules = ['resort', 'restaurant', 'banquet', 'bar'];
+      final found = <String, Map<String, dynamic>>{};
+      for (final vendor in _vendors.take(4)) {
+        if (found.length == modules.length) break;
+        final slug = vendor['slug']?.toString() ?? '';
+        if (slug.isEmpty) continue;
+        try {
+          final res = await _api.getPublic('public/vendors/$slug');
+          final data = res is Map ? res as Map<String, dynamic> : <String, dynamic>{};
+          final mods = data['modules'] as List<dynamic>? ?? [];
+          for (final mod in mods) {
+            if (mod is! Map) continue;
+            final code = (mod['module']?.toString() ?? mod['slug']?.toString() ?? '');
+            if (!modules.contains(code) || found.containsKey(code)) continue;
+            final outlets = mod['outlets'] as List<dynamic>? ?? [];
+            if (outlets.isNotEmpty && outlets.first is Map) {
+              found[code] = Map<String, dynamic>.from(outlets.first as Map);
+            }
+          }
+        } catch (_) {}
+      }
+      _occasionOutlets = found;
+    } catch (_) {}
+    _occasionLoading = false;
+    notifyListeners();
   }
 
   /// Next upcoming active booking for the signed-in guest, or null.

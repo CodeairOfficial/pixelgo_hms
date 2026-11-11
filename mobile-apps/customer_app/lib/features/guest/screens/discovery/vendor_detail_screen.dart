@@ -103,7 +103,6 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     final name = vendor['name']?.toString() ??
         vendor['company_name']?.toString() ??
         'Vendor';
-    final logo = vendor['logo']?.toString();
     final cover = vendor['cover']?.toString() ??
         vendor['banner']?.toString() ??
         vendor['image']?.toString();
@@ -184,7 +183,6 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     final email = vendor['email']?.toString() ?? '';
     final features = vendor['features'] as List<dynamic>? ?? [];
     final testimonials = vendor['testimonials'] as List<dynamic>? ?? [];
-    final sliders = vendor['sliders'] as List<dynamic>? ?? [];
     final faqs = vendor['faqs'] as List<dynamic>? ?? [];
 
     return ListView(

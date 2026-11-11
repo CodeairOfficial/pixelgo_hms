@@ -1,7 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_core/core/api/api_client.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
@@ -9,7 +7,6 @@ import '../../features/auth/screens/forgot_password_screen.dart';
 import '../../features/auth/screens/verification_screen.dart';
 import '../../features/guest/screens/guest_main_navigation.dart';
 import '../../features/guest/screens/guest_search_screen.dart';
-import '../../features/guest/screens/hotel_detail_screen.dart';
 import '../../features/guest/screens/booking_request_screen.dart';
 import '../../features/guest/screens/guest_bookings_screen.dart';
 import '../../features/guest/screens/payment_screen.dart';
@@ -127,16 +124,12 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/hotel/:id',
       builder: (context, state) {
+        // Outlets are the bookable unit: this route resolves an outlet id
+        // to OutletDetailScreen (real room types + real booking request).
+        // The old HotelDetailScreen was fake (hardcoded rooms, snackbar
+        // "booking confirmed" with no booking created) and was deleted.
         final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
-        final q = state.uri.queryParameters;
-        return HotelDetailScreen(
-          hotelId: id,
-          checkIn: q['check_in'],
-          checkOut: q['checkout'],
-          adults: int.tryParse(q['adults'] ?? ''),
-          children: int.tryParse(q['children'] ?? ''),
-          rooms: int.tryParse(q['rooms'] ?? ''),
-        );
+        return OutletDetailScreen(outletId: id);
       },
     ),
     GoRoute(

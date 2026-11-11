@@ -14,7 +14,6 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   final _searchController = TextEditingController();
   List<Map<String, dynamic>> _searchResults = [];
   Timer? _debounce;
-  bool _detecting = false;
 
   @override
   void initState() {
@@ -47,23 +46,21 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
   void _selectCity(String city) {
     context.read<DiscoveryProvider>().setCity(city);
-    Navigator.of(context).pushReplacementNamed('/guest/home-feed');
+    // Home/search screens watch the provider, so they refetch on their own.
+    Navigator.of(context).pop();
   }
 
   void _useCurrentLocation() {
-    setState(() => _detecting = true);
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      setState(() => _detecting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Location detection requires GPS permissions. '
-            'Please search or select a city manually.',
-          ),
+    // No GPS plugin is wired in yet: say so plainly instead of faking a
+    // detection delay. (TODO: geolocator + reverse-geocode via /public/locations.)
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Location detection is not available yet. '
+          'Please search or select a city manually.',
         ),
-      );
-    });
+      ),
+    );
   }
 
   @override
@@ -90,20 +87,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   children: [
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
-                      onPressed: _detecting ? null : _useCurrentLocation,
-                      icon: _detecting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.my_location),
-                      label: Text(
-                        _detecting
-                            ? 'Detecting location...'
-                            : 'Use Current Location',
-                      ),
+                      onPressed: _useCurrentLocation,
+                      icon: const Icon(Icons.my_location),
+                      label: const Text('Use Current Location'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(double.infinity, 52),
                         shape: RoundedRectangleBorder(
