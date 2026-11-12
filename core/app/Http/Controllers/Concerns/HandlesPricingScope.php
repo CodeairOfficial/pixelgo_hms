@@ -122,6 +122,41 @@ trait HandlesPricingScope
     }
 
     /**
+     * Map a demand rule's trigger (condition + value [+ max]) onto the
+     * real occupancy-threshold columns the resolver reads
+     * (occupancy_threshold_min/max).
+     *
+     * Group 9 (FA-336): the controllers used to put trigger_condition /
+     * trigger_value / trigger_value_max into the payload, but those
+     * columns do not exist and Eloquent silently dropped them — every
+     * rule kept the 0/100 defaults, so the resolver matched every rule
+     * at every occupancy and the thresholds the owner set never applied.
+     *
+     * Only occupancy_based rules get a mapped band. The other demand
+     * types (booking_velocity, seasonal_demand, event_based,
+     * day_of_week) have no resolver branch that reads their trigger,
+     * so mapping their values onto an occupancy band would change
+     * their meaning; they keep the open 0/100 band.
+     */
+    protected function demandThresholds(Request $request): array
+    {
+        if ($request->input('demand_type') !== 'occupancy_based') {
+            return ['occupancy_threshold_min' => 0, 'occupancy_threshold_max' => 100];
+        }
+        $v = (int) ($request->input('trigger_value') ?? 0);
+        $vMax = (int) ($request->input('trigger_value_max') ?? $v);
+        $v = max(0, min(100, $v));
+        $vMax = max(0, min(100, $vMax));
+        return match ($request->input('trigger_condition')) {
+            'greater_than' => ['occupancy_threshold_min' => $v, 'occupancy_threshold_max' => 100],
+            'less_than' => ['occupancy_threshold_min' => 0, 'occupancy_threshold_max' => $v],
+            'equal_to' => ['occupancy_threshold_min' => $v, 'occupancy_threshold_max' => $v],
+            'between' => ['occupancy_threshold_min' => min($v, $vMax), 'occupancy_threshold_max' => max($v, $vMax)],
+            default => ['occupancy_threshold_min' => 0, 'occupancy_threshold_max' => 100],
+        };
+    }
+
+    /**
      * Fetch the scope-options dropdown for the active pricable_type so the
      * Flutter pricing screens can render a single, scope-aware UI without
      * baking endpoint URLs per business mode.

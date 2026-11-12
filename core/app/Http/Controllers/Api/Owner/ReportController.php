@@ -25,6 +25,15 @@ class ReportController extends Controller
     {
         
         $transactions = Transaction::currentOwner()->searchable(['trx'])->filter(['trx_type', 'remark'])->dateFilter()->orderBy('id', 'desc')->paginate(getPaginate());
+        // Group 9 (FA-098/099): the app reads flat type / reference /
+        // booking_number. Transactions carry trx_type + trx and have no
+        // booking link, so booking_number is null, not invented.
+        $transactions->getCollection()->transform(function ($row) {
+            $row->type = $row->trx_type;
+            $row->reference = $row->trx;
+            $row->booking_number = null;
+            return $row;
+        });
         return responseSuccess('success', ['Data fetched successfully'], ['transactions' => $transactions]);
     }
 
@@ -47,10 +56,30 @@ class ReportController extends Controller
 
     public function bookingSituationHistory()
     {
-        
+        $from = request()->get('from');
+        $to = request()->get('to');
         $history    = BookingActionHistory::currentOwner();
         $remarks    = (clone $history)->groupBy('remark')->orderBy('remark')->get('remark');
-        $bookingLog = (clone $history)->searchable(['booking:booking_number'])->filter(['remark'])->with('booking', 'actionBy')->orderBy('id', 'desc')->paginate(getPaginate());
+        $bookingLog = (clone $history)->searchable(['booking:booking_number'])->filter(['remark'])->with('booking', 'actionBy')->orderBy('id', 'desc');
+        // Group 9 (FA-291): honour the from/to range the app sends.
+        if ($from) {
+            $bookingLog = $bookingLog->whereDate('created_at', '>=', $from);
+        }
+        if ($to) {
+            $bookingLog = $bookingLog->whereDate('created_at', '<=', $to);
+        }
+        $bookingLog = $bookingLog->paginate(getPaginate());
+        // Group 9 (FA-292): the app reads flat keys (booking_number,
+        // action_type, action_by_name, notes). The raw rows carry only
+        // the booking + actionBy relations, so flatten them here.
+        $bookingLog->getCollection()->transform(function ($row) {
+            $row->booking_number = $row->booking->booking_number ?? null;
+            $row->action_type = $row->remark;
+            $by = $row->actionBy;
+            $row->action_by_name = $by ? trim(($by->firstname ?? '') . ' ' . ($by->lastname ?? '')) : null;
+            $row->notes = $row->details;
+            return $row;
+        });
         return responseSuccess('success', ['Data fetched successfully'], ['bookingLog' => $bookingLog, 'remarks' => $remarks]);
     }
 
@@ -97,6 +126,15 @@ class ReportController extends Controller
         $insights['due_amount'] = max(0, (float) $insights['total_amount'] - (float) $insights['paid_amount']);
 
         $bookings = $bookings->latest()->with('bookedRooms.roomType', 'user', 'guest')->paginate(getPaginate());
+        // Group 9 (FA-293): the app reads total_amount + due_amount per
+        // row, but Booking has no such columns or accessors. Flatten
+        // them with the same revenue formula the insights use.
+        $bookings->getCollection()->transform(function ($row) {
+            $total = (float) $row->booking_daily_price + (float) $row->tax_charge + (float) $row->service_cost + (float) $row->extra_charge + (float) $row->cancellation_fee - (float) $row->extra_charge_subtracted - (float) $row->total_discount;
+            $row->total_amount = $total;
+            $row->due_amount = max(0, $total - (float) $row->paid_amount);
+            return $row;
+        });
         $rooms = Room::currentOwner()->orderByRaw('room_number * 1 ASC')->get();
         $roomTypes = RoomType::currentOwner()->get();
 
@@ -135,6 +173,13 @@ class ReportController extends Controller
 
         $bookings = $bookings->customDateFilter('check_out');
 
+        // Group 9 (FA-291): the app sends from/to; for this report the
+        // range is the check-out date, not created_at.
+        if (!request()->check_out) {
+            $bookings = $bookings->when(request()->get('from'), fn($q, $f) => $q->whereDate('check_out', '>=', $f))
+                ->when(request()->get('to'), fn($q, $t) => $q->whereDate('check_out', '<=', $t));
+        }
+
         // Calculate insights
         $insightBookings = (clone $bookings)->get();
         $insights['total_late_checkouts'] = $insightBookings->count();
@@ -143,6 +188,23 @@ class ReportController extends Controller
         $insights['total_late_charges'] = $insightBookings->sum('late_checkout_charge');
 
         $bookings = $bookings->latest()->with('bookedRooms.roomType', 'user', 'guest')->paginate(getPaginate());
+        $bookings->getCollection()->transform(function ($row) {
+            $row->room_numbers = $row->bookedRooms->map(fn($br) => $br->room_number)->filter()->values()->implode(', ');
+            $row->checkout_time = $row->check_out_time ?? $row->checked_out_at;
+            // Group 9 (FA-294): late hours are real, not stored — the
+            // actual checkout time vs the hotel's standard checkout
+            // time (same comparison Booking::isDelayed uses).
+            $row->late_checkout_hours = null;
+            try {
+                $actual = \Carbon\Carbon::parse($row->check_out . ' ' . ($row->check_out_time ?: '00:00:00'));
+                $standard = \Carbon\Carbon::parse($row->check_out . ' ' . (hotelSetting()->checkout_time ?: '11:00:00'));
+                $late = $actual->diffInMinutes($standard, false);
+                $row->late_checkout_hours = $late > 0 ? round($late / 60, 1) : 0;
+            } catch (\Throwable $e) {
+                $row->late_checkout_hours = null;
+            }
+            return $row;
+        });
         $roomTypes = RoomType::currentOwner()->get();
         $general = gs();
 
@@ -185,6 +247,11 @@ class ReportController extends Controller
             } catch (\Exception $e) {
                 // If date parsing fails, continue without date filter
             }
+        } elseif (request()->get('from') || request()->get('to')) {
+            // Group 9 (FA-291): the app sends from/to, not the legacy
+            // created_at dash-range.
+            $bookings = $bookings->when(request()->get('from'), fn($q, $f) => $q->whereDate('created_at', '>=', $f))
+                ->when(request()->get('to'), fn($q, $t) => $q->whereDate('created_at', '<=', $t));
         }
 
         // Calculate insights
@@ -194,6 +261,17 @@ class ReportController extends Controller
         $insights['avg_waiver_amount'] = $insightBookings->count() > 0 ? $insightBookings->avg('waived_off_amount') : 0;
 
         $bookings = $bookings->latest()->with('bookedRooms.roomType', 'user', 'guest', 'actionHistory.actionBy')->paginate(getPaginate());
+        // Group 9 (FA-296): the app reads flat waiver_reason /
+        // waived_by_name / waived_at. Take the LATEST 'Waiver Applied'
+        // history row per booking.
+        $bookings->getCollection()->transform(function ($row) {
+            $waiver = $row->actionHistory->where('remark', 'Waiver Applied')->last();
+            $row->waiver_reason = $waiver?->details;
+            $by = $waiver?->actionBy;
+            $row->waived_by_name = $by ? trim(($by->firstname ?? '') . ' ' . ($by->lastname ?? '')) : null;
+            $row->waived_at = $waiver?->created_at;
+            return $row;
+        });
         $staff = \App\Models\Owner::where('parent_id', getOwnerParentId())->get();
         $general = gs();
 
@@ -240,7 +318,25 @@ class ReportController extends Controller
 
     protected function getPaymentData($type, $pageTitle)
     {
-        $paymentLog = PaymentLog::currentOwner()->where('type', $type)->searchable(['booking:booking_number', 'booking.user:username'])->with('booking.user', 'actionBy')->orderBy('id', 'desc')->paginate(getPaginate());
+        $from = request()->get('from');
+        $to = request()->get('to');
+        $paymentLog = PaymentLog::currentOwner()->where('type', $type)->searchable(['booking:booking_number', 'booking.user:username'])->with('booking.user', 'actionBy')->orderBy('id', 'desc');
+        // Group 9 (FA-291): honour the from/to range the app sends.
+        if ($from) {
+            $paymentLog = $paymentLog->whereDate('created_at', '>=', $from);
+        }
+        if ($to) {
+            $paymentLog = $paymentLog->whereDate('created_at', '<=', $to);
+        }
+        $paymentLog = $paymentLog->paginate(getPaginate());
+        // Group 9 (FA-098/099): the app reads flat booking_number +
+        // method. PaymentLog carries neither column — flatten them from
+        // the booking relation and the payment_system/gateway_name.
+        $paymentLog->getCollection()->transform(function ($row) {
+            $row->booking_number = $row->booking->booking_number ?? null;
+            $row->method = $row->payment_system ?? $row->gateway_name;
+            return $row;
+        });
 
         return responseSuccess('success', ['Data fetched successfully'], ['paymentLog' => $paymentLog]);
     }

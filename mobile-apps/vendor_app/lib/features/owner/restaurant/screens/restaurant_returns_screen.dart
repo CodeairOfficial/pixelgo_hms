@@ -35,8 +35,8 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
       final res = await _api.get('/restaurant/return');
       if (!mounted) return;
       setState(() {
-        _rows = asMapList(res is Map ? (res['returns'] ?? res['returnLogs']) : null);
-        _inventory = asMapList(res is Map ? res['inventoryItems'] : null);
+        _rows = asMapList(res is Map ? (res['returnLog']) : null);
+        _inventory = asMapList(res is Map ? res['items'] : null);
         _suppliers = asMapList(res is Map ? res['suppliers'] : null);
         _loading = false;
       });
@@ -52,8 +52,11 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
   Future<void> _openForm({Map<String, dynamic>? row}) async {
     String? selectedItemId = row?['inventory_item_id']?.toString();
     String? selectedSupplierId = row?['supplier_id']?.toString();
-    final qtyCtrl = TextEditingController(text: row?['quantity']?.toString() ?? '');
+    final qtyCtrl = TextEditingController(text: row?['qty']?.toString() ?? '');
     final reasonCtrl = TextEditingController(text: row?['reason']?.toString() ?? '');
+    // Backend contract: type is required, 'in' (stock back) or 'out'
+    // (stock to supplier). The old form never sent it, so every save 422d.
+    String type = row?['type']?.toString() ?? 'in';
 
     await showModalBottomSheet(
       context: context,
@@ -134,6 +137,18 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                 decoration: darkInput('Quantity *'),
               ),
               const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: type,
+                dropdownColor: kSheetBg,
+                style: const TextStyle(color: Colors.white),
+                decoration: darkInput('Direction *'),
+                items: const [
+                  DropdownMenuItem(value: 'in', child: Text('Stock In (back to inventory)', style: TextStyle(color: Colors.white))),
+                  DropdownMenuItem(value: 'out', child: Text('Stock Out (to supplier)', style: TextStyle(color: Colors.white))),
+                ],
+                onChanged: (v) => setSheet(() => type = v ?? 'in'),
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: reasonCtrl,
                 style: const TextStyle(color: Colors.white),
@@ -159,7 +174,8 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                     }
                     try {
                       final payload = <String, dynamic>{
-                        'inventory_item_id': int.tryParse(selectedItemId!),
+                        'item_id': int.tryParse(selectedItemId!),
+                        'type': type,
                         'quantity': double.tryParse(qtyCtrl.text.trim()) ?? 0,
                         'reason': reasonCtrl.text.trim(),
                         if (selectedSupplierId != null)
@@ -225,7 +241,7 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                                   itemBuilder: (ctx, i) {
                                     final r = _rows[i];
                                     final itemName =
-                                        (r['item'] is Map ? r['item']['name']?.toString() : null) ?? 'Item';
+                                        (r['inventory_item'] is Map ? r['inventory_item']['name']?.toString() : null) ?? (r['item'] is Map ? r['item']['name']?.toString() : null) ?? 'Item';
                                     final supplier = (r['supplier'] is Map
                                             ? r['supplier']['name']?.toString()
                                             : null) ??
@@ -237,7 +253,7 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                                         child: const Icon(Icons.assignment_return,
                                             color: Colors.orangeAccent),
                                       ),
-                                      title: '$itemName • Qty ${r['quantity'] ?? 0}',
+                                      title: '$itemName • Qty ${r['qty'] ?? 0}',
                                       subtitle: [
                                         if (supplier.isNotEmpty) 'Supplier: $supplier',
                                         if (r['reason'] != null) r['reason'].toString(),

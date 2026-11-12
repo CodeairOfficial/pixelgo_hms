@@ -94,21 +94,19 @@ class DemandPricingController extends Controller
             return responseError('validation_error', [$validator->errors()->first()]);
         }
 
+        // Group 9 (FA-336): trigger_condition / trigger_value /
+        // trigger_value_max / demand_type / start_date / end_date /
+        // days_of_week have no columns and were silently dropped, so
+        // the thresholds never applied. Write the mapped occupancy
+        // band instead; the date window has no column (recorded limit).
         $payload = array_merge([
             'owner_id'          => (int) (getOwnerParentId() ?? auth()->guard('owner')->id()),
             'name'              => $request->name,
             'description'       => $request->description,
-            'demand_type'       => $request->demand_type,
-            'trigger_condition' => $request->trigger_condition,
-            'trigger_value'     => $request->trigger_value,
-            'trigger_value_max' => $request->trigger_value_max,
             'pricing_type'      => $this->normalisePricingType($request->adjustment_type),
-            'start_date'        => $request->start_date,
-            'end_date'          => $request->end_date,
-            'days_of_week'      => $request->days_of_week ? json_encode($request->days_of_week) : null,
             'priority'          => (int) $request->priority,
             'is_active'         => $request->boolean('is_active') ? 1 : 0,
-        ], $this->pricableColumns($request), $this->pricingAdjustments($request));
+        ], $this->pricableColumns($request), $this->pricingAdjustments($request), $this->demandThresholds($request));
 
         DemandPricingRule::create($payload);
 
@@ -178,17 +176,10 @@ class DemandPricingController extends Controller
         $payload = array_merge([
             'name'              => $request->name,
             'description'       => $request->description,
-            'demand_type'       => $request->demand_type,
-            'trigger_condition' => $request->trigger_condition,
-            'trigger_value'     => $request->trigger_value,
-            'trigger_value_max' => $request->trigger_value_max,
             'pricing_type'      => $this->normalisePricingType($request->adjustment_type),
-            'start_date'        => $request->start_date,
-            'end_date'          => $request->end_date,
-            'days_of_week'      => $request->days_of_week ? json_encode($request->days_of_week) : null,
             'priority'          => (int) $request->priority,
             'is_active'         => $request->boolean('is_active') ? 1 : 0,
-        ], $this->pricableColumns($request), $this->pricingAdjustments($request));
+        ], $this->pricableColumns($request), $this->pricingAdjustments($request), $this->demandThresholds($request));
 
         $rule->update($payload);
 

@@ -43,9 +43,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     Route::controller(\App\Http\Controllers\Api\Owner\StaffPerformanceController::class)->prefix('staff-performance')->group(function () {
         Route::get('/', 'index');
         Route::get('trends', 'performanceTrends');
-        Route::get('report/{staffId}', 'staffReport');
         Route::get('department/{departmentId}', 'departmentPerformance');
-        Route::get('download-report', 'downloadReport');
     });
     
     // Recommendations - Now implemented with proper controller
@@ -69,17 +67,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::get('/deliveries', 'deliveries');
     });
     
-    // Custom Reports - Now implemented with proper controller
-    Route::controller(\App\Http\Controllers\Api\Owner\CustomReportController::class)->prefix('custom-reports')->group(function () {
-        Route::get('/', 'index');
-        Route::post('/', 'create');
-        Route::get('/{id}', 'show');
-        Route::put('/{id}', 'update');
-        Route::delete('/{id}', 'destroy');
-        Route::post('/{id}/generate', 'generate');
-        Route::get('/{id}/download', 'download');
-        Route::get('/templates', 'templates');
-    });
     
     // Multi-currency - Now implemented with proper controller
     Route::controller(\App\Http\Controllers\Api\Owner\CurrencyController::class)->prefix('currencies')->group(function () {
@@ -101,7 +88,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     Route::controller(\App\Http\Controllers\Api\Owner\StaffController::class)->prefix('staff')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'save');
-        Route::get('/{id}', 'status');
         // NOTE: POST /{id}/login (staff impersonation via loginUsingId) was
         // removed (Group 1, FA-029). Staff sign in only through
         // POST /api/staff/login with email + password.
@@ -119,13 +105,4 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::post('/{id}/cancel', 'cancel');
     });
     
-    Route::controller(\App\Http\Controllers\Api\Owner\ReportController::class)->prefix('reports')->group(function () {
-        Route::get('transaction', 'transaction');
-        Route::get('bookings', 'bookings');
-        Route::get('late-checkouts', 'lateCheckouts');
-        Route::get('waived-amounts', 'waivedAmounts');
-        Route::get('loyalty-tracking', 'loyaltyTracking');
-        Route::get('aggregated-overview', 'aggregatedOverview');
-        Route::get('hotel-comparison', 'hotelComparison');
-    });
 });

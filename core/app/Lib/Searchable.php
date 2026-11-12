@@ -77,7 +77,19 @@ class Searchable
     public function dateFilter()
     {
         return function ($column = 'created_at') {
+            // Group 9 (FA-291): the vendor app sends from/to, not the
+            // legacy `date` dash-range. Honour from/to when `date` is
+            // absent so every report using this macro filters by the
+            // range the user picked.
             if (!request()->date) {
+                $from = request()->get('from');
+                $to = request()->get('to');
+                if ($from) {
+                    $this->whereDate($column, '>=', $from);
+                }
+                if ($to) {
+                    $this->whereDate($column, '<=', $to);
+                }
                 return $this;
             }
             try {
@@ -97,6 +109,22 @@ class Searchable
         return function ($column = 'created_at') {
             $date = request()->$column;
             if (!$date) {
+                // Group 9 (FA-291): from/to fall back to the created_at
+                // range only. A bookings report calling
+                // customDateFilter('check_in') must NOT also filter
+                // check_in by the same range — that would silently
+                // exclude bookings created in range but checking in
+                // later. Other columns keep their own param.
+                if ($column === 'created_at') {
+                    $from = request()->get('from');
+                    $to = request()->get('to');
+                    if ($from) {
+                        $this->whereDate($column, '>=', $from);
+                    }
+                    if ($to) {
+                        $this->whereDate($column, '<=', $to);
+                    }
+                }
                 return $this;
             }
             try {

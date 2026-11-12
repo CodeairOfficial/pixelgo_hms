@@ -16,7 +16,7 @@ class KitchenController extends Controller
         
         $categoryId = $request->get('category_id');
         $groupId = $request->get('group_id');
-        $orders = RestaurantOrder::with(['items.item', 'table'])
+        $orders = RestaurantOrder::with(['items.item', 'items.variant', 'table'])
             ->forCurrentVendor()
             ->where('status', 'in_kitchen')
             ->when($categoryId, function($q) use ($categoryId){
@@ -71,6 +71,25 @@ class KitchenController extends Controller
         return responseSuccess('success', ['Data fetched successfully'], ['order' => $order, 'general' => $general, 'groupId' => $groupId]);
     }
 
-    public function updateStatus(\Illuminate\Http\Request $request, $id) { return response()->json(['status' => 'success', 'message' => 'Status updated']); }
+    // Group 9: the old body returned success without touching anything,
+    // so the KDS "START PREPARATION / MARK AS READY" taps only ever moved
+    // local state. This moves the real ticket through Received -> Prepping
+    // -> Ready (kitchen_status column, migration
+    // 2026_11_12_000004_group9_kitchen_status). Only orders still in the
+    // kitchen can move; serving is the separate complete() endpoint.
+    public function updateStatus(\Illuminate\Http\Request $request, $id)
+    {
+        $request->validate([
+            'kitchen_status' => 'required|in:received,prepping,ready',
+        ]);
+
+        $order = RestaurantOrder::forCurrentVendor()
+            ->where('status', 'in_kitchen')
+            ->findOrFail($id);
+        $order->kitchen_status = $request->kitchen_status;
+        $order->save();
+
+        return responseSuccess('success', ['Kitchen status updated.'], ['order' => $order]);
+    }
 
 }

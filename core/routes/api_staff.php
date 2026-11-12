@@ -26,7 +26,6 @@ Route::middleware(['auth:sanctum', 'staff', 'staff.permission', 'outlet.resolve:
     // Group 8 (FA-107): device linking. The old verify-sim route is
     // gone: it accepted any SIM hash and 500d on a missing column.
     Route::post('auth/verify-device', [OperationsController::class, 'verifyDevice']);
-    Route::get('outlets', [OperationsController::class, 'getOutlets']);
     Route::post('outlets/switch', [OperationsController::class, 'switchOutlet']);
 
     // Guest Requests Operational Lifecycle
@@ -37,11 +36,14 @@ Route::middleware(['auth:sanctum', 'staff', 'staff.permission', 'outlet.resolve:
 
     // POS & KOT Operations
     Route::prefix('pos')->controller(OperationsController::class)->group(function () {
+        // Group 9: tables + menu for the staff KOT screen.
+        Route::get('/', 'posData');
         Route::post('kot/fire', 'fireKot');
     });
 
+    // Group 9 sweep: the notifications index route was removed (no
+    // staff UI calls it); read / read-all / FCM token stay.
     Route::prefix('notifications')->controller(OwnerNotificationController::class)->group(function () {
-        Route::get('/', 'index');
         Route::post('read/{id}', 'read');
         Route::post('read-all', 'readAll');
         Route::post('update-fcm-token', 'updateFcmToken');
@@ -59,14 +61,19 @@ Route::middleware(['auth:sanctum', 'staff', 'staff.permission', 'outlet.resolve:
         Route::post('{id}/status', 'updateStatus');
     });
 
+
+    // Group 9 sweep: maintenance store + status routes removed (no
+    // staff UI calls them); the index stays.
     Route::prefix('maintenance')->controller(MaintenanceController::class)->group(function () {
         Route::get('/', 'index');
-        Route::post('store', 'store');
-        Route::post('status/{id}', 'updateStatus');
     });
 
     Route::prefix('restaurant/kitchen')->controller(KitchenController::class)->group(function () {
         Route::get('/', 'index');
         Route::post('status/{id}', 'updateStatus');
+        // Group 9: dispatch/serve a ready ticket. The owner side already
+        // had complete(); staff had no route for it, so the KDS could
+        // never finish a ticket.
+        Route::post('{id}/complete', 'complete');
     });
 });

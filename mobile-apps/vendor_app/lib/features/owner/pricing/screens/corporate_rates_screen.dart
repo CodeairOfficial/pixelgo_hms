@@ -93,7 +93,18 @@ class _CorporateRatesScreenState extends State<CorporateRatesScreen> {
     final contactCtrl = TextEditingController(text: rate?['contact_person']?.toString() ?? '');
     final emailCtrl = TextEditingController(text: rate?['contact_email']?.toString() ?? '');
     final phoneCtrl = TextEditingController(text: rate?['contact_phone']?.toString() ?? '');
-    final valueCtrl = TextEditingController(text: rate?['rate_value']?.toString() ?? '');
+    // The stored value is daily_rate for fixed/tiered rates and
+    // discount_percentage for percentage discounts; there is no
+    // rate_value column. The form still POSTs rate_value (the backend
+    // translates it back).
+    // NOTE: rate?['...'] must not sit inside a ternary branch — the
+    // parser reads the ? as a nested conditional. Hoist first.
+    final dynamic discountPct = rate?['discount_percentage'];
+    final dynamic dailyRateVal = rate?['daily_rate'];
+    final storedValue = rate?['rate_type'] == 'percentage_discount'
+        ? discountPct
+        : dailyRateVal;
+    final valueCtrl = TextEditingController(text: storedValue?.toString() ?? '');
     final minRoomsCtrl = TextEditingController(text: rate?['min_rooms']?.toString() ?? '');
     final priorityCtrl = TextEditingController(text: rate?['priority']?.toString() ?? '5');
     final notesCtrl = TextEditingController(text: rate?['special_conditions']?.toString() ?? '');
@@ -104,7 +115,12 @@ class _CorporateRatesScreenState extends State<CorporateRatesScreen> {
         ? DateTime.tryParse(rate['contract_end_date'].toString()) ?? DateTime.now().add(const Duration(days: 365))
         : DateTime.now().add(const Duration(days: 365));
     int? roomTypeId = (rate?['room_type_id'] is int) ? rate!['room_type_id'] as int : int.tryParse(rate?['room_type_id']?.toString() ?? '');
+    // The form's dropdown uses 'fixed'; the stored value is
+    // 'fixed_rate' (the resolver's vocabulary). Map it back or the
+    // dropdown throws on an unmatched initial value.
     String rateType = rate?['rate_type']?.toString() ?? 'fixed';
+    if (rateType == 'fixed_rate') rateType = 'fixed';
+    if (rateType == 'fixed_discount') rateType = 'fixed';
     bool isActive = rate == null ? true : (rate['is_active'] == 1 || rate['is_active'] == true);
 
     showModalBottomSheet(
@@ -312,8 +328,12 @@ class _CorporateRatesScreenState extends State<CorporateRatesScreen> {
                           final r = _rates[i];
                           final active = r['is_active'] == 1 || r['is_active'] == true;
                           final rateLabel = r['rate_type'] == 'percentage_discount'
-                              ? '${r['rate_value']}% off'
-                              : '₹${r['rate_value']} fixed';
+                              ? '${r['discount_percentage'] ?? 0}% off'
+                              : r['rate_type'] == 'fixed_discount'
+                                  ? '₹${r['daily_rate'] ?? 0} off'
+                                  : r['rate_type'] == 'tiered'
+                                      ? '₹${r['daily_rate'] ?? 0} tiered'
+                                      : '₹${r['daily_rate'] ?? 0} fixed';
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor: active ? Colors.teal.withValues(alpha: 0.12) : Colors.grey.withValues(alpha: 0.12),

@@ -288,12 +288,58 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                                       ),
                                       subtitle: Text(
-                                        'Price: ₹${_fmt(item['price'])} • Stock: ${item['stock'] ?? 0}',
+                                        'Price: ₹${_fmt(item['price'])} • Stock: ${item['stock_qty'] ?? item['stock'] ?? 0}',
                                         style: const TextStyle(color: Colors.white70, fontSize: 12),
                                       ),
-                                      trailing: IconButton(
-                                        icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
-                                        onPressed: () => _showItemForm(item: item),
+                                      // Group 9 (sweep): wire the
+                                      // destroy + toggle-status endpoints
+                                      // — they existed but no screen
+                                      // called them.
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: Icon(
+                                              isActive ? Icons.toggle_on : Icons.toggle_off,
+                                              color: isActive ? Colors.greenAccent : Colors.grey,
+                                            ),
+                                            tooltip: isActive ? 'Deactivate' : 'Activate',
+                                            onPressed: () async {
+                                              await _api.post(
+                                                  '/features/bar/items/status/${item['id']}', {});
+                                              await _fetchItems();
+                                            },
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                            onPressed: () => _showItemForm(item: item),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                            onPressed: () async {
+                                              final ok = await showDialog<bool>(
+                                                context: context,
+                                                builder: (c) => AlertDialog(
+                                                  title: const Text('Delete item?'),
+                                                  content: Text('Delete ${item['name'] ?? 'this item'}?'),
+                                                  actions: [
+                                                    TextButton(
+                                                        onPressed: () => Navigator.pop(c, false),
+                                                        child: const Text('Cancel')),
+                                                    TextButton(
+                                                        onPressed: () => Navigator.pop(c, true),
+                                                        child: const Text('Delete')),
+                                                  ],
+                                                ),
+                                              );
+                                              if (ok == true) {
+                                                await _api.post(
+                                                    '/features/bar/items/destroy/${item['id']}', {});
+                                                await _fetchItems();
+                                              }
+                                            },
+                                          ),
+                                        ],
                                       ),
                                     );
                                   },

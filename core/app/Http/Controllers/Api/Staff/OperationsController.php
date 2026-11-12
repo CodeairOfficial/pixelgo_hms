@@ -7,8 +7,13 @@ use App\Models\BusinessOutlet;
 use App\Models\GuestServiceRequest;
 use App\Models\Owner;
 use App\Models\Order;
-use App\Models\Kot;
+use App\Models\Restaurant\RestaurantCategory;
+use App\Models\Restaurant\RestaurantItem;
+use App\Models\Restaurant\RestaurantOrder;
+use App\Models\Restaurant\RestaurantTable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class OperationsController extends Controller
@@ -203,13 +208,55 @@ class OperationsController extends Controller
 
     /**
      * POS Table & KOT Firing
+     *
+     * Group 9: the staff POS data for the KOT screen — tables, the active
+     * menu and categories, same shape as the owner POS index, scoped to
+     * the staff member's vendor. open_order_total is the sum of live
+     * (open / in_kitchen) orders on each table, so the screen can show a
+     * real occupied/vacant state and running value instead of the old
+     * hardcoded tables.
+     */
+    public function posData()
+    {
+        $categories = RestaurantCategory::currentOwner()->orderBy('name')->get();
+        $foodItems = RestaurantItem::currentOwner()->with(['group', 'variants'])->where('is_active', true)->orderBy('name')->get();
+        $tables = RestaurantTable::forCurrentVendor()
+            ->where('is_active', true)
+            ->orderByRaw("CASE WHEN name REGEXP '.*[0-9]$' THEN CAST(SUBSTRING_INDEX(name, ' ', -1) AS UNSIGNED) ELSE 999999 END")
+            ->orderBy('name')
+            ->get();
+        $openTotals = RestaurantOrder::forCurrentVendor()
+            ->whereIn('status', ['open', 'in_kitchen'])
+            ->whereNotNull('table_id')
+            ->selectRaw('table_id, SUM(grand_total) as total')
+            ->groupBy('table_id')
+            ->pluck('total', 'table_id');
+        $tables->each(function ($table) use ($openTotals) {
+            $table->open_order_total = (float) ($openTotals[$table->id] ?? 0);
+        });
+
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'categories' => $categories,
+            'foodItems' => $foodItems,
+            'tables' => $tables,
+        ]);
+    }
+
+    /**
+     * Group 9: the old body built an `App\Models\Kot` that does not exist,
+     * so every call 500d and the staff POS could never fire a KOT. There
+     * is no Kot table to resurrect — a KOT is now a real RestaurantOrder
+     * in `in_kitchen` status (same shape the owner POS creates), so the
+     * ticket appears on the KDS the moment it is fired. The KOT number
+     * is the order id, and the response carries it so the screen shows
+     * the real number instead of the old fake "Kitchen Received" toast.
      */
     public function fireKot(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'table_id' => 'required|integer',
-            'items' => 'required|array',
-            'items.*.item_id' => 'required|integer',
+            'table_id' => 'required|integer|exists:restaurant_tables,id',
+            'items' => 'required|array|min:1',
+            'items.*.item_id' => 'required|integer|exists:restaurant_items,id',
             'items.*.qty' => 'required|integer|min:1',
             'notes' => 'nullable|string'
         ]);
@@ -218,19 +265,118 @@ class OperationsController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $kot = new Kot();
-        $kot->kot_number = 'KOT-' . time();
-        $kot->table_id = $request->table_id;
-        $kot->waiter_id = auth()->id();
-        $kot->items = json_encode($request->items);
-        $kot->status = 1; // 1: Received in Kitchen
-        $kot->notes = $request->notes ?? '';
-        $kot->save();
+        try {
+            DB::beginTransaction();
 
-        return responseSuccess('kot_fired', ['KOT Fired to Kitchen KDS Successfully'], [
-            'kot' => $kot,
-            'kot_number' => $kot->kot_number,
-            'status' => 'Kitchen Received 🔔'
-        ]);
+            $order = new RestaurantOrder();
+            $order->vendor_id = getOwnerParentId();
+            if (Schema::hasColumn($order->getTable(), 'owner_id')) {
+                $order->owner_id = getOwnerParentId();
+            }
+            if (Schema::hasColumn($order->getTable(), 'outlet_id')) {
+                $order->outlet_id = getCurrentOutletId() ?: null;
+            }
+            if (Schema::hasColumn($order->getTable(), 'hotel_id')) {
+                $order->hotel_id = getCurrentHotelId();
+            }
+            $order->mode = 'dine_in';
+            $order->table_id = $request->table_id;
+            $order->charge_to_room = false;
+            $order->status = 'in_kitchen';
+            $order->kitchen_status = 'received';
+            $order->in_kitchen_at = now();
+            $order->subtotal = 0;
+            $order->tax_total = 0;
+            $order->discount_total = 0;
+            $order->grand_total = 0;
+            $order->paid_amount = 0;
+            // Same id=0 PRIMARY KEY safety net as the owner PosController:
+            // legacy DBs lost AUTO_INCREMENT, so a bare save can collide
+            // on id 0. The 2026_06_06 migration fixes the schema; this
+            // stays as a fallback.
+            try {
+                $order->save();
+            } catch (\Illuminate\Database\QueryException $qe) {
+                if (!str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
+                    throw $qe;
+                }
+                DB::transaction(function () use ($order) {
+                    $nextId = (int) DB::table('restaurant_orders')->lockForUpdate()->max('id') + 1;
+                    $order->id = $nextId > 0 ? $nextId : 1;
+                    $order->save();
+                });
+            }
+
+            $totalAmount = 0;
+            foreach ($request->items as $line) {
+                $item = RestaurantItem::currentOwner()->find($line['item_id']);
+                if (!$item) {
+                    continue;
+                }
+                $lineTotal = (float) $item->price * (int) $line['qty'];
+                try {
+                    $order->items()->create([
+                        'item_id' => $item->id,
+                        'qty' => (int) $line['qty'],
+                        'price' => $item->price,
+                        'total' => $lineTotal,
+                    ]);
+                } catch (\Illuminate\Database\QueryException $qe) {
+                    if (!str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
+                        throw $qe;
+                    }
+                    DB::transaction(function () use ($order, $item, $line, $lineTotal) {
+                        $nextLineId = (int) DB::table('restaurant_order_items')->lockForUpdate()->max('id') + 1;
+                        DB::table('restaurant_order_items')->insert([
+                            'id' => $nextLineId > 0 ? $nextLineId : 1,
+                            'order_id' => $order->id,
+                            'item_id' => $item->id,
+                            'variant_id' => null,
+                            'qty' => (int) $line['qty'],
+                            'price' => $item->price,
+                            'total' => $lineTotal,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    });
+                }
+                $totalAmount += $lineTotal;
+            }
+            if ($totalAmount <= 0) {
+                DB::rollBack();
+                return responseError('validation_error', ['No valid menu items in this KOT.']);
+            }
+
+            $parentOwner = \App\Models\Owner::where('id', getOwnerParentId())->with('hotelSetting')->first();
+            $gstRate = \App\Lib\TaxHelper::computeFnbGstRate($parentOwner ? $parentOwner->hotelSetting : null, 5.0);
+            $taxAmount = ($totalAmount * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($totalAmount, $gstRate, 'intra');
+
+            $order->subtotal = $totalAmount;
+            $order->tax_total = $taxAmount;
+            $order->cgst_amount = $splits['cgst'];
+            $order->sgst_amount = $splits['sgst'];
+            $order->igst_amount = 0;
+            $order->grand_total = $totalAmount + $taxAmount;
+            $order->hsn_code = '996331';
+            $order->save();
+
+            $table = RestaurantTable::find($request->table_id);
+            if ($table) {
+                $table->is_occupied = true;
+                $table->save();
+            }
+
+            DB::commit();
+
+            return responseSuccess('kot_fired', ['KOT Fired to Kitchen KDS Successfully'], [
+                'order_id' => $order->id,
+                'kot_number' => 'KOT-' . $order->id,
+                'status' => 'Kitchen Received',
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return responseError('validation_error', [$e->getMessage()]);
+        }
     }
 }

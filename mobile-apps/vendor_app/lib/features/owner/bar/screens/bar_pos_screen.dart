@@ -442,9 +442,9 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
                                 ),
                                 Text('₹${item['price'] ?? 0}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                if (item['stock'] != null)
+                                if (item['stock_qty'] ?? item['stock'] != null)
                                   Text(
-                                    'Stock: ${item['stock']}',
+                                    'Stock: ${item['stock_qty'] ?? item['stock']}',
                                     style: const TextStyle(fontSize: 10, color: Colors.white54),
                                   ),
                               ],

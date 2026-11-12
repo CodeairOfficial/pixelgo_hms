@@ -99,10 +99,9 @@ class CorporateRateController extends Controller
             'contact_person'       => $request->contact_person,
             'company_email'        => $request->contact_email,
             'company_phone'        => $request->contact_phone,
-            'rate_type'            => $request->rate_type,
-            // Map the UI "rate_value" onto the daily_rate column. Hourly/
-            // monthly stay at zero unless the form explicitly sets them.
-            'daily_rate'           => (float) $request->rate_value,
+            // Group 9: rate_type/rate_value translated to the
+            // resolver's columns (see corporateRateColumns).
+            ...$this->corporateRateColumns($request),
             'minimum_rooms'        => $request->min_rooms,
             'minimum_nights'       => $request->min_nights,
             'contract_start_date'  => $request->contract_start_date,
@@ -115,6 +114,39 @@ class CorporateRateController extends Controller
 
         return responseSuccess('success', ['Corporate rate created successfully']);
         return redirect()->route('owner.pricing.corporate.index')->withNotify($notify);
+    }
+
+    /**
+     * Translate the form's rate_type/rate_value into the columns the
+     * PricingResolver reads.
+     *
+     * Group 9: the old code stored the raw form rate_type ('fixed')
+     * and always put rate_value into daily_rate. The resolver only
+     * applies 'fixed_rate' + daily_rate, 'percentage_discount' +
+     * discount_percentage, and 'fixed_discount' + daily_rate — so a
+     * 'fixed' rate never matched and a percentage discount sat in the
+     * wrong column. 'tiered' has no resolver branch and stays stored
+     * but unapplied (recorded limit).
+     */
+    private function corporateRateColumns(Request $request): array
+    {
+        return match ($request->rate_type) {
+            'fixed' => [
+                'rate_type' => 'fixed_rate',
+                'daily_rate' => (float) $request->rate_value,
+                'discount_percentage' => null,
+            ],
+            'percentage_discount' => [
+                'rate_type' => 'percentage_discount',
+                'daily_rate' => null,
+                'discount_percentage' => (float) $request->rate_value,
+            ],
+            default => [
+                'rate_type' => $request->rate_type,
+                'daily_rate' => (float) $request->rate_value,
+                'discount_percentage' => null,
+            ],
+        };
     }
 
     /**
@@ -186,8 +218,9 @@ class CorporateRateController extends Controller
             'contact_person'       => $request->contact_person,
             'company_email'        => $request->contact_email,
             'company_phone'        => $request->contact_phone,
-            'rate_type'            => $request->rate_type,
-            'daily_rate'           => (float) $request->rate_value,
+            // Group 9: rate_type/rate_value translated to the
+            // resolver's columns (see corporateRateColumns).
+            ...$this->corporateRateColumns($request),
             'minimum_rooms'        => $request->min_rooms,
             'minimum_nights'       => $request->min_nights,
             'contract_start_date'  => $request->contract_start_date,

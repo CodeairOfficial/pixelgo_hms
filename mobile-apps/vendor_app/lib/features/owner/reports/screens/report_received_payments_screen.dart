@@ -20,8 +20,8 @@ class _ReportReceivedPaymentsScreenState
     super.initState();
     _config = const ReportConfig(
       title: 'Received Payments',
-      endpoint: '/report/received-payments',
-      dataKey: 'payments',
+      endpoint: '/report/payments/received/history',
+      dataKey: 'paymentLog',
       columns: [
         ReportColumn(header: 'Date', field: 'created_at'),
         ReportColumn(header: 'Amount', field: 'amount', isCurrency: true),

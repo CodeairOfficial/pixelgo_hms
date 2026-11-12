@@ -27,11 +27,21 @@ class _AdditionalFeaturesScreenState extends State<AdditionalFeaturesScreen> {
       final discounts = await _api.get('/pricing/discounts');
       final corporate = await _api.get('/pricing/corporate');
       setState(() {
+        // Backend returns paginators under seasonalRules /
+        // demandRules / discountRules / corporateRates; the total is
+        // on the paginator, not under 'rules'/'items'.
+        int totalOf(dynamic res, String key) {
+          final v = res is Map ? res[key] : null;
+          if (v is Map) return (v['total'] as num?)?.toInt() ?? 0;
+          if (v is List) return v.length;
+          return 0;
+        }
+
         _stats = {
-          'Seasonal Rules': (seasonal['rules']?['total'] ?? seasonal['items']?['total'] ?? 0),
-          'Demand Rules': (demand['rules']?['total'] ?? demand['items']?['total'] ?? 0),
-          'Discounts': (discounts['items']?['total'] ?? discounts['discounts']?['total'] ?? 0),
-          'Corporate Rates': (corporate['items']?['total'] ?? corporate['rates']?['total'] ?? 0),
+          'Seasonal Rules': totalOf(seasonal, 'seasonalRules'),
+          'Demand Rules': totalOf(demand, 'demandRules'),
+          'Discounts': totalOf(discounts, 'discountRules'),
+          'Corporate Rates': totalOf(corporate, 'corporateRates'),
         };
         _loading = false;
       });

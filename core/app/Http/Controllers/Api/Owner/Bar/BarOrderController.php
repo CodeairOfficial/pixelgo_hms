@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\Owner\Bar;
 
 use App\Http\Controllers\Controller;
 use App\Models\BarOrder;
+use App\Models\Booking;
 use App\Models\Owner;
 use App\Models\RazorpayTransfer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Razorpay\Api\Api as RazorpayApi;
 
 class BarOrderController extends Controller
@@ -171,7 +173,9 @@ class BarOrderController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'tax')) {
                 $order->tax = $totalTax;
             }
-            $order->tax_amount   = $totalTax;
+            // Group 9: there is no tax_amount column on bar_orders (the
+            // `tax` column above holds the same value) — assigning it
+            // 500d every bar order on the totals save.
             $order->cgst_amount  = $cgstAmount;
             $order->sgst_amount  = $sgstAmount;
             $order->igst_amount  = 0;
@@ -187,7 +191,10 @@ class BarOrderController extends Controller
                 'order_id'     => $order->id,
                 'order_number' => $order->order_number,
                 'subtotal'     => $subtotal,
-                'tax_amount'   => $taxAmount,
+                // Group 9: was $taxAmount (undefined) — the computed value
+                // is $totalTax. This only surfaced once the tax_amount
+                // column error above was fixed.
+                'tax_amount'   => $totalTax,
                 'total_amount' => $order->total_amount,
             ];
 
@@ -212,6 +219,34 @@ class BarOrderController extends Controller
             $payload['upi_string'] = $upiString;
             $payload['qr_code_url'] = $qrCodeUrl;
             $payload['payment_method'] = $request->payment_method;
+
+            // Group 9 (FA-277): a room-charge bar order must post to the
+            // guest folio like a restaurant order does. The old code set
+            // payment_status='room_charge' but never wrote the charge
+            // row, so the folio never saw the bar spend. order_id stays
+            // NULL: it references a restaurant order, not a bar order;
+            // the description identifies the row.
+            if ($order->payment_status === 'room_charge' && $order->booking_id && Schema::hasTable('booking_restaurant_charges')) {
+                $folioBooking = Booking::currentOwner()->active()->with(['guest:id,name', 'activeBookedRooms.room:id,room_number'])->find($order->booking_id);
+                $charge = [
+                    'vendor_id' => getOwnerParentId(),
+                    'booking_id' => $order->booking_id,
+                    'room_no_snapshot' => $folioBooking?->activeBookedRooms->first()?->room?->room_number,
+                    'guest_name_snapshot' => $folioBooking?->guest?->name,
+                    'order_id' => null,
+                    'amount' => $order->total_amount,
+                    'description' => 'Bar POS order',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+                if (Schema::hasColumn('booking_restaurant_charges', 'outlet_id')) {
+                    $charge['outlet_id'] = getCurrentOutletId() ?: null;
+                }
+                if (Schema::hasColumn('booking_restaurant_charges', 'hotel_id')) {
+                    $charge['hotel_id'] = getCurrentHotelId() ?: null;
+                }
+                DB::table('booking_restaurant_charges')->insert($charge);
+            }
 
             DB::commit();
 

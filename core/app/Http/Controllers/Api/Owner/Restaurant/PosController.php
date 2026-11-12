@@ -54,7 +54,7 @@ class PosController extends Controller
             'booking_id' => 'nullable|exists:bookings,id',
             'charge_to_room' => 'nullable|boolean',
             'guest_name' => 'nullable|string|max:120',
-            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,upi,card,online',
+            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,upi,card,online,razorpay',
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|exists:restaurant_items,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -102,6 +102,13 @@ class PosController extends Controller
             $order->discount_total = 0;
             $order->grand_total = 0;
             $order->paid_amount = 0;
+            // Group 9 (FA-101): an order placed here goes straight to the
+            // kitchen. The old code never set a status, so the row stayed
+            // 'open' and KitchenController::index (status='in_kitchen')
+            // never listed it - POS orders never reached the KDS.
+            $order->status = 'in_kitchen';
+            $order->kitchen_status = 'received';
+            $order->in_kitchen_at = now();
             // Fallback to handle the id=0 PRIMARY KEY collision on legacy DBs
             // where AUTO_INCREMENT was dropped. The migration
             // 2026_06_06_120000_ensure_restaurant_order_pks_autoincrement

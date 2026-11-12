@@ -81,6 +81,20 @@ class BookingRequestController extends Controller
             $rangeEnd = $checkIn->copy();
         }
 
+        // Group 9: corporate pricing only applies when the guest
+        // books under a real contract — this owner's, active, and
+        // covering the whole stay. Anything else is ignored, never
+        // an error, so a bad corporate_id cannot break a booking.
+        $corporateId = null;
+        if ($request->filled('corporate_id')) {
+            $corporateId = \App\Models\CorporateRate::where('id', $request->corporate_id)
+                ->where('owner_id', $owner->id)
+                ->where('is_active', true)
+                ->whereDate('contract_start_date', '<=', $checkIn->toDateString())
+                ->whereDate('contract_end_date', '>=', $checkout->toDateString())
+                ->value('id');
+        }
+
         $totalAdultCapacity = 0;
         $totalChildCapacity = 0;
 
@@ -162,20 +176,34 @@ class BookingRequestController extends Controller
             $daysInAdvance  = max(0, (int) now()->diffInDays($checkIn, false));
 
             // Reservation context for the resolver — used by demand /
-            // length-of-stay / advance-booking rules.
+            // length-of-stay / advance-booking rules. corporate_id is
+            // the validated contract above (null when none applies).
             $context = [
                 'booking_type'     => 'daily',
                 'minimum_rooms'    => $totalRoom,
                 'minimum_nights'   => $stayingDays,
                 'days_in_advance'  => $daysInAdvance,
-                // occupancy_pct is intentionally omitted — wire it in once
-                // the hotel-level occupancy snapshot is ingested. Without
-                // it the demand rules are skipped, not misapplied.
+                'corporate_id'     => $corporateId,
             ];
 
             $nightlyFares = [];
             $nightlyTaxes = [];
             foreach (\Carbon\CarbonPeriod::create($checkIn, $checkout->copy()->subDay()) as $night) {
+                // Group 9 (FA-336): per-night occupancy for this room
+                // type — distinct rooms with a BookedRoom row that
+                // night over all active rooms of the type. The demand
+                // rules' occupancy bands finally have a number to match.
+                $bookedTonight = \App\Models\BookedRoom::query()
+                    ->join('rooms', 'booked_rooms.room_id', '=', 'rooms.id')
+                    ->where('rooms.status', \App\Enums\Status::ENABLE)
+                    ->where('booked_rooms.status', \App\Enums\Status::ROOM_ACTIVE)
+                    ->whereDate('booked_rooms.booked_for', $night->toDateString())
+                    ->where('booked_rooms.room_type_id', $roomType->id)
+                    ->distinct('booked_rooms.room_id')
+                    ->count('booked_rooms.room_id');
+                $context['occupancy_pct'] = $roomType->total_rooms > 0
+                    ? round($bookedTonight / $roomType->total_rooms * 100, 1)
+                    : 0;
                 $result = $resolver->resolveRate(
                     // Group 5: the base rate is the DISCOUNTED nightly rate.
                     // The old code read $roomType->discounted_fare, an
@@ -294,7 +322,8 @@ class BookingRequestController extends Controller
             'total_adult'             => 'required|integer|gt:0',
             'total_child'             => 'required|integer|gte:0',
             'contact_name'            => 'required|string',
-            'contact_number'          => 'required'
+            'contact_number'          => 'required',
+            'corporate_id'            => 'nullable|integer|exists:corporate_rates,id',
         ];
 
         $messages = [

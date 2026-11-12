@@ -90,25 +90,44 @@ class BarReportController extends Controller
         $sold = BarOrderItem::query()
             ->join('bar_orders', 'bar_orders.id', '=', 'bar_order_items.bar_order_id')
             ->where('bar_orders.owner_id', $ownerId)
-            ->where('bar_orders.payment_status', 'paid')
+            ->whereIn('bar_orders.payment_status', ['paid', 'room_charge'])
             ->whereBetween('bar_orders.created_at', [$start, $end])
-            ->selectRaw('bar_order_items.bar_item_id as item_id, SUM(bar_order_items.qty) as qty_sold')
+            ->selectRaw('bar_order_items.bar_item_id as item_id, SUM(bar_order_items.qty) as qty_sold, SUM(bar_order_items.pour_total_ml) as consumed_ml')
             ->groupBy('bar_order_items.bar_item_id')
-            ->pluck('qty_sold', 'item_id');
+            ->get()
+            ->keyBy('item_id');
 
         $items = BarItem::where('owner_id', $ownerId)
             ->orderBy('name')
-            ->get(['id', 'name', 'category', 'stock_quantity', 'price', 'volume_ml', 'abv_percent']);
+            ->get(['id', 'name', 'category', 'stock_qty', 'stock_ml', 'price', 'volume_ml', 'abv_percent']);
 
+        // Group 9: the old select asked for `stock_quantity`, a column
+        // that does not exist (the real one is stock_qty), so this
+        // endpoint 500d on every call. Consumed ml comes from the real
+        // per-sale pour_total_ml. Opening stock is derived as closing +
+        // consumed: there is no bar purchase or bar waste source in the
+        // system, so purchased and wastage are 0 by design, not by
+        // measurement. Closing stock is the recorded stock_ml, or
+        // bottles x bottle size when ml tracking is not used.
         $consumption = $items->map(function ($it) use ($sold) {
-            $qtySold = (int) ($sold[$it->id] ?? 0);
+            $row = $sold[$it->id] ?? null;
+            $qtySold = (int) ($row->qty_sold ?? 0);
+            $consumedMl = (float) ($row->consumed_ml ?? 0);
+            $closingMl = $it->stock_ml !== null ? (float) $it->stock_ml : (float) $it->stock_qty * (float) ($it->volume_ml ?? 0);
             return [
                 'item_id'        => $it->id,
                 'name'           => $it->name,
                 'category'       => $it->category,
-                'stock_quantity' => $it->stock_quantity,
+                'stock_qty'      => $it->stock_qty,
+                'stock_ml'       => $it->stock_ml,
                 'qty_sold'       => $qtySold,
-                'low_stock'      => $it->stock_quantity < ($qtySold > 0 ? $qtySold : 5),
+                'consumed_ml'    => $consumedMl,
+                'opening_stock'  => $closingMl + $consumedMl,
+                'purchased'      => 0,
+                'consumed'       => $consumedMl,
+                'closing_stock'  => $closingMl,
+                'wastage'        => 0,
+                'low_stock'      => (int) $it->stock_qty <= 0,
                 'volume_ml'      => $it->volume_ml,
                 'abv_percent'    => $it->abv_percent,
             ];
@@ -125,12 +144,14 @@ class BarReportController extends Controller
      */
     protected function dateRange(Request $request): array
     {
+        // Group 9 (FA-291): the app sends from/to; accept them as
+        // aliases for start_date/end_date.
         $end = $request->filled('end_date')
             ? \Carbon\Carbon::parse($request->end_date)->endOfDay()
-            : now()->endOfDay();
+            : ($request->filled('to') ? \Carbon\Carbon::parse($request->to)->endOfDay() : now()->endOfDay());
         $start = $request->filled('start_date')
             ? \Carbon\Carbon::parse($request->start_date)->startOfDay()
-            : (clone $end)->subDays(30)->startOfDay();
+            : ($request->filled('from') ? \Carbon\Carbon::parse($request->from)->startOfDay() : (clone $end)->subDays(30)->startOfDay());
 
         if ($start->gt($end)) {
             $start = (clone $end)->subDays(30)->startOfDay();

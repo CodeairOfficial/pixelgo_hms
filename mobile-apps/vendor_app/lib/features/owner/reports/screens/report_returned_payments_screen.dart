@@ -20,8 +20,8 @@ class _ReportReturnedPaymentsScreenState
     super.initState();
     _config = const ReportConfig(
       title: 'Returned Payments',
-      endpoint: '/report/returned-payments',
-      dataKey: 'payments',
+      endpoint: '/report/payment/returned/history',
+      dataKey: 'paymentLog',
       columns: [
         ReportColumn(header: 'Date', field: 'created_at'),
         ReportColumn(header: 'Amount', field: 'amount', isCurrency: true),

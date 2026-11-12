@@ -183,12 +183,24 @@ class BookingController extends Controller
             });
         }
 
-        if ($request->check_in) {
-            $query = $query->whereDate('check_in', $request->check_in);
-        }
+        // Group 9 (FA-265): the app sends a date RANGE as check_in
+        // (start) + check_out (end), but the old code treated both as
+        // exact dates — a booking only appeared if it checked in
+        // exactly on the range start AND checked out exactly on the
+        // range end. When both are present, filter check_in to the
+        // range. A lone check_in / check_out keeps its exact-day
+        // meaning for callers that filter one day.
+        if ($request->check_in && $request->check_out) {
+            $query = $query->whereDate('check_in', '>=', $request->check_in)
+                ->whereDate('check_in', '<=', $request->check_out);
+        } else {
+            if ($request->check_in) {
+                $query = $query->whereDate('check_in', $request->check_in);
+            }
 
-        if ($request->check_out) {
-            $query = $query->whereDate('check_out', $request->check_out);
+            if ($request->check_out) {
+                $query = $query->whereDate('check_out', $request->check_out);
+            }
         }
 
         if ($request->check_in_time) {

@@ -34,9 +34,9 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
       final res = await _api.get('/restaurant/purchase');
       if (!mounted) return;
       setState(() {
-        _purchases = asMapList(res is Map ? res['purchases'] : null);
+        _purchases = asMapList(res is Map ? res['receipts'] : null);
         _suppliers = asMapList(res is Map ? res['suppliers'] : null);
-        _inventory = asMapList(res is Map ? res['inventoryItems'] : null);
+        _inventory = asMapList(res is Map ? res['items'] : null);
         _loading = false;
       });
     } catch (e) {
@@ -53,8 +53,27 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
     String? itemId;
     final qtyCtrl = TextEditingController();
     final costCtrl = TextEditingController();
-    final noteCtrl = TextEditingController(text: purchase?['note']?.toString() ?? '');
+    final noteCtrl = TextEditingController(text: purchase?['notes']?.toString() ?? '');
     final items = <Map<String, dynamic>>[];
+    if (purchase != null) {
+      // Prefill the receipt's lines from the details endpoint, in the
+      // backend's keys (qty / unit_cost).
+      try {
+        final res = await _api.get('/restaurant/purchase/details/${purchase['id']}');
+        if (res is Map) {
+          noteCtrl.text = (res['receipt'] is Map ? res['receipt']['notes']?.toString() : null) ?? noteCtrl.text;
+          for (final row in asMapList(res['items'])) {
+            items.add({
+              'inventory_item_id': row['inventory_item_id'],
+              'qty': row['qty'],
+              'unit_cost': row['unit_cost'],
+            });
+          }
+        }
+      } catch (_) {
+        // Prefill failure must not block editing: the user can re-add lines.
+      }
+    }
 
     await showModalBottomSheet(
       context: context,
@@ -154,8 +173,8 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                           setSheet(() {
                             items.add({
                               'inventory_item_id': int.tryParse(itemId!),
-                              'quantity': double.tryParse(qtyCtrl.text) ?? 0,
-                              'cost': double.tryParse(costCtrl.text) ?? 0,
+                              'qty': double.tryParse(qtyCtrl.text) ?? 0,
+                              'unit_cost': double.tryParse(costCtrl.text) ?? 0,
                             });
                             itemId = null;
                             qtyCtrl.clear();
@@ -192,7 +211,7 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                             children: [
                               Expanded(
                                 child: Text(
-                                  '$name • Qty ${it['quantity']} • Cost ₹${(it['cost'] as num).toStringAsFixed(2)}',
+                                  '$name • Qty ${it['qty']} • Cost ₹${(it['unit_cost'] as num).toStringAsFixed(2)}',
                                   style: const TextStyle(color: Colors.white),
                                 ),
                               ),
@@ -235,7 +254,7 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                         final payload = {
                           'supplier_id': supplierId,
                           'items': items,
-                          'note': noteCtrl.text.trim(),
+                          'notes': noteCtrl.text.trim(),
                         };
                         final endpoint = purchase == null
                             ? '/restaurant/purchase/save'
@@ -304,8 +323,9 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                                   separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
                                   itemBuilder: (ctx, i) {
                                     final p = _purchases[i];
-                                    final supplier =
-                                        (p['supplier'] is Map ? p['supplier']['name']?.toString() : null) ?? 'Supplier';
+                                    // Receipts are plain DB rows (no supplier
+                                    // relation); the name is on supplier_name.
+                                    final supplier = p['supplier_name']?.toString() ?? 'Supplier';
                                     final total = p['total_cost'] ?? p['grand_total'] ?? 0;
                                     final totalNum =
                                         (total is num) ? total.toDouble() : (double.tryParse(total.toString()) ?? 0);
@@ -315,7 +335,7 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                                         child: const Icon(Icons.shopping_cart, color: Colors.lightBlueAccent),
                                       ),
                                       title: '$supplier • \${totalNum.toStringAsFixed(2)}',
-                                      subtitle: p['note']?.toString() ?? '',
+                                      subtitle: p['notes']?.toString() ?? '',
                                       trailing: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [

@@ -33,7 +33,7 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
       final res = await _api.get('/restaurant/inventory-movement');
       if (!mounted) return;
       setState(() {
-        _movements = asMapList(res is Map ? res['movements'] : null);
+        _movements = asMapList(res is Map ? res['inventories'] : null);
         if (res is Map) {
           _inventory = asMapList(res['inventoryItems'] ?? res['items']);
         } else {
@@ -52,9 +52,11 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
 
   Future<void> _openForm({Map<String, dynamic>? movement}) async {
     String? selectedItemId = movement?['inventory_item_id']?.toString();
-    final qtyCtrl = TextEditingController(text: movement?['quantity']?.toString() ?? '');
-    String type = movement?['type']?.toString() ?? 'in';
-    final noteCtrl = TextEditingController(text: movement?['note']?.toString() ?? '');
+    final qtyCtrl = TextEditingController(text: movement?['qty']?.toString() ?? '');
+    // Backend contract: only purchase/sale. The old form sent
+    // in/out/adjust, which the validator rejects (422) on every save.
+    String type = movement?['type']?.toString() ?? 'purchase';
+    final noteCtrl = TextEditingController(text: movement?['notes']?.toString() ?? '');
 
     await showModalBottomSheet(
       context: context,
@@ -116,11 +118,10 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                   style: const TextStyle(color: Colors.white),
                   decoration: darkInput('Type'),
                   items: const [
-                    DropdownMenuItem(value: 'in', child: Text('Stock In', style: TextStyle(color: Colors.white))),
-                    DropdownMenuItem(value: 'out', child: Text('Stock Out', style: TextStyle(color: Colors.white))),
-                    DropdownMenuItem(value: 'adjust', child: Text('Adjustment', style: TextStyle(color: Colors.white))),
+                    DropdownMenuItem(value: 'purchase', child: Text('Purchase (Stock In)', style: TextStyle(color: Colors.white))),
+                    DropdownMenuItem(value: 'sale', child: Text('Sale (Stock Out)', style: TextStyle(color: Colors.white))),
                   ],
-                  onChanged: (v) => setSheet(() => type = v ?? 'in'),
+                  onChanged: (v) => setSheet(() => type = v ?? 'purchase'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -146,10 +147,10 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                       }
                       try {
                         final payload = {
-                          'inventory_item_id': int.tryParse(selectedItemId!),
+                          'item_id': int.tryParse(selectedItemId!),
                           'quantity': double.tryParse(qtyCtrl.text.trim()) ?? 0,
                           'type': type,
-                          'note': noteCtrl.text.trim(),
+                          'notes': noteCtrl.text.trim(),
                         };
                         final endpoint = movement == null
                             ? '/restaurant/inventory-movement/save'
@@ -206,11 +207,11 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                                   separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
                                   itemBuilder: (ctx, i) {
                                     final m = _movements[i];
-                                    final itemName = (m['item'] is Map ? m['item']['name']?.toString() : null) ??
+                                    final itemName = (m['inventory_item'] is Map ? m['inventory_item']['name']?.toString() : null) ?? (m['item'] is Map ? m['item']['name']?.toString() : null) ??
                                         m['inventory_item_name']?.toString() ??
                                         'Item';
                                     final type = m['type']?.toString() ?? '';
-                                    final isIn = type == 'in';
+                                    final isIn = type == 'purchase' || type == 'return_in';
                                     return DarkListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: (isIn ? Colors.green : Colors.orange).withOpacity(0.25),
@@ -220,11 +221,13 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                                         ),
                                       ),
                                       title: '$itemName • ${type.toUpperCase()}',
-                                      subtitle: 'Qty: ${m['quantity'] ?? 0}${m['note']?.toString().isNotEmpty == true ? " • ${m['note']}" : ""}',
-                                      trailing: IconButton(
-                                        icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
-                                        onPressed: () => _openForm(movement: m),
-                                      ),
+                                      subtitle: 'Qty: ${m['qty'] ?? 0}${m['notes']?.toString().isNotEmpty == true ? " • ${m['notes']}" : ""}',
+                                      trailing: (type == 'purchase' || type == 'sale')
+                                          ? IconButton(
+                                              icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                              onPressed: () => _openForm(movement: m),
+                                            )
+                                          : null,
                                     );
                                   },
                                 ),

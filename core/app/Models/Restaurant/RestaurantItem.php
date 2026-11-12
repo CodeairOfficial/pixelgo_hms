@@ -55,6 +55,9 @@ class RestaurantItem extends Model
                 $q->where('owner_id', $vendorId)
                   ->orWhere('vendor_id', $vendorId);
             })
-            ->when($outletId, fn($q, $oid) => $q->where('outlet_id', $oid));
+            ->when($outletId, fn($q, $oid) => $q->where(function ($qq) use ($oid) {
+                // Group 9: NULL outlet = unassigned, visible everywhere.
+                $qq->where('outlet_id', $oid)->orWhereNull('outlet_id');
+            }));
     }
 }

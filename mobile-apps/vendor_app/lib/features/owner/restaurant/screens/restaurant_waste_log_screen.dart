@@ -33,8 +33,8 @@ class _RestaurantWasteLogScreenState extends State<RestaurantWasteLogScreen> {
       final res = await _api.get('/restaurant/waste-log');
       if (!mounted) return;
       setState(() {
-        _rows = asMapList(res is Map ? res['wasteLogs'] : null);
-        _inventory = asMapList(res is Map ? res['inventoryItems'] : null);
+        _rows = asMapList(res is Map ? res['wasteLog'] : null);
+        _inventory = asMapList(res is Map ? res['items'] : null);
         _loading = false;
       });
     } catch (e) {
@@ -48,7 +48,7 @@ class _RestaurantWasteLogScreenState extends State<RestaurantWasteLogScreen> {
 
   Future<void> _openForm({Map<String, dynamic>? row}) async {
     String? selectedItemId = row?['inventory_item_id']?.toString();
-    final qtyCtrl = TextEditingController(text: row?['quantity']?.toString() ?? '');
+    final qtyCtrl = TextEditingController(text: row?['qty']?.toString() ?? '');
     final reasonCtrl = TextEditingController(text: row?['reason']?.toString() ?? '');
 
     await showModalBottomSheet(
@@ -121,13 +121,13 @@ class _RestaurantWasteLogScreenState extends State<RestaurantWasteLogScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   onPressed: () async {
-                    if (selectedItemId == null || qtyCtrl.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Item and quantity are required')));
+                    if (selectedItemId == null || qtyCtrl.text.trim().isEmpty || reasonCtrl.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Item, quantity and reason are required')));
                       return;
                     }
                     try {
                       final payload = {
-                        'inventory_item_id': int.tryParse(selectedItemId!),
+                        'item_id': int.tryParse(selectedItemId!),
                         'quantity': double.tryParse(qtyCtrl.text.trim()) ?? 0,
                         'reason': reasonCtrl.text.trim(),
                       };
@@ -186,13 +186,13 @@ class _RestaurantWasteLogScreenState extends State<RestaurantWasteLogScreen> {
                                   itemBuilder: (ctx, i) {
                                     final r = _rows[i];
                                     final itemName =
-                                        (r['item'] is Map ? r['item']['name']?.toString() : null) ?? 'Item';
+                                        (r['inventory_item'] is Map ? r['inventory_item']['name']?.toString() : null) ?? (r['item'] is Map ? r['item']['name']?.toString() : null) ?? 'Item';
                                     return DarkListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: Colors.orange.withOpacity(0.25),
                                         child: const Icon(Icons.delete_sweep, color: Colors.orangeAccent),
                                       ),
-                                      title: '$itemName • Qty ${r['quantity'] ?? 0}',
+                                      title: '$itemName • Qty ${r['qty'] ?? 0}',
                                       subtitle: r['reason']?.toString() ?? '',
                                       trailing: IconButton(
                                         icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),

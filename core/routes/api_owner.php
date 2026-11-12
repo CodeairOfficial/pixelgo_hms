@@ -153,8 +153,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             Route::get('documentation', 'documentation');
             Route::get('hotels/switch/{id}', 'switchHotel');
 
-            Route::get('chart/booking-report', 'bookingReport');
-            Route::get('chart/payment-report', 'paymentReport');
 
             Route::get('profile', 'profile');
             Route::get('payment/history', 'paymentHistory');
@@ -263,9 +261,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::controller(RestaurantAreaController::class)->prefix('area')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
-                    Route::post('generate', 'generate');
                     // Route::post('status/{id}', 'status');
-                    Route::post('delete/{id}', 'delete');
                 });
 
                 Route::controller(RestaurantTableController::class)->prefix('table')->group(function () {
@@ -292,7 +288,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::controller(RestaurantGroupController::class)->prefix('group')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
-                    Route::post('generate', 'generate');
                     // Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
@@ -308,7 +303,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::controller(RestaurantItemVariantController::class)->prefix('variant')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
-                    Route::post('generate', 'generate');
                     // Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
@@ -318,7 +312,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
-                    Route::get('alerts', 'alerts');
                     Route::post('seed-from-menu', 'seedFromMenu');
                 });
 
@@ -350,7 +343,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::get('details/{id}', 'details');
-                    Route::get('edit/{id}', 'edit');
                     Route::post('update/{id}', 'update');
                     Route::post('delete/{id}', 'delete');
                 });
@@ -364,17 +356,10 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
                 Route::controller(RestaurantOrderController::class)->prefix('order')->group(function () {
                     Route::get('', 'index');
-                    Route::get('details/{id}', 'details');
                     Route::get('bill/{id}', 'bill');
-                    Route::get('print/{id}', 'printBill');
                     Route::post('convert/{id}', 'convertToBill');
                     Route::post('status/{id}', 'status');
-                    Route::post('extras/{id}', 'extras');
-                    Route::get('live', 'live');
                     Route::get('live/data', 'liveData');
-                    Route::get('items/catalog', 'catalog');
-                    Route::post('{id}/items/add', 'addItem');
-                    Route::post('{id}/items/remove/{lineId}', 'removeItem');
                 });
 
                 // Sprint 5.2 — restaurant_order_channels CRUD (G1).
@@ -406,107 +391,64 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::get('inventory-consumption', 'inventoryConsumption');
                     Route::get('stock-on-hand', 'stockOnHand');
                     Route::get('movement-summary', 'movementSummary');
-                    Route::get('cogs-summary', 'cogsSummary');
-                    Route::get('purchases-summary', 'purchasesSummary');
-                    Route::get('guest-room-payments', 'guestRoomPayments');
                 });
 
                 Route::controller(PosController::class)->prefix('pos')->group(function () {
                     Route::get('', 'index');
                     Route::post('order', 'placeOrder');
-                    Route::get('print/{id}', 'print');
                     Route::post('razorpay/initiate', 'initiateOnlinePayment');
-                    Route::get('razorpay/confirm/{order_id}/{rzp}', 'confirmOnlinePayment');
                     Route::post('razorpay/verify', 'verifyOnlinePayment');
                 });
             });
 
             // Pricing Management Routes
-            Route::get('/pricing', [OwnerController::class, 'pricingDashboard']);
             Route::prefix('pricing')->group(function () {
                 
                 // Seasonal Pricing Routes
                 Route::controller(SeasonalPricingController::class)->prefix('seasonal')->group(function () {
-                    Route::get('scope-options', 'scopeOptions');
                     Route::get('', 'index');
                     Route::get('create', 'create');
                     Route::post('store', 'store');
                     Route::get('{id}', 'show');
-                    Route::get('{id}/edit', 'edit');
                     Route::put('{id}', 'update');
                     Route::delete('{id}', 'destroy');
-                    Route::get('{id}/preview', 'getPreview');
-                    Route::get('stats/overview', 'getStats');
-                    Route::get('rules/applicable', 'getApplicableRules');
-                    Route::post('bulk-update', 'bulkUpdate');
-                    Route::post('{id}/duplicate', 'duplicate');
                     Route::post('{id}/toggle-active', 'toggleActive');
-                    Route::get('calendar/view', 'getCalendarView');
                 });
 
                 // Demand-Based Pricing Routes
                 Route::controller(DemandPricingController::class)->prefix('demand')->group(function () {
-                    Route::get('scope-options', 'scopeOptions');
                     Route::get('', 'index');
                     Route::get('create', 'create');
                     Route::post('store', 'store');
                     Route::get('{id}', 'show');
-                    Route::get('{id}/edit', 'edit');
                     Route::put('{id}', 'update');
                     Route::delete('{id}', 'destroy');
-                    Route::get('occupancy/current', 'getCurrentOccupancy');
-                    Route::get('{id}/preview', 'getPreview');
-                    Route::get('stats/overview', 'getStats');
-                    Route::get('rules/applicable', 'getApplicableRules');
-                    Route::get('occupancy/trends', 'getOccupancyTrends');
-                    Route::post('simulate', 'simulatePricing');
                     Route::post('{id}/toggle-active', 'toggleActive');
-                    Route::post('bulk-update', 'bulkUpdate');
                 });
 
                 // Discount Routes
                 Route::controller(DiscountController::class)->prefix('discounts')->group(function () {
-                    Route::get('scope-options', 'scopeOptions');
                     Route::get('', 'index');
                     Route::get('create', 'create');
                     Route::post('store', 'store');
                     Route::get('{id}', 'show');
-                    Route::get('{id}/edit', 'edit');
                     Route::put('{id}', 'update');
                     Route::delete('{id}', 'destroy');
-                    Route::get('{id}/preview', 'getPreview');
-                    Route::get('stats/overview', 'getStats');
-                    Route::get('rules/applicable', 'getApplicableRules');
-                    Route::get('type/{type}', 'getByType');
-                    Route::post('test-calculation', 'testDiscountCalculation');
                     Route::post('{id}/toggle-active', 'toggleActive');
-                    Route::post('bulk-update', 'bulkUpdate');
-                    Route::post('{id}/duplicate', 'duplicate');
                 });
 
                 // Corporate Rate Routes
                 Route::controller(CorporateRateController::class)->prefix('corporate')->group(function () {
-                    Route::get('scope-options', 'scopeOptions');
                     Route::get('', 'index');
                     Route::get('create', 'create');
                     Route::post('store', 'store');
-                    Route::get('search', 'search');
-                    Route::get('companies', 'getCompanies');
-                    Route::get('expiring', 'getExpiringRates');
-                    Route::get('stats/overview', 'getStats');
-                    Route::get('company/{company}', 'getByCompany');
                     Route::get('{id}', 'show');
-                    Route::get('{id}/edit', 'edit');
                     Route::put('{id}', 'update');
                     Route::delete('{id}', 'destroy');
-                    Route::get('{id}/preview', 'getPreview');
-                    Route::post('{id}/renew', 'renewContract');
                     Route::post('{id}/toggle-active', 'toggleActive');
-                    Route::post('bulk-update', 'bulkUpdate');
                 });
 
                 // Pricing Logs Route
-                Route::get('logs', [OwnerController::class, 'pricingLogs']);
 
                 // Muhurat calendar — auspicious dates that stack a multiplier
                 // onto any matching pricing rule (banquet / resort).
@@ -514,7 +456,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     ->prefix('muhurat')->group(function () {
                         Route::get('', 'index');
                         Route::post('', 'store');
-                        Route::post('bulk', 'bulkUpload');
                         Route::post('{id}/delete', 'destroy');
                     });
 
@@ -525,15 +466,11 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 // "submit" means ready-to-file, never a verified filing.
                 Route::controller(\App\Http\Controllers\Api\Owner\ExciseRegisterController::class)
                     ->prefix('excise-register')->group(function () {
-                        Route::get('', 'index');
-                        Route::post('generate', 'generate');
                         Route::post('{id}/physical', 'physical');
-                        Route::post('{id}/submit', 'submit');
                         Route::post('export-url', 'exportUrl');
                     });
                 
                 // Pricing Preview Route
-                Route::post('preview', [\App\Http\Controllers\PricingController::class, 'getPricingPreview']);
             });
 
             Route::controller(BookRoomController::class)->group(function () {
@@ -787,10 +724,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::get('create', 'create');
                 Route::post('store', 'store');
                 Route::get('{id}', 'show');
-                Route::post('{id}/update', 'update');
-                Route::post('{id}/delete', 'delete');
                 Route::post('{id}/checklist/{checklistId}', 'toggleChecklistItem');
-                Route::post('{id}/consumables', 'updateConsumables');
                 // Route::post('status/{id}', 'status');
 
                 // Products
@@ -806,17 +740,9 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::post('checklist/delete/{id}', 'checklistDelete');
 
                 // Laundry
-                Route::get('laundry', 'laundryIndex');
-                Route::post('laundry/store', 'laundryStore');
-                Route::post('laundry/update/{id}', 'laundryUpdate');
-                Route::post('laundry/delete/{id}', 'laundryDelete');
 
                 // QR Code
-                Route::get('qr-codes', 'qrCodeIndex');
-                Route::post('qr-scan', 'qrCodeScan');
-                Route::get('qr-scan/{id}', 'qrCodeScanAction');
 
-                Route::get('requests', 'index');
                 Route::post('requests/{id}/status', 'updateStatus');
             });
 
@@ -923,7 +849,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             // Report
             Route::controller(ReportController::class)->prefix('report')->group(function () {
                 Route::get('transaction', 'transaction');
-                Route::get('email/detail/{id}', 'emailDetails');
                 Route::get('payments/received/history', 'paymentsReceived');
                 Route::get('payment/returned/history', 'paymentReturned');
                 Route::get('bookings', 'bookings');
@@ -931,8 +856,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::get('late-checkouts', 'lateCheckouts');
                 Route::get('waived-amounts', 'waivedAmounts');
                 Route::get('loyalty-tracking', 'loyaltyTracking');
-                Route::get('aggregated/overview', 'aggregatedOverview');
-                Route::get('aggregated/hotel-comparison', 'hotelComparison');
                 Route::get('aggregated/vendor-summary', 'vendorSummary');
             });
 
@@ -1071,7 +994,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarOrderController::class)->prefix('orders')->group(function () {
                     Route::get('', 'index');
                     Route::post('status/{id}', 'status');
-                    Route::post('razorpay/initiate/{id}', 'initiateRazorpay');
                     Route::post('razorpay/verify/{id}', 'verifyRazorpay');
                 });
 
@@ -1110,7 +1032,6 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
             // Thermal Printing Routes
             Route::get('print/bot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printBarBill']);
-            Route::get('print/kot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printRestaurantBill']);
 
             // Business Outlets (vendor-scoped CRUD)
             // Sub-routes intentionally use no leading slash — `Route::get('/')`

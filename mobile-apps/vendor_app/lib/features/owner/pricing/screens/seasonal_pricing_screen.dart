@@ -40,9 +40,19 @@ class _SeasonalPricingScreenState extends State<SeasonalPricingScreen> {
       } else {
         list = [];
       }
+      // Group 9 (sweep): fall back to the create endpoint for the
+      // form's room-type list, like the demand screen does — the
+      // endpoint existed but no screen called it.
+      List<dynamic> rts = res['roomTypes'] is List ? List<dynamic>.from(res['roomTypes']) : [];
+      if (rts.isEmpty) {
+        try {
+          final c = await _api.get('/pricing/seasonal/create');
+          rts = c['roomTypes'] is List ? List<dynamic>.from(c['roomTypes']) : [];
+        } catch (_) {}
+      }
       setState(() {
         _rules = list;
-        _roomTypes = res['roomTypes'] is List ? List<dynamic>.from(res['roomTypes']) : [];
+        _roomTypes = rts;
         _loading = false;
       });
     } catch (e) {
