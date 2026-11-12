@@ -479,13 +479,12 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-              child: logo != null && logo.isNotEmpty
-                  ? Image.network(logo, height: 96, width: double.infinity, fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _vendorPhoto())
-                  : _vendorPhoto(),
-            ),
+            if (logo != null && logo.isNotEmpty)
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                child: Image.network(logo, height: 96, width: double.infinity, fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -525,18 +524,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  /// Vendor photo when the vendor has no logo (the API returns logo null
-  /// for every vendor today): a real hotel-room photo bundled with the app.
-  /// Never a grey box with a letter — that reads as a broken image.
-  Widget _vendorPhoto() {
-    return Image.asset(
-      'assets/images/vendor_placeholder.png',
-      height: 96,
-      width: double.infinity,
-      fit: BoxFit.cover,
     );
   }
 
