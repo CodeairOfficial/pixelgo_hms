@@ -35,10 +35,12 @@ class WebsiteBuilderController extends Controller
                 'logo_height' => 54,
                 'mandatory_credit' => 'Designed & Engineered by PixelGo HMS OS',
                 'mandatory_credit_url' => 'https://pixelgo.live',
+                // §20.4 L5: seed ONLY the generic instruction. The old
+                // defaults named another hotel's restaurants (Shamiana,
+                // Bukhara, Aer) and were written into every new vendor's
+                // own settings row (firstOrCreate).
                 'hotel_stay_instructions' => [
                     "Original Govt photo ID / Passport & Visa is mandatory for check-in.",
-                    "Complimentary royal buffet breakfast served 07:00 AM - 10:30 AM at Shamiana.",
-                    "Smart elegant dress code applies at Bukhara Fine Dining and Aer Lounge."
                 ]
             ]
         );
@@ -377,9 +379,21 @@ class WebsiteBuilderController extends Controller
         return redirect()->route('owner.website.settings')->withNotify($notify);
     }
 
+    /**
+     * §20.4 L5 (IDOR fix): a website module may only be edited through
+     * the authenticated owner's own website. The old findOrFail($id)
+     * let any logged-in owner edit any vendor's module by id.
+     */
+    private function ownModule(int $moduleId)
+    {
+        return VendorWebsiteModule::whereHas('website', function ($q) {
+            $q->where('owner_id', authOwner()->id);
+        })->findOrFail($moduleId);
+    }
+
     public function moduleUpdate(Request $request, $moduleId)
     {
-        $module = VendorWebsiteModule::findOrFail($moduleId);
+        $module = $this->ownModule((int) $moduleId);
 
         $validated = $request->validate([
             'is_active' => 'boolean',
@@ -404,7 +418,7 @@ class WebsiteBuilderController extends Controller
 
     public function moduleOutletSync(Request $request, $moduleId)
     {
-        $module = VendorWebsiteModule::findOrFail($moduleId);
+        $module = $this->ownModule((int) $moduleId);
 
         $request->validate([
             'outlets' => 'required|array',
@@ -436,7 +450,11 @@ class WebsiteBuilderController extends Controller
         ]);
 
         foreach ($request->modules as $item) {
-            VendorWebsiteModule::where('id', $item['id'])->update(['sort_order' => $item['sort_order']]);
+            // §20.4 L5: same owner scoping as moduleUpdate — a reorder
+            // must not touch another vendor's modules.
+            VendorWebsiteModule::whereHas('website', function ($q) {
+                $q->where('owner_id', authOwner()->id);
+            })->where('id', $item['id'])->update(['sort_order' => $item['sort_order']]);
         }
 
         return response()->json(['status' => 'success']);

@@ -73,7 +73,14 @@ function activeTemplateName()
             if ($context->isVendorSite()) {
                 $website = $context->getVendor();
                 if ($website && $website->template) {
-                    return $website->template->slug;
+                    $slug = $website->template->slug;
+                    // §20.5(a): the template row can point at a slug with
+                    // no view directory (e.g. luxury). A missing dir 500d
+                    // every Template:: view, so fall back to basic.
+                    if ($slug && is_dir(resource_path('views/templates/'.$slug))) {
+                        return $slug;
+                    }
+                    return 'basic';
                 }
             }
         }
@@ -97,7 +104,11 @@ function activeTemplateName()
     }
 
     // 4. Fallback to System Default
-    return gs('active_template');
+    $default = gs('active_template');
+    if ($default && is_dir(resource_path('views/templates/'.$default))) {
+        return $default;
+    }
+    return 'basic';
 }
 
 function siteLogo($type = null)

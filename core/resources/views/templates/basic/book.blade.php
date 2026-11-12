@@ -31,6 +31,19 @@
                                 <label class="form-label">@lang('Guests')</label>
                                 <input type="number" name="adults" class="form-control" min="1" value="1" required>
                             </div>
+                            @if(isset($outlets) && $outlets->count() > 1)
+                            <div class="col-md-12">
+                                <label class="form-label">@lang('Location')</label>
+                                <select name="outlet" class="form-control">
+                                    <option value="">@lang('All locations')</option>
+                                    @foreach($outlets as $outlet)
+                                        <option value="{{ $outlet->id }}" {{ (string)($selectedOutlet ?? '') === (string)$outlet->id ? 'selected' : '' }}>{{ $outlet->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            @elseif(isset($outlets) && $outlets->count() === 1)
+                                <input type="hidden" name="outlet" value="{{ $outlets->first()->id }}">
+                            @endif
                             <div class="col-12">
                                 <button type="submit" class="btn btn--base w-100 mt-3">@lang('Search Rooms')</button>
                             </div>

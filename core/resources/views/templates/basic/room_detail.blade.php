@@ -24,11 +24,14 @@
                         <div class="mb-5">
                             <h4 class="mb-3">@lang('Amenities')</h4>
                             <div class="d-flex flex-wrap gap-3">
-                                @if($room->amenities)
-                                    @foreach(explode(',', $room->amenities) as $amenity)
+                                @if($room->amenities && $room->amenities->count())
+                                    {{-- Amenities is a belongsToMany relation (Amenity models),
+                                         not a comma string: explode() on the collection
+                                         printed raw JSON fragments. --}}
+                                    @foreach($room->amenities as $amenity)
                                         <div class="d-flex align-items-center gap-2 border px-3 py-2 rounded">
                                             <i class="las la-check-circle text--base"></i>
-                                            <span>{{ trim($amenity) }}</span>
+                                            <span>{{ $amenity->title }}</span>
                                         </div>
                                     @endforeach
                                 @endif

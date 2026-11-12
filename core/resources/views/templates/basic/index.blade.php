@@ -1,13 +1,32 @@
 @extends('theme::layouts.frontend')
 
 @section('content')
+@php
+    // §20.4 L4: the hero is vendor content — the CMS hero section when
+    // the owner wrote one, else the vendor's own identity. Never the
+    // platform hero, never a generic services blurb.
+    $heroSection = ($sections ?? collect())->where('section_key', 'hero')->first();
+    $heroTitle = $heroSection?->title
+        ?? $website->seo_title
+        ?? $website->hotel?->name
+        ?? $website->owner?->fullname
+        ?? $pageTitle;
+    $heroSub = $heroSection?->subtitle
+        ?? $website->seo_description
+        ?? 'Explore our premium services across multiple business categories.';
+    $heroBadge = $heroSection?->badge_text;
+    $heroImage = $heroSection?->primary_image;
+@endphp
 <!-- Hero -->
-<section class="py-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+<section class="py-5" style="background: linear-gradient(135deg, {{ $website->primary_color ?? '#667eea' }} 0%, {{ $website->secondary_color ?? '#764ba2' }} 100%)@if($heroImage), url('{{ asset('storage/' . $heroImage) }}') center/cover @endif; color: white;">
     <div class="container">
         <div class="row align-items-center min-vh-50">
             <div class="col-lg-8">
-                <h1 class="display-4 fw-bold mb-3">{{ $pageTitle }}</h1>
-                <p class="lead mb-4">{{ $website->seo_description ?? 'Explore our premium services across multiple business categories.' }}</p>
+                @if($heroBadge)
+                    <span class="badge bg-white text-primary mb-3 px-3 py-2 rounded-pill">{{ $heroBadge }}</span>
+                @endif
+                <h1 class="display-4 fw-bold mb-3">{{ $heroTitle }}</h1>
+                <p class="lead mb-4">{{ $heroSub }}</p>
                 @if($website->allow_guest_booking)
                     <a href="{{ route('vendor.book') }}" class="btn btn-light btn-lg rounded-pill px-4 me-3">
                         <i class="las la-calendar-check"></i> Book Now
@@ -32,7 +51,7 @@
         <div class="row g-4">
             @foreach($modules as $mod)
             <div class="col-md-6 col-lg-4">
-                <a href="{{ $website->getDomainUrl($mod->section_slug) }}" class="text-decoration-none">
+                <a href="{{ url('/' . $mod->section_slug) }}" class="text-decoration-none">
                     <div class="card border-0 shadow-sm h-100 module-card hover-lift transition">
                         <div class="card-body text-center p-4">
                             <div class="module-icon mb-3">
@@ -57,6 +76,47 @@
                         </div>
                     </div>
                 </a>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+<!-- Real properties — shown only when no business module is enabled
+     on this website yet. Real hotels of this vendor, never platform
+     services and never another vendor's properties. -->
+@if((!$modules || !$modules->count()) && isset($ownerHotels) && $ownerHotels->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Our Properties</h2>
+            <p class="text-muted">Our hotels and venues</p>
+        </div>
+        <div class="row g-4">
+            @foreach($ownerHotels as $prop)
+            @php
+                $propOutlets = \App\Models\BusinessOutlet::where('hotel_id', $prop->id)->where('is_active', true)->get();
+            @endphp
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <h4 class="fw-bold mb-2">{{ $prop->name }}</h4>
+                        <p class="text-muted small mb-3">{{ $prop->business_type_label }}</p>
+                        @if($propOutlets->count())
+                            <ul class="list-unstyled text-muted small mb-3">
+                                @foreach($propOutlets as $po)
+                                    <li><i class="las la-map-marker-alt"></i> {{ $po->display_name }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+                        @if(in_array($prop->business_type, ['hotel', 'resort'], true))
+                            <a href="{{ route('vendor.rooms') }}" class="btn btn-sm btn--primary rounded-pill">View Rooms</a>
+                        @else
+                            <a href="{{ route('vendor.contact') }}" class="btn btn-sm btn--primary rounded-pill">Contact Us</a>
+                        @endif
+                    </div>
+                </div>
             </div>
             @endforeach
         </div>

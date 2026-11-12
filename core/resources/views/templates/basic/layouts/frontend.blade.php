@@ -5,10 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- mistral_layout v1 (2026-11-10) -->
     <title>{{ $pageTitle ?? gs('site_name') }}</title>
-    <meta name="description" content="{{ $seoContents->description ?? 'PixelGo HMS - the all-in-one operating system for hotels, restaurants, bars, resorts and banquets.' }}">
+    <meta name="description" content="{{ $seoContents->description ?? ($currentWebsite->seo_description ?? 'PixelGo HMS - the all-in-one operating system for hotels, restaurants, bars, resorts and banquets.') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    {{-- Line Awesome was never linked on this public layout (admin/owner/guest
+         layouts all link it): every `las` icon on the vendor + platform site
+         rendered as an empty box. Root-relative on purpose: asset() builds
+         from APP_URL, whose host/scheme is wrong on tenant subdomains and
+         under the local http server (AppServiceProvider forceScheme). --}}
+    <link rel="stylesheet" href="/assets/global/css/line-awesome.min.css">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
@@ -694,6 +700,7 @@ a{color:var(--blue)}
 .col-lg-8,.col-lg-4{flex:0 0 100%;max-width:100%}
 @media(min-width:992px){.col-lg-8{flex:0 0 66.666667%;max-width:66.666667%}.col-lg-4{flex:0 0 33.333333%;max-width:33.333333%}}
 .d-flex{display:flex}.d-inline-block{display:inline-block}
+.gap-1{gap:4px}.gap-2{gap:8px}.gap-3{gap:16px}.gap-4{gap:24px}.gap-8{gap:32px} /* blades use Bootstrap gap-* but Bootstrap is not loaded on this layout; without these, flex buttons touch */
 .flex-wrap{flex-wrap:wrap}
 .justify-content-center{justify-content:center}.justify-content-between{justify-content:space-between}
 .align-items-center{align-items:center}.align-self-center{align-self:center}
@@ -796,6 +803,9 @@ textarea.form-control{resize:vertical;min-height:120px}
     @stack('style')
 </head>
 <body>
+@if(app(\App\Services\VendorContext::class)->isVendorSite())
+    @include('theme::partials.vendor_header')
+@else
 <header class="site" id="siteHeader">
   <nav class="nav" aria-label="Main">
     <a class="logo" href="/" aria-label="PixelGo HMS home">
@@ -833,11 +843,15 @@ textarea.form-control{resize:vertical;min-height:120px}
     </div>
   </div>
 </header>
+@endif
 
     <main class="main-wrapper">
         @yield('content')
     </main>
 
+@if(app(\App\Services\VendorContext::class)->isVendorSite())
+    @include('theme::partials.vendor_footer')
+@else
 <!-- ================= FOOTER ================= -->
 <footer>
   <div class="foot-grid">
@@ -917,6 +931,7 @@ textarea.form-control{resize:vertical;min-height:120px}
     <i style="background:#c4001d"></i>
   </div>
 </footer>
+@endif
 
     <script>
     @verbatim

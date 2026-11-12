@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers\VendorWebsite;
 
+use App\Constants\Status;
 use App\Http\Controllers\Controller;
+use App\Models\BookingRequest;
+use App\Models\Hotel;
+use App\Models\OwnerBusinessSetting;
+use App\Models\RoomType;
 use App\Models\VendorWebsite;
 use App\Models\VendorWebsiteModule;
-use App\Models\RoomType;
+use App\Models\VendorWebsiteSection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Illuminate\Validation\Rule;
 use App\Services\VendorContext;
 
 class VendorWebsiteController extends Controller
@@ -94,7 +100,21 @@ class VendorWebsiteController extends Controller
                 ->get();
         }
 
-        return compact('sliders', 'features', 'testimonials', 'rooms');
+        // §20.4 L4: the vendor CMS sections (hero/offers/legacy/rooms/
+        // experiences/outlets) and the owner's real properties, so the
+        // index hero is vendor content, never platform copy.
+        $sections = VendorWebsiteSection::where('owner_id', $website->owner_id)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get();
+
+        $ownerHotels = Hotel::where('owner_id', $website->owner_id)
+            ->where('status', 1)
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->get();
+
+        return compact('sliders', 'features', 'testimonials', 'rooms', 'sections', 'ownerHotels');
     }
 
     /**
@@ -110,6 +130,7 @@ class VendorWebsiteController extends Controller
             'website' => $website,
             'module' => $module,
             'outlets' => $module->outlet_list,
+            'businessName' => $this->moduleBusinessName($website, $module),
         ];
 
         $viewMap = [
@@ -130,6 +151,35 @@ class VendorWebsiteController extends Controller
     }
 
     /**
+     * §20.3: the business name for a module — the owner's per-module
+     * setting first, then the module's property name.
+     */
+    private function moduleBusinessName($website, $module): ?string
+    {
+        $name = OwnerBusinessSetting::where('owner_id', $website->owner_id)
+            ->where('module', $module->module)
+            ->value('business_name');
+
+        return $name ?: ($module->hotel?->name ?? null);
+    }
+
+    /**
+     * §20.4 L3: the branches (outlets) of the module that owns this
+     * property. Rooms and the book form select from exactly these —
+     * never from another vendor or another module.
+     */
+    private function outletsForHotel($website, $hotel)
+    {
+        if (!$website || !$hotel) {
+            return collect();
+        }
+
+        $module = $website->activeModules()->where('hotel_id', $hotel->id)->first();
+
+        return $module ? $module->outlet_list : collect();
+    }
+
+    /**
      * Hotel / Rooms listing
      */
     public function rooms(Request $request)
@@ -143,8 +193,11 @@ class VendorWebsiteController extends Controller
         }
 
         $pageTitle = 'Our Rooms';
+        $outlets = $this->outletsForHotel($website, $hotel);
 
         $roomTypes = RoomType::where('hotel_id', $hotel->id)
+            ->with('amenities') // rooms blade renders amenity titles (no N+1)
+            ->when($request->outlet, fn($q, $v) => $q->where('outlet_id', $v))
             ->when($request->adults, fn($q, $v) => $q->where('total_adult', '>=', $v))
             ->when($request->children, fn($q, $v) => $q->where('total_child', '>=', $v))
             // Group 10 (S19): RoomType has no 'fare' column (only an
@@ -161,6 +214,8 @@ class VendorWebsiteController extends Controller
             'roomTypes' => $roomTypes,
             'rooms' => $roomTypes,
             'hotel' => $hotel,
+            'outlets' => $outlets,
+            'selectedOutlet' => $request->outlet,
         ]);
     }
 
@@ -247,7 +302,125 @@ class VendorWebsiteController extends Controller
             $roomType = RoomType::where('hotel_id', $hotel?->id)->findOrFail($roomId);
         }
 
-        return view('theme::book', compact('pageTitle', 'website', 'roomType', 'hotel'));
+        $outlets = $this->outletsForHotel($website, $hotel);
+
+        return view('theme::book', [
+            'pageTitle' => $pageTitle,
+            'website' => $website,
+            'roomType' => $roomType,
+            'hotel' => $hotel,
+            'outlets' => $outlets,
+            'selectedOutlet' => request('outlet'),
+        ]);
+    }
+
+    /**
+     * §20.4 L2: guest booking-request form for the non-room models
+     * (restaurant / bar / banquet). Hotel + resort keep the rooms flow
+     * and are redirected there — this route is not for them.
+     */
+    public function moduleBook($subdomain, $module)
+    {
+        $website = $this->vendorContext->getWebsite();
+        $activeModule = $this->resolveBookableModule($website, $module);
+
+        return view('theme::module_book', $this->moduleBookViewData($website, $activeModule));
+    }
+
+    /**
+     * §20.4 L2: stores the request as a real BookingRequest row
+     * (owner_id, module hotel, requested date, party size, contact_info
+     * JSON with module/outlet/time/contact, status pending). The owner
+     * already manages these in the panel (ManageBookingRequestController:
+     * list / approve / cancel). No new table, no migration.
+     * shortcut: no payment and no availability check — the owner
+     * confirms manually, and the confirmation page says so.
+     */
+    public function storeModuleBooking(Request $request, $subdomain, $module)
+    {
+        $website = $this->vendorContext->getWebsite();
+        $activeModule = $this->resolveBookableModule($website, $module);
+        $outletIds = $activeModule->outlet_list->pluck('id')->all();
+
+        $validated = $request->validate([
+            'outlet_id' => ['required', 'integer', Rule::in($outletIds)],
+            'date' => ['required', 'date', 'after_or_equal:today'],
+            'time' => ['required', 'string', 'max:10'],
+            'party_size' => ['required', 'integer', 'min:1', 'max:200'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:20'],
+            'email' => ['required', 'email', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $outlet = \App\Models\BusinessOutlet::findOrFail($validated['outlet_id']);
+
+        $bookingRequest = new BookingRequest();
+        $bookingRequest->owner_id = $website->owner_id;
+        $bookingRequest->booking_id = 0;
+        $bookingRequest->user_id = 0;
+        $bookingRequest->total_adult = (int) $validated['party_size'];
+        $bookingRequest->total_child = 0;
+        $bookingRequest->check_in = $validated['date'];
+        $bookingRequest->check_out = $validated['date'];
+        $bookingRequest->total_amount = 0;
+        $bookingRequest->contact_info = json_encode([
+            'module' => $module,
+            'module_label' => $activeModule->label,
+            'outlet_id' => $outlet->id,
+            // Guest-facing name is the branch name. display_name prefers
+            // the legal business_name, which is identical for every
+            // branch of a vendor (see §21.4).
+            'outlet_name' => $outlet->name,
+            'time' => $validated['time'],
+            'name' => $validated['name'],
+            'phone' => $validated['phone'],
+            'email' => $validated['email'],
+            'notes' => $validated['notes'] ?? null,
+            'source' => 'guest-website',
+        ]);
+        $bookingRequest->status = Status::BOOKING_REQUEST_PENDING;
+        $bookingRequest->save();
+
+        return view(
+            'theme::module_book',
+            array_merge(
+                $this->moduleBookViewData($website, $activeModule),
+                ['bookingRequest' => $bookingRequest, 'pageTitle' => 'Request received']
+            )
+        );
+    }
+
+    /**
+     * Only an ACTIVE restaurant/bar/banquet module of THIS website can
+     * be booked here. Anything else (hotel, resort, inactive, another
+     * vendor's module) 404s — never falls through to another module.
+     */
+    private function resolveBookableModule($website, string $module)
+    {
+        if (!in_array($module, ['restaurant', 'bar', 'banquet'], true)) {
+            abort(404);
+        }
+
+        $activeModule = $website->activeModules()->byModule($module)->first();
+
+        if (!$activeModule) {
+            abort(404);
+        }
+
+        return $activeModule;
+    }
+
+    private function moduleBookViewData($website, $module): array
+    {
+        return [
+            'pageTitle' => 'Book — ' . $module->label,
+            'website' => $website,
+            'module' => $module,
+            'outlets' => $module->outlet_list,
+            'selectedOutlet' => request('outlet'),
+            'businessName' => $this->moduleBusinessName($website, $module),
+        ];
     }
 
     /**

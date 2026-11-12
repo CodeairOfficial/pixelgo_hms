@@ -6,13 +6,16 @@
 
 @section('content')
 <!-- Hotel Section -->
-<section class="module-hero" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+<section class="module-hero" style="background: @if($module->hero_image) url('{{ asset('storage/' . $module->hero_image) }}') center/cover, linear-gradient(135deg, rgba(102,126,234,.88) 0%, rgba(118,75,162,.88) 100%) @else linear-gradient(135deg, #667eea 0%, #764ba2 100%) @endif;">
     <div class="container">
         <div class="row align-items-center min-vh-50">
             <div class="col-lg-8 text-white py-5">
                 <span class="badge bg-white text-primary mb-3 px-3 py-2 rounded-pill">
                     <i class="las la-hotel"></i> {{ $module->label ?? 'Hotel' }}
                 </span>
+                @if(!empty($businessName))
+                    <p class="mb-2" style="opacity:.85;font-weight:600;">{{ $businessName }}</p>
+                @endif
                 <h1 class="display-4 fw-bold mb-3">{{ $pageTitle }}</h1>
                 <p class="lead mb-4">{{ $module->section_description ?? 'Experience luxury and comfort at our premium hotel.' }}</p>
                 <div class="d-flex gap-3 flex-wrap">
@@ -42,7 +45,7 @@
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-body">
                         <h5 class="card-title">
-                            <i class="las la-map-marker-alt text-primary"></i> {{ $outlet->display_name }}
+                            <i class="las la-map-marker-alt text-primary"></i> {{ $outlet->name }}
                         </h5>
                         <p class="card-text text-muted small">
                             <i class="las la-map"></i> {{ $outlet->full_address }}<br>
@@ -53,6 +56,9 @@
                                 <i class="las la-envelope"></i> {{ $outlet->email }}
                             @endif
                         </p>
+                        <a href="{{ route('vendor.rooms', ['outlet' => $outlet->id]) }}" class="btn btn-sm btn--primary rounded-pill mt-2">
+                            <i class="las la-bed"></i> View Rooms
+                        </a>
                     </div>
                 </div>
             </div>

@@ -23,6 +23,13 @@ $vendorRoutes = function () {
         })->name('vendor.' . $module);
     }
 
+    // Guest booking requests for the non-room models (restaurant / bar /
+    // banquet). Hotel + resort keep the rooms flow (/book). The {module}
+    // constraint means /hotel/book or /resort/book 404 here instead of
+    // silently becoming a restaurant request.
+    Route::get('/{module}/book', [VendorWebsiteController::class, 'moduleBook'])->where('module', 'restaurant|bar|banquet')->name('vendor.module.book');
+    Route::post('/{module}/book', [VendorWebsiteController::class, 'storeModuleBooking'])->where('module', 'restaurant|bar|banquet')->name('vendor.module.book.store');
+
     // Rooms
     Route::get('/rooms', [VendorWebsiteController::class, 'rooms'])->name('vendor.rooms');
     Route::get('/rooms/{slug}', [VendorWebsiteController::class, 'roomDetail'])->name('vendor.room.detail');

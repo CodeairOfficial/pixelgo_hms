@@ -1,8 +1,10 @@
 @php
     $owner = $vendorWebsite?->owner ?? authOwner();
-    $settings = \App\Models\VendorWebsiteSetting::where('owner_id', $owner?->id ?? 1)->first();
-    $col1Menus = \App\Models\VendorWebsiteMenu::where('owner_id', $owner?->id ?? 1)->where('menu_location', 'footer_col1')->get();
-    $col2Menus = \App\Models\VendorWebsiteMenu::where('owner_id', $owner?->id ?? 1)->where('menu_location', 'footer_col2')->get();
+    // §20.5(b): same tenant resolution as the header — never owner 1.
+    $ownerId = $owner?->id ?? session('tenant_owner_id');
+    $settings = $ownerId ? \App\Models\VendorWebsiteSetting::where('owner_id', $ownerId)->first() : null;
+    $col1Menus = $ownerId ? \App\Models\VendorWebsiteMenu::where('owner_id', $ownerId)->where('menu_location', 'footer_col1')->get() : collect();
+    $col2Menus = $ownerId ? \App\Models\VendorWebsiteMenu::where('owner_id', $ownerId)->where('menu_location', 'footer_col2')->get() : collect();
 @endphp
 
 <footer class="taj-footer">
@@ -55,7 +57,7 @@
 
     <div class="footer-bottom">
         <div>
-            &copy; {{ date('Y') }} {{ $vendorWebsite?->hotel?->name ?? 'The Taj Mahal Palace' }}. All rights reserved.
+            &copy; {{ date('Y') }} {{ $vendorWebsite?->hotel?->name ?? ($vendorWebsite?->seo_title ?? 'This property') }}. All rights reserved.
         </div>
         <div>
             Designed & Engineered by <a href="https://pixelgo.live" target="_blank" style="color:var(--accent-gold-bright); text-decoration:none; font-weight:700;">PixelGo HMS OS</a>
