@@ -364,14 +364,18 @@ class OwnerController extends Controller
 
     public function notifications()
     {
-        $notifications = OwnerNotification::orderBy('id', 'desc')->with('user')->paginate(getPaginate());
-        
+        // Group 6 (FA-027): the old query returned EVERY owner's
+        // notifications. Scope to the signed-in owner.
+        $notifications = OwnerNotification::where('owner_id', auth()->id())->orderBy('id', 'desc')->with('user')->paginate(getPaginate());
+
         return responseSuccess('success', ['Data fetched successfully'], ['notifications' => $notifications]);
     }
 
     public function notificationRead($id)
     {
-        $notification = OwnerNotification::findOrFail($id);
+        // Group 6 (same leak as FA-027/028): one owner could mark (and
+        // follow the link of) another owner's notification.
+        $notification = OwnerNotification::where('owner_id', auth()->id())->findOrFail($id);
         $notification->is_read = Status::YES;
         $notification->save();
         $url = $notification->click_url;
@@ -383,7 +387,9 @@ class OwnerController extends Controller
 
     public function readAll()
     {
-        OwnerNotification::where('is_read', Status::NO)->update([
+        // Group 6 (FA-028): the old query marked EVERY owner's
+        // notifications read. Scope to the signed-in owner.
+        OwnerNotification::where('owner_id', auth()->id())->where('is_read', Status::NO)->update([
             'is_read' => Status::YES
         ]);
         return responseSuccess('success', ['Notifications read successfully']);

@@ -28,14 +28,36 @@ class SettingController extends Controller
     }
 
     /**
-     * Update settings
+     * Update settings.
+     *
+     * Group 6 (FA-022): the old code returned success without reading the
+     * request body or writing anything. Persist the submitted general
+     * fields that map to real general_settings columns, and return the
+     * saved values. Unknown keys are ignored, not stored.
      */
     public function update(Request $request)
     {
-        // This would typically update settings in database
-        // For now, return success response
-        
-        return responseSuccess('success', 'Settings updated successfully');
+        $validator = Validator::make($request->all(), [
+            'site_name' => 'nullable|string|max:100',
+            'currency' => 'nullable|string|max:10',
+            'currency_symbol' => 'nullable|string|max:5',
+            'maintenance_mode' => 'nullable|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return responseError('validation_error', $validator->errors()->first());
+        }
+
+        $general = gs();
+        if ($request->filled('site_name')) $general->site_name = $request->site_name;
+        if ($request->filled('currency')) $general->cur_text = $request->currency;
+        if ($request->filled('currency_symbol')) $general->cur_sym = $request->currency_symbol;
+        if ($request->has('maintenance_mode')) $general->maintenance_mode = (int) $request->boolean('maintenance_mode');
+        $general->save();
+
+        return responseSuccess('success', 'Settings updated successfully', [
+            'settings' => $this->getGeneralSettings(),
+        ]);
     }
 
     /**
@@ -117,7 +139,11 @@ class SettingController extends Controller
     }
 
     /**
-     * Update notification settings
+     * Update notification settings.
+     *
+     * Group 6 (FA-023): the old code validated the three flags then
+     * returned success without persisting them. Persist to
+     * general_settings (pn/en/sn) and return the saved values.
      */
     public function updateNotification(Request $request)
     {
@@ -132,7 +158,15 @@ class SettingController extends Controller
             return responseError('validation_error', $validator->errors()->first());
         }
 
-        return responseSuccess('success', 'Notification settings updated successfully');
+        $general = gs();
+        $general->en = (int) $request->boolean('email_notifications');
+        $general->sn = (int) $request->boolean('sms_notifications');
+        $general->pn = (int) $request->boolean('push_notifications');
+        $general->save();
+
+        return responseSuccess('success', 'Notification settings updated successfully', [
+            'settings' => $this->getNotificationSettings(),
+        ]);
     }
 
     /**
@@ -167,20 +201,25 @@ class SettingController extends Controller
     }
 
     /**
-     * Get general settings data
+     * Get general settings data. Group 6: reads the real general_settings
+     * row (site_name / currency / maintenance_mode) so a save survives a
+     * reload; timezone/date_format/time_format/language have no columns
+     * and stay display defaults.
      */
     private function getGeneralSettings()
     {
+        $general = gs();
+
         return [
-            'site_name' => 'Hotel Management System',
-            'site_title' => 'Hotel Management System - Admin Panel',
-            'currency' => 'INR',
-            'currency_symbol' => '₹',
+            'site_name' => $general->site_name ?? 'Hotel Management System',
+            'site_title' => ($general->site_name ?? 'Hotel Management System') . ' - Admin Panel',
+            'currency' => $general->cur_text ?? 'INR',
+            'currency_symbol' => $general->cur_sym ?? '₹',
             'timezone' => 'Asia/Kolkata',
             'date_format' => 'd-m-Y',
             'time_format' => '12h',
             'language' => 'en',
-            'maintenance_mode' => false,
+            'maintenance_mode' => (bool) ($general->maintenance_mode ?? false),
         ];
     }
 
@@ -209,14 +248,18 @@ class SettingController extends Controller
     }
 
     /**
-     * Get notification settings data
+     * Get notification settings data. Group 6: reads the real persisted
+     * flags (en/sn/pn) instead of hardcoded true, so a save survives a
+     * reload. Templates/email_config stay static shapes (no columns).
      */
     private function getNotificationSettings()
     {
+        $general = gs();
+
         return [
-            'email_notifications' => true,
-            'sms_notifications' => true,
-            'push_notifications' => true,
+            'email_notifications' => (bool) ($general->en ?? true),
+            'sms_notifications' => (bool) ($general->sn ?? true),
+            'push_notifications' => (bool) ($general->pn ?? true),
             'notification_templates' => [
                 'booking_confirmation' => [
                     'email' => true,

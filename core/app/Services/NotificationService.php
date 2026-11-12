@@ -64,15 +64,23 @@ class NotificationService
     }
 
     /**
-     * Dispatch FCM Push Notification payload to a set of device tokens
+     * Dispatch FCM Push Notification payload to a set of device tokens.
+     *
+     * Group 6 (FA-087): the credentials path was hardcoded to
+     * storage/app/firebase_credentials.json, but .env already points at
+     * storage/app/firebase/firebase_credentials.json — two different
+     * paths, neither existing. Read the .env path; the project id comes
+     * from the file itself (fallback: FIREBASE_PROJECT_ID). Until the
+     * user uploads the pixelgohms service-account file, this logs and
+     * skips instead of throwing.
      */
     public function sendPushNotificationForTokens(array $tokens, string $title, string $message)
     {
         try {
             if (empty($tokens)) return;
 
-            $credentialsFilePath = storage_path('app/firebase_credentials.json');
-            
+            $credentialsFilePath = storage_path(env('FIREBASE_CREDENTIALS_PATH', 'storage/app/firebase/firebase_credentials.json'));
+
             if (!file_exists($credentialsFilePath)) {
                 \Log::info("FCM v1 Notification skipped: Missing firebase_credentials.json at $credentialsFilePath");
                 return;
@@ -82,7 +90,7 @@ class NotificationService
             $client->setAuthConfig($credentialsFilePath);
             $client->addScope('https://www.googleapis.com/auth/firebase.messaging');
             $client->fetchAccessTokenWithAssertion();
-            
+
             $token = $client->getAccessToken();
             if (!isset($token['access_token'])) {
                 throw new \Exception("Failed to obtain FCM access token");
@@ -91,7 +99,10 @@ class NotificationService
 
             // We need the project ID from the JSON file to construct the endpoint
             $credentials = json_decode(file_get_contents($credentialsFilePath), true);
-            $projectId = $credentials['project_id'];
+            $projectId = $credentials['project_id'] ?? env('FIREBASE_PROJECT_ID');
+            if (!$projectId) {
+                throw new \Exception("FCM project id not found in credentials file or FIREBASE_PROJECT_ID");
+            }
 
             foreach ($tokens as $deviceToken) {
                 $data = [

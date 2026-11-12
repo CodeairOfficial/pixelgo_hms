@@ -89,6 +89,12 @@ class Push extends NotifyProcess implements Notifiable
                 $client->fetchAccessTokenWithAssertion();
                 $token = $client->getAccessToken();
                 $access_token = $token['access_token'];
+                // Group 6 (FA-063): the project id comes from the uploaded
+                // service-account file itself. gs('firebase_config') is
+                // still the script vendor's project (viserlab) and would
+                // send every push to the wrong project.
+                $serviceAccount = json_decode(file_get_contents($credentialsFilePath), true);
+                $projectId = $serviceAccount['project_id'] ?? (gs('firebase_config')->projectId ?? null);
                 $headers = [
                     "Authorization: Bearer $access_token",
                     'Content-Type: application/json'
@@ -110,7 +116,7 @@ class Push extends NotifyProcess implements Notifiable
                     $payloadData['message'] = $data;
                     $payload = json_encode($payloadData);
                     $ch = curl_init();
-                    curl_setopt($ch, CURLOPT_URL, 'https://fcm.googleapis.com/v1/projects/' . gs('firebase_config')->projectId . '/messages:send');
+                    curl_setopt($ch, CURLOPT_URL, 'https://fcm.googleapis.com/v1/projects/' . $projectId . '/messages:send');
                     curl_setopt($ch, CURLOPT_POST, true);
                     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
                     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);

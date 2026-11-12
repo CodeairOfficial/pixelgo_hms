@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Api\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Payment;
+use App\Models\Deposit;
 use App\Models\Notification;
+use App\Constants\Status;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -21,30 +22,36 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         
-        // Get booking statistics
+        // Get booking statistics. Group 6: bookings carry INTEGER
+        // statuses (Status::BOOKING_*); the old string statuses matched
+        // nothing and every count read 0.
         $totalBookings = Booking::where('user_id', $user->id)->count();
         $activeBookings = Booking::where('user_id', $user->id)
-            ->whereIn('status', ['confirmed', 'checked_in', 'pending'])
+            ->where('status', Status::BOOKING_ACTIVE)
             ->count();
         $completedBookings = Booking::where('user_id', $user->id)
-            ->where('status', 'completed')
+            ->where('status', Status::BOOKING_CHECKOUT)
             ->count();
         $cancelledBookings = Booking::where('user_id', $user->id)
-            ->where('status', 'cancelled')
+            ->where('status', Status::BOOKING_CANCELED)
             ->count();
 
-        // Get payment statistics
-        $totalSpent = Payment::where('user_id', $user->id)
-            ->where('status', 'completed')
-            ->sum('amount');
-        
-        $pendingPayments = Payment::where('user_id', $user->id)
-            ->where('status', 'pending')
+        // Get payment statistics. Group 6 (FA-032): App\Models\Payment
+        // does not exist (Group 5 left the v1 payment flow dead), so the
+        // old code 500d the whole dashboard. Spend is what the guest
+        // actually paid on their bookings; pending payments are unpaid
+        // deposits (status 0; paid is 1).
+        $totalSpent = Booking::where('user_id', $user->id)
+            ->sum('paid_amount');
+
+        $pendingPayments = Deposit::where('user_id', $user->id)
+            ->where('status', 0)
             ->count();
 
-        // Get recent bookings
+        // Get recent bookings. Group 6: Booking has no roomType relation
+        // (the old with() 500d); bookedRooms carry the room assignment.
         $recentBookings = Booking::where('user_id', $user->id)
-            ->with(['hotel', 'roomType'])
+            ->with(['hotel', 'bookedRooms'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();

@@ -149,7 +149,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'query.performance' => QueryPerformanceMiddleware::class,
             'api.version' => ApiVersioning::class,
 
-            'admin' => RedirectIfNotAdmin::class,
+            'admin' => RedirectIfNotAdmin::class,            'admin.api' => \App\Http\Middleware\RequireAdminApi::class,
             'admin.guest' => RedirectIfAdmin::class,
 
             'owner'                  => RedirectIfNotOwner::class,

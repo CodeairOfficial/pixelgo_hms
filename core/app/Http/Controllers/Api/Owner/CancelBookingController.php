@@ -55,6 +55,22 @@ class CancelBookingController extends Controller
             'check_out'      => Carbon::parse($booking->bookedRooms->last()->booked_for)->format('d M, Y')
         ]);
 
+        // Group 6: guest triggers. Legacy notify() above already sent the
+        // email+push, so booking_cancelled is an in-app row only. A real
+        // Razorpay refund (no legacy notify covers it) goes out on all
+        // channels.
+        \App\Jobs\SendNotification::notifyGuest($booking->user_id, 'booking_cancelled', [
+            'booking_id' => $booking->id,
+            'booking_number' => $booking->booking_number,
+        ]);
+        if (!empty($refund)) {
+            \App\Jobs\SendNotification::notifyGuest($booking->user_id, 'refund', [
+                'booking_id' => $booking->id,
+                'booking_number' => $booking->booking_number,
+                'amount' => showAmount($refundAmount, currencyFormat: false),
+            ], 'all');
+        }
+
         $booking->createActionHistory('cancel_booking');
 
         $messages = ['Booking canceled successfully'];
@@ -112,6 +128,19 @@ class CancelBookingController extends Controller
             'date'           => showDateTime($request->booked_for, 'd M, Y'),
             'rooms'          => implode(', ', $rooms)
         ]);
+
+        // Group 6: same guest triggers as a full cancel (see above).
+        \App\Jobs\SendNotification::notifyGuest($booking->user_id, 'booking_cancelled', [
+            'booking_id' => $booking->id,
+            'booking_number' => $booking->booking_number,
+        ]);
+        if (!empty($refund)) {
+            \App\Jobs\SendNotification::notifyGuest($booking->user_id, 'refund', [
+                'booking_id' => $booking->id,
+                'booking_number' => $booking->booking_number,
+                'amount' => showAmount($refundAmount, currencyFormat: false),
+            ], 'all');
+        }
 
         $booking->createActionHistory('cancel_booking');
 

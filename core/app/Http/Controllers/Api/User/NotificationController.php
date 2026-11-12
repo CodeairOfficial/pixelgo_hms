@@ -108,10 +108,13 @@ class NotificationController extends Controller
     }
 
     /**
-     * Add device token for push notifications
+     * Add device token for push notifications.
      *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * Group 6 (FA-040): device_tokens has no device_token / device_type /
+     * device_id columns (only token + is_app, keyed on user_id) — the old
+     * code wrote columns that do not exist and always 500d. Store the
+     * legacy shape updateFcmToken uses; device_type/device_id are
+     * accepted for compatibility but have nowhere to live.
      */
     public function addDeviceToken(Request $request)
     {
@@ -130,26 +133,12 @@ class NotificationController extends Controller
         }
 
         $user = $request->user();
-        
-        // Check if device token already exists
-        $deviceToken = DeviceToken::where('user_id', $user->id)
-            ->where('device_token', $request->device_token)
-            ->first();
-        
-        if (!$deviceToken) {
-            $deviceToken = new DeviceToken();
-            $deviceToken->user_id = $user->id;
-            $deviceToken->device_token = $request->device_token;
-            $deviceToken->device_type = $request->device_type;
-            $deviceToken->device_id = $request->device_id;
-            $deviceToken->save();
-        } else {
-            // Update existing token
-            $deviceToken->device_type = $request->device_type;
-            $deviceToken->device_id = $request->device_id;
-            $deviceToken->save();
-        }
-        
+
+        $deviceToken = DeviceToken::updateOrCreate(
+            ['user_id' => $user->id, 'token' => $request->device_token],
+            ['is_app' => 1]
+        );
+
         return response()->json([
             'success' => true,
             'message' => 'Device token saved successfully',

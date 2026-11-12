@@ -202,6 +202,12 @@ public function verify(Request $request)
                 (int) round((float) $deposit->final_amount * 100),
             );
         } catch (\App\Services\RazorpayVerifyException $e) {
+            // Group 6: a failed payment still notifies the guest (in-app
+            // row + email + push — no legacy notify() runs on this path).
+            \App\Jobs\SendNotification::notifyGuest($booking->user_id ?? null, 'payment_failed', [
+                'booking_id' => $booking->id,
+                'booking_number' => $booking->booking_number,
+            ], 'all');
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
@@ -253,6 +259,23 @@ public function verify(Request $request)
             // the pending state instead of "Booking Confirmed!".
             $freshBooking = $booking->fresh();
             $activated = \App\Http\Controllers\Guest\BookingController::activatePendingBooking($freshBooking);
+
+            // Group 6: guest triggers. Legacy notify() above already sent
+            // the DIRECT_PAYMENT_SUCCESSFUL email+push, so these are
+            // in-app rows only ('database' channel — no duplicate
+            // email/push). booking_confirmed only when the stay actually
+            // activated; payment_received whenever the money landed.
+            \App\Jobs\SendNotification::notifyGuest($freshBooking->user_id, 'payment_received', [
+                'booking_id' => $freshBooking->id,
+                'booking_number' => $freshBooking->booking_number,
+                'amount' => showAmount($confirmed['amount'], currencyFormat: false),
+            ]);
+            if ($activated) {
+                \App\Jobs\SendNotification::notifyGuest($freshBooking->user_id, 'booking_confirmed', [
+                    'booking_id' => $freshBooking->id,
+                    'booking_number' => $freshBooking->booking_number,
+                ]);
+            }
 
             return response()->json([
                 'success' => true,
