@@ -195,8 +195,8 @@ class BookingRequestController extends Controller
                 // rules' occupancy bands finally have a number to match.
                 $bookedTonight = \App\Models\BookedRoom::query()
                     ->join('rooms', 'booked_rooms.room_id', '=', 'rooms.id')
-                    ->where('rooms.status', \App\Enums\Status::ENABLE)
-                    ->where('booked_rooms.status', \App\Enums\Status::ROOM_ACTIVE)
+                    ->where('rooms.status', Status::ENABLE)
+                    ->where('booked_rooms.status', Status::ROOM_ACTIVE)
                     ->whereDate('booked_rooms.booked_for', $night->toDateString())
                     ->where('booked_rooms.room_type_id', $roomType->id)
                     ->distinct('booked_rooms.room_id')

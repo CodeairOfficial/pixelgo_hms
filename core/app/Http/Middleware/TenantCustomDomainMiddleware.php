@@ -84,6 +84,15 @@ class TenantCustomDomainMiddleware
                 // on undefined $errors. Share an empty bag so the login
                 // form renders instead of a 500.
                 View::share('errors', new \Illuminate\Support\ViewErrorBag());
+                // Gate (2026-11-12): this view extends
+                // Template::layouts.frontend, but ActiveTemplateMiddleware
+                // (which registers the Template namespace) runs AFTER this
+                // middleware in the web group, so the login wall 500d with
+                // "No hint path defined for [Template]". Register the
+                // namespace here too; activeTemplateName() falls back to
+                // the system default template at this point (no vendor
+                // context, session or auth yet).
+                View::addNamespace('Template', resource_path('views/templates/'.activeTemplateName()));
                 return response()->view('owner.auth.login', compact('pageTitle'));
             }
         }
