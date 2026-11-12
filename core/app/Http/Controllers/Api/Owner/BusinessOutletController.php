@@ -14,6 +14,13 @@ class BusinessOutletController extends Controller
         $ownerId = getOwnerParentId();
         $query = BusinessOutlet::where('owner_id', $ownerId);
 
+        // Group 4 (FA-094): a staff member sees only their authorised
+        // outlets (staff_outlets pivot), never the whole vendor list.
+        $owner = authOwner();
+        if ($owner && $owner->parent_id > 0) {
+            $query->whereIn('id', $owner->authorisedOutletIds() ?: [0]);
+        }
+
         if ($module = $request->query('module')) {
             $query->where('module', $module);
         }

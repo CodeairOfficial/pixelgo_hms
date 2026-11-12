@@ -15,10 +15,20 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes
 Route::post('login', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'login']);
+// Group 4 (FA-147/FA-148): v1 twins of the dead reset endpoints.
 Route::post('password/email', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'sendResetCodeEmail']);
+Route::post('password/verify-code', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'verifyCode']);
+Route::post('password/reset', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'resetPassword']);
 
 // Protected routes
-Route::middleware(['auth:sanctum', 'owner', 'outlet.resolve'])->group(function () {
+// Group 4: 'owner' (RedirectIfNotOwner) 302-redirected bearer-token users
+// to /vendor, breaking the v1 owner API for legitimate owners. owner.api
+// enforces main-owner-only with a proper 403, and outlet.resolve:strict
+// requires a resolvable outlet context on writes.
+Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group(function () {
+
+    // Group 4: owner logout was dead on v1 too (method existed, no route).
+    Route::post('logout', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'logout']);
     
     // Dashboard & Analytics
     Route::controller(\App\Http\Controllers\Api\Owner\DashboardController::class)->group(function () {

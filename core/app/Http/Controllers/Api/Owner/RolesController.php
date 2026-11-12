@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Services\RoleTemplates;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
@@ -48,12 +49,14 @@ class RolesController extends Controller
             })->unique()->values();
             try {
                 $role->permissions()->sync($permissionIds);
+                Role::clearPermissionCache($role);
             } catch (\Illuminate\Database\QueryException $qe) {
                 if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
                     $nextId = (int) (DB::table('roles')->max('id') ?? 0) + 1;
                     $role->id = $nextId > 0 ? $nextId : 1;
                     $role->save();
                     $role->permissions()->sync($permissionIds);
+                    Role::clearPermissionCache($role);
                 } else { throw $qe; }
             }
             $roles = Role::currentOwner()->get();
@@ -107,13 +110,27 @@ class RolesController extends Controller
         $role->save();
 
         $role->permissions()->sync($request->permissions);
+        Role::clearPermissionCache($role);
         return responseSuccess('success', [$notification]);
+    }
+
+    /**
+     * Group 4: seed the 11 default role templates (vendor RBAC R&D §2.3)
+     * for this vendor. Idempotent: existing template roles are re-synced
+     * to the template permissions. Main owner only (the owner.api
+     * middleware on this group enforces that).
+     */
+    public function seedTemplates()
+    {
+        $result = RoleTemplates::seedForOwner(getOwnerParentId());
+        return responseSuccess('success', ['Role templates seeded successfully'], $result);
     }
 
     public function delete($id)
     {
         $role = Role::currentOwner()->findOrFail($id);
         $role->permissions()->detach();
+        Role::clearPermissionCache($role);
         $role->delete();
         return responseSuccess('success', ['Role deleted successfully']);
     }

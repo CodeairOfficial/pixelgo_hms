@@ -28,7 +28,11 @@ class BookingRequestController extends Controller
 
     public function delete($id)
     {
-        $bookingRequest = BookingRequest::initial()->where('id', $id)->first();
+        // Group 4 (FA-010/FA-024): scope by the authenticated user. The old
+        // unscoped lookup let any authenticated user delete any other
+        // user's pending booking request. A foreign id now 404s exactly
+        // like a missing one (no existence leak).
+        $bookingRequest = BookingRequest::initial()->where('id', $id)->where('user_id', auth()->id())->first();
 
         if (!$bookingRequest) {
             $notify[] = 'Booking request not found';

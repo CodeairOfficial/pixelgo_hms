@@ -11,7 +11,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('login', [StaffLoginController::class, 'login']);
 
-Route::middleware(['auth:sanctum', 'staff', 'outlet.resolve'])->group(function () {
+// Group 4 (FA-058): staff.permission enforces Role::hasPermission on the
+// staff API, and outlet.resolve:strict requires a resolvable outlet
+// context on writes.
+Route::middleware(['auth:sanctum', 'staff', 'staff.permission', 'outlet.resolve:strict'])->group(function () {
+
+    // Group 4: staff logout was dead (no method, no route).
+    Route::post('logout', [StaffLoginController::class, 'logout']);
 
     // SIM & Device Linking & Floating Outlet Switcher
     Route::post('auth/verify-sim', [OperationsController::class, 'verifySim']);

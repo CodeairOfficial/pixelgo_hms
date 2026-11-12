@@ -15,6 +15,8 @@ use App\Http\Middleware\RedirectIfNotAdmin;
 use App\Http\Middleware\RedirectIfNotOwner;
 use App\Http\Middleware\RedirectIfOwner;
 use App\Http\Middleware\RegistrationStep;
+use App\Http\Middleware\RequireOwnerApi;
+use App\Http\Middleware\RequireStaffPermission;
 use App\Http\Middleware\TenantCustomDomainMiddleware;
 use App\Http\Middleware\ApiVersioning;
 use Illuminate\Foundation\Application;
@@ -144,8 +146,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.guest' => RedirectIfAdmin::class,
 
             'owner'                  => RedirectIfNotOwner::class,
+            'owner.api'              => RequireOwnerApi::class,
             'owner.guest'            => RedirectIfOwner::class,
             'staff'                  => EnsureStaff::class,
+            'staff.permission'       => RequireStaffPermission::class,
             'check.owner.status'     => CheckOwnerStatus::class,
             'owner.permission'       => OwnerPermissionMiddleware::class,
             'owner.validity'         => OwnerValidity::class,

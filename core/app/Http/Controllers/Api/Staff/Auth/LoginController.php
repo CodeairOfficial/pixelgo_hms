@@ -49,5 +49,16 @@ class LoginController extends Controller
             'token_type' => 'Bearer',
         ]);
     }
+
+    /**
+     * Group 4 (FA-147/B08): staff logout. There was no logout
+     * method and no route, so staff tokens could never be revoked
+     * from the app. Deletes only the current access token.
+     */
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        return responseSuccess('logout_success', ['Logged out successfully']);
+    }
 }
 

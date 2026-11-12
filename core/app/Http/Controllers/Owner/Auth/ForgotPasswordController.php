@@ -73,6 +73,9 @@ class ForgotPasswordController extends Controller
         }
 
         $code = verificationCode(6);
+        // Group 4: one active code per email; a new send invalidates any
+        // prior code (including API-issued codes for the same email).
+        OwnerPasswordReset::where('email', $owner->email)->delete();
         $ownerPasswordReset = new OwnerPasswordReset();
         $ownerPasswordReset->email = $owner->email;
         $ownerPasswordReset->token = $code;

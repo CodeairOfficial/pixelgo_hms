@@ -7,10 +7,18 @@ use App\Models\PasswordReset;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 
 class ForgotPasswordController extends Controller
 {
+    /**
+     * Group 4: reset codes expire after 15 minutes (tightened from 1
+     * hour), are bound to the requested email, are stored hashed, and die
+     * on use. The code is never returned in a response.
+     */
+    public const RESET_CODE_TTL_MINUTES = 15;
+
     /**
      * Send reset code email
      *
@@ -44,11 +52,12 @@ class ForgotPasswordController extends Controller
         PasswordReset::where('email', $user->email)->delete();
 
         // Generate verification code
-        $code = verificationCode(6);
-        
+        $code = (string) verificationCode(6);
+
         $passwordReset = new PasswordReset();
         $passwordReset->email = $user->email;
-        $passwordReset->token = $code;
+        // Stored hashed: a database read alone must not yield a usable code.
+        $passwordReset->token = Hash::make($code);
         $passwordReset->created_at = Carbon::now();
         $passwordReset->save();
 
@@ -61,7 +70,9 @@ class ForgotPasswordController extends Controller
             'message' => 'Reset code sent successfully',
             'data' => [
                 'email' => $user->email,
-                'code' => $code // In production, don't send code in response
+                // Group 4: the code is NEVER returned in the response. The
+                // old response leaked it, so anyone could reset any
+                // account's password without access to its mailbox.
             ]
         ]);
     }
@@ -87,9 +98,7 @@ class ForgotPasswordController extends Controller
             ], 422);
         }
 
-        $reset = PasswordReset::where('token', $request->code)
-            ->where('email', $request->email)
-            ->first();
+        $reset = $this->findValidCode($request->email, (string) $request->code);
 
         if (!$reset) {
             return response()->json([
@@ -98,9 +107,8 @@ class ForgotPasswordController extends Controller
             ], 400);
         }
 
-        // Check if code is expired (1 hour)
-        $createdAt = Carbon::parse($reset->created_at);
-        if ($createdAt->diffInHours(Carbon::now()) > 1) {
+        // Check if code is expired (15 minutes)
+        if ($this->codeExpired($reset)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Verification code has expired'
@@ -139,10 +147,7 @@ class ForgotPasswordController extends Controller
             ], 422);
         }
 
-        $reset = PasswordReset::where('token', $request->token)
-            ->where('email', $request->email)
-            ->orderBy('created_at', 'desc')
-            ->first();
+        $reset = $this->findValidCode($request->email, (string) $request->token);
 
         if (!$reset) {
             return response()->json([
@@ -151,9 +156,8 @@ class ForgotPasswordController extends Controller
             ], 400);
         }
 
-        // Check if token is expired (1 hour)
-        $createdAt = Carbon::parse($reset->created_at);
-        if ($createdAt->diffInHours(Carbon::now()) > 1) {
+        // Check if token is expired (15 minutes)
+        if ($this->codeExpired($reset)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Reset token has expired'
@@ -179,6 +183,35 @@ class ForgotPasswordController extends Controller
             'success' => true,
             'message' => 'Password reset successfully'
         ]);
+    }
+
+    /**
+     * Find the reset row for this email whose hashed token matches the
+     * submitted code. Rows are email-bound: a code issued for another
+     * email never matches here.
+     */
+    protected function findValidCode(string $email, string $code): ?PasswordReset
+    {
+        $rows = PasswordReset::where('email', $email)->orderByDesc('created_at')->get();
+        foreach ($rows as $row) {
+            // Legacy rows hold plaintext or truncated (pre-Group 4,
+            // varchar(40)) tokens, which Hash::check rejects with a
+            // RuntimeException. Skip them instead of 500ing: they can
+            // never match a hashed lookup.
+            try {
+                if (Hash::check($code, $row->token)) {
+                    return $row;
+                }
+            } catch (\RuntimeException $e) {
+                continue;
+            }
+        }
+        return null;
+    }
+
+    protected function codeExpired(PasswordReset $row): bool
+    {
+        return Carbon::parse($row->created_at)->diffInMinutes(Carbon::now()) > self::RESET_CODE_TTL_MINUTES;
     }
 
     /**

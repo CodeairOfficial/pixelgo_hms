@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Staff;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessOutlet;
-use App\Models\ManageBookingRequest;
+use App\Models\GuestServiceRequest;
 use App\Models\Owner;
 use App\Models\Order;
 use App\Models\Kot;
@@ -48,10 +48,10 @@ class OperationsController extends Controller
     public function getOutlets(Request $request)
     {
         $user = auth()->user();
-        
-        // Retrieve all outlets under the parent owner
-        $parentOwnerId = $user->parent_id ?? $user->id;
-        $outlets = BusinessOutlet::where('owner_id', $parentOwnerId)->get();
+
+        // Group 4: only the staff member's authorised outlets (the
+        // staff_outlets pivot), never every outlet of the vendor.
+        $outlets = BusinessOutlet::whereIn('id', $user->authorisedOutletIds() ?: [0])->get();
 
         return responseSuccess('outlets_fetched', ['Outlets Retrieved'], [
             'current_outlet_id' => session('active_outlet_id', $user->outlet_id),
@@ -70,10 +70,25 @@ class OperationsController extends Controller
         }
 
         $user = auth()->user();
-        $outlet = BusinessOutlet::where('id', $request->outlet_id)->first();
+
+        // Group 4: the outlet must belong to the vendor AND be authorised
+        // for this staff member (staff_outlets pivot). The old lookup
+        // accepted ANY outlet id of ANY owner. An unauthorised switch is
+        // a 403, not a silent success.
+        $outlet = BusinessOutlet::where('id', $request->outlet_id)
+            ->where('owner_id', $user->parent_id ?: $user->id)
+            ->first();
 
         if (!$outlet) {
             return responseError('outlet_not_found', ['Invalid Outlet ID']);
+        }
+
+        if (!in_array($outlet->id, $user->authorisedOutletIds())) {
+            return response()->json([
+                'remark' => 'forbidden',
+                'status' => 'error',
+                'message' => ['error' => ['You are not assigned to this outlet']],
+            ], 403);
         }
 
         // Store active outlet context
@@ -86,10 +101,18 @@ class OperationsController extends Controller
 
     /**
      * Guest Request Operational Lifecycle: Submitted -> Assigned -> Accepted -> In-Progress -> Completed
+     *
+     * Group 4: rewired from the non-existent ManageBookingRequest model
+     * (every call 500d) to the real GuestServiceRequest model, WITH
+     * owner/outlet scoping in the same change. A staff member sees and
+     * touches only requests at hotels of their authorised outlets.
+     * Status mapping (API ints -> stored strings): 1 Accepted (assigned),
+     * 2 In-Progress, 3 Completed, 4 Cancelled.
      */
     public function getGuestRequests(Request $request)
     {
-        $requests = ManageBookingRequest::orderBy('id', 'desc')->paginate(15);
+        $user = auth()->user();
+        $requests = $this->scopedGuestRequests($user)->orderBy('id', 'desc')->paginate(15);
         return responseSuccess('requests_fetched', ['Guest Requests Fetched'], $requests);
     }
 
@@ -104,19 +127,20 @@ class OperationsController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $bookingReq = ManageBookingRequest::find($id);
-        if (!$bookingReq) {
+        // Scoped lookup: a request outside the staff member's outlets
+        // 404s exactly like a missing one (no existence leak).
+        $guestReq = $this->scopedGuestRequests(auth()->user())->where('id', $id)->first();
+        if (!$guestReq) {
             return responseError('not_found', ['Request not found']);
         }
 
-        $bookingReq->status = $request->status;
-        if ($request->notes) {
-            $bookingReq->staff_notes = $request->notes;
-        }
-        $bookingReq->assigned_staff_id = auth()->id();
-        $bookingReq->save();
-
-        $statusText = match((int)$request->status) {
+        $statusMap = [
+            1 => 'assigned',
+            2 => 'in_progress',
+            3 => 'completed',
+            4 => 'cancelled',
+        ];
+        $statusText = match((int) $request->status) {
             1 => 'Accepted',
             2 => 'In-Progress',
             3 => 'Completed',
@@ -124,10 +148,37 @@ class OperationsController extends Controller
             default => 'Updated'
         };
 
+        $guestReq->status = $statusMap[(int) $request->status];
+        // shortcut: there is no staff_notes column on
+        // guest_service_requests, so the notes param is accepted for
+        // forward compatibility but not stored. Adding the column is a
+        // one-column migration for a later group; silently overwriting
+        // the guest's `notes` with staff text would corrupt the request.
+        $guestReq->assigned_staff_id = auth()->id();
+        if ($guestReq->status === 'completed') {
+            $guestReq->completed_at = now();
+        }
+        $guestReq->save();
+
         return responseSuccess('status_updated', ["Request updated to {$statusText}"], [
-            'request' => $bookingReq,
+            'request' => $guestReq,
             'status_label' => $statusText
         ]);
+    }
+
+    /**
+     * Guest service requests visible to this staff member: the vendor's
+     * requests, limited to hotels of their authorised outlets. A staff
+     * member with no authorised outlets sees nothing.
+     */
+    protected function scopedGuestRequests(Owner $user)
+    {
+        $vendorId = $user->parent_id ?: $user->id;
+        $hotelIds = BusinessOutlet::whereIn('id', $user->authorisedOutletIds() ?: [0])
+            ->pluck('hotel_id')->all();
+
+        return GuestServiceRequest::where('owner_id', $vendorId)
+            ->whereIn('hotel_id', $hotelIds ?: [0]);
     }
 
     /**

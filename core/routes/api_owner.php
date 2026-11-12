@@ -3,7 +3,12 @@
 
 
 Route::post('login', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'login']);
+// Group 4 (FA-147/FA-148): the verify-code and reset endpoints were dead
+// (404). Throttling is the pre-existing RateLimitMiddleware (3/hour on
+// password paths); no extra route throttle added.
 Route::post('password/email', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'sendResetCodeEmail']);
+Route::post('password/verify-code', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'verifyCode']);
+Route::post('password/reset', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'resetPassword']);
 
 
 use App\Http\Controllers\Api\Owner\DomainController;
@@ -56,7 +61,13 @@ use App\Http\Controllers\Api\Owner\Restaurant\ReportController as RestoReportCon
 
 
 
-Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
+// Group 4 (FA-057): owner.api restricts this group to main-owner tokens
+// (a staff token could previously call every endpoint here), and
+// outlet.resolve:strict requires a resolvable outlet context on writes.
+Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group(function () {
+
+    // Group 4: owner logout was dead (method existed, no route).
+    Route::post('logout', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'logout']);
 
     Route::controller(App\Http\Controllers\Api\Owner\NotificationController::class)->prefix('notifications')->group(function () {
         Route::get('', 'index');
@@ -188,6 +199,8 @@ Route::middleware(['auth:sanctum', 'outlet.resolve'])->group(function () {
                 Route::get('edit/{id}', 'edit');
                 Route::post('save/{id?}', 'save');
                 Route::post('delete/{id}', 'delete');
+                // Group 4: seed the 11 default role templates (R&D §2.3).
+                Route::post('seed-templates', 'seedTemplates');
             });
 
             Route::name('hotel.')->prefix('hotel')->group(function () {

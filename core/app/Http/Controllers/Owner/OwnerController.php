@@ -668,10 +668,28 @@ class OwnerController extends Controller
         $ownerId = $owner ? $owner->id : 1;
         $parentId = $owner ? ($owner->parent_id ?: $owner->id) : 1;
 
-        $hotel = \App\Models\Hotel::where('id', $id)
+        // Group 4 (FA-054): the old unscoped `?? Hotel::find($id)` /
+        // `?? BusinessOutlet::find($id)` fallbacks let any owner or staff
+        // member switch into another vendor's hotel or outlet. The lookup
+        // is now strictly vendor-scoped, and a staff member is further
+        // limited to their authorised outlets (staff_outlets pivot).
+        $hotelQuery = \App\Models\Hotel::where('id', $id)
             ->where(function($q) use ($ownerId, $parentId) {
                 $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
-            })->first() ?? \App\Models\Hotel::find($id);
+            });
+        $outletQuery = \App\Models\BusinessOutlet::where('id', $id)
+            ->where(function($q) use ($ownerId, $parentId) {
+                $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
+            });
+
+        if ($owner && $owner->parent_id > 0) {
+            $authorisedOutletIds = $owner->authorisedOutletIds();
+            $authorisedHotelIds = \App\Models\BusinessOutlet::whereIn('id', $authorisedOutletIds)->pluck('hotel_id')->all();
+            $hotelQuery->whereIn('id', $authorisedHotelIds ?: [0]);
+            $outletQuery->whereIn('id', $authorisedOutletIds ?: [0]);
+        }
+
+        $hotel = $hotelQuery->first();
 
         if ($hotel) {
             session()->put('active_hotel_id', $hotel->id);
@@ -684,10 +702,7 @@ class OwnerController extends Controller
             return redirect()->route('owner.dashboard')->withNotify($notify);
         }
 
-        $outlet = \App\Models\BusinessOutlet::where('id', $id)
-            ->where(function($q) use ($ownerId, $parentId) {
-                $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
-            })->first() ?? \App\Models\BusinessOutlet::find($id);
+        $outlet = $outletQuery->first();
 
         if ($outlet) {
             session()->put('active_outlet_id', $outlet->id);
