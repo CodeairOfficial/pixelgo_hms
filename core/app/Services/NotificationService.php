@@ -79,7 +79,7 @@ class NotificationService
         try {
             if (empty($tokens)) return;
 
-            $credentialsFilePath = storage_path(env('FIREBASE_CREDENTIALS_PATH', 'storage/app/firebase/firebase_credentials.json'));
+            $credentialsFilePath = storage_path(env('FIREBASE_CREDENTIALS_PATH', 'app/firebase/firebase_credentials.json'));
 
             if (!file_exists($credentialsFilePath)) {
                 \Log::info("FCM v1 Notification skipped: Missing firebase_credentials.json at $credentialsFilePath");

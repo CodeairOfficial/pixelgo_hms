@@ -1219,3 +1219,920 @@ change. The unused `innerBoxIsScrolled` builder parameter is now
   vendor-detail-collapsed2.png (shipped state) + report.json. NOT
   pushed (redesign agent owns beta push timing), no version bump,
   no release. No Group 1/2 payment files touched. No backend change.
+
+## 17. Post-gate fixes (2026-11-12 ~21:07–21:35 IST, beta, NOT pushed)
+
+Gate verdict was BLOCKED on 8 items (gate log
+~/workspace/pixelgo-hms/fake-api-audit/gate-run-log-2026-11-12.md).
+This session did the items fixable in code/config without the user's
+dashboard, console, or product decisions. No questions asked, per the
+user's order. Ponytail followed (deletion only, no new logic, no new
+test needed — trivial change; verification is live, below).
+
+### 17.1 Gate blocker 1 FIXED — owner staff login-as impersonation DELETED
+
+`GET staff/login/{id}` (routes/owner.php) let any authenticated owner
+become ANY owner account via `loginUsingId` with no ownership check,
+no audit log, no banner, no expiry (cross-tenant privilege
+escalation). Group 1 had already deleted the API equivalents
+(FA-019/FA-029) and left only this web route. Deleted, the secure
+default — the flow is a support convenience, not load-bearing (staff
+CRUD, roles, and sign-in all work without it).
+
+Commit 3dbb3c316 (beta, NOT pushed), 3 files, +3/−13:
+- `core/routes/owner.php` — route line removed; NOTE comment added in
+  the same words as the Group 1 API removals.
+- `core/app/Http/Controllers/Owner/StaffController.php` — `login()`
+  method removed, plus the now-unused `Auth` import.
+- `core/resources/views/owner/staff/index.blade.php` — the Login
+  button block removed. (The blade called
+  `route('owner.staff.login', ...)`; leaving it would have 500d the
+  whole staff list once the route was gone.)
+
+NOT touched (out of scope): admin login-as routes
+(`Admin\ManageOwnersController:590`, `ManageResellersController:200`,
+`ManageUsersController:204`, admin login-as-guest) — separate admin
+feature, not flagged by the gate.
+
+### 17.2 Gate blocker 5 FIXED in workdir — APP_DEBUG / Debugbar off
+
+`core/.env`: `APP_DEBUG=true` → `false`, plus
+`DEBUGBAR_ENABLED=false`. `APP_ENV` left at `local` (not part of the
+gate item; changing it could alter other behaviour). `.env` is
+gitignored, so this change is workdir-only and is NOT in commit
+3dbb3c316 — the live server's `.env` is the user's hands when he
+deploys.
+
+Verified: `config('app.debug')` = false,
+`config('debugbar.enabled')` = false (tinker); rendered staff page
+HTML contains 0 `debugbar` markers.
+
+### 17.3 State found on arrival — another VM wipe had struck
+
+Since the gate (~19:43 IST wipe): the :8001 server was down and all
+8 Stage 1 migrations were Pending again (DB re-imported from the
+pre-Stage-1 dump; `notifications` and `demo_requests` tables
+missing). Restored per the gate's sanctioned single-migration
+procedure only (no full migrate): each of the 8 migrations run
+individually with `--path` + `--force`, then `view:clear`. All 8
+recorded (batches 221–228). :8001 restarted. The watchdog gap itself
+(recovery does not re-apply the migrations) is STILL OPEN — that fix
+is a parent/user decision, not this session's.
+
+### 17.4 Re-verification (live, :8001)
+
+Adapted Group 5 verify to :8001 (BASE pixelgo.local + `--resolve` +
+`no_proxy`; script at /tmp/postgate-g5-verify.sh): **27 PASS / 5
+FAIL**. The 5 fails are all previously adjudicated, no new product
+failure:
+- V7a/b/c — `api/user/banquets/check-availability` route removed by
+  Group 9's sweep (SUPERSEDED; error body confirms "route could not
+  be found").
+- V10 + V10b — bare-host `pixelgo.local/booking/summary` 404s by
+  design (no tenant without a subdomain). The gate's prose said
+  28/4; the script counts V10 and V10b separately, so 27/5 is the
+  same result.
+- The two previously fixed 500s are confirmed fixed: V5/V5b PASS
+  (`POST /api/booking-request/send` → 200 `booking_request`, detail
+  total 2242). Vendor login wall re-checked manually with temporary
+  `APP_URL=http://pixelgo.local:8001` (restored afterwards + server
+  restarted): `destiny.pixelgo.local/booking/summary?ref=G5LOOKUP001`
+  → **200 with the "Vendor Login" wall**.
+- Staff/owner endpoints: owner web login (g10-owner@test.local)
+  → 302 to dashboard; `GET vendor/staff` → **200 "All Staff"**,
+  0 `staff/login` references, 0 `debugbar` markers in HTML;
+  authenticated `GET vendor/staff/login/31` → **404**. `route:list`
+  shows no `owner.staff.login` route. `php -l` clean on all three
+  edited files. Fixture owner's `setup_step` set to 5 via tinker so
+  the session could pass `CheckStep` (test-only fixture setup).
+
+Harness mistakes, owned: (1) first G5 run went 4/28 — my `NOPROXY`
+value carried literal quotes, so every curl went to the egress proxy
+(000s). (2) the fix for that used an unquoted `*`, which
+glob-expanded into the home-dir file list and hung one curl ~17 min
+(no timeout); killed it, fixed with `no_proxy` env + `--max-time 30`
+on the script's curls; third run 27/5 clean. (3) `git commit
+--no-ansi` is not a git flag — retried without it. (4) inline
+tinker `--execute` quoting failed for the setup_step update; used the
+file-based `require` pattern instead (same as the fixtures).
+
+Ub gates: dryer "No source files to analyze" exit 0; mutator
+`--scan` exit 0; crapper exit 0 (it only scanned minified JS assets,
+nothing to do with the PHP deletions; its `core/.metrics` output was
+removed afterwards).
+
+### 17.5 Still open — needs the user's hands or a decision (NOT done here)
+
+- V20 gateway KYC — Razorpay TEST merchant lacks the Route feature
+  (his dashboard action, or test V20 against the production
+  merchant; never live keys for testing).
+- Firebase — pixelgohms service-account JSON missing; vendor
+  viserlab `firebase_config` still in place; no Web/iOS apps; live
+  FCM delivery unproven (needs his console actions + a real device).
+- allow_guest_site — all 4 real plans are 0; no real vendor public
+  site renders (product decision: which plans get it).
+- Gateway credentials plaintext at rest — needs a data migration
+  (team).
+- G3 double-refund edge — transient confirmation-fetch failure can
+  trigger a second refund on cancel retry (product hardening /
+  decision).
+- GuestAccount-vs-Guest login unification (product decision).
+- Watchdog recovery drops Stage 1 migrations on every VM wipe
+  (parent/user decision on the fix).
+- Webhook secret match to the dashboard secret (unverified).
+- Groups 7+8+9 exit criterion — Flutter-web check at 390px with a
+  real staff account: BLOCKED for this session. A subagent cannot do
+  live-browser work, and it needs a real staff account plus a real
+  browser render at 390px. Parent step, on his machine.
+
+### 17.6 Git
+
+- Commit on beta (this session): 3dbb3c316, login-as deletion only
+  (3 files, +3/−13). NOT pushed (PixelGo rule — user pushes).
+  Pre-existing dirty file
+  `mobile-apps/shared_core/analysis_options.yaml` untouched.
+  `.env` (APP_DEBUG fix) untracked by design — see §17.2.
+
+## 18. Firebase setup — agent attempt (2026-11-12 ~21:52 IST, beta, NOT pushed)
+
+User order via parent: do the Firebase setup ourselves instead of handing
+him a to-do list. This agent is a subagent: it CANNOT do live-browser work
+(no browser tools, no Firebase Console sign-in). Everything doable from the
+shell was done; the console steps are blocked and handed back with exact
+paths. No app code changed.
+
+### 18.1 Before-state (all verified firsthand this session)
+
+- `core/storage/app/firebase/` did NOT exist. Created the empty directory
+  (`mkdir -p`); the JSON file itself is still missing.
+- `.env` (workdir core): `FIREBASE_PROJECT_ID=pixelgohms`,
+  `FIREBASE_CREDENTIALS_PATH=storage/app/firebase/firebase_credentials.json`,
+  and a `FIREBASE_VAPID_KEY` is ALREADY set (value not recorded here).
+  The VAPID key being present suggests a Web app may already exist in
+  the pixelgohms project — the browser agent must check before creating
+  a new one.
+- Local DB `u707957660_hms`, `general_settings` id=1:
+  `firebase_config` projectId = `viserlab-global-app-eaedd`, length 323
+  chars, has appId. Still the vendor project.
+- Both `GoogleService-Info.plist` files missing:
+  `mobile-apps/customer_app/ios/Runner/` and
+  `mobile-apps/vendor_app/ios/Runner/` (both Runner dirs exist).
+- No `push_config.json` anywhere in the workdir.
+- Tooling: NO `firebase` CLI, NO `gcloud`, NO `gsutil` on this VM.
+  No `~/.config/gcloud`, no `~/.config/firebase`, no application-default
+  credentials. There is NO CLI route to Firebase from this VM: creating
+  a service-account key requires the console with the user's Google
+  login, which lives only in the live browser's saved session.
+
+### 18.2 Discovery: the service-account JSON is read from TWO places
+
+Both must get the downloaded file (same JSON, two filenames):
+
+1. `core/storage/app/firebase/firebase_credentials.json` — read by
+   `app/Services/NotificationService.php:82` via
+   `storage_path(env('FIREBASE_CREDENTIALS_PATH', ...))`. This is the
+   path the `.env` points to.
+2. `core/public/assets/admin/push_config.json` — read by
+   `app/Notify/Push.php:85` via `getFilePath('pushConfig')`
+   (`app/Constants/FileInfo.php:84`: pushConfig path = `assets/admin`).
+   Push.php is the actual FCM v1 sender; it takes `project_id` from the
+   service-account file itself (Group 6 FA-063). The admin panel upload
+   (`Admin/NotificationController.php:370`, also the Api copy) saves an
+   uploaded file to exactly this path, so placing it by hand is
+   equivalent to the admin upload.
+
+### 18.3 `firebase_config` shape (for the DB update)
+
+`GeneralSetting` casts `firebase_config` to object. The admin form
+(`resources/views/admin/notification/push_setting.blade.php`) has one
+field each: apiKey, authDomain, projectId, storageBucket,
+messagingSenderId, appId, measurementId. Once the real Web app config
+is in hand, update the LOCAL DB only:
+
+```sql
+UPDATE general_settings SET firebase_config = JSON_OBJECT(
+  'apiKey','...','authDomain','...','projectId','pixelgohms',
+  'storageBucket','...','messagingSenderId','...','appId','...',
+  'measurementId','...') WHERE id=1;
+SELECT JSON_UNQUOTE(JSON_EXTRACT(firebase_config,'$.projectId'))
+  FROM general_settings WHERE id=1;
+-- must return: pixelgohms
+```
+
+Do NOT touch the production database (not reachable from here).
+
+### 18.4 Blocked: console steps for the browser agent (parent to route)
+
+Sign in at console.firebase.google.com as sunmughan@gmail.com (saved
+Google login; if a one-time code is demanded, use "Try another way" ->
+phone/tablet prompt, never ask the user for the code). Project:
+pixelgohms. If the project is not visible under that account, stop and
+report exactly what is seen.
+
+1. Project settings (gear) -> Service accounts -> Generate new private
+   key -> download the JSON. Place it at BOTH paths in §18.2. Verify:
+   `php -r` json_decode + `project_id` == `pixelgohms`, and both files
+   exist. This is the LOCAL workdir copy only.
+2. Project settings -> Your apps: check whether a Web app already
+   exists (VAPID key in .env hints yes). If none, Add app -> Web.
+   Copy the config object and apply §18.3, then read back and verify
+   projectId == pixelgohms.
+3. Your apps -> Add app -> iOS, twice, bundle IDs taken from the
+   Android `google-services.json` files (verified in-repo):
+   customer `com.pixelgo.guest`, vendor `com.pixelgohms.vendor`.
+   Download each `GoogleService-Info.plist` and place at
+   `mobile-apps/customer_app/ios/Runner/GoogleService-Info.plist` and
+   `mobile-apps/vendor_app/ios/Runner/GoogleService-Info.plist`.
+   Verify both exist.
+4. No code changes needed for any of the above (ponytail: smallest
+   change; config-only work).
+
+### 18.5 Left for the user (genuinely needs his hands)
+
+- Production server copy: place the same service-account JSON at
+  `core/storage/app/firebase/firebase_credentials.json` on the live
+  server AND upload it via the admin panel (Notification -> push
+  settings, the push_config.json upload) so Push.php finds it there.
+  The local file will be ready to copy once the browser agent
+  downloads it. Also set `FIREBASE_PROJECT_ID=pixelgohms` in the live
+  server `.env` if not already set. Agents have no VPS access.
+- Real-device FCM test: fresh vendor + customer builds on his phone,
+  guest test booking + payment, push must arrive for
+  payment_received / booking_confirmed / booking_cancelled. Needs his
+  phone and fresh builds; not attempted here.
+
+## 19. allow_guest_site = 1 for ALL real plans — gate item 4 (2026-11-12 ~21:52 IST, beta, NOT pushed)
+
+User decision: "guest website sabhi plans me honge" (guest websites in all plans). Data change only, no code change, local workdir DB only. Agents never push for PixelGo.
+
+### 19.1 Before-state (read firsthand from the DB)
+
+`plans` (the SaaS plans; `allow_guest_site` added by old migration
+2025_12_29_042218, NOT a Stage-1 migration):
+
+| id | name | slug | allow_guest_site |
+|----|------|------|------------------|
+| 1 | Starter | starter | 0 |
+| 2 | Pro | pro | 0 |
+| 3 | Basic Hotel Plan | basic-hotel-plan | 0 |
+| 5 | Premium Multi-Business Plan | premium-multi-business-plan | 0 |
+
+No 'G10 Test Plan' row exists in `plans` (the G10 fixture plan is
+gone with the fixture cleanup; nothing to leave alone). The
+`business_plans` table is a different concept (product bundles, no
+allow_guest_site column) and was not touched.
+
+### 19.2 Flip + read-back (verified)
+
+`UPDATE plans SET allow_guest_site = 1 WHERE id IN (1,2,3,5);`
+Read-back: all four rows = 1. Owner-to-plan link is `owners.plan_id`;
+only owner 1 is on a real plan (Starter, id 1). Owner 29 has
+plan_id NULL; owner 30 has plan_id 6 (no such plan row).
+
+### 19.3 Render verification (live, :8001, APP_URL temporarily pixelgo.local:8001)
+
+:8001 was down on arrival; started from workdir core. APP_URL was
+temporarily set to http://pixelgo.local:8001 (per §17.4 precedent)
+because TenantCustomDomainMiddleware resolves the main domain from
+config('app.url'); restored byte-identical afterwards (diff clean)
+and the server restarted — root 200 after restore.
+
+Real vendors found from the DB (no invented fixtures):
+- owner 1 / Starter: `destiny` (hotel 1, Scheme 78, 4 room types),
+  `hotela` (hotel 13, QA Hotel A, 0 room types).
+- owner 29 / plan NULL: `grandindian` (hotel 54, Grand Palace, 5 room types).
+
+Results (curl with --resolve + no_proxy):
+- hotela.pixelgo.local:8001/ → 200 vendor homepage, Book Now, no wall.
+- hotela.pixelgo.local:8001/rooms → 200 "Our Rooms", no wall
+  (empty list — hotel 13 has no room types).
+- hotela.pixelgo.local:8001/book → 200 "Book Your Stay" booking
+  form (check-in / check-out / guests / Search Rooms), no wall.
+- grandindian.pixelgo.local:8001/rooms → 200 **Vendor Login wall**
+  (control case: plan NULL → wall. Proves the plan gate is what
+  opens/closes the site; flipped-plan vendors are open, unplanned
+  vendors stay walled).
+
+### 19.4 NOT verifiable on a flipped-plan vendor (pre-existing, open)
+
+- Rooms WITH entries: the only flipped-plan hotel with room types
+  is destiny/hotel 1 (Deluxe Rooms, Corporate Rooms, Couple Rooms,
+  Suite). Its /rooms, /book and /booking/summary all 500 with
+  `View [templates.luxury.layouts.frontend] not found`. Root cause:
+  destiny's website uses template `luxury` (templates.id 2), but
+  `resources/views/templates/` contains ONLY `basic` — the luxury
+  template directory was never committed to this repo (git ls-files
+  shows basic only) and does not exist in the :8000 copy either.
+  Restoring/creating a whole luxury template is out of scope for a
+  data flip; it is a missing asset, not a flag problem.
+- destiny /booking/summary (GuestDomainMiddleware route group):
+  hotel 1 has `hotel_settings.guest_site_enabled = 0`, a SECOND,
+  hotel-level gate independent of the plan flag. That middleware
+  returns the login wall, and the wall 500s there because the
+  Template namespace is not registered on that path (the gate's
+  namespace fix covers only TenantCustomDomainMiddleware's wall).
+  Pre-existing; needs a code fix, not a flag.
+
+### 19.5 Side discovery: Stage-1 migrations were missing AGAIN
+
+On arrival the DB was back in the pre-Stage-1 state: zero
+2026_11_* rows in `migrations`, MAX(batch) = 220,
+`notifications` and `demo_requests` tables missing — another VM
+wipe re-imported the dump after §17.3's re-application. Restored
+per the gate's sanctioned single-migration procedure only (no full
+migrate): all 8 run individually with --path + --force, then
+view:clear. All 8 DONE, recorded batches 221–228 (same as §17.3).
+This also restored the Group 10 `room_types.slug` column + backfill
+(deluxe-rooms, corporate-rooms, couple-rooms, suite) — without it
+every rooms page 500d on a null slug. The watchdog gap (recovery
+does not re-apply the migrations) is STILL OPEN — parent/user
+decision, not this session's.
+
+### 19.6 Left for the user / parent (NOT done here)
+
+- The flip is LOCAL workdir DB only. The live server's `plans`
+  table still has all four at 0 until he applies it there at deploy
+  (he pushes + deploys himself).
+- `luxury` template missing (see 19.4): destiny's guest site cannot
+  render room/booking pages until the template exists or the website
+  is pointed at `basic`. Needs his word on which.
+- Hotel-level `guest_site_enabled = 0` for hotel 1 (destiny) still
+  walls the GuestDomainMiddleware routes (/booking/summary etc.)
+  even with the plan flag at 1; and that wall 500s. Needs a code
+  decision (flip the hotel setting, and/or register the Template
+  namespace in GuestDomainMiddleware's wall path).
+- No code changed, nothing committed, nothing pushed in this run.
+
+## 20. Guest website rebuild — isolation design FIRST, then build (2026-11-12 ~22:20 IST, beta, NOT pushed)
+
+User's words, 22:16 IST: "5 business hai aur tu generic website dikha rha hai. vendor ka jo
+business model enable hoga wo book hoga aur multi property hoga same business model ka for
+example multiple hotels hai to location selection me uske outlets select krne k option bhi
+honge" + "sirf hotel hi book krwaega? baaki business model...?" Then scope correction,
+22:18 IST: "agar website pe jaega to sb website ka unka header and footer dena hoga poora cms
+dena hoga" / "this is not a simple fucking shit". Then 22:19 IST: building se PEHLE poora
+core samajh ke isolation design dikhana hai — har business model, har property, har branch
+ka isolation guest website pe, CMS me, operations me. Koi chipkane wala patch nahi.
+
+This section is the design. The build that follows it is section 21. Nothing below is
+assumed: every claim names the file/table it was read from.
+
+### 20.1 The 5 business models (from code, not guessed)
+
+`hotel | restaurant | bar | banquet | resort`. Defined in:
+- Migration `2026_07_08_000001_create_vendor_website_modules.php` (comment on
+  `vendor_website_modules.module`).
+- `routes/vendor.php` (`$modules = ['hotel','restaurant','bar','banquet','resort']`,
+  dynamic routes `/hotel` … `/resort`).
+- `VendorWebsiteModule::getLabelAttribute()` (Hotel, Restaurant, Bar, Banquet Hall, Resort).
+- `owners.business_modes` JSON (owner 1 and 29: all 5; owner 30: hotel+restaurant).
+- `BusinessOutlet.module` enum is WIDER: hotel, restaurant, bar, banquet, resort, pos,
+  spa, gym, laundry, other (10 values). The website only exposes the first 5.
+
+How a vendor enables a model: `vendor_website_modules` rows (website_id, module, hotel_id,
+section_name, section_slug, section_description, hero_image, is_active, sort_order; unique
+website_id+module). Owner enables them in the panel via WebsiteBuilder setup
+(`storeSetup`: every business mode defaults ENABLED unless unchecked) and later via
+`moduleUpdate` (name/slug/description/hero_image) + `moduleOutletSync` (outlet links).
+`VendorWebsite::activeModules()` = is_active rows. `website_type` is 'unified' for all 3
+real websites (one site, many modules) — there is no per-module website row.
+
+### 20.2 How the core is actually built (read firsthand)
+
+TWO parallel guest-site systems share one subdomain. This is the single most important
+fact in the whole design:
+
+- **System A (live home/module/rooms/book)** — `routes/vendor.php`, domain-constrained
+  (subdomain + custom-domain groups). Middleware: web group `TenantCustomDomainMiddleware`
+  (resolves subdomain/custom domain → VendorWebsite active-only → plan gate
+  `allow_guest_site` → vendor login wall → `resolveActiveModule()` from the first URL
+  segment, else first active module → `VendorContext::setContext()` (singleton,
+  `AppServiceProvider:41`) → shares `currentWebsite` / `vendorWebsite` /
+  `websiteModules` / `activeModule` / `currentHotel` → registers the `theme` view
+  namespace to the website's template slug dir, falls back to `basic` when the dir is
+  missing). Controller `VendorWebsiteController` renders `theme::*` (basic template).
+  Routes: `/` (index → first active module's page when modules exist, else
+  `theme::index`), `/{hotel|restaurant|bar|banquet|resort}` (404 when that module is
+  not active), `/rooms`, `/rooms/{slug}`, `/about`, `/contact`, `/book/{room_id?}`,
+  guest auth + dashboard, `/{slug}` CMS page (published `WebsitePage` only).
+  Booking here is HOTEL-ONLY (RoomType by hotel_id).
+- **System B (offers/stories/outlets/experiences/booking KYC-checkout-summary/page)**
+  — `routes/web.php:74` group with `GuestDomainMiddleware`, NO domain constraint.
+  That middleware re-resolves the tenant from the host itself (subdomain split on '.'),
+  sets `VendorContext` AGAIN, forces `session('template') = 'vendor-sites'`, sets
+  `session('tenant_owner_id')` (collapsing child owner → parent_id), sets
+  `session('active_hotel_id')`, and walls on `hotel_settings.guest_site_enabled`.
+  Controller `PublicWebsiteController` renders `vendor-sites.*` (the luxury gold
+  theme: `vendor-sites/layout/app.blade.php`, header/footer partials). Its booking
+  flow is also HOTEL-ONLY (RoomType → `GuestBookingController::createPendingBooking`
+  → real PENDING Booking → Razorpay checkout → summary by booking_number).
+  Group 10 fixed its cross-owner leaks (`?? 1` defaults, `RoomType::first()`
+  fallbacks, fabricated pages) — every action now 404s without a tenant.
+
+The layout the user saw (`templates/basic/layouts/frontend.blade.php`, 981 lines) is the
+PLATFORM Mistral layout: PixelGo logo + Platform/Modules/Blog/FAQ/Contact nav + "Book a
+demo" CTA + platform footer (Build with us / Dive deeper / Company + "PixelGo HMS ©
+2026" + PIXELGO wordmark). It is shared by platform pages AND vendor pages — the header
+and footer are hardcoded HTML, not sections. That is why a vendor subdomain renders a
+platform page. `basic/partials/header.blade.php` + `footer.blade.php` exist but NOTHING
+references them (dead partials).
+
+### 20.3 The entities: property / branch / outlet (what each one is)
+
+- **Owner (`owners`)** = the vendor account. `parent_id` 0 = main vendor; >0 = a staff
+  account under that vendor (there is NO separate Staff model; staff log in as owners
+  with parent_id set). `business_modes` JSON, `single_business_mode_locked`,
+  `allowed_outlets` (legacy JSON, NULL on all 3 real owners), `allowed_hotel_ids`
+  (legacy JSON), `plan_id`, `reseller_id`.
+- **Hotel (`hotels`)** = the PROPERTY per business model. One row per model per vendor:
+  owner 29 has 54 Grand Palace Hotel (hotel), 55 Spice Route Restaurant (restaurant),
+  56 SkyLounge Bar (bar), 57 Imperial Banquet Hall (banquet), 58 Serenity Resort & Spa
+  (resort). Columns: owner_id, name, slug, `business_type`, city_id, location_id,
+  is_default, status, currency. Relations per model: resortSetting/resortPackages/
+  resortActivities/resortBookings, eventVenues/eventPackages/eventBookings,
+  barItems/barOrders, restaurantOrders/restaurantItems, roomTypes/rooms/bookings,
+  carParkingZones.
+- **BusinessOutlet (`business_outlets`)** = the BRANCH / physical location. Owner 29
+  has 2 per model, all active: 81 Grand Palace - Marine Drive, 82 Grand Palace -
+  Bandra; 83 Spice Route - Colaba, 84 Spice Route - Andheri; 85 SkyLounge - Rooftop,
+  86 SkyLounge - Underground; 87 Imperial Banquet - Worli, 88 Imperial Banquet -
+  Powai; 89 Serenity Resort - Lonavala, 90 Serenity Resort - Alibaug. Columns:
+  owner_id, module (10-value enum), name, business_name, email, phone, address,
+  city/state/country/postal_code, logo, website, description, hotel_id, is_default,
+  is_active, settings JSON, currency, timezone, upi. Accessors: display_name,
+  full_address, contact_info. Scopes: active, module, default.
+- **Link tables**: `vendor_website_module_outlets` (website_module_id, outlet_id,
+  is_primary, sort_order; unique pair) — which branches a module page shows.
+  `VendorWebsiteModule::outlet_list` = active outlets via this pivot, ordered.
+- **Bookings / room types carry the full isolation key**: `bookings` has owner_id +
+  hotel_id + outlet_id; `room_types` has owner_id + hotel_id + outlet_id. Hotel 54's
+  5 room types (Deluxe 5000, Premium Suite 12000, Executive 8000, Maharaja Suite
+  25000, Family Room 6500) ALL have outlet_id = 81 (Marine Drive). Outlet 82
+  (Bandra) has NO room types — it cannot take a stay booking until the owner adds
+  rooms to it. Hotels 55–58 (restaurant/bar/banquet/resort) have ZERO room types.
+- **Website row (`vendor_websites`)** carries branding the template ignores today:
+  logo_image, favicon, primary #1a237e / secondary #ff6f00 / accent #28a745 /
+  background #ffffff / text #333333 (grandindian's real values), custom_css,
+  custom_js, seo_title, seo_description, `allow_guest_booking` (default true),
+  `hotel_id` (primary property), `outlet_id`, `template_id` (1 = basic, 2 = luxury).
+- **Business name per model**: `owner_business_settings` (owner_id, module, outlet_id,
+  business_name, address object). Owner 29 has only hotel ("Grand Indian Hotel") +
+  restaurant ("Grand Indian Restaurant") rows; bar/banquet/resort have NO rows, so
+  those modules fall back to the Hotel name (SkyLounge Bar etc.).
+
+### 20.4 Isolation design — layer by layer (verdict: exists / partial / missing)
+
+**L1 — Tenant (which vendor's site is this?). EXISTS, but doubled.**
+Subdomain/custom-domain → one active VendorWebsite → plan gate → VendorContext
+singleton + View shares. Verified: grandindian (plan NULL) walls to Vendor Login;
+hotela (plan 1, allow 1) renders. BUT two resolvers run on one request
+(TenantCustomDomainMiddleware in the web group + GuestDomainMiddleware in the web.php
+route group) and they disagree: session `template` ends up 'vendor-sites' (GuestDomain)
+while `activeTemplateName()` returns the website's template slug ('basic') because it
+checks VendorContext FIRST; `tenant_owner_id` collapses child→parent while
+VendorContext keeps the website owner. DECISION: the subdomain shell built in §21
+reads ONLY VendorContext + the middleware's View shares (`$currentWebsite`,
+`$websiteModules`, `$activeModule`) as the single source of truth. Merging the two
+middlewares into one resolver is a separate refactor, NOT this build.
+
+**L2 — Business model (which of the 5 may this site show/book?). EXISTS for display,
+MISSING for booking on 3 of 5.**
+Display: module routes 404 when inactive; `modulePage()` maps module → blade;
+outlets come only through the module's pivot. Booking: hotel + resort have the
+rooms/book flow; restaurant's "Make a Reservation" links to /contact; bar and
+banquet have NO call-to-action at all; restaurant blade says "Coming Soon" for
+menu/ordering. DECISION (§21): hotel/resort keep the rooms flow; restaurant/bar/
+banquet get a real guest booking-request flow (GET/POST `/{module}/book`, new
+`module_book` blade) that writes a real `BookingRequest` row (owner_id, hotel_id =
+module hotel, check_in = requested date, total_adult = party size, contact_info
+JSON {module, outlet_id, time, name, phone, email, notes}, status pending). The
+owner already manages booking requests in the panel
+(`Owner\ManageBookingRequestController`: list / approve / assignRoom / cancel) and
+approve() copies contact_info onto the created Booking — so the request plugs into
+an existing owner workflow with NO new table and NO migration. `shortcut:` the
+request has no payment and no availability check; the owner confirms manually, and
+the confirmation page says exactly that. Approval-to-booking for a room-less
+request is hotel-shaped (assignRoom) and is a known follow-up, not faked here.
+
+**L3 — Property / branch (which hotel/outlet?). EXISTS in data, PARTIAL in the UI.**
+Data: hotels per model, outlets per module via pivot, room_types.outlet_id,
+bookings.outlet_id. UI today: module blades list outlets as cards (name/address/
+phone/email) but with NO booking action attached; rooms/book pages have NO outlet
+selector at all; the guest checkout (`createPendingBooking`) takes no outlet
+parameter (outlet is derivable from the chosen room_type). DECISION (§21):
+per-outlet Book buttons on every module page (hotel/resort → `/rooms?outlet={id}`;
+restaurant/bar/banquet → `/{module}/book?outlet={id}`); `rooms()` filters by
+`?outlet=` (RoomType where outlet_id); `book()` shows an outlet `<select>` from
+the active module's outlets and carries it to `/rooms` as a query param.
+
+**L4 — CMS (vendor-owned content). EXISTS in the panel, NOT WIRED to the live
+theme.**
+Owner panel (`routes/owner.php:637`, `WebsiteBuilderController`, 927 lines) is a FULL
+CMS: dashboard, setup (subdomain + template + modules + outlets), settings
+(logo_light/dark, logo_height, utility bar phone/address/announcement, currency,
+footer_description, SMTP, stay instructions), sections (page_key + section_key:
+hero/offers/legacy/rooms/experiences/outlets/stories/reviews — badge/title/subtitle/
+body/images), menus (multilevel, header_offcanvas / footer_col1 / footer_col2),
+subscribers, offers, experiences, stories, outlets, module update/outlet-sync/
+reorder, pages CRUD (`WebsitePage`: title/slug/content/template_type/seo/
+featured_image/display_in_menu/is_published), features, testimonials, sliders,
+FAQs, brands. Admin has NO website management (nothing in routes/admin.php).
+What the live `theme::index` actually uses: sliders, testimonials, FAQs, modules
+grid, seo fields. What it IGNORES: vendor_website_sections, menus, website
+colours/logo, settings (phone/address/footer). Real data today: sections exist ONLY
+for owner 1 (6 rows, Taj-flavoured demo copy: "Where Legends Live in Luxury",
+"Bukhara", "Wasabi"); owner 29 has NONE. Menus: 0 rows for EVERY owner. Sliders:
+owner 29 has 1 (Hero Slider, hotel 54, active); testimonials 2, FAQs 2, coupons 4
+(all owner 29). `WebsitePage`: owner 29 has 1 published ("About Us").
+DECISION (§21): wire the existing CMS into the live theme — sections hero row into
+the index hero (fallback: vendor identity); menus into header/footer nav (fallback:
+active modules + About + Contact + Outlets); website colours/logo + settings
+phone/address/footer into header/footer/hero. NO new CMS tables, NO seeding of
+sections/menus/modules for any vendor (never invent content). A vendor with no
+sections gets the module/website-data hero; a vendor with no menus gets the
+module nav; a vendor with no modules (hotela, destiny) gets vendor identity +
+their REAL hotels as property cards, never the platform hero.
+
+**L5 — Operations (vendor panel / staff / admin). EXISTS for staff branches,
+HOLE in website-module management.**
+`Owner::authorisedOutletIds()` (Group 4) is the single source of truth: main owner
+(parent_id 0) = every outlet of the vendor; staff (parent_id > 0) = `staff_outlets`
+pivot (per-hotel rows, or per-outlet rows) + legacy `allowed_hotel_ids` fallback;
+no assignment = NO access (strict). `getCurrentHotelId()` /
+`getCurrentOutletId()` verify session/header ids against the owner +
+`activeBusinessMode()` (session active_mode, else owner's first business_mode).
+`HotelSetting` adds per-property gates: `guest_site_enabled` (hotel 1 = 0, hotels
+54–58 = 1), `guest_restaurant_enabled` (default 1), `theme_template_id`.
+HOLE (verified, fixing in §21): `WebsiteBuilderController::moduleUpdate`,
+`moduleOutletSync` and `moduleReorder` load the module by id ONLY
+(`VendorWebsiteModule::findOrFail($moduleId)`) with NO check that it belongs to
+the authenticated owner's website — any logged-in owner can edit any vendor's
+module/outlet mapping by id (IDOR). Fix: scope every one of those lookups through
+the owner's website (`whereHas('website', owner_id = authOwner()->id)`).
+Second hole (verified, fixing in §21): `WebsiteBuilderController::getWebsiteSetting`
+`firstOrCreate`s a row seeded with TAJ copy (Shamiana breakfast, Bukhara, Aer
+Lounge) for every owner with no settings yet — fabricated content written into
+the vendor's own settings table. (Group 10 W42 fixed the public-side equivalent
+in PublicWebsiteController::getSettings; the panel side was missed.) Fix: seed
+only the generic govt-ID instruction, nothing named after another hotel.
+
+### 20.5 Other holes found while reading (stated plainly)
+
+(a) `activeTemplateName()` (helpers.php:67) has NO fallback when the template dir is
+missing: destiny (template_id 2 = luxury, `resources/views/templates/luxury/` does
+NOT exist) 500s "View [templates.luxury.layouts.frontend] not found" on /rooms,
+/book, /booking/summary. The `theme` namespace (TenantCustomDomainMiddleware) DOES
+fall back to basic; the `Template` namespace (ActiveTemplateMiddleware) does NOT.
+FIX in §21: return 'basic' when the slug dir is missing. This fixes the whole
+class of 500s; building a luxury theme is OUT of scope.
+(b) The `vendor-sites` header/footer partials still carry Taj fallbacks
+('THE TAJ PALACE & TOWERS', 'ROYAL HERITAGE RESIDENCES', 'EXPLORE PALACE', an
+Unsplash hotel photo as the logo fallback). They render on the booking-checkout
+flow. FIX in §21: vendor-neutral fallbacks (business name from settings/website,
+generic 'EXPLORE', text monogram instead of a stock photo).
+(c) Two gates, two walls: plan gate (TenantCustomDomainMiddleware) + hotel gate
+(GuestDomainMiddleware `guest_site_enabled`) can wall the same vendor twice with
+different pages. Hotel 1 (destiny) is still 0; grandindian's hotels are 1, so the
+verification vendor is unaffected. The wall view (`owner.auth.login`) extends
+`Template::layouts.frontend` — after fix (a) it renders instead of 500ing.
+(d) `getDomainUrl()` builds `https://{subdomain}.pixelgohms.com` from config, so
+the index module cards link off the local host. FIX in §21: nav/module links use
+`route('vendor.*')`, which resolves to the current subdomain via URL::defaults.
+(e) No admin website UI; no vendor menu rows anywhere; no sections for owner 29;
+hotela/destiny have no modules at all (setup never ran for them). All noted, none
+seeded, none faked.
+
+### 20.6 What §21 builds (file by file) and what it does NOT build
+
+BUILDS:
+1. `helpers.php` — `activeTemplateName()` falls back to 'basic' when the slug dir
+   is missing.
+2. `WebsiteBuilderController` — owner-scope moduleUpdate/moduleOutletSync/
+   moduleReorder; generic-only settings seed.
+3. NEW `templates/basic/partials/vendor_header.blade.php` + `vendor_footer.blade.php`
+   (vendor logo/name/nav/utility bar + footer brand/modules/pages/contact +
+   mandatory credit), reusing the Mistral header/footer CSS classes so the existing
+   stylesheet + burger JS keep working unchanged.
+4. `templates/basic/layouts/frontend.blade.php` — branch: vendor site
+   (`app(VendorContext::class)->isVendorSite()`, singleton) → vendor header/footer;
+   platform → existing header/footer, byte-identical.
+5. `theme::index` — hero from the `vendor_website_sections` hero row when present,
+   else vendor identity; no-modules case renders vendor identity + the owner's real
+   hotels as property cards; module cards link via `route()`.
+6. Module blades — restaurant/bar/banquet: real Book CTA + per-outlet Book links
+   (replaces "Coming Soon" / no-CTA); hotel/resort: per-outlet Book links +
+   hero_image + business name.
+7. `rooms()` + `rooms.blade.php` — `?outlet=` filter + outlet selector.
+8. `book()` + `book.blade.php` — outlet selector from the active module's outlets.
+9. NEW `/{module}/book` GET+POST (`VendorWebsiteController::moduleBook` /
+   `storeModuleBooking`, routes in vendor.php) + NEW `theme::module_book` blade —
+   restaurant/bar/banquet booking requests as real `BookingRequest` rows.
+10. `vendor-sites/partials/header.blade.php` + `footer.blade.php` — Taj fallbacks
+    → vendor-neutral.
+
+DOES NOT BUILD: a luxury theme; an admin website UI; payment/availability for
+restaurant/bar/banquet requests; merging the two tenant middlewares; seeding
+modules/sections/menus for any vendor; any migration; any push (beta only).
+
+---
+
+# §21 — Guest website rebuild: model-driven vendor site + full CMS wiring (2026-11-12, ~22:40–22:51 IST)
+
+Builds the §20 design. Branch beta, NOT pushed. Workdir `~/workspace/pixelgo-hms-flutter/`, server :8001, DB u707957660_hms. No migration. No push. :8000 untouched.
+
+## 21.1 What changed (final file list)
+
+PHP (php -l clean on all four):
+- `core/app/Http/Helpers/helpers.php` — `activeTemplateName()`: vendor-context slug validated with `is_dir()`; falls back to 'basic' when the template dir is missing (destiny/luxury 500 fixed); system-default fallback likewise guarded.
+- `core/app/Http/Controllers/Owner/WebsiteBuilderController.php` — new `ownModule()` scopes module lookups through the authenticated owner's website (IDOR fix, §20.4 L5), applied to `moduleUpdate`, `moduleOutletSync`, `moduleReorder`; `getWebsiteSetting()` seed no longer writes Taj copy (Shamiana/Bukhara/Aer) — only the generic govt-ID instruction.
+- `core/app/Http/Controllers/VendorWebsite/VendorWebsiteController.php` — `homepageContent()` also returns `sections` + `ownerHotels`; `modulePage()` passes `businessName` (`moduleBusinessName()` helper); new `outletsForHotel()`; `rooms()` filters by `?outlet=` and passes `outlets` + `selectedOutlet` (plus `->with('amenities')` eager load, §21.4); `book()` passes `outlets` + `selectedOutlet`; NEW `moduleBook()` (GET) + `storeModuleBooking()` (POST) for restaurant/bar/banquet only, with `resolveBookableModule()` (404 for hotel/resort/inactive/other-vendor); `storeModuleBooking()` validates outlet against the module's outlet list (`Rule::in`), date >= today, party 1-200, and writes a real `BookingRequest` (owner_id, hotel_id = module hotel, check_in = check_out = date, total_adult = party size, total_amount 0, status 0 = pending, contact_info JSON {module, module_label, outlet_id, outlet_name, time, name, phone, email, notes, source 'guest-website'}).
+- `core/routes/vendor.php` — GET + POST `/{module}/book` (module constrained to restaurant|bar|banquet), named `vendor.module.book` / `vendor.module.book.store`.
+
+Blades (basic template):
+- NEW `templates/basic/partials/vendor_header.blade.php` — vendor header reusing Mistral classes; brand = seo_title -> primary hotel name -> owner name; logo = website logo_image -> settings logo_light -> text monogram; nav = CMS menus if any else active modules + About + Contact; phone tel: link; Book CTA per active/first module (hotel/resort -> /book "Book Now"; restaurant/bar -> module book "Book a Table"; banquet -> module book "Enquire"; no modules -> Contact Us). Utility bar NOT rendered as a strip (fixed 48px header would overlap heroes; phone in nav, announcement in footer — documented deviation from §20).
+- NEW `templates/basic/partials/vendor_footer.blade.php` — vendor footer reusing `.foot-grid`/`.foot-col`: brand col (logo/monogram, name, footer_description or seo_description, announcement, phone, address), Explore (Home + modules + Rooms), Pages (About + published display_in_menu WebsitePages + Contact), Our Locations (first 3 active outlets, branch name + address + phone), legal row (© year + business name + mandatory credit link).
+- `templates/basic/layouts/frontend.blade.php` — header/footer branch on `VendorContext::isVendorSite()` (vendor partials vs byte-identical platform header/footer); meta description prefers `$currentWebsite->seo_description`; NEW line-awesome stylesheet link (root-relative, see §21.3); NEW gap-1/2/3/4/8 utilities (see §21.5).
+- `templates/basic/index.blade.php` — hero from CMS hero section when present else vendor identity (seo_title -> hotel name -> owner name; seo_description fallback); hero gradient uses website primary/secondary colours; module card links use `url('/'.$mod->section_slug)` (was `getDomainUrl()`, which pointed off-host); NEW "Our Properties" section when no modules are enabled (owner's real hotels as cards).
+- Module blades (hotel/resort/restaurant/bar/banquet) — hero_image as background when set; business name line; per-outlet action buttons (hotel/resort "View Rooms" -> /rooms?outlet={id}; restaurant/bar "Reserve"; banquet "Enquire"); restaurant hero CTA is now "Book a Table" -> module book (was /contact) and the "Coming Soon" strip is a "Reserve a Table" strip; bar + banquet hero CTAs added (previously NONE).
+- NEW `templates/basic/module_book.blade.php` — booking-request form (outlet select, date min today, time, party size, name, phone, email, notes) + confirmation block (reference #id, outlet/date/time/party, "No payment is taken now") + empty-outlets notice.
+- `templates/basic/rooms.blade.php` — outlet `<select>` (>1 outlet; preserves dates/guests); empty state "No rooms found for this location yet."; amenities fix (§21.4).
+- `templates/basic/book.blade.php` — outlet `<select>` (>1 outlet) or hidden input (exactly 1).
+- `templates/basic/room_detail.blade.php` — amenities fix (§21.4).
+- `vendor-sites/partials/header.blade.php` + `footer.blade.php` — owner resolution no longer falls back to owner 1 (`?? 1` removed); brand = hotel name -> settings from_name -> seo_title -> 'Our Hotel'; logo fallback is a text monogram (was an Unsplash hotel photo); 'EXPLORE PALACE' -> 'EXPLORE'; copyright fallback 'The Taj Mahal Palace' -> hotel name -> seo_title -> 'This property'. (Generic footer-description sentence + newsletter copy + dead Privacy/Terms/Refund href="#" links left as-is, noted.)
+
+## 21.2 Verification — curl (all via --resolve, pixelgo.local)
+
+Final run after ALL fixes (2026-11-12 ~22:50 IST), every route 200 except the designed 404:
+
+| Host | Routes | Result |
+|---|---|---|
+| grandindian.pixelgo.local | /, /hotel, /restaurant, /bar, /banquet, /resort, /rooms, /book, /restaurant/book, /about, /contact | 200 |
+| grandindian.pixelgo.local | /hotel/book | 404 (correct: hotel has no module-book route) |
+| hotela.pixelgo.local | /, /rooms, /book | 200 |
+| destiny.pixelgo.local | /, /rooms, /book | 200 (was 500 before the activeTemplateName fallback) |
+| pixelgo.local | / | 200 (platform page, control) |
+
+Content checks (saved bodies, /tmp/check-*.html): grandindian home shows "The Grand Indian Hospitality" x7, vendor monogram header x2, "Our Services", 0x "Book a demo"; hotela home shows "Our Properties", "QA Hotel A", "Scheme 78", 0x "Book a demo"; destiny /rooms lists all 4 room types (Deluxe/Corporate/Couple/Suite); module pages show business names + per-outlet buttons; /rooms?outlet=81 lists 5 rooms, ?outlet=82 gives "No rooms found" (outlet 82 genuinely has no room types).
+
+POST end-to-end (curl, CSRF round-trip, cookie jar): POST /restaurant/book outlet 83, 2026-11-20, 19:30, party 4 -> 200 + "Request received" + reference + "Spice Route - Colaba". Real `booking_requests` row id 1 created (owner 29, check_in 2026-11-20, total_adult 4, status 0, contact_info JSON verified). Test row DELETED afterwards (DB clean, 0 rows) so no fake request sits in the owner's list.
+
+Environment notes (verified, will bite again): /etc/hosts is read-only, so pixelgo.local needs `--resolve` (curl) / `--host-resolver-rules="MAP *.pixelgo.local 127.0.0.1"` (Chromium; bare pixelgo.local needs its own MAP entry, the wildcard does not cover it). APP_URL is http://pixelgo.local:8001 in workdir core/.env (temporary, local-only, gitignored — re-set after any VM wipe; the 21:48 wipe had reverted it to 127.0.0.1). The first curl loop in this run was garbage because an unquoted `--noproxy *` glob-expanded to home-dir filenames — always quote it or use a script file (/tmp/guest-check.sh).
+
+LOCAL TEST-DATA CHANGE (must be stated plainly): owner 29 (grandindian, the ONLY multi-model vendor) had plan_id NULL, so the plan gate walled the whole site (Vendor Login, correct behaviour) and the 5-model build was unverifiable. For verification only, owner 29's plan_id was set to 1 (Starter, allow_guest_site=1) in the LOCAL workdir DB. Live server untouched; the user must assign owner 29 a real plan at deploy, or the live guest site stays walled. This is the same class of change as the §19 plan flip, done for the verification vendor only.
+
+## 21.3 What the screenshots prove — and the sandbox CSP limit (read this before trusting the pictures)
+
+Screenshots: `~/workspace/pixelgo-hms/guest-site-2026-11-12/v2/` — 26 files, every page at 390px AND 1280px (grandindian home + 5 module pages + rooms + book + restaurant/book; hotela home; destiny rooms; platform home control) + 3 tall 390px shots. Each one viewed firsthand. Verdicts:
+
+- grandindian home 390 + 1280: PASS. Vendor header (TG monogram, "The Grand Indian Hospitality", nav Hotel/Restaurant/Bar/Banquet/Resort/About/Contact, phone +919810098100, "Book Now"), hero with seo_title + seo_description in the website's own colours (#1a237e -> #ff6f00), "Our Services" grid with all 5 modules. No platform copy.
+- hotel / restaurant / bar / banquet / resort 390 (+ hotel 1280): PASS. Business name line (Grand Indian Hotel / Grand Indian Restaurant / SkyLounge Bar / Imperial Banquet Hall / Serenity Resort & Spa), per-model hero CTA (View Rooms/Book Now, Book a Table, Book a Table, Book Event, View Rooms/Book Now), outlet cards with BRANCH names + real address/phone/email + per-outlet action buttons. Bar and banquet previously had NO call-to-action at all.
+- rooms 390: PASS (outlet selector "All locations" present; 5 room types with prices). book 390: PASS ("Location: All locations" selector; footer renders vendor brand/phone/address). restaurant/book 390 + 1280: PASS (form renders, outlet select defaults to Spice Route - Colaba, "No payment is taken now" note; header CTA correctly becomes "Book a Table").
+- hotela home 390: PASS with a flag. Vendor header (QH monogram) + "Our Properties" with real hotels (Scheme 78, QA Hotel A). BUT the hero shows owner 1's own CMS hero section copy: "Where Legends Live in Luxury / India's premier sea-facing palace residence since 1903" — Taj-flavoured demo text the vendor saved in their CMS and never replaced. That is CMS-driven behaviour working as designed (vendor controls it in their panel), but the copy is wrong for QA Hotel A and the vendor should replace it. No content was deleted or altered.
+- destiny rooms 390: PASS (renders, was 500). After the §21.4 fix the amenity pills read "Air Conditioning / TV / Bathroom Essentials".
+- platform home 390: PASS (control — still the platform page, "PixelGo is #1 in hotel operations", "Demo" CTA; the else branch is intact).
+
+SANDBOX LIMIT, HONEST: in the sandbox screenshots the module-card icon circles are BLANK, room images show as broken-image icons, and Google Fonts fall back to system fonts. Root cause proven by browser probes: the app sends a CSP header with `upgrade-insecure-requests`, which forces every http subresource to https; the local :8001 server is plain http, so the CSS/fonts/images fail (REQ https -> ERR_CONNECTION_CLOSED). This is CORRECT production behaviour (live is https) and a sandbox-only artefact. Proof the icon mechanism itself works: a same-origin test page (no CSP) rendered all 5 module icons correctly (hotel building, utensils, martini, archway, beach umbrella). The line-awesome link added to the layout is therefore correct for live; it cannot be visually proven on the sandbox page itself. Same artefact explains the broken room placeholder images (route returns valid 200 image/jpeg; browser upgrades it to https and it fails). Do NOT "fix" the CSP for this — it is production security config.
+
+## 21.4 Bug found by the screenshots and fixed in this build
+
+(a) Outlet display names: `BusinessOutlet::display_name` returns `business_name ?: name`, and ALL of owner 29's outlets share business_name "The Grand Indian Hospitality Pvt Ltd" — so every outlet card/selector showed the SAME title and outlet selection was meaningless. Fix (guest site only; the accessor is left alone for operations): the 5 module blades, rooms/book/module_book selectors, vendor footer, and the stored `outlet_name` in `storeModuleBooking()` now use `$outlet->name` (the branch name: "Grand Palace - Marine Drive" etc.). Verified in screenshots + footer HTML.
+(b) Amenities rendered as raw JSON: `rooms.blade.php` and `room_detail.blade.php` did `explode(',', $room->amenities)`, but `amenities` is a belongsToMany RELATION (Amenity models), not a comma string — the collection stringified to JSON and the pills showed fragments like `[{"id":1 "title":"Air Conditioning"`. Fix: iterate the relation and print `->title`; `rooms()` now eager-loads `amenities` (roomDetail already did). Verified: destiny rooms now shows clean pills.
+(c) Line Awesome never linked on the public layout: admin/owner/reseller/guest layouts all link `assets/global/css/line-awesome.min.css`; `templates/basic/layouts/frontend.blade.php` did not, so every `las` icon on the public site was invisible. Fix: one root-relative `<link>` (root-relative because `asset()` builds from APP_URL, whose host/scheme is wrong on tenant subdomains and under the local http server). See §21.3 for the sandbox proof limit.
+(d) Gap utilities missing: the basic blades use Bootstrap `gap-1/2/3/4/8` but Bootstrap is NOT loaded on this layout (0 references); the layout hand-defines a subset of utilities (.d-flex, .flex-wrap, .mb-*) but not gap-*. Hero buttons rendered touching. Fix: added `.gap-1/2/3/4/8` next to `.d-flex` in the layout `<style>`. Verified: hotel 1280 hero buttons now separated.
+
+NOT fixed (out of scope, noted): module hero images are NULL for owner 29's modules, so heroes are gradients only (no photo) — data, not code; the vendor sets hero_image in their panel. Owner 29 has no sections/menus (CMS wiring is live but empty for them). The mobile hero is very tall (large empty gradient area under the buttons at 390px) — pre-existing hero CSS, same on platform pages.
+
+## 21.5 Gates
+
+ub-mode gate tools run on the four changed PHP files: crapper, dryer and mutator ALL report "No source files to analyze/mutate" — the tools support Clojure/Java/Go/TS/JS/Rust/Python only, NOT PHP, so they give no signal for this change. Verification instead: `php -l` clean on all four PHP files, `php artisan view:clear`, the curl matrix in §21.2, the POST + DB read-back, and the 26 firsthand-viewed screenshots. Ponytail: smallest complete change per the §20 design; `shortcut:` comments left where a limit was deliberately deferred (non-hotel approval-to-booking is hotel-shaped; no payment/availability for restaurant/bar/banquet requests; utility-bar strip not rendered).
+
+## 21.6 Still missing / owed (unchanged from §20, plus new items)
+
+- Owner 29 needs a real plan assigned at deploy (see §21.2 local plan_id=1) or the live site stays walled; the four flipped plans are still local-only until he applies them live.
+- Owner 29's CMS content is empty (no sections, no menus) and owner 1's hero section is Taj demo copy — vendors fill these in their own panel; nothing was seeded.
+- Outlet 82 (Grand Palace - Bandra) has NO room types, so /rooms?outlet=82 is honestly empty; resort has no OwnerBusinessSetting row (falls back to hotel name, correct).
+- Non-hotel booking requests have no payment and no availability check; approval-to-booking for a room-less request is hotel-shaped (assignRoom) — follow-up, not faked.
+- Luxury template still unbuilt (destiny now renders basic via the fallback — correct, but not a luxury design); the two-tenant-middleware merge is still not done; no admin website UI; no seeding of modules/sections/menus; no migration; NOTHING pushed (beta only).
+- The `mobile-apps/shared_core/analysis_options.yaml` modification in git status is NOT from this build (pre-existing, untouched here). The untracked group*-fixtures/cleanup scripts in git status are also pre-existing (earlier groups), untouched.
+- Live https render is still owed: the sandbox cannot prove icons/images/fonts on the real page (CSP upgrade, §21.3). The user's own phone check on the live server is the final proof.
+
+## 22. Firebase placement — key + plists + web config (2026-11-12 ~23:57 IST, beta, NOT pushed)
+
+Shell-only follow-up to §18. No browser, no email, no new key, no key
+deleted. The key used is the EARLIER today-key, not the newest one.
+
+### 22.1 Which key, and why not the newest
+
+- Placed key: private_key_id `2a83689f1901429f7c6592bb366b5feafc967889`,
+  client_email `firebase-adminsdk-fbsvc@pixelgohms.iam.gserviceaccount.com`,
+  project `pixelgohms`. Downloaded by the browser task today as a complete
+  service-account JSON and already on this VM; copied byte-for-byte, never
+  retyped. Private key value is never printed, pasted or logged anywhere.
+- NOT used: newest key `72d6c41d890aa50a4d8b0a418500a0c74ba8aa8d` (created
+  2026-11-12 17:03 UTC via API explorer; its Gmail transfer is blocked,
+  no copy/paste in the browser) and the other today-key
+  `10293a74627511b142cae5d66ae797b9c3586ff9`. Both stay unused in the
+  console. Deletion decision is the parent's/user's, not taken here.
+
+### 22.2 Files placed (all byte-identical to source, `cmp` clean, mode 640)
+
+1. `core/storage/app/firebase/firebase_credentials.json` (2,370 B)
+   — NotificationService.php path. Gitignored (`core/storage/app/.gitignore:1 *`).
+2. `core/public/assets/admin/push_config.json` (2,370 B, same JSON)
+   — Push.php path, same destination the admin-panel upload writes.
+   UNTRACKED and NOT gitignored: it contains the service-account private
+   key, it must NEVER be committed or put in a patch zip. Flagged here
+   so the deploy step copies it by hand instead.
+3. `mobile-apps/customer_app/ios/Runner/GoogleService-Info.plist` (869 B,
+   bundle `com.pixelgo.guest`, project `pixelgohms`) — untracked, normal
+   Flutter requirement for builds.
+4. `mobile-apps/vendor_app/ios/Runner/GoogleService-Info.plist` (873 B,
+   bundle `com.pixelgohms.vendor`, project `pixelgohms`) — untracked.
+
+### 22.3 `firebase_config` DB update (LOCAL workdir DB only)
+
+Web app "PixelGo HMS Web" already existed; values recorded by the browser
+task in `~/memory/2026-11-12.md` (projectId, authDomain, storageBucket,
+messagingSenderId, appId `1:459057773742:web:c4487423bd55aad117c13f`,
+measurementId `G-MS5E93P8R1`). apiKey was NOT recorded anywhere on disk;
+it is taken from the downloaded iOS plists: both plists carry the
+IDENTICAL key (SHA-256 `90180ee2bc866b46…`, 39 chars, `AIza` prefix),
+which is the project's shared API key across all its apps. If the web
+app ever used a different restricted key, the parent can correct this
+one field from the console; nothing else depends on it.
+
+```sql
+UPDATE general_settings SET firebase_config = JSON_OBJECT(
+  'apiKey','<plist API_KEY>','authDomain','pixelgohms.firebaseapp.com',
+  'projectId','pixelgohms','storageBucket','pixelgohms.firebasestorage.app',
+  'messagingSenderId','459057773742',
+  'appId','1:459057773742:web:c4487423bd55aad117c13f',
+  'measurementId','G-MS5E93P8R1') WHERE id=1;
+```
+
+Read-back (fresh process, direct DB read, no `gs()`): all 7 keys present,
+projectId `pixelgohms`, appId as above, apiKey SHA-256 matches the plist.
+Old value was projectId `viserlab-global-app-eaedd` (323 chars) — replaced.
+
+### 22.4 BUG FOUND + FIXED: `storage_path()` doubled `storage/`
+
+§18.2 claimed `core/storage/app/firebase/firebase_credentials.json` is read
+by NotificationService.php:82 via `storage_path(env('FIREBASE_CREDENTIALS_PATH', ...))`.
+That was wrong as written: `.env` line 55 said
+`FIREBASE_CREDENTIALS_PATH=storage/app/firebase/firebase_credentials.json`,
+and `storage_path()` prepends `storage/` itself, so the runtime path was
+`core/storage/storage/app/firebase/firebase_credentials.json` — a path that
+does not exist. NotificationService would have logged "Missing
+firebase_credentials.json" and silently skipped every push. Verified
+firsthand before fixing (path printed, `file_exists` NO).
+
+Fix (smallest complete change, config + same-expression default):
+- `core/.env:55` → `FIREBASE_CREDENTIALS_PATH=app/firebase/firebase_credentials.json`
+- `core/app/Services/NotificationService.php:82` default → `'app/firebase/firebase_credentials.json'`
+
+After fix, runtime path is exactly `core/storage/app/firebase/firebase_credentials.json`
+(`php -l` clean). The LIVE server `.env` must get the CORRECTED value at
+deploy, not the old doubled one. No other code reads
+`FIREBASE_CREDENTIALS_PATH` (repo-wide grep clean).
+
+### 22.5 Verification (all firsthand, this session)
+
+- Both credential files: valid service-account JSON, project_id
+  `pixelgohms`, key id `2a83689f…`, private key present.
+- Both plists: parse, bundles + project match §22.2.
+- `Google_Client::setAuthConfig` accepts BOTH credential files offline
+  (client_id `115432153734214344611`); no token fetch attempted, no FCM
+  send attempted — a live send needs a real device token and is not
+  possible from here.
+- Push.php path: from `core/public` cwd, `assets/admin/push_config.json`
+  exists and parses with project_id `pixelgohms` (same relative string
+  the admin upload and Push.php both use).
+- `php -l` clean on Push.php and NotificationService.php (only PHP file
+  touched; the change is one default-string token).
+- `gs()` staleness: `gs()` serves `Cache::get('GeneralSetting')` (file
+  cache, no TTL), so it still showed viserlab after the DB update.
+  `Cache::forget('GeneralSetting')` applied; `gs('firebase_config')`
+  now returns projectId `pixelgohms`. No config cache file exists, so
+  the `.env` change takes effect on next boot.
+- Workdir `:8001` server is DOWN right now (no artisan serve process,
+  curl 000). Not restarted by this agent; the watchdog owns it. The
+  `:8000` process is the OLD copy, untouched.
+
+### 22.6 Not done / still owed
+
+- Production-server placement by the user: same JSON at BOTH live paths
+  (`core/storage/app/firebase/firebase_credentials.json` AND the admin
+  panel push-settings upload → `push_config.json`), live `.env` gets
+  `FIREBASE_PROJECT_ID=pixelgohms` and the CORRECTED
+  `FIREBASE_CREDENTIALS_PATH=app/firebase/firebase_credentials.json`,
+  plus the live `firebase_config` row (same 7 values as §22.3).
+- Real-device FCM test (fresh vendor + customer builds, guest booking +
+  payment, push must arrive for payment_received / booking_confirmed /
+  booking_cancelled). Not attempted, not possible from here.
+- Unused keys `72d6c41d…` and `10293a74…`: deletion decision owed
+  (parent/user). The placed key `2a83689f…` is the one to keep.
+- `core/public/assets/global/js/firebase/configs.js` is currently a
+  deliberate stub ("config is injected via messaging registration, not
+  hardcoded here"). The admin pushSettingUpdate would overwrite it with
+  the DB config on save; left untouched here — parent to decide.
+- Nothing committed, nothing pushed (beta only, as always for PixelGo).
+  The guest-site rebuild changes from §21 remain uncommitted alongside.
+
+## 23. G3 double-refund hardening — partial-amount retry (2026-11-13 ~00:40 IST, beta, NOT pushed)
+
+Gate verdict item 7: "if a refund is created but its confirmation fetch
+fails transiently, a plain cancel retry attempts a SECOND refund."
+
+### 23.1 What the gate note missed, and what was actually still open
+
+- Group 5 HAD already hardened the full-refund path: refundBookingDeposit
+  asks Razorpay listRefunds first and records any existing processed/pending
+  refund instead of creating one. G9 B4 proved it live (cURL 52 on the
+  confirm fetch, retry returned the existing rfnd_Tz6p9D3iFomR0k, exactly
+  1 refund). The guest-cancel path (amount null) was already closed.
+- The hole was the PARTIAL-amount path (owner cancels pass $refundAmount =
+  fare + tax - cancellation fee). After listRefunds records the failed
+  attempt's refund, the code capped the retry at the deposit remainder —
+  so a Rs 900 retry on a Rs 1000 deposit created a second Rs 100 refund,
+  paying the guest the Rs 100 cancellation fee the hotel keeps.
+- Reproduced BEFORE the fix with a fake Razorpay boundary (no real
+  Razorpay call): attempt 1 created rfnd_fake_1 (Rs 900) then the confirm
+  fetch threw cURL 52; retry created rfnd_fake_2 (Rs 100) — 2 refunds,
+  Rs 1000 out, deposit flipped PAYMENT_REFUNDED. VERDICT: FAIL.
+
+### 23.2 Fix (one file, RazorpayVerifyService::refundBookingDeposit)
+
+- The listRefunds reconciliation now tracks what it newly recorded in
+  THIS call ($newlyRecorded + $newlyRecordedRefund, via
+  recordConfirmedRefund's bool return). When the caller asked for an
+  explicit $amount and the newly learned-about refunds already cover
+  exactly that amount (within a paisa), the requested refund already
+  exists at Razorpay: return the newest one, create nothing. The caller
+  recomputes the identical $amount on retry because the booking was left
+  untouched, so the equality check identifies the same operation.
+- Also added the optional ?RazorpayApi $api parameter (same seam
+  createRefund/listRefunds/fetchRefund already take) so the method is
+  directly testable; all 6 existing callers pass 2 args, unaffected.
+- No new subsystem, no new table/column, no change to recordConfirmedRefund,
+  no change to the full-refund path or the list-fails-means-throw rule.
+- shortcut: interleaved DIFFERENT-amount cancels after a failed
+  confirmation still rely on the remaining-amount cap (they ask for a
+  different amount, so the equality check does not fire). Same-operation
+  retry is the edge this fix closes.
+
+### 23.3 Verification (test core/group3-double-refund-verify.php, untracked)
+
+Fake in-memory Razorpay API (store + fail-next-fetch flag); run via
+`php artisan tinker --execute="require 'group3-double-refund-verify.php';"`
+from core/. Fixture bookings/deposits/payment logs created and deleted by
+the script; no real Razorpay call, TEST keys not needed.
+- Case A (partial, Rs 900 of Rs 1000, fetch fails cURL 52, then retry):
+  PASS, twice. Exactly 1 refund at Razorpay (90000 paise), local detail
+  exactly 1 refund (rfnd_fake_1, Rs 900), deposit stays PAYMENT_SUCCESS,
+  retry returns rfnd_fake_1.
+- Case B (full, Rs 100, amount null, same failure): PASS, twice. Exactly
+  1 refund (10000 paise), deposit PAYMENT_REFUNDED, retry returns
+  rfnd_fake_1. The Group 5 full-path hardening still holds.
+- php -l clean on RazorpayVerifyService.php and on the test script.
+- Result JSON: /tmp/g3-double-refund-result.json (VERDICT: PASS).
+
+### 23.4 Still owed
+
+- Live proof against real TEST Razorpay (create a test payment, refund it
+  with a forced confirm-fetch failure, retry, count refunds) — the fake
+  proves the orchestration, not the Razorpay SDK round-trip. Needs a
+  browser-paid test payment link; subagent cannot drive a browser.
+- The gate re-run for G3 after this fix (parent step).
+
+## 23b. Post-wipe re-apply — 8 Stage 1 migrations + allow_guest_site flip + :8001 restart (2026-11-13 ~00:10 IST, beta, NOT pushed)
+
+- Trigger: watchdog recovered the stack at ~00:01 IST Nov 13 (VM wipe; PHP/MariaDB reinstall, DB re-imported from the ORIGINAL dump), which silently drops all Stage 1 schema changes. Same failure mode as the 21:48 IST wipe on Nov 12.
+- Baseline before this run: migrations table held 0 of the 8 Stage 1 migrations; all four real plans read allow_guest_site=0; firebase_config read projectId pixelgohms (intact, NOT touched).
+- Migrations re-applied, sanctioned single-migration procedure only (`php artisan migrate --path=database/migrations/<file>.php --force`, one file at a time, no full migrate), then `php artisan view:clear`. All 8 DONE, none already-applied (0 were recorded before the run):
+  - 2026_11_10_000001_create_demo_requests_table (batch 221)
+  - 2026_11_12_000001_group4_widen_reset_token_columns (batch 222)
+  - 2026_11_12_000002_group7_reviews_and_loyalty (batch 223)
+  - 2026_11_12_000003_group8_device_fingerprint (batch 224)
+  - 2026_11_12_000004_group10_guest_kyc_and_payment_logs (batch 225)
+  - 2026_11_12_000004_group9_kitchen_status (batch 226)
+  - 2026_11_12_000005_group9_bar_payment_method (batch 227)
+  - 2026_11_12_000006_group6_notifications (batch 228)
+  - Note: two files share the 000004 prefix (G10 + G9); exact filenames taken from the migrations directory, not guessed. Batch numbers 221-228 match the previous re-application (DB batch counter restarts from the re-imported dump).
+- allow_guest_site flip re-applied (user order "sabhi plans me honge", LOCAL workdir DB only): Starter (1), Pro (2), Basic Hotel Plan (3), Premium Multi-Business Plan (5) all set to 1 and read back 1.
+- firebase_config verified after the work: projectId=pixelgohms (unchanged; the viserlab value is gone). No secret value printed or logged anywhere.
+- :8001 server restarted: `php artisan serve --host=127.0.0.1 --port=8001` (nohup, log core/storage/logs/serve-8001.log). Verified 200: platform home via pixelgo.local:8001 and grandindian vendor home via grandindian.pixelgo.local:8001 (each needs its own --resolve entry; a bare 127.0.0.1:8001/ curl returns 404 because tenant resolution is host-based, and /health returns 500 — both pre-existing behaviour, not regressions). The :8000 process (OLD copy) was left untouched.
+- No code edited, nothing committed, nothing pushed. The guest-site rebuild changes from §21 remain uncommitted alongside.
+- Still owed (not this task): the watchdog migration-drop fix decision (re-apply after import OR refresh the dump) — every VM wipe will silently drop these 8 migrations again until that is decided.
+- Timestamp note (2026-11-13 ~00:26 IST, reconcile): a second migration shares the 2026_11_13_000001 prefix — `2026_11_13_000001_encrypt_gateway_credentials_at_rest.php` (batch 229, Ran) and `2026_11_13_000001_merge_guest_accounts_into_guests.php` (batch 230, Ran). Both recorded, no ordering conflict: Laravel keys migrations by full filename, not by timestamp prefix. Section renumbered 23 -> 23b in this same edit (it duplicated the G3 section number).
+
+## 24. GuestAccount-vs-Guest login unification (2026-11-13 ~00:24 IST, beta, NOT pushed)
+
+- The split: vendor-site self-registration wrote `guest_accounts`, but the `guest` guard's provider resolves `Guest` — so a self-registered account could never log in, and logging a GuestAccount into the guard resolved the id against the wrong table on the next request. Canonical identity is now `Guest` everywhere; `GuestAccount` is deprecated (docblock) and its table kept as an archive, never written.
+- New: `core/app/Services/GuestIdentityMerger.php` (claim-or-create by email+hotel_id; fills only empty password/mobile/email_verified_at/name; never overwrites; bookings/wishlist/preferences re-pointed; trashed accounts skipped; idempotent) + migration `core/database/migrations/2026_11_13_000001_merge_guest_accounts_into_guests.php` + test `core/tests/Unit/Services/GuestIdentityMergerTest.php` (6 tests, 26 assertions, sqlite in-memory — needed `sudo apt-get install -y php8.3-sqlite3`, pdo_sqlite was missing on the VM).
+- Migration ran on the LOCAL workdir DB only. Counts: created 1, claimed 5, skipped_trashed 0, bookings_repointed 0, bookings_conflicted 0, wishlist_repointed 0, preferences_repointed 0. Guests 28 -> 29 (new id 61, GA#1 test_user_antigravity_2@pixelgo.com hotel 1); claimed ids 55-59 (hotel 54) now carry the account password hash + mobile (hash-equality proven in SQL, 6/6 incl. the created row). Orphan check: 0 guest_accounts rows without a matching Guest by email+hotel. `guest_wishlist` now has guest_id + room_type_id (no guest_account_id); `guest_preferences` now has guest_id (no guest_account_id).
+- Code re-scoped to Guest: `VendorWebsite/GuestAuthController::register` (claim-or-create into Guest; duplicate-with-password -> "already exists, please log in"), `GuestDashboardController::addWishlist` (drops the bogus owner_id key), `Admin/LoginAsGuestController`, `Owner/GuestManagementController` (index/show/toggle/export via hotel->owner scope), `Api/Owner/GuestController` (same), `VendorWebsite::guestAccounts()` -> `guests()` (hasManyThrough, zero callers), Guest model gains wishlist()/preferences()/testimonials() + full_name/firstname/lastname/phone/is_active accessors so owner/admin blades and the API mapper work unchanged; two blade owner lines now use `$guest->hotel->owner->fullname`. Unused GuestAccount import removed from GuestAuthController + Admin ManageUsersController. AppServiceProvider morph map `'guest_account'` left as-is (old Sanctum tokens still resolve).
+- Migration fixes applied mid-run (both caught by the run, not by review): (1) MySQL 1553 — drop the FK before the unique index (the unique is the FK's index); (2) try/catch INSIDE a Schema::table closure catches nothing (statements execute after the closure returns) — the whole Schema::table call is wrapped instead; (3) `$this->command` does not exist on Migration in this Laravel version — guarded with isset().
+- Live verification (curl, --resolve, --noproxy '*', :8001): fresh register -> 302 to guest-preview; logout -> 302; login with the same credentials -> 302 to guest-preview; vendor dashboard GET 200 with Logout/My Bookings while authed. New Guest row id 62 (hotel 54) created by register, 0 guest_accounts rows for that email; test row deleted after, guests back to 29. php -l clean on all 16 touched files.
+- Verification blocker found + fixed locally (NOT a unification bug): every subdomain request hit the "Vendor Login" wall because `TenantCustomDomainMiddleware` gates on the owner's plan allow_guest_site and owner 29's plan_id was NULL in the current DB (the rebuild agent's plan_id=1 verification fixture is gone — a VM wipe re-import likely dropped it, while the plans allow_guest_site=1 flip survived). Restored plan_id=1 for owner 29 in the LOCAL workdir DB only, for verification. The user still owes the real plan assignment at deploy.
+- No code edited outside this area; nothing committed, nothing pushed. The other two agents' files (Gateway encryption, double-refund) untouched.
+- Still owed (not this task): (a) commit the guest-site rebuild + this unification on beta; (b) the pre-existing `guests` table has NO `image` column (verified) — vendor profile image upload 500s on save, and the profile blade's `$guest->image` is always null; (c) `guest_wishlist` roomType relation now exists but the wishlist page was only lint-checked, not rendered; (d) owner 29 needs a real plan assigned at deploy; (e) the 5 claimed rows' plaintext passwords are unknown, so their login was proven by hash-equality only, not by an actual login.
