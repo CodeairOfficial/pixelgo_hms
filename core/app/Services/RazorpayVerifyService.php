@@ -219,6 +219,24 @@ class RazorpayVerifyService
         }
     }
 
+    /**
+     * Group 5 double-refund hardening: list the refunds Razorpay already
+     * has for this payment. Returns the items array (each: id, amount in
+     * paise, status). Throws RazorpayVerifyException on any failure —
+     * callers must not create a refund blindly when this read fails, or
+     * a retry could double-refund.
+     */
+    public function listRefunds(string $paymentId, ?RazorpayApi $api = null): array
+    {
+        try {
+            $all = ($api ?? $this->api())->payment->fetch($paymentId)->refunds()->toArray();
+            return is_array($all['items'] ?? null) ? $all['items'] : [];
+        } catch (\Throwable $e) {
+            Log::warning('Razorpay refund list failed', ['payment_id' => $paymentId, 'error' => $e->getMessage()]);
+            throw $this->wrapRefundError($e);
+        }
+    }
+
     /** Fetch one refund back from Razorpay (the confirmation read). */
     public function fetchRefund(string $paymentId, string $refundId, ?RazorpayApi $api = null): array
     {
@@ -340,6 +358,35 @@ class RazorpayVerifyService
         }
 
         $api = $this->api();
+
+        // Group 5 double-refund hardening: a refund created on an earlier
+        // attempt may already exist at Razorpay even though our
+        // confirmation fetch failed transiently (Group 3 G9 B4: the refund
+        // was created, then the fetch hit cURL 52). Ask Razorpay first.
+        // An existing processed/pending refund is recorded, never
+        // re-created; a partial one only tops up the remainder. The list
+        // call failing means we do not know what exists, so we throw
+        // rather than create blindly.
+        $latest = null;
+        foreach ($this->listRefunds($paymentId, $api) as $r) {
+            if (($r['id'] ?? '') === '' || !in_array($r['status'] ?? '', ['processed', 'pending'], true)) {
+                continue;
+            }
+            $this->recordConfirmedRefund($deposit, (string) $r['id'], (float) (($r['amount'] ?? 0) / 100), (string) $r['status']);
+            $latest = $r;
+        }
+        if ($latest !== null) {
+            $detail = $this->depositDetailArray($deposit);
+            $already = 0.0;
+            foreach ((array) ($detail['refunds'] ?? []) as $r) {
+                $already += (float) ($r['amount'] ?? 0);
+            }
+            $refundAmount = min($refundAmount, (float) $deposit->amount - $already);
+            if ($refundAmount <= 0) {
+                return $latest;
+            }
+        }
+
         $refund = $this->createRefund($paymentId, (int) round($refundAmount * 100), $api);
         $confirmed = $this->fetchRefund($paymentId, (string) ($refund['id'] ?? ''), $api);
         if (!in_array($confirmed['status'] ?? '', ['processed', 'pending'], true)) {

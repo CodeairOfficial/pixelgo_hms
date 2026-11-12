@@ -36,7 +36,7 @@
                 <tr>
                     <td style="padding:12px 0; color:var(--text-muted);">Total Amount</td>
                     <td style="padding:12px 0; color:var(--accent-gold-bright); font-weight:700; font-size:1.3rem; text-align:right;">
-                        ₹ {{ number_format($booking?->total_amount ?? (($booking?->roomType?->rate ?? 0) * 1.18), 2) }} (Inc. 18% GST)
+                        ₹ {{ number_format($booking?->total_amount ?? $totalAmount, 2) }} (Inc. {{ $gstRate }}% GST)
                     </td>
                 </tr>
             </table>
@@ -77,7 +77,7 @@
             @endif
 
             <p style="color:var(--accent-gold-bright); font-weight:700; font-size:1.1rem;">
-                Total Amount: ₹ {{ number_format($booking?->total_amount ?? (($booking?->roomType?->rate ?? 0) * 1.18), 2) }}
+                Total Amount: ₹ {{ number_format($booking?->total_amount ?? $totalAmount, 2) }}
             </p>
             <hr style="border-color:var(--border-gold); margin:16px 0;">
             

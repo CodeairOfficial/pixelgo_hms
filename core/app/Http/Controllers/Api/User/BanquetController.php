@@ -41,31 +41,38 @@ class BanquetController extends Controller
             ->orderBy('start_time')
             ->get();
 
-        $isOccupied = false;
-        $availableAfter = null;
+        // Group 5 (FA-021): the old code only checked occupancy when the
+        // date was today, so every future date answered "Available" even
+        // with bookings on it. A date with any active booking is occupied
+        // for that date; the bookings list shows the taken slots so the
+        // caller can pick a free one.
+        if ($bookings->isEmpty()) {
+            return responseSuccess('venue_status', null, [
+                'occupied' => false,
+                'message' => 'Available',
+                'bookings' => $bookings
+            ]);
+        }
 
+        $slots = $bookings->map(function ($b) {
+            return Carbon::parse($b->start_time)->format('h:i A') . ' - ' . Carbon::parse($b->end_time)->format('h:i A');
+        })->implode(', ');
+
+        $availableAfter = null;
         if ($isToday) {
             foreach ($bookings as $b) {
                 if ($nowTime >= $b->start_time && $nowTime <= $b->end_time) {
-                    $isOccupied = true;
                     $availableAfter = Carbon::parse($b->end_time)->format('h:i A');
                     break;
                 }
             }
-            
-            // Output literal string requirement if occupied
-            if ($isOccupied) {
-                return responseSuccess('venue_status', null, [
-                    'occupied' => true,
-                    'message' => "Occupied. Available for book after {$availableAfter}",
-                    'bookings' => $bookings
-                ]);
-            }
         }
 
         return responseSuccess('venue_status', null, [
-            'occupied' => false,
-            'message' => 'Available',
+            'occupied' => true,
+            'message' => $availableAfter
+                ? "Occupied. Available for book after {$availableAfter}"
+                : "Booked on this date: {$slots}",
             'bookings' => $bookings
         ]);
     }

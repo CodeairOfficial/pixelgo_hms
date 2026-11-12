@@ -267,7 +267,7 @@ class VendorDiscoveryController extends Controller
         ]);
     }
 
-    public function outletDetail($id)
+    public function outletDetail(Request $request, $id)
     {
         $outlet = BusinessOutlet::findOrFail($id);
 
@@ -292,9 +292,9 @@ class VendorDiscoveryController extends Controller
 
         // Add module-specific data
         if ($outlet->module === 'hotel' || $outlet->module === 'resort') {
-            $hotel = Hotel::where('owner_id', $outlet->owner_id)
-                ->where('outlet_id', $outlet->id)
-                ->first();
+            // Group 5: the hotel link is business_outlets.hotel_id (hotels
+            // has no outlet_id column; the old query threw on every call).
+            $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
 
             if ($hotel) {
                 $data['hotel_id'] = $hotel->id;
@@ -305,19 +305,27 @@ class VendorDiscoveryController extends Controller
                     'address' => $hotel->setting->hotel_address,
                 ] : null;
 
+                // Group 5 (FA-020): rooms_available is real now. With
+                // check_in/check_out it counts rooms free for those nights
+                // (BookedRoom rows are one per night, check-in..check-out-1);
+                // without dates it is the active room count. The old code
+                // returned total_room, a column that does not exist.
+                [$checkIn, $rangeEnd] = $this->availabilityRange($request);
+
                 $data['room_types'] = RoomType::where('hotel_id', $hotel->id)
                     ->where('status', 1)
-                    ->select('id', 'name', 'slug', 'fare', 'total_adult', 'total_child', 'total_room')
+                    ->withCount(['rooms as total_rooms' => function ($q) {
+                        $q->active();
+                    }])
                     ->get()
-                    ->map(function ($rt) {
+                    ->map(function ($rt) use ($checkIn, $rangeEnd) {
                         return [
                             'id' => $rt->id,
                             'name' => $rt->name,
-                            'slug' => $rt->slug,
                             'fare' => (float) $rt->fare,
                             'adults' => $rt->total_adult,
                             'children' => $rt->total_child,
-                            'rooms_available' => $rt->total_room,
+                            'rooms_available' => $this->availableRooms($rt, $checkIn, $rangeEnd),
                         ];
                     });
             }
@@ -326,35 +334,79 @@ class VendorDiscoveryController extends Controller
         return response()->json(['status' => 'success', 'data' => $data]);
     }
 
+    /**
+     * Night range from optional check_in/check_out query params. BookedRoom
+     * rows are one per night, check-in..check-out-1, so the check-out day
+     * is free. Returns [null, null] when no dates are given.
+     */
+    private function availabilityRange(Request $request): array
+    {
+        if (!$request->check_in || !$request->check_out) {
+            return [null, null];
+        }
+        $checkIn = \Carbon\Carbon::parse($request->check_in);
+        $rangeEnd = \Carbon\Carbon::parse($request->check_out)->subDay();
+        if ($rangeEnd->lt($checkIn)) {
+            $rangeEnd = $checkIn->copy();
+        }
+        return [$checkIn, $rangeEnd];
+    }
+
+    /** Active rooms of this type minus rooms booked for the nights in range. */
+    private function availableRooms(RoomType $roomType, $checkIn, $rangeEnd): int
+    {
+        $total = (int) ($roomType->total_rooms ?? 0);
+        if (!$checkIn || !$rangeEnd) {
+            return $total;
+        }
+        $booked = \App\Models\BookedRoom::where('room_type_id', $roomType->id)
+            ->whereBetween('booked_for', [$checkIn, $rangeEnd])
+            ->active()
+            ->distinct()
+            ->count('room_id');
+        return max(0, $total - $booked);
+    }
+
     public function outletRooms(Request $request, $outletId)
     {
         $outlet = BusinessOutlet::findOrFail($outletId);
-        $hotel = Hotel::where('owner_id', $outlet->owner_id)
-            ->where('outlet_id', $outletId)
-            ->first();
+        // Group 5: the hotel link is business_outlets.hotel_id (hotels has
+        // no outlet_id column; the old query threw on every call).
+        $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
 
         if (!$hotel) {
             return response()->json(['status' => 'error', 'message' => 'No hotel found for this outlet'], 404);
         }
 
+        [$checkIn, $rangeEnd] = $this->availabilityRange($request);
+
+        // Group 5 (FA-072): room_types has no `fare` column; order by the
+        // real per-night rate, daily_price (RoomType::fare is a PHP
+        // accessor, not a column).
         $rooms = RoomType::where('hotel_id', $hotel->id)
             ->where('status', 1)
             ->when($request->adults, function ($q, $v) {
                 $q->where('total_adult', '>=', (int) $v);
             })
-            ->with(['images', 'amenities', 'bedType'])
-            ->orderBy('fare')
+            // Group 5: RoomType has no `bedType` relation (the old
+            // with(['images', 'amenities', 'bedType']) threw on every
+            // call once the fare ordering stopped throwing first). Bed
+            // names live in the `beds` JSON column, e.g. ["King Size Bed"].
+            ->with(['images', 'amenities'])
+            ->withCount(['rooms as total_rooms' => function ($q) {
+                $q->active();
+            }])
+            ->orderBy('daily_price')
             ->get()
-            ->map(function ($room) {
+            ->map(function ($room) use ($checkIn, $rangeEnd) {
                 return [
                     'id' => $room->id,
                     'name' => $room->name,
-                    'slug' => $room->slug,
                     'fare' => (float) $room->fare,
                     'hourly_price' => $room->hourly_price ? (float) $room->hourly_price : null,
                     'adults' => $room->total_adult,
                     'children' => $room->total_child,
-                    'rooms_available' => $room->total_room,
+                    'rooms_available' => $this->availableRooms($room, $checkIn, $rangeEnd),
                     'description' => $room->description,
                     'is_featured' => $room->is_featured,
                     'amenities' => $room->amenities->map(function ($a) {
@@ -363,7 +415,7 @@ class VendorDiscoveryController extends Controller
                     'images' => $room->images->map(function ($img) {
                         return ['id' => $img->id, 'url' => $img->image ? asset('storage/' . $img->image) : null];
                     }),
-                    'bed_type' => $room->bedType ? $room->bedType->name : null,
+                    'bed_type' => is_array($room->beds) && $room->beds ? $room->beds[0] : null,
                 ];
             });
 

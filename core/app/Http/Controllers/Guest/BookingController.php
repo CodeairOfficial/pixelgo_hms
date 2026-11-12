@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Guest;
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\RoomType;
+use App\Models\BookingRequestDetail;
 use App\Models\Room;
 use App\Models\BookedRoom;
 use Illuminate\Http\Request;
@@ -34,6 +35,22 @@ class BookingController extends Controller
         $t2 = $request->checkout_time;
         $months = (int) ($request->duration_months ?? 0);
 
+        // Night range the request occupies. BookedRoom rows are one per
+        // night, check-in..check-out-1, so the check-out day is free
+        // (a same-day check-in/check-out still occupies that one night).
+        // Monthly has no checkout date: the range runs check-in + months.
+        $rangeEnd = null;
+        if ($checkIn) {
+            if ($bookingType === 'monthly') {
+                $rangeEnd = $checkIn->copy()->addMonths($months)->subDay();
+            } elseif ($checkOut) {
+                $rangeEnd = $checkOut->copy()->subDay();
+                if ($rangeEnd->lt($checkIn)) {
+                    $rangeEnd = $checkIn->copy();
+                }
+            }
+        }
+
         if ($bookingType === 'daily') {
             $duration = max(1, $checkIn->diffInDays($checkOut));
         } elseif ($bookingType === 'hourly') {
@@ -57,9 +74,9 @@ class BookingController extends Controller
         $results = [];
         foreach ($roomTypes as $roomType) {
             $bookedRooms = BookedRoom::where('room_type_id', $roomType->id)
-                ->where(function ($query) use ($bookingType, $checkIn, $checkOut) {
-                    if ($bookingType === 'daily' || $bookingType === 'monthly') {
-                        $query->whereBetween('booked_for', [$checkIn, $checkOut]);
+                ->where(function ($query) use ($bookingType, $checkIn, $rangeEnd) {
+                    if (($bookingType === 'daily' || $bookingType === 'monthly') && $checkIn && $rangeEnd) {
+                        $query->whereBetween('booked_for', [$checkIn, $rangeEnd]);
                     }
                 })
                 ->where(function ($query) use ($bookingType, $checkIn, $checkOut) {
@@ -76,6 +93,14 @@ class BookingController extends Controller
                 ->where('status', Status::ENABLE)
                 ->whereNotIn('id', $bookedRooms)
                 ->count();
+
+            // Group 5 inventory hold: rooms in still-pending booking
+            // requests over the same nights are not available to a new
+            // request. The hold lifts when the owner approves (the rooms
+            // become real BookedRoom rows) or cancels the request.
+            if ($checkIn && $rangeEnd) {
+                $availableRooms = max(0, $availableRooms - $this->heldRooms(getOwnerParentId(), $roomType->id, $checkIn, $rangeEnd));
+            }
 
             if ($bookingType === 'hourly') {
                 $price = $roomType->getHourlyPriceForDuration($duration);
@@ -99,6 +124,23 @@ class BookingController extends Controller
             'duration' => $duration,
             'room_types' => $results
         ]);
+    }
+
+    /**
+     * Rooms held by still-pending booking requests for this owner + room
+     * type over [start, end]. A pending request holds its rooms until the
+     * owner approves (rooms become real BookedRoom rows) or cancels it.
+     */
+    private function heldRooms(int $ownerId, int $roomTypeId, Carbon $start, Carbon $end): int
+    {
+        return (int) BookingRequestDetail::where('room_type_id', $roomTypeId)
+            ->whereHas('bookingRequest', function ($q) use ($ownerId, $start, $end) {
+                $q->where('status', Status::BOOKING_REQUEST_PENDING)
+                    ->where('owner_id', $ownerId)
+                    ->whereDate('check_in', '<', $end->toDateString())
+                    ->whereDate('check_out', '>', $start->toDateString());
+            })
+            ->sum('number_of_rooms');
     }
 
     public function saveSelection(Request $request)
@@ -184,68 +226,6 @@ class BookingController extends Controller
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('partials.invoice', $data);
 
         return $pdf->download('Invoice-' . $booking->booking_number . '.pdf');
-    }
-
-    public function createOfflineBooking(Request $request)
-    {
-        $request->validate([
-            'guest_name' => 'required|string|max:255',
-            'mobile' => 'required|string|max:50',
-            'email' => 'required|email|max:255',
-            'nationality_type' => 'required|in:DOMESTIC,INTERNATIONAL',
-            'total_amount' => 'required|numeric',
-        ]);
-
-        $bookingNumber = 'BK-TAJ-' . strtoupper(substr(md5(uniqid()), 0, 6));
-
-        $booking = \App\Models\Booking::create([
-            'booking_number' => $bookingNumber,
-            'guest_name' => $request->guest_name,
-            'mobile' => $request->mobile,
-            'email' => $request->email,
-            'total_amount' => $request->total_amount,
-            'payment_status' => 'UNPAID_CASH_AT_CHECKIN',
-            'status' => 'CONFIRMED',
-            'payment_mode' => 'OFFLINE_PAY_AT_HOTEL',
-        ]);
-
-        // Save FRRO Form C Compliance record if International
-        $frro = \App\Models\GuestFrroCompliance::create([
-            'booking_id' => $booking->id,
-            'nationality_type' => $request->nationality_type,
-            'full_name' => $request->guest_name,
-            'mobile_phone' => $request->mobile,
-            'email_address' => $request->email,
-            'domestic_id_type' => $request->domestic_id_type,
-            'domestic_id_number' => $request->domestic_id_number,
-            'passport_number' => $request->passport_number,
-            'passport_expiry_date' => $request->passport_expiry_date,
-            'country_of_citizenship' => $request->country_of_citizenship,
-            'visa_number' => $request->visa_number,
-            'visa_type' => $request->visa_type,
-            'visa_expiry_date' => $request->visa_expiry_date,
-            'port_of_entry_in_india' => $request->port_of_entry_in_india,
-            'date_of_arrival_in_india' => $request->date_of_arrival_in_india,
-            'address_in_home_country' => $request->address_in_home_country,
-            'status' => $request->nationality_type == 'INTERNATIONAL' ? 'GENERATED' : 'NOT_REQUIRED',
-        ]);
-
-        $settings = \App\Models\VendorWebsiteSetting::first();
-
-        // Send Email Confirmation
-        try {
-            \Illuminate\Support\Facades\Mail::send('emails.booking_confirmation', compact('booking', 'frro', 'settings'), function ($message) use ($request) {
-                $message->to($request->email)->subject('👑 Booking Confirmation — The Taj Mahal Palace');
-            });
-        } catch (\Exception $e) {
-            // Log mail dispatch exception without blocking response
-        }
-
-        return response()->json([
-            'status' => true,
-            'message' => 'Booking placed successfully! Pay cash upon check-in at PMS Front Desk.',
-            'booking_number' => $bookingNumber,
-        ]);
     }
 
     /**

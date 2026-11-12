@@ -52,7 +52,16 @@ Route::name('api.')->group(function () {
 
     // ── Booking Lookup & Creation API (no auth required for guest checkout) ──
     Route::post('bookings/lookup', [\App\Http\Controllers\Api\BookingLookupController::class, 'lookup']);
-    Route::post('v1/bookings/create-offline-booking', [\App\Http\Controllers\Guest\BookingController::class, 'createOfflineBooking']);
+    // Group 5: stateless app availability API (daily/hourly/monthly). The
+    // web twin is session-based; this one takes outlet_id/hotel_id, so the
+    // app can call it without a login.
+    Route::get('guest/booking/availability', [\App\Http\Controllers\Api\Guest\BookingController::class, 'availability']);
+    // Group 5 (2026-11-12): the Taj offline-booking demo endpoint
+    // (POST v1/bookings/create-offline-booking) is DELETED. It created
+    // bookings with string statuses into integer columns, no hotel, owner
+    // or rooms, and a booking number that was never saved (Booking's
+    // $fillable drops every field it passed). Pay-at-hotel is not offered
+    // on the vendor site until a real offline-booking flow is built.
     Route::post('v1/bookings/create-razorpay-order', [\App\Http\Controllers\Guest\BookingController::class, 'createRazorpayOrder']);
 
     Route::group([], function () {

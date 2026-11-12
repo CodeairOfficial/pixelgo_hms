@@ -73,6 +73,14 @@ class BookingRequestController extends Controller
         $checkout    = Carbon::parse($request->checkout);
         $stayingDays = diffInDays($checkIn, $checkout);
 
+        // BookedRoom rows are one per night, check-in..check-out-1, so the
+        // check-out day is free (a same-day check-in/check-out still
+        // occupies that one night).
+        $rangeEnd = $checkout->copy()->subDay();
+        if ($rangeEnd->lt($checkIn)) {
+            $rangeEnd = $checkIn->copy();
+        }
+
         $totalAdultCapacity = 0;
         $totalChildCapacity = 0;
 
@@ -84,13 +92,13 @@ class BookingRequestController extends Controller
                 ->withCount(['rooms as total_rooms' => function ($q) {
                     $q->active();
                 }])
-                ->addSelect(['booked_rooms' => function ($subQuery) use ($checkIn, $checkout) {
+                ->addSelect(['booked_rooms' => function ($subQuery) use ($checkIn, $rangeEnd) {
                     $subQuery->selectRaw('COUNT(DISTINCT room_id)')
                         ->from('booked_rooms')
                         ->join('rooms', 'booked_rooms.room_id', 'rooms.id')
                         ->where('rooms.status', Status::ENABLE)
                         ->where('booked_rooms.status', Status::ROOM_ACTIVE)
-                        ->whereBetween('booked_for', [$checkIn, $checkout])
+                        ->whereBetween('booked_for', [$checkIn, $rangeEnd])
                         ->whereColumn('booked_rooms.room_type_id', 'room_types.id');
                 }])
                 ->selectRaw('(SELECT total_rooms - booked_rooms) as available_rooms')
@@ -99,6 +107,27 @@ class BookingRequestController extends Controller
                 ->where('id', $requestedType['type_id'])->first();
 
             if (!$roomType) {
+                $notify[] = 'The requested room quantity exceeds the available rooms';
+                return response()->json([
+                    'remark' => 'validation_error',
+                    'status' => 'error',
+                    'message' => ['error' => $notify],
+                ]);
+            }
+
+            // Group 5 inventory hold: rooms in still-pending booking
+            // requests over the same nights are not available to a new
+            // request. The hold lifts when the owner approves (the rooms
+            // become real BookedRoom rows) or cancels the request.
+            $heldRooms = (int) BookingRequestDetail::where('room_type_id', $roomType->id)
+                ->whereHas('bookingRequest', function ($q) use ($owner, $checkIn, $rangeEnd) {
+                    $q->where('status', Status::BOOKING_REQUEST_PENDING)
+                        ->where('owner_id', $owner->id)
+                        ->whereDate('check_in', '<', $rangeEnd->toDateString())
+                        ->whereDate('check_out', '>', $checkIn->toDateString());
+                })
+                ->sum('number_of_rooms');
+            if ($roomType->available_rooms - $heldRooms < $requestedType['total_room']) {
                 $notify[] = 'The requested room quantity exceeds the available rooms';
                 return response()->json([
                     'remark' => 'validation_error',
@@ -148,7 +177,14 @@ class BookingRequestController extends Controller
             $nightlyTaxes = [];
             foreach (\Carbon\CarbonPeriod::create($checkIn, $checkout->copy()->subDay()) as $night) {
                 $result = $resolver->resolveRate(
-                    baseRate: (float) $roomType->discounted_fare,
+                    // Group 5: the base rate is the DISCOUNTED nightly rate.
+                    // The old code read $roomType->discounted_fare, an
+                    // attribute that does not exist, so the resolver priced
+                    // every night at zero. The discount is applied here,
+                    // in the base rate; the $discount stored on the detail
+                    // row is the "you saved" figure (see
+                    // BookingRequest::bookingFare()).
+                    baseRate: (float) $roomType->discounted_daily_price,
                     pricableType: 'room_type',
                     pricableId: (int) $roomType->id,
                     ownerId: (int) $owner->id,

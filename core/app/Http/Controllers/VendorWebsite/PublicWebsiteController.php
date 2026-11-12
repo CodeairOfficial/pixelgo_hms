@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\VendorWebsite;
 
 use App\Http\Controllers\Controller;
+use App\Lib\TaxHelper;
 use App\Models\RoomType;
 use App\Models\BusinessOutlet;
 use App\Models\VendorWebsiteSection;
 use App\Models\VendorWebsiteSetting;
+use App\Models\VendorWebsite;
+use App\Models\HotelSetting;
 use App\Models\Coupon;
 use App\Models\Booking;
 use App\Models\GuestFrroCompliance;
@@ -107,21 +110,43 @@ class PublicWebsiteController extends Controller
         return view('vendor-sites.booking_kyc', compact('roomType', 'settings'));
     }
 
+    /**
+     * Group 5: the real per-night price. RoomType has no `rate` column
+     * (the old code read $roomType?->rate ?? 45000, so every room showed
+     * a made-up Rs 45,000). The rate is daily_price, falling back to
+     * base_price; 0 means no price is set, never a made-up number.
+     */
+    private function roomNightlyRate(?RoomType $roomType): float
+    {
+        if (!$roomType) {
+            return 0.0;
+        }
+        return (float) ($roomType->daily_price ?? $roomType->base_price ?? 0);
+    }
+
+    /** GST for one night at this owner's hotel setting (18% in practice). */
+    private function gstFor(int $ownerId, float $basePrice): array
+    {
+        $hotelSetting = HotelSetting::where('owner_id', $ownerId)->first();
+        $gstRate = TaxHelper::computeRoomGstRate($basePrice, (float) ($hotelSetting->tax_percentage ?? 18));
+        $gstAmount = $basePrice * $gstRate / 100;
+        return [$gstRate, $gstAmount, $basePrice + $gstAmount];
+    }
+
     public function bookingCheckout(Request $request)
     {
         $ownerId = $this->getOwnerId();
         $guestData = $request->all();
         $roomTypeId = $request->room_type_id ?? 1;
         $roomType = RoomType::where('owner_id', $ownerId)->find($roomTypeId) ?? RoomType::first();
-        
-        $basePrice = (float) ($roomType?->rate ?? 45000);
-        $gstAmount = $basePrice * 0.18;
-        $totalAmount = $basePrice + $gstAmount;
+
+        $basePrice = $this->roomNightlyRate($roomType);
+        [$gstRate, $gstAmount, $totalAmount] = $this->gstFor($ownerId, $basePrice);
 
         $guestData['total_amount'] = $totalAmount;
         $settings = $this->getSettings($ownerId);
 
-        return view('vendor-sites.booking_checkout', compact('guestData', 'settings', 'roomType', 'basePrice', 'gstAmount', 'totalAmount'));
+        return view('vendor-sites.booking_checkout', compact('guestData', 'settings', 'roomType', 'basePrice', 'gstRate', 'gstAmount', 'totalAmount'));
     }
 
     public function bookingSummary(Request $request)
@@ -129,15 +154,30 @@ class PublicWebsiteController extends Controller
         $ownerId = $this->getOwnerId();
         $bookingData = $request->all();
         $roomType = RoomType::where('owner_id', $ownerId)->find($request->room_type_id ?? 1) ?? RoomType::first();
-        
-        $basePrice = (float) ($roomType?->rate ?? 45000);
-        $gstAmount = $basePrice * 0.18;
-        $totalAmount = $basePrice + $gstAmount;
-        
+
+        $basePrice = $this->roomNightlyRate($roomType);
+        [$gstRate, $gstAmount, $totalAmount] = $this->gstFor($ownerId, $basePrice);
+
+        // Group 5: the summary blade uses $bookingNumber, $booking, $frro
+        // and $vendorWebsite, but this controller passed none of them, so
+        // the page 500'd. Look the booking up by its ?ref= number.
+        $bookingNumber = $request->query('ref') ?? $request->input('booking_number');
+        $booking = null;
+        if ($bookingNumber) {
+            $booking = Booking::where('owner_id', $ownerId)
+                ->where('booking_number', $bookingNumber)
+                ->first();
+        }
+        if (!$bookingNumber && $booking) {
+            $bookingNumber = $booking->booking_number;
+        }
+        $frro = $booking ? GuestFrroCompliance::where('booking_id', $booking->id)->first() : null;
+        $vendorWebsite = VendorWebsite::where('owner_id', $ownerId)->with('hotel')->first();
+
         $bookingData['total_amount'] = $totalAmount;
         $settings = $this->getSettings($ownerId);
 
-        return view('vendor-sites.booking_summary', compact('bookingData', 'settings', 'roomType', 'basePrice', 'gstAmount', 'totalAmount'));
+        return view('vendor-sites.booking_summary', compact('bookingData', 'settings', 'roomType', 'basePrice', 'gstRate', 'gstAmount', 'totalAmount', 'bookingNumber', 'booking', 'frro', 'vendorWebsite'));
     }
 
     public function page($slug)

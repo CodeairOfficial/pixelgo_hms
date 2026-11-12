@@ -120,7 +120,12 @@
                     <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid rgba(255,255,255,0.08); padding-top:18px;">
                         <div>
                             <span style="font-size:0.75rem; color:var(--text-muted);">Starting Tariff</span>
-                            <h4 style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:1.3rem;">₹ {{ number_format($room->rate ?? 45000) }} <span style="font-size:0.75rem; color:var(--text-muted);">/ night</span></h4>
+                            {{-- Group 5: real nightly rate (RoomType::fare = daily_price). No price set means "Price on request", never a made-up Rs 45,000 or Rs 0. --}}
+                            @if($room->fare)
+                                <h4 style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:1.3rem;">₹ {{ number_format($room->fare) }} <span style="font-size:0.75rem; color:var(--text-muted);">/ night</span></h4>
+                            @else
+                                <h4 style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:1.3rem;">Price on request</h4>
+                            @endif
                         </div>
                         <a href="{{ url('booking?room_type_id=' . $room->id) }}" class="btn-gold-luxury" style="padding:10px 18px; font-size:0.75rem;">BOOK SUITE</a>
                     </div>

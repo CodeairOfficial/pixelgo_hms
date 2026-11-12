@@ -50,27 +50,12 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::get('user-info', 'userInfo');
     });
     
-    // Bookings
-    Route::controller(\App\Http\Controllers\Api\User\BookingController::class)->prefix('bookings')->group(function () {
-        Route::get('/', 'history');
-        Route::get('/{id}', 'detail');
-        Route::post('/', 'create');
-        Route::post('/{id}/cancel', 'cancel');
-        Route::post('/{id}/modify', 'modify');
-        Route::get('/{id}/invoice', 'invoice');
-    });
-    
-    // Hotels
-    Route::controller(\App\Http\Controllers\Api\User\HotelController::class)->prefix('hotels')->group(function () {
-        Route::get('/', 'search');
-        Route::get('/featured', 'featured');
-        Route::get('/popular', 'popular');
-        Route::get('/{id}', 'detail');
-        Route::get('/{id}/rooms', 'rooms');
-        Route::get('/{id}/reviews', 'reviews');
-        Route::post('/{id}/review', 'submitReview');
-    });
-    
+    // Group 5 (2026-11-12): the v1 user booking controller and the v1 hotel
+    // controller are DELETED (zero callers in either app or the web views;
+    // see fake-api-audit/group5-rebuild-vs-delete.md). Hotel booking runs
+    // on POST /api/booking-request/send, My Bookings / detail / cancel on
+    // the legacy Api\UserController trio, and discovery on the public
+    // vendor/outlets endpoints. Do not re-add these route groups.
     // Payments
     Route::controller(\App\Http\Controllers\Api\User\PaymentController::class)->prefix('payments')->group(function () {
         Route::get('/', 'history');
