@@ -73,5 +73,4 @@
     @can('owner.request.report.submit')
         <button class="btn btn-sm btn-outline--primary" data-bs-target="#bugModal" data-bs-toggle="modal"><i class="las la-bug"></i> @lang('Report a bug')</button>
     @endcan
-    <a class="btn btn-sm btn-outline--primary" href="https://viserlab.com/support" target="_blank"><i class="las la-headset"></i> @lang('Request for Support')</a>
 @endpush

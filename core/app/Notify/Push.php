@@ -90,9 +90,7 @@ class Push extends NotifyProcess implements Notifiable
                 $token = $client->getAccessToken();
                 $access_token = $token['access_token'];
                 // Group 6 (FA-063): the project id comes from the uploaded
-                // service-account file itself. gs('firebase_config') is
-                // still the script vendor's project (viserlab) and would
-                // send every push to the wrong project.
+                // service-account file itself.
                 $serviceAccount = json_decode(file_get_contents($credentialsFilePath), true);
                 $projectId = $serviceAccount['project_id'] ?? (gs('firebase_config')->projectId ?? null);
                 $headers = [

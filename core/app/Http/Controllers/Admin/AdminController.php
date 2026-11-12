@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
-use App\Lib\CurlRequest;
 use App\Models\AdminNotification;
 use App\Models\City;
 use App\Models\Deposit;
 use App\Models\Owner;
+use App\Models\SupportRequest;
 use App\Models\SupportTicket;
 use App\Models\Transaction;
 use App\Models\User;
@@ -17,6 +17,8 @@ use App\Rules\FileTypeValidate;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
 class AdminController extends Controller
@@ -317,19 +319,7 @@ class AdminController extends Controller
     public function requestReport()
     {
         $pageTitle = 'Your Listed Report & Request';
-        $arr['app_name'] = systemDetails()['name'];
-        $arr['app_url'] = env('APP_URL');
-        $arr['purchase_code'] = env('PURCHASECODE');
-        $url = "https://license.viserlab.com/issue/get?".http_build_query($arr);
-        $response = CurlRequest::curlContent($url);
-        $response = json_decode($response);
-        if (!$response || !@$response->status || !@$response->message) {
-            return to_route('admin.dashboard')->withErrors('Something went wrong');
-        }
-        if ($response->status == 'error') {
-            return to_route('admin.dashboard')->withErrors($response->message);
-        }
-        $reports = $response->message[0];
+        $reports = SupportRequest::latest()->get();
         return view('admin.reports',compact('reports','pageTitle'));
     }
 
@@ -339,22 +329,25 @@ class AdminController extends Controller
             'type'=>'required|in:bug,feature',
             'message'=>'required',
         ]);
-        $url = 'https://license.viserlab.com/issue/add';
 
-        $arr['app_name'] = systemDetails()['name'];
-        $arr['app_url'] = env('APP_URL');
-        $arr['purchase_code'] = env('PURCHASECODE');
-        $arr['req_type'] = $request->type;
-        $arr['message'] = $request->message;
-        $response = CurlRequest::curlPostContent($url,$arr);
-        $response = json_decode($response);
-        if (!$response || !@$response->status || !@$response->message) {
-            return to_route('admin.dashboard')->withErrors('Something went wrong');
+        $report = SupportRequest::create([
+            'type' => $request->type,
+            'message' => $request->message,
+            'status' => 'pending',
+        ]);
+
+        try {
+            Mail::raw(
+                "New support request ({$report->type}):\n\n{$report->message}",
+                function ($message) {
+                    $message->to('sunmughan@gmail.com')->subject('PixelGo support request');
+                }
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Support request email failed', ['id' => $report->id, 'error' => $e->getMessage()]);
         }
-        if ($response->status == 'error') {
-            return back()->withErrors($response->message);
-        }
-        $notify[] = ['success',$response->message];
+
+        $notify[] = ['success','Your report has been submitted successfully'];
         return back()->withNotify($notify);
     }
 
