@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
@@ -21,16 +19,44 @@ class AuthProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  /// Group 8 (FA-332): a stored token string is not a session. Staff
+  /// sessions are validated server-side against GET /api/staff/me; a
+  /// revoked or expired token lands on /login instead of the shell.
   Future<void> checkAuth() async {
     final token = await _storage.read(key: 'auth_token');
     final roleStr = await _storage.read(key: 'user_role');
-    
-    _isAuthenticated = token != null;
-    if (roleStr == 'admin') _role = UserRole.admin;
-    else if (roleStr == 'owner') _role = UserRole.owner;
-    else if (roleStr == 'staff') _role = UserRole.staff;
-    else if (roleStr == 'guest') _role = UserRole.guest;
-    
+
+    _isAuthenticated = false;
+    _role = UserRole.none;
+    if (token == null) {
+      notifyListeners();
+      return;
+    }
+
+    if (roleStr == 'admin') {
+      _role = UserRole.admin;
+    } else if (roleStr == 'owner') {
+      _role = UserRole.owner;
+    } else if (roleStr == 'staff') {
+      _role = UserRole.staff;
+    } else if (roleStr == 'guest') {
+      _role = UserRole.guest;
+    }
+
+    if (_role == UserRole.staff) {
+      try {
+        await _api.get('/me');
+        _isAuthenticated = true;
+      } catch (_) {
+        await _storage.delete(key: 'auth_token');
+        await _storage.delete(key: 'user_role');
+        await _storage.delete(key: 'staff_user');
+        _role = UserRole.none;
+      }
+    } else {
+      _isAuthenticated = true;
+    }
+
     notifyListeners();
   }
 
@@ -65,17 +91,8 @@ class AuthProvider with ChangeNotifier {
         // ignore: discarded_futures
         NotificationService().syncTokenNow();
 
-        // Staff sessions need the staff identity (name, outlet, role) for
-        // the staff shell: the backend has no staff /me endpoint, so the
-        // login response's `user` object is persisted here and read by
-        // StaffAuthProvider.loadFromSession(). Cleared on logout.
-        if (loginRole == UserRole.staff && response['user'] is Map) {
-          await _storage.write(
-            key: 'staff_user',
-            value: jsonEncode(response['user']),
-          );
-        }
-
+        // Staff identity now comes from GET /api/staff/me (Group 8);
+        // the login response's `user` object is no longer persisted.
         _isAuthenticated = true;
         _role = loginRole;
         _isLoading = false;
@@ -128,9 +145,17 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Group 8 (FA-092): revoke the token server-side first (POST
+  /// /logout resolves to the role's logout endpoint), then clear local
+  /// state. A dead token 401s on the POST; local state is cleared
+  /// regardless.
   Future<void> logout() async {
+    try {
+      await _api.post('/logout', {});
+    } catch (_) {}
     await _storage.delete(key: 'auth_token');
     await _storage.delete(key: 'user_role');
+    await _storage.delete(key: 'staff_user');
     _isAuthenticated = false;
     _role = UserRole.none;
     notifyListeners();

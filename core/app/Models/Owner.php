@@ -37,7 +37,7 @@ class Owner extends Authenticatable
      * @var array
      */
     protected $hidden = [
-        'password', 'remember_token', 'ver_code', 'balance'
+        'password', 'remember_token', 'ver_code', 'balance', 'device_fingerprint'
     ];
 
     protected $casts = [

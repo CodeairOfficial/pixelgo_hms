@@ -16,11 +16,21 @@ class OperationsController extends Controller
     /**
      * SIM / Device linking & verification for Staff
      */
-    public function verifySim(Request $request)
+    /**
+     * Group 8 (FA-107): device linking, replacing the fake verify-sim.
+     * The old endpoint accepted any sim_hash + fingerprint and saved
+     * them unconditionally — and both columns do not even exist, so
+     * every call 500d. Per the R&D decision (roadmap §5 #11) the SIM
+     * hash is dropped; only the DEVICE FINGERPRINT is kept. This is a
+     * real check, not an accept-anything: the phone must match the
+     * staff record, the first link binds this device, and a later call
+     * from a different fingerprint is rejected (403) until a manager
+     * clears the binding. No sim_hash is stored anywhere.
+     */
+    public function verifyDevice(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'sim_hash' => 'required|string',
-            'device_fingerprint' => 'required|string',
+            'device_fingerprint' => 'required|string|max:255',
             'phone_number' => 'required|string',
         ]);
 
@@ -29,13 +39,23 @@ class OperationsController extends Controller
         }
 
         $user = auth()->user();
-        
-        // Save or verify device fingerprint & SIM hash
-        $user->sim_hash = $request->sim_hash;
+
+        if ((string) $request->phone_number !== (string) $user->mobile) {
+            return responseError('phone_mismatch', ['Phone number does not match this staff account']);
+        }
+
+        if (!empty($user->device_fingerprint) && $user->device_fingerprint !== $request->device_fingerprint) {
+            return response()->json([
+                'remark' => 'forbidden',
+                'status' => 'error',
+                'message' => ['error' => ['This account is already linked to another device. Ask your manager to clear the binding.']],
+            ], 403);
+        }
+
         $user->device_fingerprint = $request->device_fingerprint;
         $user->save();
 
-        return responseSuccess('sim_verified', ['SIM and Device Linked Successfully'], [
+        return responseSuccess('device_verified', ['Device Linked Successfully'], [
             'staff_id' => $user->id,
             'is_linked' => true,
             'linked_phone' => $request->phone_number

@@ -311,7 +311,13 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Group 8 (FA-092): revoke the token server-side first (POST
+  /// /api/logout), then clear local state. A dead token 401s on the
+  /// POST; local state is cleared regardless.
   Future<void> logout() async {
+    try {
+      await _api.post('/logout', {});
+    } catch (_) {}
     await _storage.delete(key: 'auth_token');
     await _storage.delete(key: 'user_role');
     _isAuthenticated = false;

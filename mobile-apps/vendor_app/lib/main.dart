@@ -14,6 +14,7 @@ import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
+import 'features/staff/auth/providers/staff_auth_provider.dart';
 import 'features/owner/providers/active_module_provider.dart';
 import 'features/owner/providers/outlet_provider.dart';
 import 'features/owner/guests/providers/guest_provider.dart';
@@ -85,6 +86,8 @@ void main() async {
         providers: [
           Provider(create: (_) => ApiClient()),
           ChangeNotifierProvider.value(value: authProvider),
+          // Group 8 (FA-338): the staff shell needs its provider.
+          ChangeNotifierProvider(create: (_) => StaffAuthProvider()),
           ChangeNotifierProvider(create: (_) => ActiveModuleProvider()),
           ChangeNotifierProvider(create: (_) => OutletProvider()),
           ChangeNotifierProvider(create: (_) => GuestProvider()),

@@ -190,7 +190,9 @@ Route::name('api.')->group(function () {
             });
         });
 
-        Route::get('logout', 'App\Http\Controllers\Api\Auth\LoginController@logout');
+        // Group 8 (FA-092): logout is a state change, not a read — POST,
+        // and the controller now revokes only the current token.
+        Route::post('logout', 'App\Http\Controllers\Api\Auth\LoginController@logout');
     });
 });
 

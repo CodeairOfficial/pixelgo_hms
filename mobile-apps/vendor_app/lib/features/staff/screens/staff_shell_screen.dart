@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../auth/providers/staff_auth_provider.dart';
 import '../widgets/outlet_switcher_widget.dart';
 import '../pos/screens/pos_kot_screen.dart';
@@ -24,8 +25,8 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final staffAuth = Provider.of<StaffAuthProvider>(context, listen: false);
       if (staffAuth.currentStaff == null) {
-        // Real session restore: persisted staff user + real outlets.
-        // No dummy staff is ever created. Without a session, the staff
+        // Real session restore: backend /me + real outlets.
+        // No staff member is ever invented. Without a session, the staff
         // member must log in again.
         final ok = await staffAuth.loadFromSession();
         if (!ok && mounted) context.go('/login');
@@ -96,7 +97,7 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
       backgroundColor: const Color(0xFF0B0F17),
       body: Column(
         children: [
-          // SIM-linked Floating Outlet Switcher Header Bar
+          // Device-linked Floating Outlet Switcher Header Bar
           const SafeArea(child: OutletSwitcherWidget()),
 
           // Outlet Type Indicator Banner
@@ -108,14 +109,36 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
               children: [
                 const Icon(Icons.tune_rounded, color: Color(0xFFD4AF37), size: 14),
                 const SizedBox(width: 6),
-                Text(
-                  'ADAPTED DYNAMIC UI: ${outletType.toUpperCase()} OUTLET',
-                  style: const TextStyle(
-                    color: Color(0xFFD4AF37),
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
+                Expanded(
+                  child: Text(
+                    'ADAPTED DYNAMIC UI: ${outletType.toUpperCase()} OUTLET',
+                    style: const TextStyle(
+                      color: Color(0xFFD4AF37),
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
+                ),
+                // Group 8: staff log out from the shell. AuthProvider
+                // revokes the token server-side (POST /logout) before
+                // local state is cleared.
+                IconButton(
+                  icon: const Icon(Icons.logout_rounded,
+                      color: Color(0xFFD4AF37), size: 16),
+                  tooltip: 'Log out',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () async {
+                    // Capture the providers before the awaits: no
+                    // BuildContext use across the async gaps.
+                    final auth = context.read<AuthProvider>();
+                    final staffAuth = context.read<StaffAuthProvider>();
+                    await auth.logout();
+                    await staffAuth.clearSession();
+                    if (context.mounted) context.go('/login');
+                  },
                 ),
               ],
             ),

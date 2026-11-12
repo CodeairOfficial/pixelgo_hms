@@ -133,9 +133,17 @@ class LoginController extends Controller
         return $validate;
     }
 
+    /**
+     * Group 8 (FA-092): logout revokes only THIS token. The old code
+     * deleted every token the user owned, logging them out of every
+     * device at once.
+     */
     public function logout()
     {
-        auth()->user()->tokens()->delete();
+        $token = auth()->user()->currentAccessToken();
+        if ($token) {
+            $token->delete();
+        }
 
         $notify[] = 'Logout Successful';
         return responseSuccess('logout_success', $notify);

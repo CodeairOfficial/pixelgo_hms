@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -15,22 +15,18 @@ enum StaffRole {
   barOperator,
 }
 
-/// Staff session, backed by the REAL backend — no dummy staff, no fake
+/// Staff session, backed by the REAL backend — no invented staff, no fake
 /// delays, no hardcoded outlets.
 ///
 /// Flow: staff logs in through AuthProvider.login(staff) which posts to
-/// POST /api/staff/login and persists the returned `user` object as
-/// `staff_user`. [loadFromSession] reads it and fetches the staff
-/// member's real outlets from GET /api/staff/outlets (outlets under
-/// the parent owner). [switchOutlet] posts to
-/// POST /api/staff/outlets/switch. [verifySimAndLinkDevice] posts to
-/// POST /api/staff/auth/verify-sim.
-///
-/// Known backend limits (already in the fake-API audit register, NOT
-/// fixed here — the fix program owns them): switchOutlet has no
-/// ownership check, and the active outlet is stored in the Laravel
-/// session, which is stateless over the token API, so the app keeps
-/// the active outlet locally after a successful switch.
+/// POST /api/staff/login. [loadFromSession] then bootstraps from
+/// GET /api/staff/me (Group 8): identity, RBAC role name + permission
+/// codes, authorised outlets, active outlet and device-linked state.
+/// [switchOutlet] posts to POST /api/staff/outlets/switch (the backend
+/// rejects unauthorised outlets with 403). [linkDevice] posts to
+/// POST /api/staff/auth/verify-device: the backend binds the device
+/// fingerprint on first link and rejects a different fingerprint
+/// afterwards; the SIM hash is gone (roadmap §5 #11).
 class StaffAuthProvider extends ChangeNotifier {
   final ApiClient _api = ApiClient();
   final _storage = const FlutterSecureStorage();
@@ -45,91 +41,47 @@ class StaffAuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  /// Map the backend RBAC role name to a staff role. Template names
+  /// are phrases ('Front Desk', 'Restaurant POS / Waiter', 'Kitchen /
+  /// Chef'), so match on the normalised name, not on exact strings.
   StaffRole get currentStaffRole {
     if (_currentStaff == null) return StaffRole.frontDesk;
-    switch (_currentStaff!.role.toLowerCase()) {
-      case 'waiter':
-      case 'pos':
-        return StaffRole.waiterPOS;
-      case 'chef':
-      case 'kitchen':
-        return StaffRole.kitchenKDS;
-      case 'housekeeping':
-      case 'cleaner':
-        return StaffRole.housekeeping;
-      case 'laundry':
-        return StaffRole.laundry;
-      case 'maintenance':
-      case 'engineer':
-        return StaffRole.maintenance;
-      case 'bar':
-        return StaffRole.barOperator;
-      case 'front_desk':
-      default:
-        return StaffRole.frontDesk;
+    final role =
+        _currentStaff!.role.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+    if (role.contains('frontdesk')) return StaffRole.frontDesk;
+    if (role.contains('waiter') || role.contains('pos')) {
+      return StaffRole.waiterPOS;
     }
+    if (role.contains('chef') || role.contains('kitchen')) {
+      return StaffRole.kitchenKDS;
+    }
+    if (role.contains('housekeep') ||
+        role.contains('cleaner') ||
+        role.contains('laundry')) {
+      return StaffRole.housekeeping;
+    }
+    if (role.contains('maintenance') || role.contains('engineer')) {
+      return StaffRole.maintenance;
+    }
+    if (role.contains('bar')) return StaffRole.barOperator;
+    return StaffRole.frontDesk;
   }
 
-  /// Restore the staff session after login (or app restart): read the
-  /// persisted staff user, then fetch the real authorized outlets.
-  /// Returns false when there is no staff session (caller sends the
-  /// user to /login). Never invents a staff member.
+  /// Restore the staff session from the backend (login or app restart).
+  /// Returns false when there is no valid staff session (caller sends
+  /// the user to /login). Never invents a staff member.
   Future<bool> loadFromSession() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     try {
-      final stored = await _storage.read(key: 'staff_user');
-      if (stored == null || stored.isEmpty) return false;
-      final userJson = jsonDecode(stored) as Map<String, dynamic>;
-      // Owner serializes firstname/lastname + a `name` accessor; the
-      // model reads `name`, falling back to firstname + lastname.
-      final name = (userJson['name']?.toString() ?? '').trim().isEmpty
-          ? [
-              userJson['firstname']?.toString() ?? '',
-              userJson['lastname']?.toString() ?? '',
-            ].join(' ').trim()
-          : userJson['name'].toString();
-      _currentStaff = StaffUserModel(
-        id: (userJson['id'] as num?)?.toInt() ?? 0,
-        name: name.isEmpty ? 'Staff Member' : name,
-        email: userJson['email']?.toString() ?? '',
-        phone: userJson['phone']?.toString() ??
-            userJson['mobile']?.toString(),
-        // Staff rows carry no role column today; the shell defaults to
-        // front_desk. Role-based tabs come from the RBAC work, not here.
-        role: userJson['role']?.toString() ?? 'front_desk',
-        primaryOutletId: (userJson['outlet_id'] as num?)?.toInt() ?? 0,
-        activeOutletId: (userJson['outlet_id'] as num?)?.toInt() ?? 0,
-        authorizedOutlets: const [],
-        isSimLinked: userJson['sim_hash'] != null,
-        simHash: userJson['sim_hash']?.toString(),
-        deviceFingerprint: userJson['device_fingerprint']?.toString(),
-      );
-
-      final res = await _api.get('/outlets');
-      final data = res is Map ? res as Map<String, dynamic> : <String, dynamic>{};
-      final outletsRaw = data['outlets'] as List<dynamic>? ?? [];
-      final outlets = outletsRaw
-          .whereType<Map>()
-          .map((o) => OutletModel.fromJson(Map<String, dynamic>.from(o)))
-          .where((o) => o.id > 0)
-          .toList();
-      final currentId = (data['current_outlet_id'] as num?)?.toInt() ??
-          _currentStaff!.activeOutletId;
-      _currentStaff = StaffUserModel(
-        id: _currentStaff!.id,
-        name: _currentStaff!.name,
-        email: _currentStaff!.email,
-        phone: _currentStaff!.phone,
-        role: _currentStaff!.role,
-        primaryOutletId: _currentStaff!.primaryOutletId,
-        activeOutletId: currentId,
-        authorizedOutlets: outlets,
-        simHash: _currentStaff!.simHash,
-        deviceFingerprint: _currentStaff!.deviceFingerprint,
-        isSimLinked: _currentStaff!.isSimLinked,
-      );
+      final res = await _api.get('/me');
+      final data =
+          res is Map ? Map<String, dynamic>.from(res) : <String, dynamic>{};
+      _currentStaff = StaffUserModel.fromJson(data);
+      if (_currentStaff!.id <= 0) return false;
+      final outlets = _currentStaff!.authorizedOutlets;
+      final currentId = _currentStaff!.activeOutletId;
       _activeOutlet = outlets.isEmpty
           ? null
           : outlets.firstWhere(
@@ -148,37 +100,30 @@ class StaffAuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Link this device's SIM + fingerprint to the staff account via the
-  /// real endpoint. Returns true only when the backend confirms.
-  Future<bool> verifySimAndLinkDevice(
-    String simHash,
-    String deviceFingerprint,
-  ) async {
+  /// Bind this device to the staff account. The fingerprint is a random
+  /// id generated once and kept in secure storage (web has no stable
+  /// device id); the backend binds it on first link and rejects a
+  /// different fingerprint afterwards. Returns true only when the
+  /// backend confirms.
+  Future<bool> linkDevice() async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     try {
-      final res = await _api.post('/auth/verify-sim', {
-        'sim_hash': simHash,
-        'device_fingerprint': deviceFingerprint,
+      var fingerprint = await _storage.read(key: 'device_fingerprint');
+      if (fingerprint == null || fingerprint.isEmpty) {
+        final rand = Random().nextInt(0xFFFFFF).toRadixString(16);
+        fingerprint =
+            'device-${DateTime.now().millisecondsSinceEpoch}-$rand';
+        await _storage.write(key: 'device_fingerprint', value: fingerprint);
+      }
+      final res = await _api.post('/auth/verify-device', {
+        'device_fingerprint': fingerprint,
         'phone_number': _currentStaff?.phone ?? '',
       });
-      final ok = res is Map && (res['is_linked'] == true || res['staff_id'] != null);
-      if (ok && _currentStaff != null) {
-        _currentStaff = StaffUserModel(
-          id: _currentStaff!.id,
-          name: _currentStaff!.name,
-          email: _currentStaff!.email,
-          phone: _currentStaff!.phone,
-          role: _currentStaff!.role,
-          primaryOutletId: _currentStaff!.primaryOutletId,
-          activeOutletId: _currentStaff!.activeOutletId,
-          authorizedOutlets: _currentStaff!.authorizedOutlets,
-          simHash: simHash,
-          deviceFingerprint: deviceFingerprint,
-          isSimLinked: true,
-        );
-      }
+      final ok =
+          res is Map && (res['is_linked'] == true || res['staff_id'] != null);
+      if (ok) await loadFromSession();
       return ok;
     } catch (e) {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
@@ -200,7 +145,8 @@ class StaffAuthProvider extends ChangeNotifier {
       final res = await _api.post('/outlets/switch', {
         'outlet_id': newOutlet.id,
       });
-      final data = res is Map ? res as Map<String, dynamic> : <String, dynamic>{};
+      final data =
+          res is Map ? res as Map<String, dynamic> : <String, dynamic>{};
       final confirmed = data['active_outlet'] as Map?;
       if (confirmed != null) {
         _activeOutlet =

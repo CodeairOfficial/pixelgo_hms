@@ -19,8 +19,13 @@ Route::middleware(['auth:sanctum', 'staff', 'staff.permission', 'outlet.resolve:
     // Group 4: staff logout was dead (no method, no route).
     Route::post('logout', [StaffLoginController::class, 'logout']);
 
-    // SIM & Device Linking & Floating Outlet Switcher
-    Route::post('auth/verify-sim', [OperationsController::class, 'verifySim']);
+    // Group 8 (FA-322): staff bootstrap — identity, role +
+    // permissions, authorised outlets, device-linked state.
+    Route::get('me', [StaffLoginController::class, 'me']);
+
+    // Group 8 (FA-107): device linking. The old verify-sim route is
+    // gone: it accepted any SIM hash and 500d on a missing column.
+    Route::post('auth/verify-device', [OperationsController::class, 'verifyDevice']);
     Route::get('outlets', [OperationsController::class, 'getOutlets']);
     Route::post('outlets/switch', [OperationsController::class, 'switchOutlet']);
 

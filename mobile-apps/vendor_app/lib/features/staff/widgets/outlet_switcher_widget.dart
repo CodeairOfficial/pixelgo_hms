@@ -80,21 +80,60 @@ class OutletSwitcherWidget extends StatelessWidget {
                     'Select Active Outlet',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade100,
-                      borderRadius: BorderRadius.circular(12),
+                  // Group 8 (FA-323): the badge reflects the real
+                  // device-linked state from GET /api/staff/me. When
+                  // this device is not linked yet, tapping links it
+                  // (POST /api/staff/auth/verify-device).
+                  if (staffAuth.currentStaff?.isDeviceLinked == true)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade100,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(Icons.verified_user_rounded,
+                              color: Colors.green, size: 14),
+                          SizedBox(width: 4),
+                          Text('Device Linked',
+                              style: TextStyle(
+                                  color: Colors.green,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    )
+                  else
+                    InkWell(
+                      onTap: () async {
+                        await staffAuth.linkDevice();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(Icons.link_rounded,
+                                color: Colors.amber, size: 14),
+                            SizedBox(width: 4),
+                            Text('Link this device',
+                                style: TextStyle(
+                                    color: Colors.amber,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.verified_user_rounded, color: Colors.green, size: 14),
-                        SizedBox(width: 4),
-                        Text('SIM Linked', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 6),

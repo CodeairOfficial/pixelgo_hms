@@ -7,7 +7,7 @@ import '../../features/auth/screens/shift_selection_screen.dart';
 import '../../features/auth/screens/splash_screen.dart';
 import '../../features/auth/screens/onboarding_screen.dart';
 import '../../features/owner/dashboard/screens/owner_dashboard_screen.dart';
-import '../../features/staff/dashboard/screens/staff_dashboard_screen.dart';
+import '../../features/staff/screens/staff_shell_screen.dart';
 import '../../features/owner/dashboard/screens/owner_notifications_screen.dart';
 import '../../features/owner/guests/screens/guest_list_screen.dart';
 import '../../features/owner/guests/screens/guest_detail_screen.dart';
@@ -61,9 +61,12 @@ final router = GoRouter(
       path: '/pos',
       redirect: (context, state) => '/dashboard',
     ),
+    // Group 8 (FA-338): the staff shell is the staff home. The old
+    // counts dashboard is deleted; its housekeeping count called a
+    // doubled '/staff/staff/housekeeping' path (FA-324).
     GoRoute(
       path: '/staff/dashboard',
-      builder: (context, state) => const StaffDashboardScreen(),
+      builder: (context, state) => const StaffShellScreen(),
     ),
     GoRoute(
       path: '/owner/notifications',
