@@ -200,30 +200,17 @@ class ReportController extends Controller
         return view('owner.reports.waived_amounts', compact('pageTitle', 'bookings', 'staff', 'insights', 'general'));
     }
 
+    // Group 7 (FA-191): same loyalty-table rebuild as the API report
+    // (LoyaltyService::loyalGuestsReport). Rows are per-guest loyalty
+    // aggregates; booking_count / total_waived / last_booking stay as
+    // supplementary columns for the blade.
     public function loyaltyTracking(Request $request)
     {
         $pageTitle = 'Loyalty Tracking Report';
-        
-        // Get guests with multiple bookings or waived amounts
-        $loyalGuests = Booking::currentOwner()
-            ->selectRaw('user_id, guest_id, COUNT(*) as booking_count, SUM(waived_off_amount) as total_waived, MAX(created_at) as last_booking')
-            ->where(function ($q) {
-                $q->whereNotNull('user_id')->orWhereNotNull('guest_id');
-            })
-            ->groupBy('user_id', 'guest_id')
-            ->having('booking_count', '>=', 2)
-            ->orHaving('total_waived', '>', 0)
-            ->with('user', 'guest')
-            ->orderBy('booking_count', 'desc')
-            ->paginate(getPaginate());
+        $ownerId = getOwnerParentId();
 
-        // Calculate insights
-        $insights['total_loyal_guests'] = $loyalGuests->total();
-        $insights['total_repeat_bookings'] = Booking::currentOwner()
-            ->whereIn('user_id', $loyalGuests->pluck('user_id')->filter())
-            ->orWhereIn('guest_id', $loyalGuests->pluck('guest_id')->filter())
-            ->count();
-        $insights['total_loyalty_waivers'] = $loyalGuests->sum('total_waived');
+        $loyalGuests = \App\Services\LoyaltyService::loyalGuestsReport($ownerId, getPaginate());
+        $insights = \App\Services\LoyaltyService::loyaltyInsights($ownerId);
         $general = gs();
 
         return view('owner.reports.loyalty_tracking', compact('pageTitle', 'loyalGuests', 'insights', 'general'));

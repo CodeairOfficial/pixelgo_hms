@@ -11,6 +11,7 @@ use App\Models\Hotel;
 use App\Models\RoomType;
 use App\Models\HotelFeature;
 use App\Models\Testimonial;
+use App\Models\Review;
 use App\Models\WebsiteSlider;
 use App\Models\WebsiteFaq;
 use Illuminate\Http\Request;
@@ -18,6 +19,26 @@ use Illuminate\Support\Facades\DB;
 
 class VendorDiscoveryController extends Controller
 {
+    // Group 7 (FA-073): the real rating for a vendor is the pooled average
+    // of approved testimonials and approved guest reviews for that owner's
+    // hotels — the same testimonial aggregate vendorDetail() already used,
+    // extended to the new reviews table. Null (no rating field value) until
+    // at least one real review exists; never a hardcoded number.
+    private function ratingForOwner(int $ownerId): ?array
+    {
+        $t = Testimonial::where('owner_id', $ownerId)->where('is_approved', true)
+            ->selectRaw('COUNT(*) as c, COALESCE(SUM(rating), 0) as s')->first();
+        $hotelIds = Hotel::where('owner_id', $ownerId)->pluck('id');
+        $r = Review::whereIn('hotel_id', $hotelIds)->approved()
+            ->selectRaw('COUNT(*) as c, COALESCE(SUM(rating), 0) as s')->first();
+
+        $count = (int) $t->c + (int) $r->c;
+        if ($count === 0) {
+            return null;
+        }
+        return ['average' => round(((float) $t->s + (float) $r->s) / $count, 1), 'count' => $count];
+    }
+
     public function locations()
     {
         $cities = BusinessOutlet::where('is_active', true)
@@ -128,6 +149,8 @@ class VendorDiscoveryController extends Controller
                 return $m->outlets()->count();
             });
 
+            $rating = $this->ratingForOwner($website->owner_id);
+
             return [
                 'id' => $website->id,
                 'owner_name' => $website->owner ? $website->owner->fullname : '',
@@ -139,9 +162,8 @@ class VendorDiscoveryController extends Controller
                 'template' => $website->template ? $website->template->slug : 'basic',
                 'modules' => $modules,
                 'total_outlets' => $totalOutlets,
-                'rating' => 4.0,
-                'review_count' => Testimonial::where('owner_id', $website->owner_id)
-                    ->where('is_approved', true)->count(),
+                'rating' => $rating['average'] ?? null,
+                'review_count' => $rating['count'] ?? 0,
             ];
         });
 
@@ -244,6 +266,11 @@ class VendorDiscoveryController extends Controller
             return ['id' => $f->id, 'name' => $f->name, 'icon' => $f->icon, 'description' => $f->description];
         });
 
+        // Group 7 (FA-073): same pooled aggregate as discovery — approved
+        // testimonials + approved guest reviews. Null rating until a real
+        // review exists; the old code returned 0, which reads as a rating.
+        $rating = $this->ratingForOwner($website->owner_id);
+
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -261,8 +288,8 @@ class VendorDiscoveryController extends Controller
                 'faqs' => $faqs,
                 'features' => $features,
                 'allow_guest_booking' => $website->allow_guest_booking,
-                'total_reviews' => $website->testimonials->count(),
-                'rating' => $website->testimonials->avg('rating') ?: 0,
+                'total_reviews' => $rating['count'] ?? 0,
+                'rating' => $rating['average'] ?? null,
             ],
         ]);
     }

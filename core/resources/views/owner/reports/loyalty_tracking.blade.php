@@ -29,6 +29,7 @@
                                 <tr>
                                     <th>@lang('S.N.')</th>
                                     <th>@lang('Guest')</th>
+                                    <th>@lang('Points')</th>
                                     <th>@lang('Total Bookings')</th>
                                     <th>@lang('Total Waived Amount')</th>
                                     <th>@lang('Last Booking')</th>
@@ -41,15 +42,14 @@
                                     <tr>
                                         <td>{{ $loyalGuests->firstItem() + $loop->index }}</td>
                                         <td>
-                                            @if ($guest->user_id)
-                                                <span class="fw-bold">{{ $guest->user->fullname }}</span>
-                                                <br>
-                                                <span class="small text-muted">{{ $guest->user->email }}</span>
-                                            @else
-                                                <span class="fw-bold">{{ $guest->guest->name }}</span>
-                                                <br>
-                                                <span class="small text-muted">{{ $guest->guest->email }}</span>
-                                            @endif
+                                            <span class="fw-bold">{{ trim(($guest->firstname ?? '') . ' ' . ($guest->lastname ?? '')) }}</span>
+                                            <br>
+                                            <span class="small text-muted">{{ $guest->email }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold text-primary">{{ $guest->points_outstanding }}</span>
+                                            <br>
+                                            <span class="small text-muted">{{ $guest->points_earned }} earned / {{ $guest->points_redeemed }} redeemed / {{ $guest->points_expired }} expired</span>
                                         </td>
                                         <td>
                                             <span class="fw-bold text-primary">{{ $guest->booking_count }}</span>
@@ -69,19 +69,16 @@
                                         </td>
                                         <td>
                                             @php
-                                                $loyaltyLevel = 'Regular';
-                                                $badgeClass = 'badge--secondary';
-                                                
-                                                if ($guest->booking_count >= 10) {
-                                                    $loyaltyLevel = 'VIP';
-                                                    $badgeClass = 'badge--success';
-                                                } elseif ($guest->booking_count >= 5) {
-                                                    $loyaltyLevel = 'Premium';
-                                                    $badgeClass = 'badge--warning';
-                                                } elseif ($guest->total_waived > 0) {
-                                                    $loyaltyLevel = 'Valued';
-                                                    $badgeClass = 'badge--info';
-                                                }
+                                                // Group 7: tier from the one shared scale, not the
+                                                // booking-count VIP/Premium guess that used to live here.
+                                                $tierName = \App\Services\LoyaltyService::tierFor((int) $guest->total_points)['tier'];
+                                                $loyaltyLevel = ucfirst($tierName);
+                                                $badgeClass = match ($tierName) {
+                                                    'platinum' => 'badge--success',
+                                                    'gold' => 'badge--warning',
+                                                    'silver' => 'badge--info',
+                                                    default => 'badge--secondary',
+                                                };
                                             @endphp
                                             <span class="badge {{ $badgeClass }}">{{ $loyaltyLevel }}</span>
                                             @if($guest->total_waived > 0)

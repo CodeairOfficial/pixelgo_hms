@@ -1139,6 +1139,15 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::post('redemptions/{id}/cancel', 'redemptionCancel');
             });
 
+            // Group 7 (2026-11-12): owner review moderation queue (manual
+            // approval). Only approved reviews are listed publicly.
+            Route::controller(\App\Http\Controllers\Api\Owner\ReviewController::class)->prefix('reviews')->group(function () {
+                Route::get('', 'index');
+                Route::post('{id}/approve', 'approve');
+                Route::post('{id}/reject', 'reject');
+                Route::post('{id}/respond', 'respond');
+            });
+
         });
     });
 });

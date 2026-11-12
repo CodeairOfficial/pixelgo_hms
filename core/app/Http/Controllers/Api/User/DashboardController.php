@@ -134,20 +134,14 @@ class DashboardController extends Controller
     public function userInfo(Request $request)
     {
         $user = $request->user();
-        
-        // Get loyalty points if available
-        $loyaltyPoints = 0;
-        if (method_exists($user, 'loyaltyPoints')) {
-            $loyaltyPoints = $user->loyaltyPoints()->sum('points') ?? 0;
-        }
 
-        // Get membership level
-        $membershipLevel = 'Standard';
-        if ($loyaltyPoints >= 1000) {
-            $membershipLevel = 'Gold';
-        } elseif ($loyaltyPoints >= 500) {
-            $membershipLevel = 'Silver';
-        }
+        // Group 7 (FA-173): read the real points column — the same source
+        // the loyalty screen uses — instead of summing a loyaltyPoints
+        // relation the User model does not have (always 0). Tier from the
+        // one shared scale in LoyaltyService, not the divergent
+        // Standard/Silver/Gold scale that used to live here.
+        $loyaltyPoints = (int) ($user->loyalty_points ?? 0);
+        $tier = \App\Services\LoyaltyService::tierFor($loyaltyPoints);
 
         return response()->json([
             'success' => true,
@@ -155,7 +149,9 @@ class DashboardController extends Controller
             'data' => [
                 'user' => $user,
                 'loyalty_points' => $loyaltyPoints,
-                'membership_level' => $membershipLevel,
+                'membership_level' => $tier['tier'],
+                'next_tier' => $tier['next_tier'],
+                'points_to_next_tier' => $tier['points_to_next_tier'],
                 'account_status' => $user->status == 1 ? 'Active' : 'Inactive',
                 'email_verified' => !is_null($user->email_verified_at),
                 'phone_verified' => !is_null($user->phone_verified_at),

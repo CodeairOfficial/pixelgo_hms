@@ -363,6 +363,25 @@ class PaymentController extends Controller
             );
         }
 
+        // Group 7: loyalty earn on the legacy payment path the app actually
+        // uses. The earn call used to live only in the v1 verify endpoint
+        // the app never calls. 1 point per Rs 100 on the verified amount
+        // (LoyaltyService::EARN_RATE). awardSafely: a loyalty failure must
+        // never break a verified payment, and a re-verify of the same
+        // payment id is rejected above (alreadyCredited), so points are
+        // earned exactly once per payment.
+        if ($booking->user_id) {
+            app(\App\Services\LoyaltyService::class)->awardSafely(
+                $booking->user ?? \App\Models\User::find($booking->user_id),
+                (float) $confirmed['amount'],
+                'Booking #' . $booking->id . ' payment',
+                null,
+                $booking->owner_id,
+                $booking->hotel_id,
+                $booking->outlet_id
+            );
+        }
+
         return responseSuccess('razorpay_verified', ['Payment verified'], [
             'payment_log_id' => $log->id,
             'booking_id'     => $booking->id,

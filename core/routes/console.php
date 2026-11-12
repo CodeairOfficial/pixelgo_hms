@@ -10,5 +10,7 @@ Artisan::command('inspire', function () {
 
 // Schedule auto-renewal command to run daily at 2 AM
 Schedule::command('subscription:auto-renew')->dailyAt('02:00');
+// Group 7 (FA-260): loyalty points expire 12 months after earning.
+Schedule::command('loyalty:expire-points')->dailyAt('03:00');
 Schedule::command('domain:verify')->everyFiveMinutes();
 Schedule::command('owner:daily-digest')->dailyAt('07:00');

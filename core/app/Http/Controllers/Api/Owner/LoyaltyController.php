@@ -156,37 +156,14 @@ class LoyaltyController extends Controller
             return responseError('invalid_state', ['Only pending redemptions can be fulfilled.']);
         }
 
+        // Group 7: settlement lives in LoyaltyService so the API and web
+        // panel can never drift apart. New-flow rows already settled at
+        // redeem time, so this only stamps fulfilled_at/note; legacy rows
+        // settle here.
         DB::transaction(function () use ($redemption, $request) {
-            $update = [
-                'status' => 'fulfilled',
-            ];
-            if (Schema::hasColumn('loyalty_redemptions', 'fulfilled_at')) {
-                $update['fulfilled_at'] = now();
-            }
-            if (Schema::hasColumn('loyalty_redemptions', 'fulfillment_note') && $request->filled('note')) {
-                $update['fulfillment_note'] = $request->input('note');
-            }
-            $redemption->update($update);
-
-            // Log into points history as a redeemed entry so balances stay consistent
-            $payload = [
-                'user_id'     => $redemption->user_id,
-                'points'      => -1 * (int) $redemption->points_used,
-                'type'        => 'redeemed',
-                'description' => 'Reward redemption #' . $redemption->id . ' fulfilled',
-                'expires_at'  => null,
-            ];
-            foreach (['owner_id', 'hotel_id', 'outlet_id'] as $col) {
-                if (Schema::hasColumn('loyalty_point_histories', $col) && $redemption->{$col}) {
-                    $payload[$col] = $redemption->{$col};
-                }
-            }
-            LoyaltyPointHistory::create($payload);
-
-            // Decrement the user's total loyalty_points (available was already decremented at redeem time)
-            User::where('id', $redemption->user_id)->update([
-                'loyalty_points' => DB::raw('GREATEST(COALESCE(loyalty_points, 0) - ' . (int) $redemption->points_used . ', 0)'),
-            ]);
+            app(\App\Services\LoyaltyService::class)->fulfillRedemption(
+                $redemption, $request->input('note')
+            );
         });
 
         return responseSuccess('success', ['Redemption has been fulfilled.'], ['redemption' => $redemption->fresh()]);
@@ -200,6 +177,9 @@ class LoyaltyController extends Controller
             return responseError('invalid_state', ['Only pending redemptions can be cancelled.']);
         }
 
+        // Group 7: new-flow rows refund both balances + a history row;
+        // legacy rows refund available points only (they never touched the
+        // lifetime balance or the ledger).
         DB::transaction(function () use ($redemption, $request) {
             $update = [
                 'status' => 'cancelled',
@@ -209,10 +189,13 @@ class LoyaltyController extends Controller
             }
             $redemption->update($update);
 
-            // Refund points back to user.available_loyalty_points
-            User::where('id', $redemption->user_id)->update([
-                'available_loyalty_points' => DB::raw('COALESCE(available_loyalty_points, 0) + ' . (int) $redemption->points_used),
-            ]);
+            if ($redemption->code) {
+                app(\App\Services\LoyaltyService::class)->refundRedemption($redemption);
+            } else {
+                User::where('id', $redemption->user_id)->update([
+                    'available_loyalty_points' => DB::raw('COALESCE(available_loyalty_points, 0) + ' . (int) $redemption->points_used),
+                ]);
+            }
         });
 
         return responseSuccess('success', ['Redemption has been cancelled and points refunded.'], [

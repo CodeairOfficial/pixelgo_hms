@@ -200,33 +200,42 @@ class ReportController extends Controller
         return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings, 'staff' => $staff, 'insights' => $insights, 'general' => $general]);
     }
 
+    // Group 7 (FA-161/FA-295): rebuilt on the loyalty tables. The old
+    // version never read any loyalty table — it grouped bookings by
+    // repeat/waiver. Entries now carry earned/redeemed/expired/outstanding
+    // per guest plus tier, bookings and lifetime value, in the shape the
+    // vendor app's loyalty-tracking screen expects (dataKey 'entries',
+    // fields guest.name/email, tier, points, total_bookings,
+    // lifetime_value, last_visit). Booking stats stay as supplementary
+    // columns, not the grouping.
     public function loyaltyTracking(Request $request)
     {
-        
-        
-        // Get guests with multiple bookings or waived amounts
-        $loyalGuests = Booking::currentOwner()
-            ->selectRaw('user_id, guest_id, COUNT(*) as booking_count, SUM(waived_off_amount) as total_waived, MAX(created_at) as last_booking')
-            ->where(function ($q) {
-                $q->whereNotNull('user_id')->orWhereNotNull('guest_id');
-            })
-            ->groupBy('user_id', 'guest_id')
-            ->having('booking_count', '>=', 2)
-            ->orHaving('total_waived', '>', 0)
-            ->with('user', 'guest')
-            ->orderBy('booking_count', 'desc')
-            ->paginate(getPaginate());
+        $ownerId = getOwnerParentId();
 
-        // Calculate insights
-        $insights['total_loyal_guests'] = $loyalGuests->total();
-        $insights['total_repeat_bookings'] = Booking::currentOwner()
-            ->whereIn('user_id', $loyalGuests->pluck('user_id')->filter())
-            ->orWhereIn('guest_id', $loyalGuests->pluck('guest_id')->filter())
-            ->count();
-        $insights['total_loyalty_waivers'] = $loyalGuests->sum('total_waived');
-        $general = gs();
+        $loyalGuests = \App\Services\LoyaltyService::loyalGuestsReport($ownerId, getPaginate());
+        $insights = \App\Services\LoyaltyService::loyaltyInsights($ownerId);
 
-        return responseSuccess('success', ['Data fetched successfully'], ['loyalGuests' => $loyalGuests, 'insights' => $insights, 'general' => $general]);
+        $entries = $loyalGuests->through(function ($row) {
+            $tier = \App\Services\LoyaltyService::tierFor((int) $row->total_points);
+            return [
+                'guest' => [
+                    'name' => trim(($row->firstname ?? '') . ' ' . ($row->lastname ?? '')),
+                    'email' => $row->email,
+                ],
+                'tier' => $tier['tier'],
+                'points' => (int) $row->points_outstanding,
+                'points_earned' => (int) $row->points_earned,
+                'points_redeemed' => (int) $row->points_redeemed,
+                'points_expired' => (int) $row->points_expired,
+                'points_outstanding' => (int) $row->points_outstanding,
+                'total_bookings' => (int) $row->booking_count,
+                'total_waived' => (float) $row->total_waived,
+                'lifetime_value' => (float) $row->lifetime_value,
+                'last_visit' => $row->last_booking,
+            ];
+        });
+
+        return responseSuccess('success', ['Data fetched successfully'], ['entries' => $entries, 'insights' => $insights]);
     }
 
     protected function getPaymentData($type, $pageTitle)

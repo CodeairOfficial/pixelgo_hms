@@ -14,13 +14,18 @@ class LoyaltyController extends Controller
     {
         try {
             $user = auth('sanctum')->user();
-            
+
+            // Group 7 (FA-449/FA-173): one shared tier scale, from
+            // LoyaltyService::tierFor. The three private tier helpers below
+            // are deleted with it.
+            $tier = \App\Services\LoyaltyService::tierFor((int) ($user->loyalty_points ?? 0));
+
             $points = [
                 'total_points' => $user->loyalty_points ?? 0,
                 'available_points' => $user->available_loyalty_points ?? 0,
-                'tier' => $this->getLoyaltyTier($user),
-                'next_tier' => $this->getNextTier($user),
-                'points_to_next_tier' => $this->getPointsToNextTier($user),
+                'tier' => $tier['tier'],
+                'next_tier' => $tier['next_tier'],
+                'points_to_next_tier' => $tier['points_to_next_tier'],
                 'points_expiring_soon' => $this->getExpiringPoints($user),
                 'points_history' => $this->getPointsHistory($user)
             ];
@@ -96,36 +101,51 @@ class LoyaltyController extends Controller
                 }
             }
 
-            // Build payload conditionally so writes only target columns that exist.
-            $payload = [
-                'user_id'     => $user->id,
-                'reward_id'   => $reward->id,
-                'points_used' => $pointsNeeded,
-                'quantity'    => $request->quantity ?? 1,
-                'status'      => 'pending',
-                'redeemed_at' => now(),
-            ];
-            if ($ownerId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'owner_id')) {
-                $payload['owner_id'] = $ownerId;
-            }
-            if ($hotelId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'hotel_id')) {
-                $payload['hotel_id'] = $hotelId;
-            }
-            if ($outletId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'outlet_id')) {
-                $payload['outlet_id'] = $outletId;
-            }
+            // Group 7 (FA-171/FA-241): a redemption is a real transaction, not
+            // just a counter decrement. In one DB transaction: create the
+            // redemption with its voucher code (the fulfilment artefact),
+            // write the 'redeemed' history row and settle both balances at
+            // redeem time (LoyaltyService::redeemPoints). Fulfilment later
+            // only stamps the record.
+            $redemption = null;
+            \Illuminate\Support\Facades\DB::transaction(function () use (
+                $user, $reward, $request, $pointsNeeded, $ownerId, $hotelId, $outletId, &$redemption
+            ) {
+                // Build payload conditionally so writes only target columns that exist.
+                $payload = [
+                    'user_id'     => $user->id,
+                    'reward_id'   => $reward->id,
+                    'points_used' => $pointsNeeded,
+                    'quantity'    => $request->quantity ?? 1,
+                    'status'      => 'pending',
+                    'redeemed_at' => now(),
+                ];
+                if (\Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'code')) {
+                    $payload['code'] = \App\Services\LoyaltyService::generateRedemptionCode();
+                }
+                if ($ownerId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'owner_id')) {
+                    $payload['owner_id'] = $ownerId;
+                }
+                if ($hotelId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'hotel_id')) {
+                    $payload['hotel_id'] = $hotelId;
+                }
+                if ($outletId && \Illuminate\Support\Facades\Schema::hasColumn('loyalty_redemptions', 'outlet_id')) {
+                    $payload['outlet_id'] = $outletId;
+                }
 
-            // Create redemption record
-            $redemption = \App\Models\LoyaltyRedemption::create($payload);
+                $redemption = \App\Models\LoyaltyRedemption::create($payload);
 
-            // Deduct points
-            $user->available_loyalty_points = ($user->available_loyalty_points ?? 0) - $pointsNeeded;
-            $user->save();
+                app(\App\Services\LoyaltyService::class)->redeemPoints(
+                    $user->fresh(), $pointsNeeded,
+                    'Reward redemption #' . $redemption->id . ' (' . $reward->name . ')',
+                    $ownerId, $hotelId, $outletId
+                );
+            });
 
             $notify[] = 'Reward redeemed successfully';
             return responseSuccess('reward_redeemed', $notify, [
                 'redemption' => $redemption,
-                'remaining_points' => $user->available_loyalty_points
+                'remaining_points' => $user->fresh()->available_loyalty_points
             ]);
 
         } catch (\Exception $e) {
@@ -159,36 +179,6 @@ class LoyaltyController extends Controller
     /**
      * Helper methods
      */
-    private function getLoyaltyTier($user)
-    {
-        $points = $user->loyalty_points ?? 0;
-        
-        if ($points >= 10000) return 'platinum';
-        if ($points >= 5000) return 'gold';
-        if ($points >= 1000) return 'silver';
-        return 'bronze';
-    }
-
-    private function getNextTier($user)
-    {
-        $points = $user->loyalty_points ?? 0;
-        
-        if ($points < 1000) return 'silver';
-        if ($points < 5000) return 'gold';
-        if ($points < 10000) return 'platinum';
-        return 'max';
-    }
-
-    private function getPointsToNextTier($user)
-    {
-        $points = $user->loyalty_points ?? 0;
-        
-        if ($points < 1000) return 1000 - $points;
-        if ($points < 5000) return 5000 - $points;
-        if ($points < 10000) return 10000 - $points;
-        return 0;
-    }
-
     private function getExpiringPoints($user)
     {
         $expiringPoints = \App\Models\LoyaltyPointHistory::where('user_id', $user->id)
