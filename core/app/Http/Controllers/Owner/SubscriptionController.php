@@ -126,9 +126,11 @@ class SubscriptionController extends Controller
             return back()->withNotify($notify);
         }
 
+        $walletPaid = false;
         if ($request->payment_method == 'wallet' && $totalPrice > 0) {
             $owner->balance -= $totalPrice;
             $owner->save();
+            $walletPaid = true;
 
             $transaction = new Transaction();
             $transaction->owner_id = $owner->id;
@@ -141,7 +143,17 @@ class SubscriptionController extends Controller
             $transaction->remark = 'plan_subscription';
             $transaction->save();
         }
-        
+
+        // Group 3 (FA-052): only a completed paid path may create the
+        // subscription here — wallet deducted above, or a genuinely free
+        // plan. Razorpay purchases return early above and are created only
+        // by the verified checkout callback. Any other payment_method (or
+        // none) with a price is refused, never silently granted.
+        if ($totalPrice > 0 && !$walletPaid) {
+            $notify[] = ['error', 'Please choose a payment method (Razorpay or wallet) to purchase this plan.'];
+            return back()->withNotify($notify);
+        }
+
         $subscription = new OwnerSubscription();
         $subscription->owner_id = $owner->id;
         $subscription->business_plan_id = $plan->id;
@@ -207,9 +219,11 @@ class SubscriptionController extends Controller
             return back()->withNotify($notify);
         }
 
+        $walletPaid = false;
         if ($totalPrice > 0 && $request->payment_method == 'wallet') {
             $owner->balance -= $totalPrice;
             $owner->save();
+            $walletPaid = true;
 
             $transaction = new Transaction();
             $transaction->owner_id = $owner->id;
@@ -284,6 +298,16 @@ class SubscriptionController extends Controller
                 $notify[] = ['error', 'Unable to initiate online payment: ' . $e->getMessage()];
                 return back()->withNotify($notify);
             }
+        }
+
+        // Group 3 (FA-051): only a completed paid path may apply the
+        // extension — wallet deducted above, or a genuinely free plan.
+        // Razorpay extensions return early above and are applied only by
+        // the verified checkout callback. Any other payment_method (or
+        // none) with a price is refused, never silently granted.
+        if ($totalPrice > 0 && !$walletPaid) {
+            $notify[] = ['error', 'Please choose a payment method (Razorpay or wallet) to extend this subscription.'];
+            return back()->withNotify($notify);
         }
 
         // Apply duration extension

@@ -325,7 +325,10 @@ class Booking extends Model
         $bookingActionHistory->remark      = $remark;
         $bookingActionHistory->details     = $details;
         $bookingActionHistory->owner_id    = getOwnerParentId();
-        $bookingActionHistory->action_by   = authOwner()->id;
+        // Group 3: the guest cancel path has no owner session, so
+        // authOwner() is null there. Record 0 (same as createPaymentLog's
+        // guest convention) instead of fataling after the cancel landed.
+        $bookingActionHistory->action_by   = authOwner()?->id ?? 0;
         $bookingActionHistory->save();
     }
 

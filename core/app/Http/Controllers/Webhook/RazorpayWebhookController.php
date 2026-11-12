@@ -30,6 +30,15 @@ class RazorpayWebhookController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Webhook secret not configured'], 500);
         }
 
+        // Group 3: a missing signature must be a 400, not a 500 — the
+        // SDK's hash_equals() throws a TypeError on null, which the
+        // Exception catch below would miss, and Razorpay would retry a
+        // request that can never verify.
+        if (!$signature) {
+            Log::warning('Razorpay Webhook: missing signature.');
+            return response()->json(['status' => 'error', 'message' => 'Invalid signature'], 400);
+        }
+
         try {
             $api = new Api(config('razorpay.key'), config('razorpay.secret'));
             $api->utility->verifyWebhookSignature($payload, $signature, $secret);
@@ -51,7 +60,69 @@ class RazorpayWebhookController extends Controller
             }
         }
 
+        // Group 3 (FA-060): Razorpay confirms a refund asynchronously.
+        // Reconcile it against the local deposit: the deposit is marked
+        // refunded only from this signed event (or from the cancel path
+        // that created the refund), never from a client claim.
+        if ($event === 'payment.refunded') {
+            try {
+                $this->processPaymentRefunded($data);
+                return response()->json(['status' => 'success']);
+            } catch (\Exception $e) {
+                Log::error('Razorpay Webhook Refund Processing Failed: ' . $e->getMessage() . ' Trace: ' . $e->getTraceAsString());
+                return response()->json(['status' => 'error', 'message' => 'Internal Server Error'], 500);
+            }
+        }
+
         return response()->json(['status' => 'success', 'message' => 'Event ignored']);
+    }
+
+    private function processPaymentRefunded(array $data)
+    {
+        $refund = $data['payload']['refund']['entity'] ?? [];
+        $payment = $data['payload']['payment']['entity'] ?? [];
+
+        $refundId = $refund['id'] ?? null;
+        $paymentId = $refund['payment_id'] ?? $payment['id'] ?? null;
+        $orderId = $payment['order_id'] ?? null;
+        $amount = ($refund['amount'] ?? 0) / 100;
+
+        if (!$refundId || !$paymentId) {
+            Log::warning('Razorpay Webhook: refund event without refund/payment id.');
+            return;
+        }
+
+        // The deposit stores the Razorpay order id in btc_wallet; that is
+        // the reliable link (detail is a JSON blob, not a queryable column).
+        $deposit = $orderId
+            ? Deposit::where('btc_wallet', $orderId)->latest()->first()
+            : null;
+        if (!$deposit) {
+            Log::warning('Razorpay Webhook: refund for unknown order.', ['refund_id' => $refundId, 'payment_id' => $paymentId]);
+            return;
+        }
+
+        // The refund must belong to this deposit's payment; anything else
+        // is ignored, never marked.
+        $detail = $deposit->detail;
+        if (is_object($detail)) {
+            $detail = json_decode(json_encode($detail), true) ?? [];
+        } elseif (is_string($detail)) {
+            $detail = json_decode($detail, true) ?? [];
+        } elseif (!is_array($detail)) {
+            $detail = [];
+        }
+        if (!empty($detail['payment_id']) && (string) $detail['payment_id'] !== (string) $paymentId) {
+            Log::warning('Razorpay Webhook: refund payment id does not match deposit.', ['refund_id' => $refundId, 'payment_id' => $paymentId]);
+            return;
+        }
+
+        app(\App\Services\RazorpayVerifyService::class)->recordConfirmedRefund(
+            $deposit,
+            (string) $refundId,
+            (float) $amount,
+            (string) ($refund['status'] ?? 'processed')
+        );
     }
 
     private function processPaymentCaptured(array $data)

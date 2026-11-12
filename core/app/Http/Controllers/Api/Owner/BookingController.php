@@ -618,6 +618,9 @@ class BookingController extends Controller
     public function index() { return response()->json(['status' => 'success', 'data' => []]); }
     public function show($id) { return response()->json(['status' => 'success', 'data' => ['id' => $id]]); }
     public function manage($id) { return response()->json(['status' => 'success', 'message' => 'Booking managed']); }
-    public function cancel($id) { return response()->json(['status' => 'success', 'message' => 'Booking cancelled']); }
+    // Group 3 (FA-060): this used to answer success without cancelling
+    // anything. Delegate to the real owner cancel, which refunds through
+    // Razorpay before cancelling.
+    public function cancel($id) { return app(\App\Http\Controllers\Api\Owner\CancelBookingController::class)->cancelFullBooking($id); }
 
 }

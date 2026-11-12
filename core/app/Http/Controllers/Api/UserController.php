@@ -246,6 +246,17 @@ class UserController extends Controller
 
         $reason = trim((string) $request->input('reason', ''));
 
+        // Group 3 (FA-060): refund the paid deposit through Razorpay FIRST.
+        // The booking is cancelled only once the refund is confirmed; a
+        // failed refund leaves the booking active so the guest can retry
+        // instead of losing the money.
+        $refund = null;
+        try {
+            $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('refund_failed', ['Refund could not be processed. Your booking has not been cancelled. Please try again.']);
+        }
+
         $booking->status = Status::BOOKING_CANCELED;
         $booking->save();
 
@@ -268,7 +279,14 @@ class UserController extends Controller
             \Illuminate\Support\Facades\Log::warning('Guest booking cancel notify failed: ' . $e->getMessage());
         }
 
-        return responseSuccess('booking_cancelled', ['Booking cancelled successfully.']);
+        $messages = ['Booking cancelled successfully.'];
+        $data = null;
+        if ($refund) {
+            $messages[] = 'Your refund has been initiated with Razorpay. Refunds typically take 5 to 7 business days.';
+            $data = ['refund_id' => $refund['id'] ?? null];
+        }
+
+        return responseSuccess('booking_cancelled', $messages, $data);
     }
 
     public function bookingDetail($id)

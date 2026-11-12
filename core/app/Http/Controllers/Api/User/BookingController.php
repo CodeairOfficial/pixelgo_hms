@@ -233,22 +233,36 @@ class BookingController extends Controller
             ], 400);
         }
         
+        // Group 3 (FA-060): refund the paid deposit through Razorpay FIRST.
+        // The booking is cancelled only once the refund is confirmed; a
+        // failed refund leaves the booking untouched so the guest can retry
+        // instead of losing the money. Nothing here ever marks a payment
+        // refunded on its own.
+        $refund = null;
+        try {
+            $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Refund could not be processed. Your booking has not been cancelled. Please try again.'
+            ], 400);
+        }
+
         $booking->status = 'cancelled';
         $booking->cancelled_at = now();
         $booking->save();
-        
-        // Refund payment if paid
-        if ($booking->payment && $booking->payment->status == 'completed') {
-            // In real app, you would process refund here
-            $booking->payment->status = 'refunded';
-            $booking->payment->save();
+
+        $message = 'Booking cancelled successfully';
+        if ($refund) {
+            $message .= '. Your refund has been initiated with Razorpay. Refunds typically take 5 to 7 business days.';
         }
-        
+
         return response()->json([
             'success' => true,
-            'message' => 'Booking cancelled successfully',
+            'message' => $message,
             'data' => [
-                'booking' => $booking
+                'booking' => $booking,
+                'refund_id' => $refund['id'] ?? null,
             ]
         ]);
     }

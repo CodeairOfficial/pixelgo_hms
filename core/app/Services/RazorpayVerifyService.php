@@ -2,7 +2,11 @@
 
 namespace App\Services;
 
+use App\Constants\Status;
+use App\Models\Booking;
+use App\Models\Deposit;
 use App\Models\PaymentLog;
+use Illuminate\Support\Facades\Log;
 use Razorpay\Api\Api as RazorpayApi;
 
 /**
@@ -194,5 +198,154 @@ class RazorpayVerifyService
         if (!hash_equals($expected, $signature)) {
             throw new RazorpayVerifyException('Webhook signature verification failed.');
         }
+    }
+
+    /**
+     * Group 3 (FA-060): create a Razorpay refund for a captured payment.
+     * $amountPaise is paise; omit it for a full refund. Returns the refund
+     * array. Throws RazorpayVerifyException on any failure. This method
+     * records nothing itself: callers must confirm the refund (fetchRefund)
+     * and record it (recordConfirmedRefund) before marking anything
+     * refunded.
+     */
+    public function createRefund(string $paymentId, ?int $amountPaise = null, ?RazorpayApi $api = null): array
+    {
+        try {
+            $params = $amountPaise !== null ? ['amount' => $amountPaise] : [];
+            return ($api ?? $this->api())->payment->fetch($paymentId)->refund($params)->toArray();
+        } catch (\Throwable $e) {
+            Log::warning('Razorpay refund failed', ['payment_id' => $paymentId, 'error' => $e->getMessage()]);
+            throw $this->wrapRefundError($e);
+        }
+    }
+
+    /** Fetch one refund back from Razorpay (the confirmation read). */
+    public function fetchRefund(string $paymentId, string $refundId, ?RazorpayApi $api = null): array
+    {
+        try {
+            return ($api ?? $this->api())->payment->fetch($paymentId)->fetchRefund($refundId)->toArray();
+        } catch (\Throwable $e) {
+            Log::warning('Razorpay refund fetch failed', ['payment_id' => $paymentId, 'refund_id' => $refundId, 'error' => $e->getMessage()]);
+            throw new RazorpayVerifyException('Refund was not confirmed by Razorpay.');
+        }
+    }
+
+    protected function wrapRefundError(\Throwable $e): RazorpayVerifyException
+    {
+        if ($e instanceof RazorpayVerifyException) {
+            return $e;
+        }
+        if (method_exists($e, 'getHttpStatusCode') && $e->getHttpStatusCode() === 404) {
+            return new RazorpayNotFoundException('No such payment in this Razorpay account.');
+        }
+        if (method_exists($e, 'getHttpStatusCode') && $e->getHttpStatusCode() === 400
+            && str_contains((string) $e->getMessage(), 'does not exist')) {
+            return new RazorpayNotFoundException('No such payment in this Razorpay account.');
+        }
+        return new RazorpayVerifyException('Could not create the refund in Razorpay.');
+    }
+
+    /** Deposit detail is cast to object; normalise it to an array for updates. */
+    protected function depositDetailArray(Deposit $deposit): array
+    {
+        $detail = $deposit->detail;
+        if (is_array($detail)) {
+            return $detail;
+        }
+        if (is_object($detail)) {
+            return json_decode(json_encode($detail), true) ?? [];
+        }
+        if (is_string($detail)) {
+            return json_decode($detail, true) ?? [];
+        }
+        return [];
+    }
+
+    /**
+     * Record a refund Razorpay already confirmed (webhook path, and the
+     * tail of refundBookingDeposit). Idempotent: a refund id already in
+     * the deposit detail is a no-op. The deposit flips to PAYMENT_REFUNDED
+     * only once the cumulative refunded amount covers what was paid.
+     * Returns true when a new refund was recorded.
+     */
+    public function recordConfirmedRefund(Deposit $deposit, string $refundId, float $amount, string $status = 'processed'): bool
+    {
+        $detail = $this->depositDetailArray($deposit);
+        foreach ((array) ($detail['refunds'] ?? []) as $r) {
+            if ((string) ($r['id'] ?? '') === $refundId) {
+                return false;
+            }
+        }
+        $already = 0.0;
+        foreach ((array) ($detail['refunds'] ?? []) as $r) {
+            $already += (float) ($r['amount'] ?? 0);
+        }
+        $detail['refunds'][] = [
+            'id' => $refundId,
+            'amount' => $amount,
+            'at' => now()->toDateTimeString(),
+            'status' => $status,
+        ];
+        if ($already + $amount >= (float) $deposit->amount - 0.009) {
+            $deposit->status = Status::PAYMENT_REFUNDED;
+            $detail['refund_id'] = $refundId;
+            $detail['refunded_at'] = now()->toDateTimeString();
+        }
+        $deposit->detail = $detail;
+        $deposit->save();
+
+        $booking = $deposit->booking_id ? Booking::find($deposit->booking_id) : null;
+        if ($booking) {
+            $booking->createPaymentLog($amount, 'BOOKING_PAYMENT_RETURNED', 'Razorpay', true, $booking->owner_id);
+        }
+        return true;
+    }
+
+    /**
+     * Group 3 (FA-060): refund a booking's paid Razorpay deposit, once.
+     *
+     * Rule: nothing is marked refunded until Razorpay confirms the refund.
+     * The refund is created, then fetched back from Razorpay; only a refund
+     * Razorpay reports as processed/pending is recorded. Any Razorpay
+     * failure throws RazorpayVerifyException and nothing is marked, so the
+     * caller must leave the booking untouched and let the guest/owner retry.
+     * Returns null when there is nothing refundable (no successful Razorpay
+     * deposit, no stored payment id, or nothing left to refund). $amount is
+     * the rupees to refund; null refunds everything still refundable.
+     */
+    public function refundBookingDeposit(Booking $booking, ?float $amount = null): ?array
+    {
+        $deposit = Deposit::where('booking_id', $booking->id)
+            ->where('status', Status::PAYMENT_SUCCESS)
+            ->latest()->first();
+        if (!$deposit) {
+            return null;
+        }
+        $detail = $this->depositDetailArray($deposit);
+        $paymentId = (string) ($detail['payment_id'] ?? '');
+        if ($paymentId === '') {
+            return null;
+        }
+        $already = 0.0;
+        foreach ((array) ($detail['refunds'] ?? []) as $r) {
+            $already += (float) ($r['amount'] ?? 0);
+        }
+        $remaining = (float) $deposit->amount - $already;
+        if ($remaining <= 0) {
+            return null;
+        }
+        $refundAmount = $amount === null ? $remaining : min((float) $amount, $remaining);
+        if ($refundAmount <= 0) {
+            return null;
+        }
+
+        $api = $this->api();
+        $refund = $this->createRefund($paymentId, (int) round($refundAmount * 100), $api);
+        $confirmed = $this->fetchRefund($paymentId, (string) ($refund['id'] ?? ''), $api);
+        if (!in_array($confirmed['status'] ?? '', ['processed', 'pending'], true)) {
+            throw new RazorpayVerifyException('Refund was not confirmed by Razorpay.');
+        }
+        $this->recordConfirmedRefund($deposit, (string) $refund['id'], $refundAmount, (string) $confirmed['status']);
+        return $refund;
     }
 }

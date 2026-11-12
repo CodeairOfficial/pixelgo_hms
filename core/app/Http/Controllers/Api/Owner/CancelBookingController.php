@@ -26,8 +26,19 @@ class CancelBookingController extends Controller
         $booking     = Booking::currentOwner()->active()->findOrFail($id);
         $bookedRooms = BookedRoom::active()->where('booking_id', $booking->id);
 
+        // Group 3 (FA-060): refund through Razorpay FIRST, before any
+        // mutation. The refundable amount is the cancelled portion net of
+        // the cancellation fee the hotel keeps. A failed refund leaves the
+        // booking untouched.
+        $refundAmount = max(0, (clone $bookedRooms)->sum('fare') + (clone $bookedRooms)->sum('tax_charge') - (clone $bookedRooms)->sum('cancellation_fee'));
+        try {
+            $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking, $refundAmount);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('refund_failed', ['Refund could not be processed with Razorpay. The booking was not cancelled. Please try again.']);
+        }
+
         $booking->cancellation_fee += (clone $bookedRooms)->sum('cancellation_fee');
-        $booking->booking_daily_price  -= (clone $bookedRooms)->sum('daily_price');
+        $booking->booking_daily_price  -= (clone $bookedRooms)->sum('fare');
         $booking->tax_charge -= (clone $bookedRooms)->sum('tax_charge');
 
         $booking->status = Status::BOOKING_CANCELED;
@@ -46,7 +57,11 @@ class CancelBookingController extends Controller
 
         $booking->createActionHistory('cancel_booking');
 
-        return responseSuccess('success', ['Booking canceled successfully']);
+        $messages = ['Booking canceled successfully'];
+        if (!empty($refund)) {
+            $messages[] = 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days.';
+        }
+        return responseSuccess('success', $messages);
     }
 
     public function cancelBookingByDate(Request $request, $id)
@@ -65,8 +80,18 @@ class CancelBookingController extends Controller
         $bookedForOtherDates = (clone $bookedRooms)->where('booked_for', '!=', $request->booked_for)->count();
         $bookedRooms         = (clone $bookedRooms)->whereDate('booked_for', $request->booked_for);
 
+        // Group 3 (FA-060): refund the cancelled date's portion through
+        // Razorpay FIRST, net of the cancellation fee. A failed refund
+        // leaves the booking untouched.
+        $refundAmount = max(0, (clone $bookedRooms)->sum('fare') + (clone $bookedRooms)->sum('tax_charge') - (clone $bookedRooms)->sum('cancellation_fee'));
+        try {
+            $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking, $refundAmount);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('refund_failed', ['Refund could not be processed with Razorpay. The booking was not cancelled. Please try again.']);
+        }
+
         $booking->cancellation_fee += (clone $bookedRooms)->sum('cancellation_fee');
-        $booking->booking_daily_price  -= (clone $bookedRooms)->sum('daily_price');
+        $booking->booking_daily_price  -= (clone $bookedRooms)->sum('fare');
         $booking->tax_charge -= (clone $bookedRooms)->sum('tax_charge');
 
         if (!$bookedForOtherDates) {
@@ -90,7 +115,11 @@ class CancelBookingController extends Controller
 
         $booking->createActionHistory('cancel_booking');
 
-        return responseSuccess('success', ['Booking canceled successfully']);
+        $messages = ['Booking canceled successfully'];
+        if (!empty($refund)) {
+            $messages[] = 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days.';
+        }
+        return responseSuccess('success', $messages);
     }
 
     public function cancelSingleBookedRoom(Request $request, $id)
@@ -111,6 +140,16 @@ class CancelBookingController extends Controller
         $anotherBookedRooms   = BookedRoom::active()->whereHas('booking', function ($query) {
             $query->currentOwner();
         })->where('id', '!=', $request->id)->exists();
+
+        // Group 3 (FA-060): refund this room's portion through Razorpay
+        // FIRST, net of the cancellation fee. A failed refund leaves the
+        // booking untouched.
+        $refundAmount = max(0, $bookedRoom->fare + $bookedRoom->tax_charge - $bookedRoom->cancellation_fee);
+        try {
+            $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking, $refundAmount);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('refund_failed', ['Refund could not be processed with Razorpay. The room was not cancelled. Please try again.']);
+        }
 
         $booking->cancellation_fee += $bookedRoom->cancellation_fee;
         $booking->booking_daily_price -= $bookedRoom->fare;
@@ -133,7 +172,11 @@ class CancelBookingController extends Controller
             'room_number'    => @$bookedRoom->room->room_number
         ]);
 
-        return responseSuccess('success', ['Room canceled successfully']);
+        $messages = ['Room canceled successfully'];
+        if (!empty($refund)) {
+            $messages[] = 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days.';
+        }
+        return responseSuccess('success', $messages);
     }
 
     private function bookingGuest($booking)

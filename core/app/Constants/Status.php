@@ -18,6 +18,7 @@ class Status
     const PAYMENT_SUCCESS = 1;
     const PAYMENT_PENDING = 2;
     const PAYMENT_REJECT = 3;
+    const PAYMENT_REFUNDED = 4;
 
     const TICKET_OPEN = 0;
     const TICKET_ANSWER = 1;
