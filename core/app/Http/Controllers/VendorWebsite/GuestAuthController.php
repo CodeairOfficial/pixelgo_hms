@@ -4,7 +4,6 @@ namespace App\Http\Controllers\VendorWebsite;
 
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
-use App\Models\GuestAccount;
 use App\Services\VendorContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,9 +41,9 @@ class GuestAuthController extends Controller
         // subdomain checkout (bookings.guest_id was null, V14a 500).
         // A platform Guest belongs to a vendor site when they have a stay
         // there (or their hotel_id matches); guests carry no owner_id
-        // column, so the stay is the scope. GuestAccount self-registrations
-        // still cannot log in through this path — unifying the two guest
-        // identities is a product decision, recorded in the run log.
+        // column, so the stay is the scope. Unified 2026-11-13:
+        // self-registrations now write Guest (see register()), so they
+        // log in here; legacy GuestAccount rows were merged into guests.
         $guest = Guest::where('email', $credentials['email'])
             ->where(function ($q) use ($hotelId) {
                 $q->where('hotel_id', $hotelId)
@@ -77,26 +76,50 @@ class GuestAuthController extends Controller
         $validated = $request->validate([
             'firstname' => 'required|string|max:255',
             'lastname' => 'nullable|string|max:255',
-            'email' => [
-                'required',
-                'email',
-                'unique:guest_accounts,email,NULL,id,hotel_id,' . $this->vendorContext->getHotelId(),
-            ],
+            'email' => ['required', 'email'],
             'phone' => 'nullable|string|max:20',
             'password' => ['required', Password::defaults()],
             'password_confirmation' => 'required|same:password',
         ]);
 
-        $guest = GuestAccount::create([
-            'owner_id' => $this->vendorContext->getOwnerId(),
-            'hotel_id' => $this->vendorContext->getHotelId(),
-            'firstname' => $validated['firstname'],
-            'lastname' => $validated['lastname'] ?? '',
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'password' => Hash::make($validated['password']),
-            'is_active' => true,
-        ]);
+        $hotelId = $this->vendorContext->getHotelId();
+
+        // Unified identity (2026-11-13): registration writes the Guest
+        // row the `guest` guard resolves — never GuestAccount (the old
+        // code wrote GuestAccount then logged it into the guard, whose
+        // provider resolves Guest, so the account could never log in).
+        // An in-house Guest row created at check-in for this email has
+        // no password yet; registration claims it instead of duplicating.
+        $existing = Guest::where('email', $validated['email'])
+            ->where('hotel_id', $hotelId)
+            ->first();
+
+        if ($existing && $existing->password) {
+            return back()->withErrors([
+                'email' => 'An account with this email already exists. Please log in.',
+            ])->onlyInput('email');
+        }
+
+        $name = trim($validated['firstname'] . ' ' . ($validated['lastname'] ?? ''));
+
+        if ($existing) {
+            $existing->update([
+                'name' => $name,
+                'password' => Hash::make($validated['password']),
+                'mobile' => $validated['phone'] ?? $existing->mobile,
+                'status' => true,
+            ]);
+            $guest = $existing;
+        } else {
+            $guest = Guest::create([
+                'name' => $name,
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'mobile' => $validated['phone'] ?? null,
+                'hotel_id' => $hotelId,
+                'status' => true,
+            ]);
+        }
 
         Auth::guard('guest')->login($guest);
 

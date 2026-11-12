@@ -31,7 +31,7 @@
                                 <!-- Business Context Binding -->
                                 <div class="text-start">
                                     <h6 class="text-muted">@lang('Business Binding')</h6>
-                                    <p><strong>@lang('Vendor'):</strong> {{ $guest->owner->fullname ?? 'N/A' }}</p>
+                                    <p><strong>@lang('Vendor'):</strong> {{ $guest->hotel->owner->fullname ?? 'N/A' }}</p>
                                     <p>
                                         <strong>@lang('Business Model'):</strong> 
                                         @if($guest->module_type)

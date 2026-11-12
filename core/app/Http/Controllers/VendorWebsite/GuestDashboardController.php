@@ -176,7 +176,8 @@ class GuestDashboardController extends Controller
     public function wishlist(): View
     {
         $guest = Auth::guard('guest')->user();
-        // Assuming relationship 'wishlist' exists on GuestAccount
+        // Unified identity (2026-11-13): wishlist() is on Guest
+        // (guest_id); the legacy GuestAccount relation is gone.
         $wishlist = $guest->wishlist()->with('roomType')->paginate(10);
 
         return view('vendor-sites.guest.wishlist', compact('wishlist'));
@@ -192,7 +193,6 @@ class GuestDashboardController extends Controller
         // Check if already in wishlist
         if (!$guest->wishlist()->where('room_type_id', $validated['room_type_id'])->exists()) {
              $guest->wishlist()->create([
-                 'owner_id' => $guest->owner_id,
                  'hotel_id' => $guest->hotel_id,
                  'room_type_id' => $validated['room_type_id']
              ]);

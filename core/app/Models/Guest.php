@@ -127,6 +127,60 @@ class Guest extends Authenticatable
     }
 
     /**
+     * Unified identity (2026-11-13): wishlist / preferences /
+     * testimonials used to hang off the legacy GuestAccount model.
+     * They now belong to this Guest (guest_id); see the
+     * 2026_11_13_000001 merge migration.
+     */
+    public function wishlist()
+    {
+        return $this->hasMany(GuestWishlist::class, 'guest_id');
+    }
+
+    public function preferences()
+    {
+        return $this->hasOne(GuestPreference::class, 'guest_id');
+    }
+
+    public function testimonials()
+    {
+        return $this->hasMany(Testimonial::class, 'guest_email', 'email');
+    }
+
+    /**
+     * Compatibility accessors so the owner/admin guest screens (built
+     * on the legacy GuestAccount fields) keep working unchanged
+     * against the unified Guest: full_name/phone/is_active and the
+     * firstname/lastname split the owner API returns.
+     */
+    public function getFullNameAttribute(): string
+    {
+        return $this->name ?? '';
+    }
+
+    public function getFirstnameAttribute(): string
+    {
+        return strtok($this->name ?? '', ' ') ?: '';
+    }
+
+    public function getLastnameAttribute(): string
+    {
+        $name = trim($this->name ?? '');
+        $pos = strpos($name, ' ');
+        return $pos === false ? '' : trim(substr($name, $pos + 1));
+    }
+
+    public function getPhoneAttribute(): ?string
+    {
+        return $this->mobile;
+    }
+
+    public function getIsActiveAttribute(): bool
+    {
+        return (bool) $this->status;
+    }
+
+    /**
      * Get the business context string: vendor > business_model > outlet
      */
     public function getBusinessContextAttribute(): string

@@ -28,7 +28,7 @@
                             <tr>
                                 <td><strong>{{ $guest->full_name }}</strong></td>
                                 <td>{{ $guest->email }}</td>
-                                <td>{{ $guest->owner->fullname ?? 'N/A' }}</td>
+                                <td>{{ $guest->hotel->owner->fullname ?? 'N/A' }}</td>
                                 <td>
                                     @if($guest->module_type)
                                         <span class="badge bg--info">{{ ucfirst($guest->module_type) }}</span>

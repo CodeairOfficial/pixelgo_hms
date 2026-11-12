@@ -10,6 +10,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * LEGACY identity — DEPRECATED 2026-11-13 (GuestAccount-vs-Guest
+ * unification). New vendor-site registrations write App\Models\Guest,
+ * the model the `guest` guard resolves; the live rows were merged into
+ * `guests` (migration 2026_11_13_000001 + GuestIdentityMerger). This
+ * table is kept as an archive only — do not create new rows from it,
+ * and do not log a GuestAccount into the `guest` guard (its provider
+ * resolves Guest, so the session would load the wrong row).
+ */
 class GuestAccount extends Authenticatable
 {
     use HasApiTokens, Notifiable, SoftDeletes;

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\GuestAccount;
+use App\Models\Guest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,7 +14,7 @@ class LoginAsGuestController extends Controller
      */
     public function loginAsGuest($guestId)
     {
-        $guest = GuestAccount::findOrFail($guestId);
+        $guest = Guest::findOrFail($guestId);
         Auth::guard('guest')->login($guest);
 
         $notify[] = ['success', "Logged in as guest: {$guest->full_name}"];
@@ -27,7 +27,7 @@ class LoginAsGuestController extends Controller
     public function guestSelector()
     {
         $pageTitle = 'Login as Guest';
-        $guests = GuestAccount::with(['owner', 'outlet', 'hotel'])
+        $guests = Guest::with(['hotel.owner', 'outlet'])
             ->orderByDesc('created_at')
             ->paginate(20);
 

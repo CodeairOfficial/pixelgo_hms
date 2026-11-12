@@ -10,7 +10,7 @@ class GuestPreference extends Model
     protected $table = 'guest_preferences';
 
     protected $fillable = [
-        'guest_account_id', 'preferred_room_type', 'preferred_floor',
+        'guest_id', 'preferred_room_type', 'preferred_floor',
         'dietary_restrictions', 'special_requests', 'receive_promotional_emails',
         'receive_booking_updates', 'receive_loyalty_updates'
     ];
@@ -23,6 +23,6 @@ class GuestPreference extends Model
 
     public function guest(): BelongsTo
     {
-        return $this->belongsTo(GuestAccount::class, 'guest_account_id');
+        return $this->belongsTo(Guest::class, 'guest_id');
     }
 }

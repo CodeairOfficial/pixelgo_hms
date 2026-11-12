@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -108,9 +109,15 @@ class VendorWebsite extends Model
         return $this->hasMany(WebsiteSlider::class, 'owner_id', 'owner_id');
     }
 
-    public function guestAccounts(): HasMany
+    /**
+     * Website guests on the UNIFIED identity: Guest rows reached via
+     * the vendor's hotels. (Was guestAccounts() on the legacy
+     * GuestAccount model — no callers; renamed in the 2026-11-13
+     * GuestAccount-vs-Guest unification.)
+     */
+    public function guests(): HasManyThrough
     {
-        return $this->hasMany(GuestAccount::class, 'owner_id', 'owner_id');
+        return $this->hasManyThrough(Guest::class, Hotel::class, 'owner_id', 'hotel_id', 'owner_id', 'id');
     }
 
     public function faqs(): HasMany
