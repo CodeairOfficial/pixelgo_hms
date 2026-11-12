@@ -21,6 +21,7 @@ class Guest extends Authenticatable
         'password',
         'mobile',
         'address',
+        'image',
         'id_proof_type',
         'id_proof_number',
         'id_proof_front_image',
