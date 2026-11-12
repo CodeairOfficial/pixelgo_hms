@@ -246,14 +246,21 @@ class OwnerController extends Controller
         $activeMode = $request->mode ?? activeBusinessMode();
         $activeHotel = $request->hotel_id ?? session('active_hotel_id') ?? ($hotels->first()->id ?? null);
 
-        // Fetch HR analytics
+        // Fetch HR analytics from real rows (HrmAttendance/HrmLeave/HrmPayroll) — never random.
         $total_staff = \App\Models\Owner::where('parent_id', $owner->id)->count();
+        $today = now()->toDateString();
+        $onLeaveStaff = \App\Models\HrmLeave::where('owner_id', $owner->id)
+            ->where('status', 1)->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)
+            ->distinct()->pluck('staff_id')->all();
 
         $widget = [
             'total_staff' => $total_staff,
-            'present_today' => rand(intval($total_staff * 0.7), $total_staff), // Dummy attendance for now
-            'on_leave' => rand(0, intval($total_staff * 0.1)),
-            'payroll_expense' => $total_staff * rand(1000, 3000)
+            'present_today' => \App\Models\HrmAttendance::where('owner_id', $owner->id)
+                ->whereDate('date', $today)->whereIn('status', ['present', 'late'])
+                ->whereNotIn('staff_id', $onLeaveStaff)->count(),
+            'on_leave' => count($onLeaveStaff),
+            'payroll_expense' => (float) \App\Models\HrmPayroll::where('owner_id', $owner->id)
+                ->where('month', now()->format('Y-m'))->sum('net_salary'),
         ];
 
         return view('owner.staff.hub', compact('pageTitle', 'modes', 'hotels', 'activeMode', 'activeHotel', 'widget'));

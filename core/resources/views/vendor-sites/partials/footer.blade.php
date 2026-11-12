@@ -8,7 +8,7 @@
 <footer class="taj-footer">
     <div class="footer-grid">
         <div>
-            <h3 style="font-family:'Cinzel',serif; font-size:1.3rem; color:#fff; margin-bottom:18px;">{{ $vendorWebsite?->hotel?->name ?? 'THE TAJ MAHAL PALACE' }}</h3>
+            <h3 style="font-family:'Cinzel',serif; font-size:1.3rem; color:#fff; margin-bottom:18px;">{{ $vendorWebsite?->hotel?->name ?? '' }}</h3>
             <p style="font-size:0.92rem; color:var(--text-muted); margin-bottom:24px; line-height:1.7;">
                 {{ $settings?->footer_description ?? 'Immerse yourself in legendary hospitality, timeless royal elegance, and grand architectural majesty.' }}
             </p>

@@ -60,7 +60,7 @@ class RedisCacheService
     public function getHotelDetails(int $hotelId, callable $callback = null)
     {
         $cacheKey = "hotel_details:{$hotelId}";
-        $cb = is_callable($callback) ? $callback : fn() => ['name' => 'Test Hotel', 'rating' => 4.5];
+        $cb = is_callable($callback) ? $callback : fn() => [];
         
         return Cache::remember($cacheKey, self::DEFAULT_CACHE_DURATION, $cb);
     }

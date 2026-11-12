@@ -64,15 +64,11 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::post('{id}/review', 'store');
     });
 
-    // Payments
-    Route::controller(\App\Http\Controllers\Api\User\PaymentController::class)->prefix('payments')->group(function () {
-        Route::get('/', 'history');
-        Route::get('/methods', 'methods');
-        Route::post('/', 'create');
-        Route::get('/{id}', 'detail');
-        Route::post('/{id}/verify', 'verify');
-    });
-    
+    // Payments — REMOVED (gate 2026-11-12): Api\User\PaymentController used
+    // App\Models\Payment, which does not exist (no model, no payments table),
+    // so every route under /payments 500d. No caller in either app.
+    // (Route group deleted; controller file deleted with it.)
+
     // Notifications
     Route::controller(\App\Http\Controllers\Api\User\NotificationController::class)->prefix('notifications')->group(function () {
         Route::get('/', 'index');
