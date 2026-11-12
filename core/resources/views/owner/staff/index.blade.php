@@ -55,11 +55,6 @@
                                                                 </button>
                                                             @endif
                                                         @endcan
-                                                        @can('owner.staff.login')
-                                                            <a class="btn btn-sm btn-outline--dark" href="{{ route('owner.staff.login', $staff->id) }}" target="_blank">
-                                                                <i class="las la-sign-in-alt"></i>@lang('Login')
-                                                            </a>
-                                                        @endcan
                                                     @endif
                                                 </div>
                                             </td>

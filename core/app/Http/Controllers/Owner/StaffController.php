@@ -9,7 +9,6 @@ use App\Models\Role;
 use App\Models\HrmDepartment;
 use App\Models\HrmPosition;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class StaffController extends Controller
@@ -106,11 +105,5 @@ class StaffController extends Controller
             'business_modes' => 'required|array',
             'business_modes.*' => 'string',
         ]);
-    }
-
-    public function login($id)
-    {
-        Auth::guard('owner')->loginUsingId($id);
-        return to_route('owner.dashboard');
     }
 }

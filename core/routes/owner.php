@@ -201,7 +201,9 @@ Route::middleware('owner')->group(function () {
                 Route::get('', 'index')->name('index');
                 Route::post('save/{id?}', 'save')->name('save');
                 Route::post('switch-status/{id}', 'status')->name('status');
-                Route::get('login/{id}', 'login')->name('login');
+                // NOTE: GET login/{id} (staff impersonation via loginUsingId)
+                // was removed (post-gate fix 2026-11-12). Staff sign in only
+                // through POST /api/staff/login with email + password.
             });
 
             Route::controller(RolesController::class)->prefix('roles')->name('roles.')->group(function () {
