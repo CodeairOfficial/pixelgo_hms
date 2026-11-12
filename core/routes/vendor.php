@@ -48,21 +48,35 @@ $vendorRoutes = function () {
         Route::get('/booking/{id}', [GuestDashboardController::class, 'bookingDetail'])->name('booking.detail');
         Route::get('/profile', [GuestDashboardController::class, 'profile'])->name('profile');
         Route::post('/profile', [GuestDashboardController::class, 'updateProfile'])->name('profile.update');
+        // Group 10 (FA-195/205): reviews() + submitReview() existed
+        // with no routes — the sidebar link 404d and the
+        // booking-detail review form 500d on its route() call.
+        Route::get('/reviews', [GuestDashboardController::class, 'reviews'])->name('reviews');
+        Route::post('/reviews', [GuestDashboardController::class, 'submitReview'])->name('reviews.submit');
     });
 
     // CMS page catch-all (must be last)
     Route::get('/{slug}', [VendorWebsiteController::class, 'page'])->name('vendor.page');
 };
 
-// Subdomains
-Route::group([
-    'domain' => '{subdomain}.' . $mainHost,
-    'middleware' => ['web'],
-], $vendorRoutes);
-
-// Custom Domains
+// Group 10: the custom-domain group MUST register FIRST. Both groups
+// register the same route names, and the LAST registration owns the
+// named-route index — if the custom-domain group were last, every
+// route('vendor.*') call would resolve to its {domain} param and URL
+// generation would fail (missing 'domain') or build a bare-host URL.
+// With the subdomain group last, generation resolves to
+// {subdomain}.<mainHost> and fills the subdomain from the current
+// request. Matching is unaffected by the order: {domain} ([^.]+) can
+// never match a dotted subdomain host, and {subdomain}.<mainHost> can
+// never match a bare custom host.
 Route::group([
     'domain' => '{domain}',
     'where' => ['domain' => '^(?!' . preg_quote($mainHost) . '$).*$'],
+    'middleware' => ['web'],
+], $vendorRoutes);
+
+// Subdomains
+Route::group([
+    'domain' => '{subdomain}.' . $mainHost,
     'middleware' => ['web'],
 ], $vendorRoutes);

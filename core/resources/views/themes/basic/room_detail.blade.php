@@ -68,7 +68,7 @@
                             <li class="mb-2"><i class="fas fa-bed me-2 text-secondary"></i> Beds: {{ $room->beds }}</li>
                         </ul>
                         <div class="d-grid">
-                            <a href="{{ route('vendor.book', $room->id) }}" class="btn btn-primary btn-lg">Book Now</a>
+                            <a href="{{ route('vendor.book', ['room_id' => $room->id]) }}" class="btn btn-primary btn-lg">Book Now</a>
                         </div>
                     </div>
                 </div>

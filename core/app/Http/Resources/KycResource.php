@@ -30,6 +30,13 @@ class KycResource extends JsonResource
                 'scanned_at' => $this->id_proof_scanned_at?->format('Y-m-d H:i:s'),
             ],
             'kyc_status' => $this->kyc_status,
+            // Group 10 (K5): the vendor's verification decision
+            // (pending/verified/rejected/expired). kyc_status above is
+            // the legacy document-completeness string ('Complete' /
+            // 'Incomplete') — kept for the admin stats that count on it.
+            'kyc_verification_status' => $this->kyc_verification_status,
+            'kyc_verified_at' => $this->kyc_verified_at?->format('Y-m-d H:i:s'),
+            'kyc_rejection_reason' => $this->kyc_rejection_reason,
             'has_id_proof' => $this->hasIdProof(),
             'bookings' => [
                 'total_count' => $this->bookings->count(),

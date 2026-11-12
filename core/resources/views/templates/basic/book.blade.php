@@ -11,7 +11,13 @@
                 </div>
                 
                 <div class="booking-widget p-5 border rounded shadow-sm bg-white">
-                    <form action="{{ route('guest.booking.search') }}" method="GET">
+                <!-- Group 10: the old action named a route
+                     (guest.booking.search) that never existed, so this page
+                     500d. The search submits to the rooms list, whose
+                     controller already filters on ?adults= (and ?children=);
+                     checkin/checkout ride along as query params for the
+                     booking flow. -->
+                    <form action="{{ route('vendor.rooms') }}" method="GET">
                         <div class="row gy-3">
                             <div class="col-md-6">
                                 <label class="form-label">@lang('Check-In Date')</label>
@@ -23,7 +29,7 @@
                             </div>
                             <div class="col-md-12">
                                 <label class="form-label">@lang('Guests')</label>
-                                <input type="number" name="total_adult" class="form-control" min="1" value="1" required>
+                                <input type="number" name="adults" class="form-control" min="1" value="1" required>
                             </div>
                             <div class="col-12">
                                 <button type="submit" class="btn btn--base w-100 mt-3">@lang('Search Rooms')</button>

@@ -20,14 +20,14 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
   late TabController _tabController;
 
   // Gateway catalog — matches the backend `in:` validation list.
+  // Group 10 (G3): only UPI and bank transfer are real
+  // vendor-configured gateways. The other seven (Razorpay, PayU,
+  // Cashfree, PhonePe, Paytm, CCAvenue, GoKwik) had no backend support
+  // — Razorpay runs on the platform admin keys, and the rest were
+  // never wired to any payment flow — so offering their credential
+  // fields only faked a "gateway configured" state. Razorpay vendor
+  // payouts are configured on the separate Razorpay KYC screen.
   final List<Map<String, dynamic>> _availableGateways = const [
-    {'key': 'razorpay', 'title': 'Razorpay', 'fields': ['key_id', 'key_secret', 'webhook_secret']},
-    {'key': 'payu', 'title': 'PayU', 'fields': ['merchant_key', 'merchant_salt']},
-    {'key': 'cashfree', 'title': 'Cashfree', 'fields': ['app_id', 'secret_key']},
-    {'key': 'phonepe', 'title': 'PhonePe', 'fields': ['merchant_id', 'salt_key', 'salt_index']},
-    {'key': 'paytm', 'title': 'Paytm', 'fields': ['merchant_id', 'merchant_key', 'website', 'industry_type']},
-    {'key': 'ccavenue', 'title': 'CCAvenue', 'fields': ['merchant_id', 'access_code', 'working_key']},
-    {'key': 'gokwik', 'title': 'GoKwik', 'fields': ['app_id', 'app_secret']},
     {'key': 'upi', 'title': 'UPI (Intent & QR)', 'fields': ['upi_id', 'merchant_name']},
     {'key': 'bank_transfer', 'title': 'Direct Bank Transfer', 'fields': ['account_name', 'account_number', 'ifsc_code', 'bank_name', 'branch_name']},
   ];
@@ -176,7 +176,10 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
                   ],
                 ),
                 subtitle: captured != null
-                    ? Text('Captured at active outlet: \$captured', style: const TextStyle(color: Colors.white60, fontSize: 12))
+                    // Group 10: this used to render the literal text
+                    // "$captured" (escaped interpolation) instead of the
+                    // actual captured amount from the activity rollup.
+                    ? Text('Captured at active outlet: ₹$captured', style: const TextStyle(color: Colors.white60, fontSize: 12))
                     : null,
                 children: [
                   Padding(

@@ -76,8 +76,14 @@ class PaymentGatewayController extends Controller
 
     public function update(Request $request)
     {
+        // Group 10 (G3): only UPI and bank transfer are real
+        // vendor-configured gateways. Razorpay/PayU/Cashfree/PhonePe/
+        // Paytm/CCAvenue/GoKwik must NOT be configured per-vendor:
+        // Razorpay runs on the platform admin keys (razorpayInit /
+        // razorpayVerify), and the other six have no backend support
+        // at all — saving them only faked a "gateway configured" state.
         $request->validate([
-            'gateway_name' => 'required|string|in:payu,cashfree,phonepe,paytm,ccavenue,gokwik,upi,bank_transfer,razorpay',
+            'gateway_name' => 'required|string|in:upi,bank_transfer',
             'is_active'    => 'nullable|boolean',
             'credentials'  => 'required|array',
         ]);
@@ -107,25 +113,134 @@ class PaymentGatewayController extends Controller
      * creation continues to use the platform admin's RAZORPAY_KEY / SECRET.
      * The vendor's razorpay_account_id is purely a transfer destination that
      * admin's Razorpay account routes the vendor share into via Route.
+     *
+     * Group 10 (K7): the status used to be read from the local column
+     * only, and nothing ever updated it — a submitted vendor stayed
+     * 'pending' forever. This now fetches the live account from
+     * Razorpay and syncs the local column, falling back to the stored
+     * value when the platform keys are missing or the fetch fails.
      */
     public function kycStatus()
     {
         $owner = auth()->user();
 
+        $liveStatus = $this->syncKycStatusFromRazorpay($owner);
+
         return responseSuccess('razorpay_kyc_status', ['Razorpay KYC status fetched'], [
             'kyc' => [
                 'razorpay_account_id' => $owner->razorpay_account_id,
-                'kyc_status'          => $owner->kyc_status,
+                'kyc_status'          => $liveStatus ?? $owner->kyc_status,
                 'business_type'       => $owner->business_type,
                 'pan_number'          => $owner->pan_number,
                 'gst_number'          => $owner->gst_number,
                 'bank_account_number' => $owner->bank_account_number,
                 'bank_ifsc'           => $owner->bank_ifsc,
+                // Group 10 (K7): the saved registered address, so the
+                // app can pre-fill the form on a re-submit (an
+                // already-linked vendor re-submits to complete a missing
+                // stakeholder / bank account).
+                'address'             => $owner->address,
                 'is_linked'           => !empty($owner->razorpay_account_id),
             ],
             'platform_razorpay_configured' => (bool) (config('razorpay.key', env('RAZORPAY_KEY'))
                 && config('razorpay.secret', env('RAZORPAY_SECRET'))),
         ]);
+    }
+
+    /**
+     * Map a Razorpay linked-account status to the local kyc_status
+     * vocabulary the vendor app already renders (pending / activated /
+     * under_review / rejected).
+     */
+    private function mapRazorpayAccountStatus(?string $status): ?string
+    {
+        return match (strtolower((string) $status)) {
+            'activated', 'live'        => 'activated',
+            'under_review', 'review'   => 'under_review',
+            'suspended', 'rejected'    => 'rejected',
+            'created'                  => 'pending',
+            default                    => null,
+        };
+    }
+
+    /**
+     * Fetch the live linked account from Razorpay and sync the local
+     * kyc_status column. Returns the mapped status, or null when there
+     * is nothing to sync (no account, no platform keys, fetch failed) —
+     * callers must fall back to the stored value in that case.
+     */
+    private function syncKycStatusFromRazorpay($owner): ?string
+    {
+        if (!$owner->razorpay_account_id) {
+            return null;
+        }
+
+        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
+        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        if (!$key || !$secret) {
+            return null;
+        }
+
+        try {
+            $api = new RazorpayApi($key, $secret);
+            $account = $api->account->fetch($owner->razorpay_account_id);
+            $mapped = $this->mapRazorpayAccountStatus($account['status'] ?? null);
+            if ($mapped && $mapped !== $owner->kyc_status) {
+                $owner->kyc_status = $mapped;
+                $owner->save();
+            }
+            return $mapped;
+        } catch (\Throwable $e) {
+            Log::warning('Razorpay linked-account status sync failed: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Create the stakeholder on a linked account when none exists yet.
+     * The Razorpay PHP SDK ships a Stakeholder resource
+     * (Account::stakeholders()->create/all), so this goes through the
+     * SDK. Returns true when a stakeholder now exists (created or
+     * already present), false when the step failed — the caller records
+     * a warning instead of failing the whole submission.
+     */
+    private function ensureStakeholder(RazorpayApi $api, string $accountId, array $stakeholderData): bool
+    {
+        try {
+            $account = $api->account->fetch($accountId);
+            $existing = $account->stakeholders()->all();
+            if (!empty($existing['items'])) {
+                return true;
+            }
+            $account->stakeholders()->create($stakeholderData);
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Razorpay stakeholder creation failed for ' . $accountId . ': ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Register the bank account on a linked account when none exists
+     * yet. The Razorpay PHP SDK has NO BankAccount resource, so this
+     * uses the SDK's Request class directly (same basic auth as the
+     * SDK's own calls) against POST /v2/accounts/{id}/bank_accounts.
+     * Returns true when a bank account now exists, false on failure.
+     */
+    private function ensureBankAccount(string $accountId, array $bankData): bool
+    {
+        try {
+            $request = new \Razorpay\Api\Request();
+            $existing = $request->request('GET', "accounts/{$accountId}/bank_accounts", [], 'v2');
+            if (!empty($existing['items'])) {
+                return true;
+            }
+            $request->request('POST', "accounts/{$accountId}/bank_accounts", $bankData, 'v2');
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Razorpay bank account registration failed for ' . $accountId . ': ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**
@@ -136,12 +251,24 @@ class PaymentGatewayController extends Controller
      */
     public function kycSubmit(Request $request)
     {
+        // Group 10 (K7/FA-380): the registered address is now REQUIRED
+        // and must be real — the old code fell back to the placeholders
+        // 'Street'/'City'/'State'/'000000', which Razorpay rejects and
+        // which is what left every submission stuck at 'pending'. The
+        // bank account holder name is required too: it is the
+        // beneficiary name Razorpay registers the bank account under.
         $request->validate([
-            'business_type'       => 'required|in:individual,partnership,proprietorship,public_limited,private_limited,trust,society,llp',
-            'pan_number'          => 'required|string|max:20',
-            'gst_number'          => 'nullable|string|max:20',
-            'bank_account_number' => 'required|string|max:40',
-            'bank_ifsc'           => 'required|string|max:20',
+            'business_type'           => 'required|in:individual,partnership,proprietorship,public_limited,private_limited,trust,society,llp',
+            'pan_number'              => 'required|string|max:20',
+            'gst_number'              => 'nullable|string|max:20',
+            'bank_account_number'     => 'required|string|max:40',
+            'bank_ifsc'               => 'required|string|max:20',
+            'bank_account_holder_name' => 'required|string|max:255',
+            'bank_account_type'       => 'nullable|in:savings,current',
+            'street1'                 => 'required|string|max:255',
+            'city'                    => 'required|string|max:100',
+            'state'                   => 'required|string|max:100',
+            'postal_code'             => ['required', 'string', 'regex:/^[0-9]{6}$/'],
         ]);
 
         $owner = auth()->user();
@@ -153,25 +280,21 @@ class PaymentGatewayController extends Controller
         $owner->gst_number          = $request->gst_number;
         $owner->bank_account_number = $request->bank_account_number;
         $owner->bank_ifsc           = $request->bank_ifsc;
-
-        // If already linked, this is a no-op (Razorpay does not allow
-        // mutating an existing account through this endpoint). Save and exit.
-        if ($owner->razorpay_account_id) {
-            $owner->save();
-            return responseSuccess('razorpay_kyc_already_linked',
-                ['Razorpay account already linked. Local KYC fields updated.'],
-                ['kyc' => [
-                    'razorpay_account_id' => $owner->razorpay_account_id,
-                    'kyc_status'          => $owner->kyc_status,
-                    'is_linked'           => true,
-                ]]
-            );
-        }
+        // Owner->address is an 'object' cast over a text column; the
+        // vendor's real registered address now lives here (and is what
+        // the linked-account payload below sends to Razorpay).
+        $owner->address = (object) [
+            'address' => $request->street1,
+            'city'    => $request->city,
+            'state'   => $request->state,
+            'zip'     => $request->postal_code,
+        ];
 
         $key    = config('razorpay.key', env('RAZORPAY_KEY'));
         $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
 
         if (!$key || !$secret) {
+            $owner->save();
             return responseError('validation_error',
                 ['Platform Razorpay is not configured by the admin yet. Contact support.']
             );
@@ -187,57 +310,106 @@ class PaymentGatewayController extends Controller
                 ->filter()
                 ->implode(' ') ?: ($owner->username ?: 'Vendor');
 
-            $address = $owner->address;
-            if (is_string($address)) {
-                $decoded = json_decode($address, true);
-                $address = is_array($decoded) ? (object) $decoded : (object) [];
-            } elseif (is_array($address)) {
-                $address = (object) $address;
-            } elseif (!is_object($address)) {
-                $address = (object) [];
-            }
+            $warnings = [];
 
-            $accountData = [
-                'email'               => $owner->email,
-                'phone'               => preg_replace('/[^0-9]/', '', (string) $owner->mobile),
-                'type'                => 'route',
-                'reference_id'        => 'vendor_' . $owner->id,
-                'legal_business_name' => $legalName,
-                'business_type'       => $request->business_type,
-                'profile' => [
-                    'category'    => 'ecommerce',
-                    'subcategory' => 'hotels_and_resorts',
-                    'addresses' => [
-                        'registered' => [
-                            'street1'     => $address->address ?? 'Street',
-                            'city'        => $address->city ?? 'City',
-                            'state'       => $address->state ?? 'State',
-                            'postal_code' => $address->zip ?? '000000',
-                            'country'     => 'IN',
+            // Create the linked account only when there is none yet.
+            // The old code returned early here for already-linked vendors
+            // ("no-op"), which is exactly why their stakeholder and bank
+            // account were never created and their status never moved.
+            if (!$owner->razorpay_account_id) {
+                $accountData = [
+                    'email'               => $owner->email,
+                    'phone'               => preg_replace('/[^0-9]/', '', (string) $owner->mobile),
+                    'type'                => 'route',
+                    'reference_id'        => 'vendor_' . $owner->id,
+                    'legal_business_name' => $legalName,
+                    'business_type'       => $request->business_type,
+                    'profile' => [
+                        'category'    => 'ecommerce',
+                        'subcategory' => 'hotels_and_resorts',
+                        'addresses' => [
+                            'registered' => [
+                                'street1'     => $request->street1,
+                                'city'        => $request->city,
+                                'state'       => $request->state,
+                                'postal_code' => $request->postal_code,
+                                'country'     => 'IN',
+                            ],
                         ],
                     ],
-                ],
-                'legal_info' => [
-                    'pan' => $request->pan_number,
-                ],
-            ];
+                    'legal_info' => [
+                        'pan' => $request->pan_number,
+                    ],
+                ];
 
-            if ($request->gst_number) {
-                $accountData['legal_info']['gst'] = $request->gst_number;
+                if ($request->gst_number) {
+                    $accountData['legal_info']['gst'] = $request->gst_number;
+                }
+
+                $response = $api->account->create($accountData);
+                $owner->razorpay_account_id = $response->id;
             }
 
-            $response = $api->account->create($accountData);
+            // Group 10 (K7): a Route linked account is NOT usable until
+            // it has a stakeholder (the person behind the business, with
+            // PAN) and a registered bank account (the payout destination).
+            // The old flow created neither, so Razorpay could never
+            // activate the account and kyc_status stayed 'pending'.
+            // Each step is idempotent (skips when one already exists) and
+            // a failure warns instead of losing the account creation.
+            $stakeholderData = [
+                'name'  => $legalName,
+                'email' => $owner->email,
+                'relationship' => ['director' => true],
+                'addresses' => [
+                    'residential' => [
+                        'street1'     => $request->street1,
+                        'city'        => $request->city,
+                        'state'       => $request->state,
+                        'postal_code' => $request->postal_code,
+                        'country'     => 'IN',
+                    ],
+                ],
+                'kyc' => ['pan' => $request->pan_number],
+            ];
+            $phoneDigits = preg_replace('/[^0-9]/', '', (string) $owner->mobile);
+            if (strlen($phoneDigits) >= 10) {
+                $stakeholderData['phone'] = ['number' => $phoneDigits, 'country_code' => '+91'];
+            }
 
-            $owner->razorpay_account_id = $response->id;
-            $owner->kyc_status          = 'pending';
+            $stakeholderOk = $this->ensureStakeholder($api, $owner->razorpay_account_id, $stakeholderData);
+            if (!$stakeholderOk) {
+                $warnings[] = 'Stakeholder details could not be registered with Razorpay. Please retry the submission.';
+            }
+
+            $bankOk = $this->ensureBankAccount($owner->razorpay_account_id, [
+                'account_number'   => $request->bank_account_number,
+                'ifsc'             => $request->bank_ifsc,
+                'beneficiary_name' => $request->bank_account_holder_name,
+                'account_type'     => $request->bank_account_type ?? 'savings',
+            ]);
+            if (!$bankOk) {
+                $warnings[] = 'Bank account could not be registered with Razorpay. Please retry the submission.';
+            }
+
+            // Sync the status from the live account (a fresh account
+            // reports 'created' -> 'pending'; Razorpay moves it to
+            // 'activated' once its own verification completes).
+            $owner->kyc_status = $this->syncKycStatusFromRazorpay($owner) ?? 'pending';
             $owner->save();
 
             return responseSuccess('razorpay_kyc_submitted',
-                ['Vendor payment account created. Awaiting Razorpay verification.'],
+                array_merge(
+                    ['Vendor payment account created. Awaiting Razorpay verification.'],
+                    $warnings
+                ),
                 ['kyc' => [
                     'razorpay_account_id' => $owner->razorpay_account_id,
                     'kyc_status'          => $owner->kyc_status,
                     'is_linked'           => true,
+                    'stakeholder_created' => $stakeholderOk,
+                    'bank_account_created' => $bankOk,
+                    'warnings'            => $warnings,
                 ]]
             );
         } catch (\Throwable $e) {

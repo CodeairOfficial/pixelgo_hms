@@ -37,7 +37,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
     try {
       final rawLogs = await LogService.instance.getLogs();
       // Split logs by separator
-      final blocks = rawLogs.split('----------------------------------------₹n');
+      final blocks = rawLogs.split('----------------------------------------\n');
       final List<LogEntry> parsedLogs = [];
       for (final block in blocks) {
         if (block.trim().isEmpty || block.contains('=== BACKUP LOGS') || block.contains('=== CURRENT LOGS')) {
@@ -364,7 +364,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
             ),
           ),
           title: Text(
-            log.message.split('₹n').first,
+            log.message.split('\n').first,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
@@ -407,11 +407,11 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                 borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(12), bottomRight: Radius.circular(12)),
               ),
               child: SelectableText(
-                'Timestamp: ${log.timestamp}₹n'
-                'Level: ${log.level}₹n'
-                'Tag: ${log.tag}₹n'
-                'Screen/Context: ${log.screen}₹n₹n'
-                'Content:₹n${log.message}',
+                'Timestamp: ${log.timestamp}\n'
+                'Level: ${log.level}\n'
+                'Tag: ${log.tag}\n'
+                'Screen/Context: ${log.screen}\n\n'
+                'Content:\n${log.message}',
                 style: TextStyle(
                   fontFamily: 'Courier',
                   fontSize: 12,
@@ -443,7 +443,7 @@ class LogEntry {
   });
 
   factory LogEntry.parse(String rawBlock) {
-    final lines = rawBlock.trim().split('₹n');
+    final lines = rawBlock.trim().split('\n');
     if (lines.isEmpty) {
       return LogEntry(timestamp: '', level: 'INFO', tag: 'RAW', screen: '', message: rawBlock);
     }
@@ -455,7 +455,7 @@ class LogEntry {
       final level = match.group(2) ?? '';
       final tag = match.group(3) ?? '';
       final screen = match.group(4) ?? '';
-      final message = lines.skip(1).join('₹n');
+      final message = lines.skip(1).join('\n');
       return LogEntry(timestamp: timestamp, level: level, tag: tag, screen: screen, message: message);
     }
     

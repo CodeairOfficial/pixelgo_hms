@@ -86,7 +86,7 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('\$${package['price']}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.teal)),
+                  Text('₹${package['price']}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.teal)),
                   ElevatedButton(
                     onPressed: () {
                       Navigator.pop(context);
@@ -146,7 +146,7 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
                         const SizedBox(height: 8),
                         Text(package['timings'] ?? 'Flexible Timings', style: const TextStyle(color: Colors.grey, fontSize: 13)),
                         const SizedBox(height: 12),
-                        Text('\$${package['price']} per adult', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text('₹${package['price']} per adult', style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, fontSize: 16)),
                       ],
                     ),
                   ),

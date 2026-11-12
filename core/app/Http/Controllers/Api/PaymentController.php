@@ -33,8 +33,12 @@ class PaymentController extends Controller
 
         // Group 1 (FA-106): fetch only safe columns. The full model carries
         // the vendor's stored gateway credentials and must never reach a guest.
+        // Group 10 (G3): only UPI and bank transfer are real
+        // vendor-configured gateways — the other seven names were never
+        // backed by any payment flow, so they are not offered here.
         $vendorGateways = \App\Models\OwnerPaymentGateway::where('owner_id', $booking->owner_id)
                             ->where('is_active', 1)
+                            ->whereIn('gateway_name', ['upi', 'bank_transfer'])
                             ->get(['id', 'gateway_name', 'is_active']);
 
         $notify[] = 'Payment Methods';
@@ -103,26 +107,23 @@ class PaymentController extends Controller
             if (in_array($request->method_code, ['upi', 'bank_transfer'])) {
                 $paymentLog->status = 'pending';
                 $paymentLog->save();
-                
+
                 $notify[] = 'Manual payment submitted successfully. Waiting for vendor approval.';
                 return responseSuccess('payment_submitted', $notify, [
                     'payment_log' => $paymentLog,
                     'status' => 'pending'
                 ]);
-            } else {
-                // For other automated vendor gateways, logic will redirect to checkout view
-                // For API we'll just return the gateway name so the app can handle it.
-                // Group 1 (FA-106): the full gateway record carries the vendor's
-                // stored credentials and must never be returned to a guest.
-                return responseSuccess('vendor_payment_initiated', ['Proceed to gateway'], [
-                    'gateway' => [
-                        'gateway_name' => $vendorGateway->gateway_name,
-                        'is_active' => (bool) $vendorGateway->is_active,
-                    ],
-                    'amount' => $request->amount,
-                    'booking' => $booking
-                ]);
             }
+
+            // Group 10 (G3): no other vendor gateway exists. The old
+            // code answered 'vendor_payment_initiated' with just the
+            // gateway name and "Proceed to gateway" — no checkout URL,
+            // no order, nothing the app could actually open — so the
+            // payment silently went nowhere. Reject it clearly instead.
+            // (Group 1, FA-106: the full gateway record carries the
+            // vendor's stored credentials and must never be returned.)
+            $notify[] = 'This vendor gateway is not supported. Please pay by UPI, bank transfer, or Razorpay.';
+            return responseError('validation_error', $notify);
         }
 
         $gate = GatewayCurrency::whereHas('method', function ($gate) {
@@ -165,7 +166,16 @@ class PaymentController extends Controller
 
         return responseSuccess('payment_initiated', $notify, [
             'deposit' => $data,
-            'redirect_url' => route('deposit.app.confirm', encrypt($data->id))
+            // Group 10 (W53): the old link carried encrypt($data->id),
+            // which has no expiry and is not bound to anything — anyone
+            // with the link could open another guest's deposit confirm
+            // forever. A 30-minute signed URL replaces it; the 'signed'
+            // middleware on the route proves the server minted it.
+            'redirect_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                'deposit.app.confirm',
+                now()->addMinutes(30),
+                ['deposit' => $data->id]
+            ),
         ]);
     }
 

@@ -404,7 +404,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                     child: Padding(
                       padding: EdgeInsets.all(24),
                       child: Text(
-                        'No bar items yet.₹nAdd items from Bar Operations → Inventory.',
+                        'No bar items yet.\nAdd items from Bar Operations → Inventory.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.white70),
                       ),

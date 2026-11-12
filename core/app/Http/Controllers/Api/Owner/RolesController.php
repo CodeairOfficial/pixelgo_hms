@@ -31,7 +31,10 @@ class RolesController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        $roles = Role::currentOwner()->get();
+        // Group 10: the roles screen reads permissions_count per role;
+        // without withCount the key was absent and every role showed no
+        // permission count.
+        $roles = Role::currentOwner()->withCount('permissions')->get();
         if (!Role::currentOwner()->where('name', 'Restaurant Manager')->exists()) {
             $role = Role::updateOrCreate(
                 ['name' => 'Restaurant Manager', 'owner_id' => getOwnerParentId()],
@@ -59,7 +62,7 @@ class RolesController extends Controller
                     Role::clearPermissionCache($role);
                 } else { throw $qe; }
             }
-            $roles = Role::currentOwner()->get();
+            $roles = Role::currentOwner()->withCount('permissions')->get();
         }
         
         

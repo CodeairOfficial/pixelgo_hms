@@ -41,7 +41,14 @@ class WebsiteBuilderController extends Controller
             'sliders' => WebsiteSlider::where('owner_id', $owner->id)->where('hotel_id', $hotel->id)->count(),
             'faqs' => WebsiteFaq::where('owner_id', $owner->id)->where('hotel_id', $hotel->id)->count(),
             'brands' => WebsiteBrand::where('owner_id', $owner->id)->where('hotel_id', $hotel->id)->count(),
-            'total_visitors' => 0, // From analytics
+            // Group 10 (S2): the real visitor count from the analytics
+            // table (SUM of unique_visitors). It is 0 today because
+            // nothing in the codebase writes visit rows yet — but the
+            // number is now real, not a hardcoded 0, so it moves the
+            // moment visit tracking lands.
+            'total_visitors' => (int) \App\Models\WebsiteAnalytic::where('owner_id', $owner->id)
+                ->where('hotel_id', $hotel->id)
+                ->sum('unique_visitors'),
         ];
 
         return responseSuccess('success', ['Data fetched successfully'], ['website' => $website, 'stats' => $stats]);
@@ -140,6 +147,11 @@ class WebsiteBuilderController extends Controller
             'seo_title' => 'nullable|string|max:255',
             'seo_description' => 'nullable|string|max:500',
             'display_in_menu' => 'boolean',
+            // Group 10 (S11): the app can publish on create. The old
+            // code forced every new page to unpublished and ignored the
+            // flag — updatePage already accepted it, so create and
+            // update now agree.
+            'is_published' => 'boolean',
         ]);
 
         if (!isset($validated['slug']) || !$validated['slug']) {
@@ -152,7 +164,10 @@ class WebsiteBuilderController extends Controller
 
         $validated['owner_id'] = $owner->id;
         $validated['hotel_id'] = $hotel->id;
-        $validated['is_published'] = false;
+        $validated['is_published'] = $validated['is_published'] ?? false;
+        if ($validated['is_published']) {
+            $validated['publish_date'] = now();
+        }
 
         WebsitePage::create($validated);
 

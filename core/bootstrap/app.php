@@ -104,10 +104,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 Route::middleware(['web', 'maintenance'])->prefix('user')->group(base_path('routes/user.php'));
 
+                // Group 10: vendor (subdomain / custom-domain) routes MUST
+                // register BEFORE web.php - web.php's /{slug} catch-all and
+                // /{key} marketing routes would otherwise swallow every
+                // subdomain path (/rooms, /about, /rooms/{slug}) before the
+                // domain-constrained vendor routes are even considered.
+                // Main-domain requests are unaffected: the vendor groups
+                // only match their domain constraint and fall through.
+                require base_path('routes/vendor.php');
+
                 Route::middleware(['web', 'maintenance'])->group(base_path('routes/web.php'));
             });
-
-            require base_path('routes/vendor.php');
         }
     )
     ->withMiddleware(function (Middleware $middleware) {

@@ -30,7 +30,7 @@
                                 </ul>
                                 <div class="d-flex justify-content-between align-items-center mt-auto">
                                     <p class="price text--base fw-bold mb-0">{{ showAmount($room->daily_price) }} {{ gs('cur_text') }} / @lang('Night')</p>
-                                    <a href="{{ route('vendor.room.detail', $room->slug) }}" class="btn btn--base btn--sm">@lang('View Details')</a>
+                                    <a href="{{ route('vendor.room.detail', ['slug' => $room->slug]) }}" class="btn btn--base btn--sm">@lang('View Details')</a>
                                 </div>
                             </div>
                         </div>

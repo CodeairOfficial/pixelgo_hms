@@ -84,7 +84,7 @@
                         <p class="card-text text-muted mb-4">{{ Str::limit(strip_tags($room->description), 100) }}</p>
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="h4 text-primary mb-0">{{ $currentHotel->currency_symbol }}{{ $room->price }} <small class="text-muted fs-6">/ night</small></span>
-                            <a href="{{ route('vendor.room.detail', $room->slug) }}" class="btn btn-outline-primary">View Details</a>
+                            <a href="{{ route('vendor.room.detail', ['slug' => $room->slug]) }}" class="btn btn-outline-primary">View Details</a>
                         </div>
                     </div>
                 </div>

@@ -473,21 +473,27 @@ class ReportController extends Controller
         $from = $request->get('from');
         $to = $request->get('to');
 
-        $bookingQuery = Booking::ownerOnly()
-            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
-            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
+        // Group 10 (FA-497): the vendor app widget calls this endpoint
+        // with NO from/to and reads bookings_yesterday /
+        // revenue_yesterday / paid_yesterday / due_yesterday /
+        // restaurant_yesterday to render "% vs yesterday" — but the
+        // endpoint returned none of those keys, and with no window it
+        // aggregated ALL time, so "today vs yesterday" was meaningless.
+        // No window now means TODAY, and the *_yesterday keys cover the
+        // same-length window immediately before it.
+        if (!$from && !$to) {
+            $from = $to = now()->toDateString();
+        }
+        $fromDate = \Carbon\Carbon::parse($from)->startOfDay();
+        $toDate = $to ? \Carbon\Carbon::parse($to)->startOfDay() : $fromDate->copy();
+        $windowDays = $fromDate->diffInDays($toDate) + 1;
+        $prevTo = $fromDate->copy()->subDay();
+        $prevFrom = $prevTo->copy()->subDays($windowDays - 1);
 
-        $bookings = (clone $bookingQuery)->count();
-        $bookingRevenue = (float) ((clone $bookingQuery)
-            ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as revenue')
-            ->value('revenue') ?? 0);
-        $bookingPaid = (float) (clone $bookingQuery)->sum('paid_amount');
-        $bookingDue = max(0, $bookingRevenue - $bookingPaid);
-
-        $restPayments = RestaurantOrderPayment::ownerOnly()
-            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
-            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
-        $restaurantRevenue = (float) $restPayments->sum('amount');
+        $current = $this->computeWindowMetrics($fromDate->toDateString(), $toDate->toDateString());
+        $previous = $this->computeWindowMetrics($prevFrom->toDateString(), $prevTo->toDateString());
+        $from = $fromDate->toDateString();
+        $to = $toDate->toDateString();
 
         // Loyalty rollup (vendor-wide)
         $loyaltyEarned = 0;
@@ -509,12 +515,19 @@ class ReportController extends Controller
         }
 
         $kpis = [
-            'bookings'            => $bookings,
-            'booking_revenue'     => $bookingRevenue,
-            'booking_paid'        => $bookingPaid,
-            'booking_due'         => $bookingDue,
-            'restaurant_revenue'  => $restaurantRevenue,
-            'combined_revenue'    => $bookingPaid + $restaurantRevenue,
+            'bookings'            => $current['bookings'],
+            'booking_revenue'     => $current['booking_revenue'],
+            'booking_paid'        => $current['booking_paid'],
+            'booking_due'         => $current['booking_due'],
+            'restaurant_revenue'  => $current['restaurant_revenue'],
+            'combined_revenue'    => $current['booking_paid'] + $current['restaurant_revenue'],
+            // Group 10 (FA-497): the previous same-length window, so the
+            // vendor app can render "% vs yesterday" honestly.
+            'bookings_yesterday'   => $previous['bookings'],
+            'revenue_yesterday'    => $previous['booking_revenue'],
+            'paid_yesterday'       => $previous['booking_paid'],
+            'due_yesterday'        => $previous['booking_due'],
+            'restaurant_yesterday' => $previous['restaurant_revenue'],
             'loyalty_earned'      => $loyaltyEarned,
             'loyalty_redeemed'    => $loyaltyRedeemed,
             'pending_redemptions' => $pendingRedemptions,
@@ -567,10 +580,13 @@ class ReportController extends Controller
 
         // Rows lacking an outlet_id (legacy data) — surface so the vendor
         // can see the magnitude of unscoped activity.
+        $windowBookingQuery = Booking::ownerOnly()
+            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
+            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
         $unscoped = [
-            'bookings'        => $bookingHasOutlet ? (int) ((clone $bookingQuery)->whereNull('outlet_id')->count()) : 0,
+            'bookings'        => $bookingHasOutlet ? (int) ((clone $windowBookingQuery)->whereNull('outlet_id')->count()) : 0,
             'booking_revenue' => $bookingHasOutlet
-                ? (float) ((clone $bookingQuery)->whereNull('outlet_id')
+                ? (float) ((clone $windowBookingQuery)->whereNull('outlet_id')
                     ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as r')
                     ->value('r') ?? 0)
                 : 0,
@@ -583,5 +599,37 @@ class ReportController extends Controller
             'from'           => $from,
             'to'             => $to,
         ]);
+    }
+
+    /**
+     * Group 10 (FA-497): the five window metrics vendorSummary
+     * reports, extracted so the current window and the previous
+     * same-length window are computed by the same code.
+     */
+    private function computeWindowMetrics(string $from, string $to): array
+    {
+        $bookingQuery = Booking::ownerOnly()
+            ->whereDate('created_at', '>=', $from)
+            ->whereDate('created_at', '<=', $to);
+
+        $bookings = (clone $bookingQuery)->count();
+        $bookingRevenue = (float) ((clone $bookingQuery)
+            ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as revenue')
+            ->value('revenue') ?? 0);
+        $bookingPaid = (float) (clone $bookingQuery)->sum('paid_amount');
+        $bookingDue = max(0, $bookingRevenue - $bookingPaid);
+
+        $restaurantRevenue = (float) RestaurantOrderPayment::ownerOnly()
+            ->whereDate('created_at', '>=', $from)
+            ->whereDate('created_at', '<=', $to)
+            ->sum('amount');
+
+        return [
+            'bookings'           => $bookings,
+            'booking_revenue'    => $bookingRevenue,
+            'booking_paid'       => $bookingPaid,
+            'booking_due'        => $bookingDue,
+            'restaurant_revenue' => $restaurantRevenue,
+        ];
     }
 }

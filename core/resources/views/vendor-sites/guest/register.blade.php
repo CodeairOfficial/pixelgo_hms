@@ -16,7 +16,7 @@
                         <p class="mb-0" style="color: rgba(237,232,223,0.7); font-size: 0.95rem;">Register to access your vendor site dashboard.</p>
                     </div>
 
-                    <form method="POST" action="{{ route('vendor.register') }}">
+                    <form method="POST" action="{{ route('vendor.guest.register.post') }}">
                         @csrf
                         <div class="row mb-3">
                             <div class="col-md-6 mb-3 mb-md-0">
@@ -69,7 +69,7 @@
                     <div class="text-center mt-4">
                         <p class="mb-0" style="color: rgba(237,232,223,0.7); font-size: 0.95rem;">
                             Already have an account?
-                            <a href="{{ route('vendor.login') }}" style="color:#C9A84C; text-decoration:none; font-weight:700;">Login</a>
+                            <a href="{{ route('vendor.guest.login') }}" style="color:#C9A84C; text-decoration:none; font-weight:700;">Login</a>
                         </p>
                     </div>
                 </div>

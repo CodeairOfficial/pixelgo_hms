@@ -119,16 +119,89 @@ class KycController extends Controller
             }
 
             $relativePath = str_replace('core/', '', $filename);
-            $filePath = base_path($relativePath);
-            
-            
-            if (!file_exists($filePath)) {
+            $filePath = $this->resolveKycFilePath($relativePath);
+
+            if (!$filePath) {
                 $notify[] = ['error', 'File not found on server'];
                 return back()->withNotify($notify);
             }
 
             return response()->download($filePath);
         }
+
+    /**
+     * Group 10 (W63): the stored KYC filename is data, not a path.
+     * Resolve it inside the uploads tree (base_path('assets')); a
+     * stored '../' that escapes the tree returns null instead of
+     * handing out an arbitrary file (e.g. .env).
+     */
+    private function resolveKycFilePath(string $relativePath): ?string
+    {
+        $uploadsDir = realpath(base_path('assets')) ?: base_path('assets');
+        $filePath = realpath(base_path($relativePath));
+        if (!$filePath || !str_starts_with($filePath, $uploadsDir) || !is_file($filePath)) {
+            return null;
+        }
+        return $filePath;
+    }
+
+    /**
+     * Group 10 (K5): verify a guest's KYC. Until now there was NO
+     * verify/reject action anywhere — the vendor could look at
+     * documents but never record a decision, so every guest's
+     * kyc_status stayed 'pending' forever. Writes the existing
+     * kyc_status enum column (verified) + who/when.
+     */
+    public function verify($id)
+    {
+        $guest = Guest::whereHas('bookings', function ($q) {
+            $q->where('owner_id', auth('owner')->id());
+        })->findOrFail($id);
+
+        if (!$guest->id_proof_type || (!$guest->id_proof_front_image && !$guest->id_proof_back_image)) {
+            $notify[] = ['error', 'This guest has not submitted KYC documents yet.'];
+            return back()->withNotify($notify);
+        }
+
+        $oldStatus = $guest->kyc_verification_status;
+        $guest->kyc_status = 'verified';
+        $guest->kyc_verified_at = now();
+        $guest->kyc_verified_by = auth('owner')->id();
+        $guest->kyc_rejection_reason = null;
+        $guest->save();
+
+        event(new \App\Events\KycStatusChanged($guest, 'status_updated', $oldStatus, 'verified'));
+
+        $notify[] = ['success', 'KYC verified for ' . $guest->name];
+        return back()->withNotify($notify);
+    }
+
+    /**
+     * Group 10 (K5): reject a guest's KYC with a reason the guest
+     * sees on their KYC page (and can resubmit against — a resubmit
+     * resets the decision to pending, see
+     * Guest\DashboardController::kycUpdate).
+     */
+    public function reject(Request $request, $id)
+    {
+        $request->validate(['reason' => 'required|string|max:500']);
+
+        $guest = Guest::whereHas('bookings', function ($q) {
+            $q->where('owner_id', auth('owner')->id());
+        })->findOrFail($id);
+
+        $oldStatus = $guest->kyc_verification_status;
+        $guest->kyc_status = 'rejected';
+        $guest->kyc_verified_at = null;
+        $guest->kyc_verified_by = auth('owner')->id();
+        $guest->kyc_rejection_reason = $request->reason;
+        $guest->save();
+
+        event(new \App\Events\KycStatusChanged($guest, 'status_updated', $oldStatus, 'rejected'));
+
+        $notify[] = ['success', 'KYC rejected for ' . $guest->name];
+        return back()->withNotify($notify);
+    }
 
 
     public function export(Request $request)

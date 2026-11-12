@@ -137,7 +137,13 @@ Route::middleware('owner')->group(function () {
             Route::get('staff-hub', 'staffHub')->name('staff.hub');
             Route::get('documentation', 'documentation')->name('documentation');
             Route::get('hotels/switch/{id}', 'switchHotel')->name('hotels.switch');
-            Route::get('outlets/switch/{id}', 'switchHotel')->name('outlets.switch');
+            // Group 10 (FA-424): the outlets/switch/{id} registration
+            // that used to sit here is DELETED — it registered the same
+            // URI + name as Owner\OutletController@switchOutlet (the
+            // owner.php:1020 group) with a different handler, and was
+            // shadowed dead. The topnav resolves to the OutletController
+            // registration. hotels/switch above stays (switchHotel is
+            // still used by it).
 
             Route::get('chart/booking-report', 'bookingReport')->name('chart.booking');
             Route::get('chart/payment-report', 'paymentReport')->name('chart.payment');
@@ -997,6 +1003,10 @@ Route::middleware('owner')->group(function () {
                 Route::get('show/{guest}', 'show')->name('show');
                 Route::get('download/{guest}/{type}', 'download')->name('download');
                 Route::get('export', 'export')->name('export');
+                // Group 10 (K5): the verify/reject actions that never
+                // existed — without them every guest stayed 'pending'.
+                Route::post('verify/{guest}', 'verify')->name('verify');
+                Route::post('reject/{guest}', 'reject')->name('reject');
             });
 
             // Changelog

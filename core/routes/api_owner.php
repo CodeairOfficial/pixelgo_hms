@@ -893,6 +893,13 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::get('download/{guest}/{type}', 'download');
                 Route::get('signed-url/{guest}/{type}', 'signedUrl');
                 Route::get('export', 'export');
+                // Group 10 (K5): verify/reject for the vendor app.
+                Route::post('verify/{guest}', 'verify');
+                Route::post('reject/{guest}', 'reject');
+                // Group 10 (K4): mint the signed export URL (the app
+                // opens it in the system browser, where no Bearer
+                // <redacted> survives).
+                Route::get('export-url', 'exportUrl');
             });
 
             // Website Builder

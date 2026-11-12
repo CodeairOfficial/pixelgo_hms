@@ -242,9 +242,26 @@ public function verify(Request $request)
             }
 
             DB::commit();
+
+            // Group 10 (W33/W34): a web booking is created PENDING
+            // (unpaid) at selection time. Now that the payment is
+            // verified and credited, activate it: re-check availability
+            // and assign real rooms. When no room is free anymore the
+            // booking stays pending (paid) for the vendor to assign or
+            // refund — never overbooked, never silently activated.
+            // The response says so honestly; the summary page shows
+            // the pending state instead of "Booking Confirmed!".
+            $freshBooking = $booking->fresh();
+            $activated = \App\Http\Controllers\Guest\BookingController::activatePendingBooking($freshBooking);
+
             return response()->json([
                 'success' => true,
-                'message' => 'Payment successful'
+                'message' => $activated
+                    ? 'Payment successful'
+                    : 'Payment successful. Your booking is confirmed as paid; the hotel will assign your room shortly.',
+                'booking_activated' => $activated,
+                'booking_number' => $freshBooking->booking_number,
+                'booking_status' => (int) $freshBooking->status,
             ]);
 
         } catch (\Exception $e) {

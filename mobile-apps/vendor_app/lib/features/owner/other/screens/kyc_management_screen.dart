@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shared_core/core/api/api_client.dart';
-import 'package:shared_core/core/config/app_config.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -65,16 +64,60 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
   }
 
   Future<void> _exportCsv() async {
-    final base = AppConfig.baseDomain;
-    final params = <String, String>{};
-    if (_searchCtrl.text.trim().isNotEmpty) params['search'] = _searchCtrl.text.trim();
-    if (_idType.isNotEmpty) params['id_proof_type'] = _idType;
-    if (_kycStatus.isNotEmpty) params['kyc_status'] = _kycStatus;
-    final qs = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
-    final url = Uri.parse('$base/api/owner/kyc/export${qs.isEmpty ? '' : '?$qs'}');
-    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+    // Group 10 (K4): the old code opened $base/api/owner/kyc/export
+    // in the system browser, where no Bearer <redacted> survives — so the
+    // download always failed auth. It now asks the API for a temporary
+    // signed URL (same pattern as _download) and opens that instead.
+    try {
+      final params = <String, String>{};
+      if (_searchCtrl.text.trim().isNotEmpty) params['search'] = _searchCtrl.text.trim();
+      if (_idType.isNotEmpty) params['id_proof_type'] = _idType;
+      if (_kycStatus.isNotEmpty) params['kyc_status'] = _kycStatus;
+      final qs = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+      final res = await _api.get(qs.isEmpty ? '/kyc/export-url' : '/kyc/export-url?$qs');
+      final url = (res is Map) ? res['url']?.toString() : null;
+      if (url == null || url.isEmpty) {
+        throw Exception('Signed URL missing in response');
+      }
+      if (!await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open export URL')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  /// Group 10 (K5): verify a guest's KYC. There was no verify/reject
+  /// action anywhere before this — every guest stayed 'pending'.
+  Future<void> _verify(int guestId) async {
+    try {
+      await _api.post('/kyc/verify/$guestId', {});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open export URL')));
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('KYC verified')));
+      _fetch();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  /// Group 10 (K5): reject a guest's KYC with a reason.
+  Future<void> _reject(int guestId, String reason) async {
+    try {
+      await _api.post('/kyc/reject/$guestId', {'reason': reason});
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('KYC rejected')));
+      _fetch();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
   }
 
@@ -100,7 +143,12 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
       isScrollControlled: true,
       backgroundColor: const Color(0xFF1A1F3B),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => _GuestKycSheet(guest: g, onDownload: _download),
+      builder: (ctx) => _GuestKycSheet(
+        guest: g,
+        onDownload: _download,
+        onVerify: _verify,
+        onReject: _reject,
+      ),
     );
   }
 
@@ -248,7 +296,14 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
 class _GuestKycSheet extends StatelessWidget {
   final Map<String, dynamic> guest;
   final Future<void> Function(int guestId, String side) onDownload;
-  const _GuestKycSheet({required this.guest, required this.onDownload});
+  final Future<void> Function(int guestId) onVerify;
+  final Future<void> Function(int guestId, String reason) onReject;
+  const _GuestKycSheet({
+    required this.guest,
+    required this.onDownload,
+    required this.onVerify,
+    required this.onReject,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -281,6 +336,14 @@ class _GuestKycSheet extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text('${guest['email'] ?? ''} • ${guest['mobile'] ?? ''}', style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 8),
+            // Group 10 (K5): the vendor's verification decision. The
+            // old sheet showed only document completeness — never
+            // whether the vendor had verified or rejected the KYC.
+            _kv('Verification', (guest['kyc_verification_status']?.toString() ?? 'pending').toUpperCase()),
+            if ((guest['kyc_verification_status']?.toString() ?? '') == 'rejected' &&
+                (guest['kyc_rejection_reason']?.toString().isNotEmpty == true))
+              _kv('Reject reason', guest['kyc_rejection_reason'].toString()),
             const Divider(color: Colors.white24, height: 24),
             _kv('ID Type', guest['id_proof_type']?.toString() ?? '—'),
             _kv('ID Number', guest['id_proof_number']?.toString() ?? '—'),
@@ -316,6 +379,38 @@ class _GuestKycSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+            // Group 10 (K5): the verify/reject actions that never
+            // existed — without them every guest stayed 'pending'.
+            if (id is int) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.verified),
+                      label: const Text('Verify KYC'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green.shade700,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => onVerify(id),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.cancel_outlined),
+                      label: const Text('Reject'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red.shade700,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => _askRejectReason(context, id),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
             if (bookings.isNotEmpty) ...[
               const Text('Recent bookings', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
@@ -337,6 +432,39 @@ class _GuestKycSheet extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Group 10 (K5): the reject reason prompt — a rejection without a
+  /// reason tells the guest nothing.
+  Future<void> _askRejectReason(BuildContext context, int guestId) async {
+    final reasonCtrl = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reject KYC'),
+        content: TextField(
+          controller: reasonCtrl,
+          autofocus: true,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Reason for rejection *',
+            hintText: 'e.g. ID photo is unreadable',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, reasonCtrl.text.trim()),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    reasonCtrl.dispose();
+    if (reason != null && reason.isNotEmpty) {
+      await onReject(guestId, reason);
+    }
   }
 
   Widget _kv(String label, String value) {

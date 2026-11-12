@@ -26,6 +26,14 @@ class Guest extends Authenticatable
         'id_proof_front_image',
         'id_proof_back_image',
         'id_proof_scanned_at',
+        // K5 (Group 10): the real verification-decision columns.
+        // kyc_status is ENUM('pending','verified','rejected','expired');
+        // see getKycVerificationStatusAttribute() for why it is read
+        // through a separate accessor.
+        'kyc_status',
+        'kyc_verified_at',
+        'kyc_verified_by',
+        'kyc_rejection_reason',
         'nationality',
         'visa_number',
         'visa_type',
@@ -50,6 +58,7 @@ class Guest extends Authenticatable
 
     protected $casts = [
         'id_proof_scanned_at' => 'datetime',
+        'kyc_verified_at' => 'datetime',
         'email_verified_at' => 'datetime',
         'ver_code_send_at' => 'datetime',
         'arrival_at' => 'date',
@@ -142,6 +151,22 @@ class Guest extends Authenticatable
     public function scopeByModule($query, $module)
     {
         return $query->where('module_type', $module);
+    }
+
+    // Group 10 (K5): the kyc_status COLUMN holds the vendor's
+    // verification decision (ENUM pending/verified/rejected/expired,
+    // default pending), but getKycStatusAttribute() above shadows it
+    // on read with the document-completeness strings
+    // 'Complete'/'Incomplete' — the owner KYC panel
+    // (resources/views/owner/kyc/*) and KycCollection's summary
+    // counts depend on those strings, so the accessor must NOT be
+    // renamed. Read the decision through this accessor instead:
+    // $guest->kyc_verification_status returns the real enum value.
+    // Writes ($guest->kyc_status = 'verified') still hit the column,
+    // because there is no set mutator.
+    public function getKycVerificationStatusAttribute()
+    {
+        return $this->attributes['kyc_status'] ?? 'pending';
     }
 
     public function getKycStatusAttribute()

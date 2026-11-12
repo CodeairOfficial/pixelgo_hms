@@ -16,7 +16,7 @@
                         <p class="mb-0" style="color: rgba(237,232,223,0.7); font-size: 0.95rem;">Sign in to your vendor site account.</p>
                     </div>
 
-                    <form method="POST" action="{{ route('vendor.login') }}">
+                    <form method="POST" action="{{ route('vendor.guest.login.post') }}">
                         @csrf
                         <div class="mb-4">
                             <label for="email" class="form-label" style="color: rgba(237,232,223,0.72); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;">Email</label>
@@ -42,7 +42,7 @@
                     <div class="text-center mt-4">
                         <p class="mb-0" style="color: rgba(237,232,223,0.7); font-size: 0.95rem;">
                             Don't have an account?
-                            <a href="{{ route('vendor.register') }}" style="color:#C9A84C; text-decoration:none; font-weight:700;">Register</a>
+                            <a href="{{ route('vendor.guest.register') }}" style="color:#C9A84C; text-decoration:none; font-weight:700;">Register</a>
                         </p>
                     </div>
                 </div>

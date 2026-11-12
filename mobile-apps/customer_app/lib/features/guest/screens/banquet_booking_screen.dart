@@ -273,7 +273,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                   leading: const Icon(Icons.celebration, color: Colors.blue),
                   title: Text(package['name'] ?? 'Package'),
                   subtitle: Text(package['description'] ?? ''),
-                  trailing: Text('\$${package['price'] ?? '0'}'),
+                  trailing: Text('₹${package['price'] ?? '0'}'),
                   selected: _selectedPackage == package,
                   onTap: () {
                     setState(() {
@@ -299,9 +299,9 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 12),
-                    _buildPriceRow('Venue Base Price', '\$${widget.venue['base_price'] ?? '0'}'),
+                    _buildPriceRow('Venue Base Price', '₹${widget.venue['base_price'] ?? '0'}'),
                     if (_selectedPackage != null)
-                      _buildPriceRow('${_selectedPackage!['name']} Package', '\$${_selectedPackage!['price'] ?? '0'}'),
+                      _buildPriceRow('${_selectedPackage!['name']} Package', '₹${_selectedPackage!['price'] ?? '0'}'),
                     _buildPriceRow(
                       'Duration (${_selectedDuration == 'half_day' ? 'Half Day' : _selectedDuration == 'full_day' ? 'Full Day' : 'Custom'})',
                       _selectedDuration == 'half_day' ? '-40%' : _selectedDuration == 'custom' ? '+50%' : 'Base',
@@ -309,7 +309,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                     if (_guestCount > (widget.venue['base_guest_count'] ?? 50))
                       _buildPriceRow(
                         'Extra Guests (${_guestCount - (widget.venue['base_guest_count'] ?? 50)})',
-                        '\$${((_guestCount - (widget.venue['base_guest_count'] ?? 50)) * (double.tryParse(widget.venue['surcharge_per_guest']?.toString() ?? '0') ?? 0)).toStringAsFixed(2)}',
+                        '₹${((_guestCount - (widget.venue['base_guest_count'] ?? 50)) * (double.tryParse(widget.venue['surcharge_per_guest']?.toString() ?? '0') ?? 0)).toStringAsFixed(2)}',
                       ),
                     const Divider(height: 24),
                     Row(
@@ -320,7 +320,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          '\$${_totalPrice.toStringAsFixed(2)}',
+                          '₹${_totalPrice.toStringAsFixed(2)}',
                           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
                         ),
                       ],

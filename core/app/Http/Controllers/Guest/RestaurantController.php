@@ -118,8 +118,16 @@ class RestaurantController extends Controller
             $order->mode = 'takeaway';
             $order->charge_to_room = false;
             $order->payment_method = 'online';
-            $order->status = 'open';
+            // Group 10 (W45): mirror the POS order (PosController):
+            // a guest order goes straight to the kitchen, and it carries
+            // F&B GST. The old code left status 'open' with NO tax, so
+            // the order never appeared on the KDS and the guest was
+            // charged (and the vendor taxed) on a tax-free total.
+            $order->status = 'in_kitchen';
+            $order->kitchen_status = 'received';
+            $order->in_kitchen_at = now();
             $order->subtotal = 0;
+            $order->tax_total = 0;
             $order->grand_total = 0;
             $order->paid_amount = 0;
             $order->save();
@@ -135,8 +143,22 @@ class RestaurantController extends Controller
                 ]);
                 $total += $lineTotal;
             }
+
+            $hotelSetting = $setting;
+            if (!$hotelSetting) {
+                $parentOwner = \App\Models\Owner::where('id', getOwnerParentId())->with('hotelSetting')->first();
+                $hotelSetting = $parentOwner ? $parentOwner->hotelSetting : null;
+            }
+            $gstRate = \App\Lib\TaxHelper::computeFnbGstRate($hotelSetting, 5.0);
+            $taxAmount = ($total * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($total, $gstRate, 'intra');
+
             $order->subtotal = $total;
-            $order->grand_total = $total;
+            $order->tax_total = $taxAmount;
+            $order->cgst_amount = $splits['cgst'];
+            $order->sgst_amount = $splits['sgst'];
+            $order->igst_amount = 0;
+            $order->grand_total = $total + $taxAmount;
             $order->save();
 
             DB::commit();
@@ -457,6 +479,14 @@ class RestaurantController extends Controller
         return response()->json(['success' => true, 'redirect_url' => url('/restaurant/menu')]);
     }
 
+    /**
+     * Group 10 (W50): the old version created a Guest row from
+     * unauthenticated request input — anyone could mint Guest rows and
+     * attach any email/mobile to orders. The identity is now only a
+     * label on the caller's OWN session orders (name/email/mobile for
+     * the receipt): no Guest row is ever created here, and the orders
+     * touched are strictly the ones in this session.
+     */
     public function saveIdentity(Request $request)
     {
         $request->validate([
@@ -468,25 +498,10 @@ class RestaurantController extends Controller
         if (!$ids || count($ids) === 0) {
             return response()->json(['error' => 'No orders found in session'], 404);
         }
-        $guest = null;
-        if ($request->email || $request->mobile) {
-            $guest = Guest::where(function($q) use ($request){
-                if ($request->email) { $q->orWhere('email', $request->email); }
-                if ($request->mobile) { $q->orWhere('mobile', $request->mobile); }
-            })->first();
-            if (!$guest) {
-                $guest = new Guest();
-                $guest->name = $request->name;
-                $guest->email = $request->email;
-                $guest->mobile = $request->mobile;
-                $guest->save();
-            }
-        }
         RestaurantOrder::where(function($q){
                 $q->where('owner_id', getOwnerParentId())
                   ->orWhere('vendor_id', getOwnerParentId());
             })->whereIn('id', $ids)->update([
-                'guest_id' => $guest?->id,
                 'guest_name' => $request->name,
                 'guest_email' => $request->email,
                 'guest_mobile' => $request->mobile,
@@ -500,9 +515,45 @@ class RestaurantController extends Controller
         return response()->json(['success' => true]);
     }
 
+    /**
+     * Group 10 (W50): the old version listed ANY guest's orders by an
+     * email supplied in the request — an enumeration hole. The email
+     * must now be provable: it has to match the signed-in guest, the
+     * guest on this session's active booking, or an email already
+     * saved on this session's orders. Anything else returns an empty
+     * list (no existence leak).
+     */
     public function ordersByIdentity(Request $request)
     {
         $request->validate(['email' => 'required|email']);
+        $email = strtolower($request->email);
+
+        $allowed = [];
+        $authGuest = auth('guest')->user();
+        if ($authGuest && $authGuest->email) {
+            $allowed[] = strtolower($authGuest->email);
+        }
+        $bookingId = session()->get('guest_active_booking_id');
+        if ($bookingId) {
+            $booking = \App\Models\Booking::with('user', 'guest')->find($bookingId);
+            if ($booking) {
+                $bookingEmail = $booking->guest?->email ?? $booking->user?->email;
+                if ($bookingEmail) {
+                    $allowed[] = strtolower($bookingEmail);
+                }
+            }
+        }
+        $sessionOrderEmails = RestaurantOrder::whereIn('id', (array) session()->get('guest_restaurant_orders', []))
+            ->whereNotNull('guest_email')
+            ->pluck('guest_email')
+            ->map(fn ($e) => strtolower($e))
+            ->all();
+        $allowed = array_merge($allowed, $sessionOrderEmails);
+
+        if (!in_array($email, $allowed, true)) {
+            return response()->json(['success' => true, 'orders' => []]);
+        }
+
         $orders = RestaurantOrder::where(function($q){
                 $q->where('owner_id', getOwnerParentId())
                   ->orWhere('vendor_id', getOwnerParentId());

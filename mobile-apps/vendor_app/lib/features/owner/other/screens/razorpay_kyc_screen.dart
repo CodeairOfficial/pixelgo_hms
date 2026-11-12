@@ -29,6 +29,16 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
   final _gstCtrl = TextEditingController();
   final _bankAccCtrl = TextEditingController();
   final _bankIfscCtrl = TextEditingController();
+  // Group 10 (K7/FA-380): the backend now requires a real registered
+  // address (Razorpay rejected the old 'Street'/'City' placeholders)
+  // and the bank account holder name, which is the beneficiary name
+  // the bank account is registered under.
+  final _holderNameCtrl = TextEditingController();
+  String _bankAccountType = 'savings';
+  final _streetCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
+  final _stateCtrl = TextEditingController();
+  final _postalCtrl = TextEditingController();
 
   static const _businessTypes = [
     'individual',
@@ -53,6 +63,11 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
     _gstCtrl.dispose();
     _bankAccCtrl.dispose();
     _bankIfscCtrl.dispose();
+    _holderNameCtrl.dispose();
+    _streetCtrl.dispose();
+    _cityCtrl.dispose();
+    _stateCtrl.dispose();
+    _postalCtrl.dispose();
     super.dispose();
   }
 
@@ -79,6 +94,16 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
         _gstCtrl.text = kyc['gst_number']?.toString() ?? '';
         _bankAccCtrl.text = kyc['bank_account_number']?.toString() ?? '';
         _bankIfscCtrl.text = kyc['bank_ifsc']?.toString() ?? '';
+        // Group 10 (K7): pre-fill the saved registered address so a
+        // re-submit (to complete a missing stakeholder / bank account)
+        // does not make the vendor re-type it.
+        final address = kyc['address'];
+        if (address is Map) {
+          _streetCtrl.text = address['address']?.toString() ?? '';
+          _cityCtrl.text = address['city']?.toString() ?? '';
+          _stateCtrl.text = address['state']?.toString() ?? '';
+          _postalCtrl.text = address['zip']?.toString() ?? '';
+        }
         _platformConfigured = res is Map
             ? (res['platform_razorpay_configured'] == true)
             : true;
@@ -103,11 +128,20 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
         'gst_number': _gstCtrl.text.trim(),
         'bank_account_number': _bankAccCtrl.text.trim(),
         'bank_ifsc': _bankIfscCtrl.text.trim(),
+        'bank_account_holder_name': _holderNameCtrl.text.trim(),
+        'bank_account_type': _bankAccountType,
+        'street1': _streetCtrl.text.trim(),
+        'city': _cityCtrl.text.trim(),
+        'state': _stateCtrl.text.trim(),
+        'postal_code': _postalCtrl.text.trim(),
       });
       if (!mounted) return;
       final kyc = res is Map && res['kyc'] is Map
           ? Map<String, dynamic>.from(res['kyc'])
           : <String, dynamic>{};
+      final warnings = (kyc['warnings'] is List)
+          ? List<String>.from(kyc['warnings'] as List)
+          : <String>[];
       setState(() {
         _razorpayAccountId = kyc['razorpay_account_id']?.toString();
         _kycStatus = kyc['kyc_status']?.toString() ?? _kycStatus;
@@ -115,10 +149,12 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_razorpayAccountId != null
-              ? 'Razorpay account linked. Awaiting verification.'
-              : 'KYC details saved.'),
-          backgroundColor: Colors.green,
+          content: Text(warnings.isNotEmpty
+              ? warnings.first
+              : _razorpayAccountId != null
+                  ? 'Razorpay account linked. Awaiting verification.'
+                  : 'KYC details saved.'),
+          backgroundColor: warnings.isNotEmpty ? Colors.orange : Colors.green,
         ),
       );
     } catch (e) {
@@ -314,6 +350,88 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
                   textCapitalization: TextCapitalization.characters,
                   validator: (v) => (v == null || v.trim().length < 8)
                       ? 'IFSC is required'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _holderNameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Bank account holder name *',
+                    border: OutlineInputBorder(),
+                    helperText: 'Name as on the bank account',
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Account holder name is required'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _bankAccountType,
+                  decoration: const InputDecoration(
+                    labelText: 'Bank account type *',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'savings', child: Text('Savings')),
+                    DropdownMenuItem(value: 'current', child: Text('Current')),
+                  ],
+                  onChanged:
+                      isLinked ? null : (v) => setState(() => _bankAccountType = v ?? 'savings'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _streetCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Registered street address *',
+                    border: OutlineInputBorder(),
+                    helperText: 'Razorpay rejects placeholder addresses',
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Street address is required'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _cityCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'City *',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'City is required'
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _stateCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'State *',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'State is required'
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _postalCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'PIN code *',
+                    border: OutlineInputBorder(),
+                    helperText: '6-digit PIN code',
+                  ),
+                  keyboardType: TextInputType.number,
+                  validator: (v) => (v == null || !RegExp(r'^[0-9]{6}$').hasMatch(v.trim()))
+                      ? 'Enter a 6-digit PIN code'
                       : null,
                 ),
                 const SizedBox(height: 20),

@@ -58,6 +58,27 @@
                 </ul>
             </div>
         </div>
+        <!-- Card 4: Your Records Held (Group 10, W69) — real records,
+             not a hardcoded list. Shows counts + a recent sample. -->
+        @if(!empty($capturedData['records']))
+            <div class="subpage-feature-card">
+                <div>
+                    <div class="subpage-icon-box"><i class="fa-solid fa-database"></i></div>
+                    <h3 class="subpage-card-title">Your Records Held With Us</h3>
+                    <ul style="list-style: none; padding: 0; margin: 1rem 0 0 0; font-size: 0.9rem; color: #475569; display: grid; gap: 0.5rem;">
+                        <li><strong>Bookings:</strong> {{ $capturedData['records']['bookings_count'] }}</li>
+                        <li><strong>Restaurant orders:</strong> {{ $capturedData['records']['restaurant_orders_count'] }}</li>
+                        <li><strong>Payments:</strong> {{ $capturedData['records']['payments_count'] }}</li>
+                        @if(!empty($capturedData['records']['kyc']))
+                            <li><strong>KYC:</strong> {{ $capturedData['records']['kyc']['id_proof_type'] ?? 'Not submitted' }} — {{ ucfirst($capturedData['records']['kyc']['verification_status'] ?? 'pending') }}</li>
+                        @endif
+                        @foreach($capturedData['records']['bookings'] as $b)
+                            <li>Booking {{ $b->booking_number }} — {{ $b->check_in }} to {{ $b->check_out }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        @endif
     </div>
 </section>
 

@@ -73,7 +73,7 @@
                     <h5 class="mb-0">Write a Review</h5>
                 </div>
                 <div class="card-body">
-                    <form action="{{ route('guest.reviews.submit') }}" method="POST">
+                    <form action="{{ route('vendor.guest.reviews.submit') }}" method="POST">
                         @csrf
                         <input type="hidden" name="booking_id" value="{{ $booking->id }}">
                         <div class="mb-3">

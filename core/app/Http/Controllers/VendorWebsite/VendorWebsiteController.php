@@ -32,11 +32,22 @@ class VendorWebsiteController extends Controller
         $modules = $website->activeModules;
         $activeModule = $this->vendorContext->getActiveModule();
 
+        // Group 10 (S19): theme::index reads $sliders/$features/
+        // $testimonials/$rooms, but this method passed none of them —
+        // the live vendor homepage 500d on the undefined variables.
+        // Same queries as HomeController@index (which is unrouted;
+        // this method IS the live homepage).
+        $content = $this->homepageContent($website);
+
         if ($modules->isEmpty()) {
-            return view('theme::index', [
+            // Group 10: the blade reads $modules unconditionally — the
+            // old early return omitted it and the homepage warned on the
+            // undefined variable for every module-less website.
+            return view('theme::index', array_merge([
                 'pageTitle' => $website->seo_title ?? 'Welcome',
                 'website' => $website,
-            ]);
+                'modules' => $modules,
+            ], $content));
         }
 
         // If the first segment resolved to a module, show that module's page
@@ -47,7 +58,43 @@ class VendorWebsiteController extends Controller
         // Show landing page with all modules
         $pageTitle = $website->seo_title ?? 'Welcome to ' . $website->owner->fullname;
 
-        return view('theme::index', compact('pageTitle', 'website', 'modules'));
+        return view('theme::index', array_merge(compact('pageTitle', 'website', 'modules'), $content));
+    }
+
+    /**
+     * Homepage content for theme::index, mirroring
+     * HomeController@index (unrouted) exactly.
+     */
+    private function homepageContent(VendorWebsite $website): array
+    {
+        $sliders = $website->sliders()
+            ->where('slider_type', 'homepage')
+            ->where('is_active', true)
+            ->with('images')
+            ->orderBy('position')
+            ->get();
+
+        $features = $website->features()
+            ->where('is_active', true)
+            ->orderBy('position')
+            ->limit(6)
+            ->get();
+
+        $testimonials = $website->testimonials()
+            ->where('featured', true)
+            ->orderBy('featured_position')
+            ->limit(5)
+            ->get();
+
+        $rooms = collect([]);
+        if ($website->hotel) {
+            $rooms = $website->hotel->roomTypes()
+                ->where('status', 1)
+                ->limit(3)
+                ->get();
+        }
+
+        return compact('sliders', 'features', 'testimonials', 'rooms');
     }
 
     /**
@@ -100,30 +147,64 @@ class VendorWebsiteController extends Controller
         $roomTypes = RoomType::where('hotel_id', $hotel->id)
             ->when($request->adults, fn($q, $v) => $q->where('total_adult', '>=', $v))
             ->when($request->children, fn($q, $v) => $q->where('total_child', '>=', $v))
-            ->orderBy('fare')
-            ->get();
+            // Group 10 (S19): RoomType has no 'fare' column (only an
+            // appended accessor), so orderBy('fare') 500d this page.
+            ->orderBy('daily_price')
+            // Group 10: every rooms blade iterates $rooms and calls
+            // $rooms->links(), so this must be a paginator named $rooms,
+            // not the plain collection the old code passed as $roomTypes.
+            ->paginate(12);
 
-        return view('theme::rooms', compact('pageTitle', 'website', 'roomTypes', 'hotel'));
+        return view('theme::rooms', [
+            'pageTitle' => $pageTitle,
+            'website' => $website,
+            'roomTypes' => $roomTypes,
+            'rooms' => $roomTypes,
+            'hotel' => $hotel,
+        ]);
     }
 
     /**
      * Single room detail
      */
-    public function roomDetail($slug)
+    /**
+     * Single room detail.
+     *
+     * Group 10: Laravel passes route params to controller methods
+     * POSITIONALLY (array_values), and the domain param ({subdomain} /
+     * {domain}) precedes the path params — so $slug used to receive the
+     * subdomain value ('g10test') and every detail page 404d. The domain
+     * param must stay the first argument.
+     */
+    public function roomDetail($subdomain, $slug)
     {
         $website = $this->vendorContext->getWebsite();
         $hotel = $this->vendorContext->getHotel();
 
         if (!$hotel) abort(404);
 
+        // Group 10 (S19): RoomType has no 'slug' column in the old
+        // schema (added by the Group 10 migration + auto-set on the
+        // model), the eager load named a 'bedType' relation that does
+        // not exist, and the theme blade reads $room + $currentHotel
+        // while this method passed $roomType + $hotel. All three made
+        // /rooms/{slug} 500. The blade only uses the room type's
+        // name/description/image/amenities, so the aliases are safe.
         $roomType = RoomType::where('hotel_id', $hotel->id)
             ->where('slug', $slug)
-            ->with(['images', 'amenities', 'bedType'])
+            ->with(['images', 'amenities'])
             ->firstOrFail();
 
         $pageTitle = $roomType->name;
 
-        return view('theme::room_detail', compact('pageTitle', 'website', 'roomType', 'hotel'));
+        return view('theme::room_detail', [
+            'pageTitle' => $pageTitle,
+            'website' => $website,
+            'roomType' => $roomType,
+            'room' => $roomType,
+            'hotel' => $hotel,
+            'currentHotel' => $hotel,
+        ]);
     }
 
     /**
@@ -150,8 +231,12 @@ class VendorWebsiteController extends Controller
 
     /**
      * Booking page
+     *
+     * Group 10: $subdomain first - Laravel passes route params
+     * positionally and the domain param precedes {room_id?} (see
+     * roomDetail()).
      */
-    public function book($roomId = null)
+    public function book($subdomain, $roomId = null)
     {
         $website = $this->vendorContext->getWebsite();
         $hotel = $this->vendorContext->getHotel();
@@ -190,7 +275,9 @@ class VendorWebsiteController extends Controller
     /**
      * CMS page
      */
-    public function page($slug)
+    // Group 10: $subdomain first — Laravel passes route params
+    // positionally and the domain param precedes {slug} (see roomDetail()).
+    public function page($subdomain, $slug)
     {
         $website = $this->vendorContext->getWebsite();
 

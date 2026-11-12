@@ -82,6 +82,11 @@ class VendorDiscoveryController extends Controller
                 return [
                     'city' => $item->city,
                     'state' => $item->state,
+                    // Group 10 (D-07): the query already selected
+                    // 'country' but the map dropped it, so the app's
+                    // location picker read city['country'] as null. The
+                    // sibling locations() endpoint includes it.
+                    'country' => $item->country,
                     'label' => $item->city . ', ' . $item->state,
                     'vendor_count' => (int) $item->vendor_count,
                 ];

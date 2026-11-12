@@ -393,14 +393,14 @@ class PaymentController extends Controller
         \App\Models\Reseller::creditCommission($owner, $amount, $transaction->trx);
     }
 
-    public function appDepositConfirm($hash)
+    // Group 10 (W53): the confirm link is a 30-minute temporary
+    // signed URL minted by Api\PaymentController::paymentInsert — the
+    // 'signed' middleware proves the server minted it. The old
+    // encrypt($data->id) hash had no expiry and was not bound to a
+    // session or device.
+    public function appDepositConfirm($deposit)
     {
-        try {
-            $id = decrypt($hash);
-        } catch (\Exception $ex) {
-            abort(404);
-        }
-        $data = Deposit::where('id', $id)->where('status', Status::PAYMENT_INITIATE)->orderBy('id', 'DESC')->firstOrFail();
+        $data = Deposit::where('id', $deposit)->where('status', Status::PAYMENT_INITIATE)->orderBy('id', 'DESC')->firstOrFail();
         $user = User::findOrFail($data->user_id);
         auth()->login($user);
         session()->put('Track', $data->trx);

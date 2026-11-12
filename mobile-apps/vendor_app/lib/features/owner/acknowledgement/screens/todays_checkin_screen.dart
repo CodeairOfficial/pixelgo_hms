@@ -61,7 +61,11 @@ class _TodaysCheckinScreenState extends State<TodaysCheckinScreen> {
                           return ListTile(
                             leading: const CircleAvatar(child: Icon(Icons.login)),
                             title: Text(guest),
-                            subtitle: Text('Rooms: $rooms • Key: ${b['key_handover_status'] == 1 ? 'Given' : 'Not Given'}'),
+                            // Group 10 (VB-AK-04): the endpoint returns
+                            // key_status (1 = given); key_handover_status
+                            // does not exist anywhere, so every booking
+                            // showed "Not Given".
+                            subtitle: Text('Rooms: $rooms • Key: ${b['key_status'] == 1 ? 'Given' : 'Not Given'}'),
                           );
                         },
                       ),

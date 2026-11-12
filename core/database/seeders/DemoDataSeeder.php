@@ -12,6 +12,25 @@ class DemoDataSeeder extends Seeder
     const DEMO_EMAIL = 'demo@grandindian.com';
     const DEMO_USER = 'grandindian';
 
+    /**
+     * Group 10 (W72): the demo password used to be the hardcoded,
+     * publicly-known string 'password', printed in the seeder log and
+     * in the admin panel's success response. It now comes from the
+     * DEMO_PASSWORD env var; when unset, each seed generates one
+     * random password (memoised for the run, so the owner and staff
+     * accounts share it). Set DEMO_PASSWORD in .env and re-seed for a
+     * known demo login. The password is never printed anywhere.
+     */
+    private static ?string $demoPassword = null;
+
+    private static function demoPassword(): string
+    {
+        if (self::$demoPassword === null) {
+            self::$demoPassword = (string) (env('DEMO_PASSWORD') ?: Str::random(16));
+        }
+        return self::$demoPassword;
+    }
+
     private $oid;
     private $hids = [];
     private $oids = [];
@@ -74,7 +93,7 @@ class DemoDataSeeder extends Seeder
             $this->createCurrencyRates();
             $this->createChangelogViews();
             $this->createNewsletter();
-            $this->log("Done! Login: " . self::DEMO_EMAIL . " / password");
+            $this->log("Done! Demo owner: " . self::DEMO_EMAIL . " (password from DEMO_PASSWORD env, or randomly generated — set DEMO_PASSWORD and re-seed for a known login)");
         } catch (\Exception $e) {
             $this->log("Failed: " . $e->getMessage());
         }
@@ -182,7 +201,7 @@ class DemoDataSeeder extends Seeder
             'dial_code' => '+91', 'mobile' => '9810098100',
             'country_code' => 'IN',
             'address' => '123 Marine Drive, Mumbai, Maharashtra 400001',
-            'password' => Hash::make('password'),
+            'password' => Hash::make(self::demoPassword()),
             'status' => 1, 'setup_step' => 5,
             'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -294,7 +313,7 @@ class DemoDataSeeder extends Seeder
                 'owner_id' => $this->oid, 'hotel_id' => $hid,
                 'firstname' => $parts[0], 'lastname' => $parts[1] ?? '',
                 'email' => $x[1], 'phone' => $x[2],
-                'password' => Hash::make('password'), 'is_active' => true,
+                'password' => Hash::make(self::demoPassword()), 'is_active' => true,
                 'email_verified_at' => now(), 'created_at' => now(), 'updated_at' => now(),
             ]);
         }

@@ -8,6 +8,7 @@ use App\Models\TenantCustomDomain;
 use App\Models\VendorWebsite;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\URL;
 use App\Services\VendorContext;
 
 class TenantCustomDomainMiddleware
@@ -45,6 +46,13 @@ class TenantCustomDomainMiddleware
             if (str_ends_with($host, '.' . $mainDomain)) {
                 $subdomain = substr($host, 0, -strlen('.' . $mainDomain));
 
+                // Group 10: route('vendor.*') generation never fills
+                // {subdomain} from the current request (Laravel only uses
+                // explicit args or URL::defaults), so without this every
+                // vendor link in every blade 500d with "Missing required
+                // parameter: subdomain". Set it once per request here.
+                URL::defaults(['subdomain' => $subdomain]);
+
                 $vendorWebsite = VendorWebsite::where('subdomain', $subdomain)
                     ->with(['template', 'owner.plan', 'activeModules'])
                     ->active()
@@ -70,6 +78,12 @@ class TenantCustomDomainMiddleware
         if (!$allowGuestSite) {
             if (!$request->is('owner*') && !$request->is('admin*') && !$request->is('reseller*')) {
                 $pageTitle = 'Vendor Login';
+                // Group 10: this view is returned from inside the
+                // middleware, BEFORE ShareErrorsFromSession runs, so the
+                // @error directives in owner/auth/login.blade.php 500d
+                // on undefined $errors. Share an empty bag so the login
+                // form renders instead of a 500.
+                View::share('errors', new \Illuminate\Support\ViewErrorBag());
                 return response()->view('owner.auth.login', compact('pageTitle'));
             }
         }

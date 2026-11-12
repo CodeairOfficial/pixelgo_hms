@@ -4,8 +4,12 @@
 <section class="sec-block" style="background:#07090e; padding-top:40px;">
     <div style="max-width:900px; margin:0 auto;">
         <span class="sec-tag">STEP 3 OF 3 — CONFIRMATION FOLIO</span>
-        <h1 style="font-family:'Cormorant Garamond',serif; font-size:3.2rem; color:#fff; margin-bottom:10px;">Booking Confirmed!</h1>
-        <p style="color:var(--text-muted); font-size:1.05rem; margin-bottom:32px;">Your reservation has been processed successfully. Summary details are provided below.</p>
+        {{-- Group 10 (W40): the heading follows the real payment state.
+        The old page printed "Booking Confirmed!" for every visit —
+        including unpaid pending bookings and the fabricated
+        'BK-TAJ-8812' ref. --}}
+        <h1 style="font-family:'Cormorant Garamond',serif; font-size:3.2rem; color:#fff; margin-bottom:10px;">{{ $isConfirmed ? 'Booking Confirmed!' : 'Payment Pending' }}</h1>
+        <p style="color:var(--text-muted); font-size:1.05rem; margin-bottom:32px;">{{ $isConfirmed ? 'Your reservation has been processed successfully. Summary details are provided below.' : 'Your booking is recorded but not yet paid. Please complete the payment to confirm your stay.' }}</p>
 
         <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:14px; padding:40px;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-gold); padding-bottom:20px; margin-bottom:24px;">
@@ -13,24 +17,34 @@
                     <span style="font-size:0.8rem; color:var(--text-muted);">BOOKING REFERENCE CODE</span>
                     <h2 style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:1.8rem; margin:4px 0;">{{ $bookingNumber }}</h2>
                 </div>
+                {{-- Group 10 (W40): the old badge claimed 'DOMESTIC ID
+                VERIFIED' for every domestic guest, but the KYC form
+                never collects a domestic ID number — nothing was ever
+                verified. The badge now says only what the FRRO record
+                actually shows. --}}
                 <span style="background:rgba(197, 160, 89, 0.15); border:1px solid var(--accent-gold-bright); color:var(--accent-gold-bright); font-weight:700; font-size:0.85rem; padding:6px 14px; border-radius:20px;">
-                    {{ $frro?->nationality_type == 'INTERNATIONAL' ? 'FRRO FORM C COMPLIANT' : 'DOMESTIC ID VERIFIED' }}
+                    {{ $frro?->nationality_type == 'INTERNATIONAL' ? ($frro?->passport_number ? 'FRRO FORM C COMPLIANT' : 'FRRO DETAILS INCOMPLETE') : 'DETAILS RECORDED' }}
                 </span>
             </div>
 
             <table style="width:100%; border-collapse:collapse; margin-bottom:30px;">
                 <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
                     <td style="padding:12px 0; color:var(--text-muted);">Guest Name</td>
-                    <td style="padding:12px 0; color:#fff; font-weight:600; text-align:right;">{{ $booking?->guest_name ?? ($frro?->full_name ?? 'Guest') }}</td>
+                    {{-- Group 10 (W40): Booking has no guest_name column
+                    — the old read always fell through to the FRRO name.
+                    The guest's name lives in contact_info. --}}
+                    <td style="padding:12px 0; color:#fff; font-weight:600; text-align:right;">{{ $booking?->contact_info?->name ?? ($frro?->full_name ?? 'Guest') }}</td>
                 </tr>
                 <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
                     <td style="padding:12px 0; color:var(--text-muted);">Guest Phone / Email</td>
-                    <td style="padding:12px 0; color:#fff; font-weight:600; text-align:right;">{{ $booking?->mobile ?? $frro?->mobile_phone }} ({{ $booking?->email ?? $frro?->email_address }})</td>
+                    <td style="padding:12px 0; color:#fff; font-weight:600; text-align:right;">{{ $booking?->contact_info?->phone ?? $frro?->mobile_phone }} ({{ $booking?->contact_info?->email ?? $frro?->email_address }})</td>
                 </tr>
                 <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
                     <td style="padding:12px 0; color:var(--text-muted);">Statutory Identification</td>
                     <td style="padding:12px 0; color:#4ade80; font-weight:700; text-align:right;">
-                        {{ $frro?->nationality_type == 'INTERNATIONAL' ? ('Passport # ' . $frro->passport_number) : ('Domestic ID: ' . ($frro->domestic_id_number ?? 'Aadhaar Verified')) }}
+                        {{-- Group 10 (W40): never claim 'Aadhaar Verified'
+                        when no domestic ID number was ever collected. --}}
+                        {{ $frro?->nationality_type == 'INTERNATIONAL' ? ($frro?->passport_number ? ('Passport # ' . $frro->passport_number) : 'Passport details not provided') : ('Domestic ID: ' . ($frro?->domestic_id_number ?? 'Not provided')) }}
                     </td>
                 </tr>
                 <tr>
@@ -58,12 +72,14 @@
         </div>
 
         <div style="background:#040508; border:1px solid var(--border-gold); border-radius:8px; padding:24px;">
-            <h2 style="font-family:'Cinzel',serif; color:#fff; font-size:1.4rem; margin-top:0;">{{ $vendorWebsite?->hotel?->name ?? 'THE TAJ MAHAL PALACE' }}</h2>
-            <p style="color:var(--text-muted); font-size:0.85rem;">{{ $settings?->utility_address ?? 'Apollo Bunder, Colaba, Mumbai, Maharashtra 400001' }}</p>
+            <h2 style="font-family:'Cinzel',serif; color:#fff; font-size:1.4rem; margin-top:0;">{{ $vendorWebsite?->hotel?->name ?? '' }}</h2>
+            @if($settings?->utility_address)
+            <p style="color:var(--text-muted); font-size:0.85rem;">{{ $settings->utility_address }}</p>
+            @endif
             <hr style="border-color:var(--border-gold); margin:16px 0;">
 
-            <p style="color:#fff; font-size:0.95rem;">Dear <strong>{{ $booking?->guest_name ?? ($frro?->full_name ?? 'Valued Guest') }}</strong>,</p>
-            <p style="color:var(--text-muted); font-size:0.88rem;">Thank you for reserving with us. Your booking <strong>{{ $bookingNumber }}</strong> is verified.</p>
+            <p style="color:#fff; font-size:0.95rem;">Dear <strong>{{ $booking?->contact_info?->name ?? ($frro?->full_name ?? 'Valued Guest') }}</strong>,</p>
+            <p style="color:var(--text-muted); font-size:0.88rem;">Thank you for reserving with us. Your booking <strong>{{ $bookingNumber }}</strong> {{ $isConfirmed ? 'is confirmed and paid.' : 'is recorded and awaiting payment.' }}</p>
 
             @if(!empty($settings?->hotel_stay_instructions))
             <div style="background:rgba(197, 160, 89, 0.08); border-left:4px solid var(--accent-gold-bright); padding:14px; margin:18px 0;">

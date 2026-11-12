@@ -7,12 +7,27 @@
                     <h5 class="card-title mb-0">@lang('KYC Verification')</h5>
                 </div>
                 <div class="card-body">
-                    @if(auth()->guard('guest')->user()->kyc_status == 1)
+                    {{-- Group 10 (K5): the old checks compared kyc_status
+                    to 1/2 (the original tinyint values), but the column
+                    is now the ENUM pending/verified/rejected/expired
+                    and the kyc_status accessor returns
+                    'Complete'/'Incomplete' — neither branch ever
+                    showed. Read the decision through
+                    kyc_verification_status (the raw enum). --}}
+                    @if($guest->kyc_verification_status == 'verified')
                         <div class="alert alert-success" role="alert">
                             <h4 class="alert-heading">@lang('Verified!')</h4>
                             <p>@lang('Your KYC verification is complete. You are a verified guest.')</p>
                         </div>
-                    @elseif(auth()->guard('guest')->user()->kyc_status == 2)
+                    @elseif($guest->kyc_verification_status == 'rejected')
+                        <div class="alert alert-danger" role="alert">
+                            <h4 class="alert-heading">@lang('KYC Rejected')</h4>
+                            <p>@lang('Your KYC verification was rejected. Please check the reason below and submit again.')</p>
+                            @if($guest->kyc_rejection_reason)
+                                <p class="mb-0"><strong>@lang('Reason'):</strong> {{ $guest->kyc_rejection_reason }}</p>
+                            @endif
+                        </div>
+                    @elseif($guest->kyc_verification_status == 'pending')
                         <div class="alert alert-warning" role="alert">
                             <h4 class="alert-heading">@lang('Pending!')</h4>
                             <p>@lang('Your KYC verification is pending approval.')</p>

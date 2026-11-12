@@ -39,9 +39,29 @@ class InRoomServiceController extends Controller
             'status' => 'pending',
         ]);
 
+        // Group 10 (W67): the old code created the request and told
+        // the guest "Staff has been notified" — but notified NOBODY.
+        // The owner + managers + receptionists are now notified for
+        // real (OwnerNotification rows + push where tokens exist); the
+        // reply only claims notification when it actually went out.
+        $notified = false;
+        try {
+            $notificationService = new \App\Services\NotificationService();
+            $notificationService->notifyManagement(
+                $hotel->owner_id,
+                'New In-Room Service Request — Room ' . $request->room_number,
+                ($request->guest_name ?? 'Room Guest') . ' requested ' . $request->request_type . ' (Room ' . $request->room_number . ').'
+            );
+            $notified = true;
+        } catch (\Throwable $e) {
+            \Log::error('In-room service notification failed for request #' . $serviceRequest->id . ': ' . $e->getMessage());
+        }
+
         return response()->json([
             'status' => 'success',
-            'message' => 'Your request has been received! Staff has been notified.',
+            'message' => $notified
+                ? 'Your request has been received! Staff has been notified.'
+                : 'Your request has been received and logged. Staff notification failed — please call reception if urgent.',
             'request_id' => $serviceRequest->id
         ]);
     }

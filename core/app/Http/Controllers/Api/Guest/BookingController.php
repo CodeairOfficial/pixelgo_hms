@@ -173,60 +173,12 @@ class BookingController extends Controller
             ->sum('number_of_rooms');
     }
 
-    public function saveSelection(Request $request)
-    {
-        $request->validate([
-            'booking_type' => 'required|in:daily,hourly,monthly',
-            'room_type_id' => 'required|exists:room_types,id',
-            'rooms' => 'required|integer|min:1',
-            'checkin_date' => 'required_without:duration_months|date',
-            'checkout_date' => 'required_if:booking_type,daily|date|after_or_equal:checkin_date',
-            'checkin_time' => 'required_if:booking_type,hourly',
-            'checkout_time' => 'required_if:booking_type,hourly',
-            'duration_months' => 'required_if:booking_type,monthly|integer|min:1'
-        ]);
-
-        $roomType = RoomType::currentOwner()->findOrFail($request->room_type_id);
-
-        $checkIn = $request->checkin_date ? Carbon::parse($request->checkin_date) : null;
-        $checkOut = $request->checkout_date ? Carbon::parse($request->checkout_date) : null;
-        $duration = 1;
-        if ($request->booking_type === 'hourly') {
-            $start = Carbon::parse($request->checkin_date . ' ' . $request->checkin_time);
-            $end = Carbon::parse($request->checkout_date . ' ' . $request->checkout_time);
-            $duration = max(1, $start->diffInHours($end));
-            $price = $roomType->getHourlyPriceForDuration($duration) * (int) $request->rooms;
-        } elseif ($request->booking_type === 'monthly') {
-            $duration = (int) $request->duration_months;
-            $price = $roomType->getMonthlyPriceForDuration($duration) * (int) $request->rooms;
-        } else {
-            $duration = max(1, $checkIn->diffInDays($checkOut));
-            $price = $roomType->getDailyPriceForDuration($duration) * (int) $request->rooms;
-        }
-
-        session()->put('guest_booking_selection', [
-            'booking_type' => $request->booking_type,
-            'room_type_id' => $roomType->id,
-            'room_type_name' => $roomType->name,
-            'rooms' => (int) $request->rooms,
-            'checkin_date' => $request->checkin_date,
-            'checkout_date' => $request->checkout_date,
-            'checkin_time' => $request->checkin_time,
-            'checkout_time' => $request->checkout_time,
-            'duration_months' => $request->duration_months,
-            'price' => (float) $price,
-        ]);
-
-        return response()->json(['success' => true]);
-    }
-
-    public function checkoutData()
-    {
-        $data = session()->get('guest_booking_selection');
-        if (!$data) {
-            return response()->json(['success' => false], 404);
-        }
-        return response()->json(['success' => true, 'data' => $data]);
-    }
+    // Group 10 (FA-209): saveSelection() + checkoutData() were deleted
+    // here. They were session-based duplicates of the web
+    // Guest\BookingController (same session key, same shape) and were
+    // never routed. The web controller is canonical: its saveSelection
+    // creates the real pending Booking and its checkoutData returns
+    // the booking id + total. This controller keeps ONLY availability()
+    // — the stateless app endpoint (routed at routes/api.php:58).
 }
 

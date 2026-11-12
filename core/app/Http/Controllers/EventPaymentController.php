@@ -55,7 +55,7 @@ class EventPaymentController extends Controller
         }
 
         $vendor = Owner::find($booking->owner_id);
-        
+
         $orderData = [
             'receipt' => 'banquet_' . $booking->id . '_' . time(),
             'amount' => round($due * 100),
@@ -63,17 +63,25 @@ class EventPaymentController extends Controller
             'notes' => ['event_booking_id' => $booking->id],
         ];
 
-        if ($vendor && $vendor->razorpay_account_id) {
+        // Group 10 (FA-178): the vendor's payable is recorded whether
+        // or not the vendor has a linked Razorpay account. The transfer
+        // only goes onto the Razorpay order when the vendor IS linked
+        // (an unlinked vendor cannot receive a Route transfer); but an
+        // unlinked vendor still has to be paid their share later, and
+        // without a row the payable vanished entirely.
+        $platform_fee = 0;
+        $vendor_amount = 0;
+        if ($vendor) {
             $commissionType = gs('platform_commission_type');
             $commissionValue = gs('platform_commission_value');
-            
-            $platform_fee = $commissionType == 'percentage' 
-                ? ($due * $commissionValue) / 100 
+
+            $platform_fee = $commissionType == 'percentage'
+                ? ($due * $commissionValue) / 100
                 : $commissionValue;
 
             $vendor_amount = $due - $platform_fee;
 
-            if ($vendor_amount > 0) {
+            if ($vendor_amount > 0 && $vendor->razorpay_account_id) {
                 $orderData['transfers'] = [
                     [
                         'account' => $vendor->razorpay_account_id,
@@ -90,7 +98,7 @@ class EventPaymentController extends Controller
 
         $rzpOrder = $this->razorpay->order->create($orderData);
 
-        if (isset($orderData['transfers'])) {
+        if ($vendor && $vendor_amount > 0) {
             RazorpayTransfer::create([
                 'payment_log_id' => 0,
                 'booking_id' => $booking->id,
@@ -148,22 +156,45 @@ class EventPaymentController extends Controller
             return redirect()->route('event.quotation', $booking->booking_number)->withNotify($notify);
         }
 
-        $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
-        if ((float) $booking->paid_amount >= (float) $booking->total_amount) {
-            $booking->status = 'confirmed';
-        }
-        $booking->save();
+        // Group 10 (FA-044): the credit, the payment log and the
+        // transfer update now happen in one transaction. Before this,
+        // verifyPayment credited paid_amount but wrote NO PaymentLog at
+        // all — a confirmed banquet payment was invisible in every
+        // report, ledger and owner payout view that reads payment_logs.
+        // (payment_logs.booking_id is NOT NULL, so a banquet log carries
+        // booking_id 0 — the same sentinel the RazorpayTransfer rows
+        // already use — and the real link is event_booking_id.)
+        DB::transaction(function () use ($booking, $confirmed, $request) {
+            $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
+            if ((float) $booking->paid_amount >= (float) $booking->total_amount) {
+                $booking->status = 'confirmed';
+            }
+            $booking->save();
 
-        $transferRecord = RazorpayTransfer::where('booking_id', $booking->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
+            $paymentLog = \App\Models\PaymentLog::create([
+                'owner_id'        => $booking->owner_id,
+                'booking_id'      => 0,
+                'event_booking_id' => $booking->id,
+                'amount'          => $confirmed['amount'],
+                'transaction_id'  => $request->razorpay_payment_id,
+                'status'          => 'completed',
+                'gateway_name'    => 'razorpay',
+                'type'            => 'RECEIVED',
+                'payment_system'  => 'razorpay',
+            ]);
 
-        if ($transferRecord) {
-            $transferRecord->status = 'processed';
-            $transferRecord->processed_at = now();
-            $transferRecord->save();
-        }
+            $transferRecord = RazorpayTransfer::where('booking_id', $booking->id)
+                ->where('status', 'pending')
+                ->latest()
+                ->first();
+
+            if ($transferRecord) {
+                $transferRecord->payment_log_id = $paymentLog->id;
+                $transferRecord->status = 'processed';
+                $transferRecord->processed_at = now();
+                $transferRecord->save();
+            }
+        });
 
         $notify[] = ['success', 'Booking payment successful. Your event is confirmed.'];
         return redirect()->route('event.quotation', $booking->booking_number)->withNotify($notify);

@@ -89,7 +89,7 @@ class _RefundableBookingsScreenState extends State<RefundableBookingsScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Booking ${bookingData['booking_number'] ?? ''}'),
-        content: Text('Total: $total₹nPaid: $paid₹nDue: $due'),
+        content: Text('Total: $total\nPaid: $paid\nDue: $due'),
         actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close'))],
       ),
     );

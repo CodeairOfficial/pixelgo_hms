@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\VendorWebsite;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guest;
 use App\Models\GuestAccount;
 use App\Services\VendorContext;
 use Illuminate\Http\Request;
@@ -31,19 +32,33 @@ class GuestAuthController extends Controller
             'password' => 'required|string',
         ]);
 
-        $guest = GuestAccount::where('email', $credentials['email'])
-            ->where('hotel_id', $this->vendorContext->getHotelId())
-            ->where('is_active', true)
+        $hotelId = $this->vendorContext->getHotelId();
+
+        // Group 10: the 'guest' guard's provider is the Guest model, but
+        // this method used to look up GuestAccount (the vendor
+        // self-registration table) — so no platform guest could ever log
+        // in here: the lookup found nothing, the login bounced back with
+        // errors, and the session stayed anonymous, which broke the
+        // subdomain checkout (bookings.guest_id was null, V14a 500).
+        // A platform Guest belongs to a vendor site when they have a stay
+        // there (or their hotel_id matches); guests carry no owner_id
+        // column, so the stay is the scope. GuestAccount self-registrations
+        // still cannot log in through this path — unifying the two guest
+        // identities is a product decision, recorded in the run log.
+        $guest = Guest::where('email', $credentials['email'])
+            ->where(function ($q) use ($hotelId) {
+                $q->where('hotel_id', $hotelId)
+                    ->orWhereHas('bookings', fn ($b) => $b->where('hotel_id', $hotelId));
+            })
             ->first();
 
-        if (!$guest || !Hash::check($credentials['password'], $guest->password)) {
+        if (!$guest || !$guest->status || !Hash::check($credentials['password'], $guest->password)) {
             return back()->withErrors([
                 'email' => 'Invalid credentials or account inactive',
             ])->onlyInput('email');
         }
 
         Auth::guard('guest')->login($guest);
-        $guest->markAsOnline();
 
         return redirect()->intended(route('guest.preview'));
     }

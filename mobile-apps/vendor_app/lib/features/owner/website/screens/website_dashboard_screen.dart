@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'website_pages_screen.dart';
+import 'website_settings_screen.dart';
+import 'website_testimonials_screen.dart';
 
 class WebsiteDashboardScreen extends StatefulWidget {
   const WebsiteDashboardScreen({super.key});
@@ -55,8 +58,12 @@ class _WebsiteDashboardScreenState extends State<WebsiteDashboardScreen> {
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
-                // Should navigate to settings
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Go to Settings menu to configure')));
+                // Group 10 (S3): this used to show a snackbar telling
+                // the vendor to "Go to Settings menu to configure" —
+                // the settings screen exists, so navigate to it.
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const WebsiteSettingsScreen()),
+                );
               },
               child: const Text('Setup Website'),
             )
@@ -99,20 +106,30 @@ class _WebsiteDashboardScreenState extends State<WebsiteDashboardScreen> {
                     spacing: 16,
                     runSpacing: 16,
                     children: [
+                      // Group 10 (S4): all three chips were dead
+                      // (onPressed: () {}). Each now pushes its screen —
+                      // the same Navigator.push(MaterialPageRoute(...))
+                      // pattern the bookings and dashboard screens use.
                       ActionChip(
                         avatar: const Icon(Icons.settings),
                         label: const Text('Theme Settings'),
-                        onPressed: () {},
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const WebsiteSettingsScreen()),
+                        ),
                       ),
                       ActionChip(
                         avatar: const Icon(Icons.note_add),
                         label: const Text('Add New Page'),
-                        onPressed: () {},
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const WebsitePagesScreen()),
+                        ),
                       ),
                       ActionChip(
                         avatar: const Icon(Icons.rate_review),
                         label: const Text('Review Testimonials'),
-                        onPressed: () {},
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const WebsiteTestimonialsScreen()),
+                        ),
                       ),
                     ],
                   )

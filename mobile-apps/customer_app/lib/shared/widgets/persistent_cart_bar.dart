@@ -94,7 +94,7 @@ class PersistentCartBar extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$itemCount item${itemCount != 1 ? 's' : ''} • \$${totalAmount.toStringAsFixed(2)}',
+                        '$itemCount item${itemCount != 1 ? 's' : ''} • ₹${totalAmount.toStringAsFixed(2)}',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 14,
@@ -172,7 +172,7 @@ class PersistentCartBar extends StatelessWidget {
                               child: Icon(Icons.restaurant),
                             ),
                       title: Text(item.name),
-                      subtitle: Text('\$${item.price.toStringAsFixed(2)} each'),
+                      subtitle: Text('₹${item.price.toStringAsFixed(2)} each'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -208,7 +208,7 @@ class PersistentCartBar extends StatelessWidget {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    '\$${totalAmount.toStringAsFixed(2)}',
+                    '₹${totalAmount.toStringAsFixed(2)}',
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                 ],

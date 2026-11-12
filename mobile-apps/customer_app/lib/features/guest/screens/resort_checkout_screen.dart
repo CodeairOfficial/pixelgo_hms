@@ -180,7 +180,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                 children: [
                   Text(widget.package['name'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
-                  Text('Price: \$${widget.package['price']} per adult', style: const TextStyle(fontSize: 16, color: Colors.teal)),
+                  Text('Price: ₹${widget.package['price']} per adult', style: const TextStyle(fontSize: 16, color: Colors.teal)),
                   const Divider(height: 40),
 
                   // Date Selection
@@ -244,7 +244,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                       final id = act['id'];
                       final qty = _selectedActivities[id] ?? 0;
                       final isPaid = act['type'] == 'paid';
-                      final priceStr = isPaid ? '\$${act['price']}' : 'Free';
+                      final priceStr = isPaid ? '₹${act['price']}' : 'Free';
 
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -302,7 +302,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text('Total', style: TextStyle(color: Colors.grey, fontSize: 14)),
-                      Text('\$${_calculateTotal().toStringAsFixed(2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                      Text('₹${_calculateTotal().toStringAsFixed(2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                     ],
                   ),
                   ElevatedButton(

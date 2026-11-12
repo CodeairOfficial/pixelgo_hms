@@ -451,7 +451,7 @@ class AdminController extends Controller
                 return response()->json(['success' => true, 'message' => 'All demo data deleted successfully!']);
             } else {
                 $seeder->seed();
-                return response()->json(['success' => true, 'message' => 'Demo data imported! Login: demo@grandindian.com / password']);
+                return response()->json(['success' => true, 'message' => 'Demo data imported! Login: demo@grandindian.com (password is the DEMO_PASSWORD env value)']);
             }
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);

@@ -189,10 +189,17 @@ class Booking extends Model
         return new Attribute(
             function () {
                 $now = now();
-                $checkInDateTime = Carbon::parse($this->check_in . ' ' . $this->check_in_time);
-                $checkOutDateTime = Carbon::parse($this->check_out . ' ' . $this->check_out_time);
 
-                if ($this->check_in_time) {
+                // Group 10 (W33): a pending (unpaid) web booking is
+                // neither Running nor Upcoming nor Checked Out. Show
+                // it honestly so the guest dashboard never implies a
+                // room is held before payment.
+                if ($this->status == Status::BOOKING_PENDING) {
+                    $class = "badge--warning";
+                    $text = 'Pending Payment';
+                } elseif ($this->check_in_time) {
+                    $checkInDateTime = Carbon::parse($this->check_in . ' ' . $this->check_in_time);
+                    $checkOutDateTime = Carbon::parse($this->check_out . ' ' . $this->check_out_time);
                     if ($now->between($checkInDateTime, $checkOutDateTime)) {
                         if ($this->key_status == Status::ENABLE) {
                             $class = "badge--info";

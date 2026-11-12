@@ -56,7 +56,10 @@ Route::controller('\App\Http\Controllers\TicketController')->prefix('ticket')->n
     Route::get('download/{attachment_id}', 'ticketDownload')->name('download');
 });
 
-Route::get('app/deposit/confirm/{hash}', '\\App\\Http\\Controllers\\Gateway\\PaymentController@appDepositConfirm')->name('deposit.app.confirm');
+// App deposit confirm — reached from the API payment flow via a
+// 30-minute temporary signed URL (Group 10, W53); the 'signed'
+// middleware rejects expired or tampered links.
+Route::get('app/deposit/confirm/{deposit}', '\\App\\Http\\Controllers\\Gateway\\PaymentController@appDepositConfirm')->middleware('signed')->name('deposit.app.confirm');
 
 Route::redirect('register-your-hotel', 'register-your-business', 301);
 
@@ -88,9 +91,16 @@ Route::group([
     Route::post('/guest/logout', [GuestAuthController::class, 'logout'])->name('guest.logout');
     Route::get('/guest/dashboard', [GuestDashboardController::class, 'index'])->middleware('auth:guest');
 
-    Route::get('/guest/kyc', function () {
-        return view('Template::guest.kyc', ['pageTitle' => 'KYC']);
-    })->name('guest.kyc');
+    // Group 10 (W28/W29/W30): profile, password and KYC were
+    // controller methods with NO routes, and /guest/kyc was a closure
+    // that passed no $guest — the blade 500d on its
+    // route('guest.kyc.submit') call. All four are routed now.
+    Route::get('/guest/profile', [GuestDashboardController::class, 'profile'])->middleware('auth:guest')->name('guest.profile');
+    Route::post('/guest/profile', [GuestDashboardController::class, 'profileUpdate'])->middleware('auth:guest')->name('guest.profile.update');
+    Route::get('/guest/password', [GuestDashboardController::class, 'password'])->middleware('auth:guest')->name('guest.password');
+    Route::post('/guest/password', [GuestDashboardController::class, 'passwordUpdate'])->middleware('auth:guest')->name('guest.password.update');
+    Route::get('/guest/kyc', [GuestDashboardController::class, 'kyc'])->middleware('auth:guest')->name('guest.kyc');
+    Route::post('/guest/kyc', [GuestDashboardController::class, 'kycUpdate'])->middleware('auth:guest')->name('guest.kyc.submit');
 
     Route::get('/restaurant/menu', function () {
         return view('Template::guest.restaurant_menu', ['pageTitle' => 'Menu']);
@@ -124,7 +134,10 @@ Route::group([
     Route::get('/restaurant/orders/by-identity', [GuestRestaurantController::class, 'ordersByIdentity'])->name('guest.restaurant.orders.by_identity');
     Route::get('/booking/availability', [GuestBookingController::class, 'availability'])->name('guest.booking.availability');
     Route::post('/booking/selection', [GuestBookingController::class, 'saveSelection'])->name('guest.booking.selection');
-    Route::get('/booking/invoice/download/{booking_number}/{hash}', [GuestBookingController::class, 'downloadInvoice'])->name('guest.invoice.download');
+    // Group 10 (W35): the {hash} segment is dropped — the invoice now
+    // requires the logged-in guest who owns the booking (see
+    // Guest\BookingController::downloadInvoice).
+    Route::get('/booking/invoice/download/{booking_number}', [GuestBookingController::class, 'downloadInvoice'])->middleware('auth:guest')->name('guest.invoice.download');
     Route::get('/guest/bookings', [GuestDashboardController::class, 'bookings'])->middleware('auth:guest')->name('guest.bookings');
     Route::get('/guest/booking/{id}', [GuestDashboardController::class, 'bookingDetails'])->middleware('auth:guest')->name('guest.booking.details');
     Route::post('/guest/booking/check-in/{id}', [GuestDashboardController::class, 'checkIn'])->middleware('auth:guest')->name('guest.booking.checkin');
@@ -135,6 +148,10 @@ Route::group([
     Route::get('/guest/companions', [GuestDashboardController::class, 'companions'])->middleware('auth:guest')->name('guest.companions');
     Route::post('/guest/companions/store', [GuestDashboardController::class, 'companionStore'])->middleware('auth:guest')->name('guest.companions.store');
     Route::post('/guest/companions/update/{id}', [GuestDashboardController::class, 'companionUpdate'])->middleware('auth:guest')->name('guest.companions.update');
+    // Group 10 (W27): the companions blade's delete button calls
+    // route('guest.companions.delete'), which never existed — the
+    // page 500d at render. Routed now (POST, with the delete modal).
+    Route::post('/guest/companions/delete/{id}', [GuestDashboardController::class, 'companionDelete'])->middleware('auth:guest')->name('guest.companions.delete');
     // Public Vendor Website Dynamic Inner Routes
     Route::controller(\App\Http\Controllers\VendorWebsite\PublicWebsiteController::class)->group(function () {
         Route::get('/room/details/{id}', 'roomDetails')->name('vendor.room.details');
@@ -168,13 +185,26 @@ Route::get('/kyc-file/{guest}/{type}', function ($guestId, $type) {
     if (!$filename) {
         abort(404, 'File not found');
     }
-    $relativePath = str_replace('core/', '', $filename);
-    $filePath = base_path($relativePath);
-    if (!file_exists($filePath)) {
+    // Group 10 (W63): the stored filename is data, not a path. The old
+    // code did str_replace('core/','') + base_path() — a stored '../'
+    // escaped the uploads tree and read any file on disk (e.g. .env).
+    // Resolve with realpath() and require the result to sit inside
+    // the uploads tree (base_path('assets')); KYC files live under
+    // assets/images/guest_identity (and per-owner subdirs), NOT under
+    // assets/verify, so the containment root is the whole uploads
+    // tree. Anything else is a 404.
+    $uploadsDir = realpath(base_path('assets')) ?: base_path('assets');
+    $filePath = realpath(base_path(str_replace('core/', '', $filename)));
+    if (!$filePath || !str_starts_with($filePath, $uploadsDir) || !is_file($filePath)) {
         abort(404, 'File not on disk');
     }
     return response()->file($filePath);
 })->middleware('signed')->name('kyc.file.public');
+
+// Signed KYC CSV export — used by the vendor app via launchUrl.
+// The API endpoint mints a temporarySignedRoute pointing here (Group 10, K4).
+Route::get('/kyc-export/{owner}', [\App\Http\Controllers\Api\Owner\KycController::class, 'exportFile'])
+    ->middleware('signed')->name('kyc.export.file');
 
 // Signed excise register CSV download — used by the vendor app via launchUrl.
 // The API endpoint mints a temporarySignedRoute pointing here (Group 1, BAR-EXC-04).
@@ -251,7 +281,11 @@ Route::controller(\App\Http\Controllers\BlogController::class)->prefix('blog')->
 
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
-    Route::post('/contact', 'contactSubmit');
+    // Group 10: the vendor contact blade posts to route('contact.store'),
+    // which never existed, so every vendor /contact page 500d. Name the
+    // existing submit route; the vendor form's fields (name/email/subject/
+    // message) are exactly what contactSubmit() validates.
+    Route::post('/contact', 'contactSubmit')->name('contact.store');
     Route::post('/demo-request', 'demoRequestSubmit')->name('demo.request');
     Route::get('/faq', 'faq')->name('faq');
     Route::get('/change/{lang?}', 'changeLanguage')->name('lang');
@@ -272,6 +306,16 @@ Route::controller(\App\Http\Controllers\SiteController::class)->group(function (
         Route::get('/banquet-hall-lawn', 'banquet')->name('banquet');
         Route::get('/resort', 'resort')->name('resort');
     });
+
+    // Group 10 (W74): the old module paths never had redirects — they
+    // fell into the /{slug} catchall below and 404d. Permanent
+    // redirects to the /solutions/* pages, registered BEFORE the
+    // catchall so they win.
+    Route::redirect('/hotels', '/solutions/hotels', 301);
+    Route::redirect('/restaurant', '/solutions/restaurant', 301);
+    Route::redirect('/bar', '/solutions/bar', 301);
+    Route::redirect('/banquet-hall-lawn', '/solutions/banquet-hall-lawn', 301);
+    Route::redirect('/resort', '/solutions/resort', 301);
 
     Route::get('/{slug}', 'pages')->name('pages');
     Route::get('/', 'index')->name('home');

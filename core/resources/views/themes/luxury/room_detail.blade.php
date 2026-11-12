@@ -74,7 +74,7 @@
                             </li>
                         </ul>
                         <div class="d-grid">
-                            <a href="{{ route('vendor.book', $room->id) }}" class="btn btn-primary btn-lg">Reserve Now</a>
+                            <a href="{{ route('vendor.book', ['room_id' => $room->id]) }}" class="btn btn-primary btn-lg">Reserve Now</a>
                         </div>
                     </div>
                 </div>

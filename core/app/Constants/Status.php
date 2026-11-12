@@ -50,6 +50,13 @@ class Status
     const BOOKING_CANCELED = 3;
     const BOOKING_CHECKOUT  = 9;
 
+    // Group 10: a web guest booking that exists but is not paid yet.
+    // Status 0 is free in current code (canceled is BOOKING_CANCELED
+    // = 3 everywhere; the old bookings-table comment saying 0 =
+    // canceled is stale). Pending bookings are invisible to the
+    // active() scope and hold no rooms until payment activates them.
+    const BOOKING_PENDING = 0;
+
     const BOOKING_REQUEST_PENDING  = 0;
     const BOOKING_REQUEST_APPROVED  = 1;
     const BOOKING_REQUEST_CANCELED = 3;

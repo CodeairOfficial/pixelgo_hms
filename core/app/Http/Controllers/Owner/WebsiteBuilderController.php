@@ -59,7 +59,12 @@ class WebsiteBuilderController extends Controller
             'sliders' => 0,
             'faqs' => 0,
             'brands' => 0,
-            'total_visitors' => 0,
+            // Group 10 (S2): real visitor count from the analytics
+            // table; 0 until visit tracking writes rows (see the API
+            // controller for the same note).
+            'total_visitors' => (int) \App\Models\WebsiteAnalytic::where('owner_id', $owner->id)
+                ->when($website?->hotel_id, fn ($q, $hotelId) => $q->where('hotel_id', $hotelId))
+                ->sum('unique_visitors'),
         ];
 
         return view('owner.website.dashboard', compact('pageTitle', 'website', 'settings', 'outlets', 'stats'));

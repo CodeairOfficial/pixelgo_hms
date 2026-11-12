@@ -85,7 +85,11 @@ class BookingController extends Controller
     {
         
         $bookings = $this->bookingData('delayedCheckOut');
-        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+        // Group 10 (VB-AK-10): the delayed-checkouts screen reads
+        // res['alertText']; the sibling delayedCheckouts() returns it
+        // but this endpoint did not, so the screen showed no alert.
+        $alertText = 'The checkout periods for these bookings have passed, but the guests have not checked out yet.';
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings, 'alertText' => $alertText]);
     }
 
     public function allBookingList()

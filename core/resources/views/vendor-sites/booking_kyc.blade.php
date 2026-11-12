@@ -9,6 +9,29 @@
 
         <form action="{{ url('booking/checkout') }}" method="POST" style="background:#10141e; border:1px solid var(--border-gold); border-radius:14px; padding:40px;">
             @csrf
+            {{-- Group 10 (W39): the stay the guest is actually booking.
+            The old form sent identity data only, so the checkout step
+            could not build a real booking and priced one night from a
+            fallback room type. --}}
+            <input type="hidden" name="room_type_id" value="{{ $roomType->id }}">
+
+            <div style="margin-bottom:28px;">
+                <label style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.12em; display:block; margin-bottom:12px;">Your Stay — {{ $roomType->name }} (₹ {{ number_format($roomType->daily_price ?? $roomType->base_price ?? 0, 2) }} / night)</label>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:16px;">
+                    <div>
+                        <label style="color:var(--text-muted); font-size:0.85rem; display:block; margin-bottom:6px;">Check-in Date</label>
+                        <input type="date" name="checkin_date" required style="width:100%; background:#080c14; border:1px solid var(--border-gold); color:#fff; padding:12px; border-radius:6px;">
+                    </div>
+                    <div>
+                        <label style="color:var(--text-muted); font-size:0.85rem; display:block; margin-bottom:6px;">Check-out Date</label>
+                        <input type="date" name="checkout_date" required style="width:100%; background:#080c14; border:1px solid var(--border-gold); color:#fff; padding:12px; border-radius:6px;">
+                    </div>
+                    <div>
+                        <label style="color:var(--text-muted); font-size:0.85rem; display:block; margin-bottom:6px;">Rooms</label>
+                        <input type="number" name="rooms" value="1" min="1" max="10" required style="width:100%; background:#080c14; border:1px solid var(--border-gold); color:#fff; padding:12px; border-radius:6px;">
+                    </div>
+                </div>
+            </div>
             
             <div style="margin-bottom:28px;">
                 <label style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:0.9rem; text-transform:uppercase; letter-spacing:0.12em; display:block; margin-bottom:12px;">1. Nationality & Identity Classification</label>

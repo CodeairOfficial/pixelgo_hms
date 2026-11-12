@@ -113,7 +113,12 @@ class _WebsitePagesScreenState extends State<WebsitePagesScreen> {
                         'title': titleController.text,
                         'slug': slugController.text,
                         'content': contentController.text,
-                        if (page != null) 'is_published': isPublished ? 1 : 0,
+                        // Group 10 (S11): the publish flag is sent on
+                        // create too. The old code only sent it on
+                        // update, and the backend forced every new page
+                        // to unpublished — a page created as "published"
+                        // in the dialog silently went live as a draft.
+                        'is_published': isPublished ? 1 : 0,
                       };
                       await _api.post(endpoint, payload);
                       if (context.mounted) {

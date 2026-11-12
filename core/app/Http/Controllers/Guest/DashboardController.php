@@ -118,6 +118,15 @@ class DashboardController extends Controller
         $guest->id_proof_type = $request->id_proof_type;
         $guest->id_proof_number = $request->id_proof_number;
 
+        // Group 10 (K5): a resubmission goes back to the vendor's
+        // queue. A rejected guest who re-uploads documents must not
+        // keep the old 'rejected' decision, and a verified guest who
+        // changes their ID must be re-verified.
+        $guest->kyc_status = 'pending';
+        $guest->kyc_verified_at = null;
+        $guest->kyc_verified_by = null;
+        $guest->kyc_rejection_reason = null;
+
         if ($request->hasFile('id_proof_front_image')) {
             try {
                 $guest->id_proof_front_image = fileUploader($request->id_proof_front_image, getFilePath('verify'), getFileSize('verify'));
@@ -144,7 +153,10 @@ class DashboardController extends Controller
     public function bookings()
     {
         $pageTitle = 'Booking History';
-        $bookings = Booking::where('guest_id', Auth::guard('guest')->id())->with('room', 'hotel')->latest()->paginate(getPaginate());
+        // Group 10 (FA-047): Booking has no 'room' relation — the old
+        // with('room','hotel') 500d this page. Rooms live on
+        // bookedRooms -> room -> roomType.
+        $bookings = Booking::where('guest_id', Auth::guard('guest')->id())->with('bookedRooms.room.roomType', 'hotel')->latest()->paginate(getPaginate());
         return view('Template::guest.bookings', compact('pageTitle', 'bookings'));
     }
 
@@ -192,10 +204,16 @@ class DashboardController extends Controller
             return back()->withNotify($notify);
         }
 
-        // Check if there are due payments? 
-        // For now, let's allow checkout, but maybe warn or check due amount.
-        // User said "check in and check out from their dashboard directly".
-        
+        // Group 10 (W24): a guest must not self-check-out while money
+        // is still due — the old code checked out with any due amount
+        // ("for now, let's allow checkout"), leaving the folio open
+        // with no guest left to pay it. Vendor-side checkout is a
+        // different endpoint and is unaffected.
+        if ((float) $booking->due_amount > 0) {
+            $notify[] = ['error', 'Please clear your due amount of Rs ' . number_format($booking->due_amount, 2) . ' before checking out.'];
+            return back()->withNotify($notify);
+        }
+
         $booking->status = 9; // Checkout
         $booking->checked_out_at = now();
         $booking->save();
