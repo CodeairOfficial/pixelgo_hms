@@ -11,7 +11,14 @@ class Gateway extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
-        'gateway_parameters' => 'object',
+        // Gate item 6 (2026-11-13): platform gateway credentials were
+        // plaintext JSON at rest (31 rows). `encrypted:object` is a
+        // drop-in for the old `object` cast: reads still return a
+        // stdClass (Binance/MercadoPago/NowPayments read it that way),
+        // writes encrypt with the app key automatically. Existing rows
+        // are re-encrypted in place by migration
+        // 2026_11_13_000001_encrypt_gateway_credentials_at_rest.
+        'gateway_parameters' => 'encrypted:object',
         'supported_currencies' => 'object',
         'crypto' => 'object',
         'extra' => 'object',

@@ -12,7 +12,14 @@ class GatewayCurrency extends Model
         'gateway_parameter'
     ];
 
-    protected $casts = ['status' => 'boolean'];
+    // Gate item 6 (2026-11-13): per-currency gateway credentials were
+    // plaintext JSON at rest. `encrypted` encrypts the raw JSON string
+    // on write and decrypts on read, so every Gateway/* controller
+    // that does json_decode($currency->gateway_parameter) keeps
+    // working unchanged. Existing rows are re-encrypted in place by
+    // migration 2026_11_13_000001_encrypt_gateway_credentials_at_rest
+    // (0 rows at the time of the change; this protects future rows).
+    protected $casts = ['status' => 'boolean', 'gateway_parameter' => 'encrypted'];
 
     // Relation
     public function method()
