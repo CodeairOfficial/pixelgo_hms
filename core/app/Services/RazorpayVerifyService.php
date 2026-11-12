@@ -331,7 +331,7 @@ class RazorpayVerifyService
      * deposit, no stored payment id, or nothing left to refund). $amount is
      * the rupees to refund; null refunds everything still refundable.
      */
-    public function refundBookingDeposit(Booking $booking, ?float $amount = null): ?array
+    public function refundBookingDeposit(Booking $booking, ?float $amount = null, ?RazorpayApi $api = null): ?array
     {
         $deposit = Deposit::where('booking_id', $booking->id)
             ->where('status', Status::PAYMENT_SUCCESS)
@@ -357,7 +357,7 @@ class RazorpayVerifyService
             return null;
         }
 
-        $api = $this->api();
+        $api ??= $this->api();
 
         // Group 5 double-refund hardening: a refund created on an earlier
         // attempt may already exist at Razorpay even though our
@@ -368,12 +368,34 @@ class RazorpayVerifyService
         // call failing means we do not know what exists, so we throw
         // rather than create blindly.
         $latest = null;
+        $newlyRecorded = 0.0;
+        $newlyRecordedRefund = null;
         foreach ($this->listRefunds($paymentId, $api) as $r) {
             if (($r['id'] ?? '') === '' || !in_array($r['status'] ?? '', ['processed', 'pending'], true)) {
                 continue;
             }
-            $this->recordConfirmedRefund($deposit, (string) $r['id'], (float) (($r['amount'] ?? 0) / 100), (string) $r['status']);
+            if ($this->recordConfirmedRefund($deposit, (string) $r['id'], (float) (($r['amount'] ?? 0) / 100), (string) $r['status'])) {
+                $newlyRecorded += (float) (($r['amount'] ?? 0) / 100);
+                $newlyRecordedRefund = $r;
+            }
             $latest = $r;
+        }
+        // Group 3 double-refund hardening (partial-amount retry): the
+        // remaining-amount cap below stops a second FULL refund, but an
+        // explicit-$amount retry would still top the deposit up to its
+        // full amount — refunding the cancellation fee the hotel keeps
+        // (proven by test: Rs 900 asked, Rs 1000 out). The caller
+        // recomputes the identical $amount on retry because the booking
+        // was left untouched, so refunds this call just learned about
+        // that already cover the requested amount ARE this operation's
+        // refund: return the newest one, create nothing.
+        // shortcut: interleaved different-amount cancels after a failed
+        // confirmation still rely on the remaining-amount cap below, not
+        // on this guard (they ask for a different amount, so the equality
+        // check does not fire).
+        if ($amount !== null && $newlyRecordedRefund !== null
+            && abs($newlyRecorded - (float) $amount) <= 0.009) {
+            return $newlyRecordedRefund;
         }
         if ($latest !== null) {
             $detail = $this->depositDetailArray($deposit);
