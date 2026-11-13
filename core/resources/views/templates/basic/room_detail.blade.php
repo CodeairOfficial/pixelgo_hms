@@ -62,6 +62,9 @@
                             <form action="{{ route('guest.booking.selection') }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="room_type_id" value="{{ $room->id }}">
+                                {{-- Daily booking of this room: saveSelection requires both fields. --}}
+                                <input type="hidden" name="booking_type" value="daily">
+                                <input type="hidden" name="rooms" value="1">
                                 
                                 <div class="mb-3">
                                     <label class="form-label">@lang('Check-In Date')</label>
