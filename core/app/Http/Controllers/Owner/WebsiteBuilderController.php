@@ -1082,6 +1082,26 @@ class WebsiteBuilderController extends Controller
         return redirect()->route('owner.website.pages.index')->withNotify($notify);
     }
 
+    /**
+     * S17: Publish/Unpublish toggle from the pages list. Mirrors the
+     * edit form's publish_action rule: publish_date is stamped on the
+     * first publish only, never overwritten on re-publish.
+     */
+    public function publishPage($id)
+    {
+        $owner = authOwner();
+        $page = WebsitePage::where('owner_id', $owner->id)->findOrFail($id);
+
+        $page->is_published = !$page->is_published;
+        if ($page->is_published && !$page->publish_date) {
+            $page->publish_date = now();
+        }
+        $page->save();
+
+        $notify[] = ['success', $page->is_published ? 'Page published successfully!' : 'Page unpublished (moved to draft).'];
+        return redirect()->route('owner.website.pages.index')->withNotify($notify);
+    }
+
     public function deletePage($id)
     {
         $owner = authOwner();

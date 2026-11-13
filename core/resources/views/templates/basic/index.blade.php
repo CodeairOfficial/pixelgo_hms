@@ -106,6 +106,42 @@
 </section>
 @endif
 
+<!-- Featured Rooms — wired to the $rooms the controller already
+     passes (website hotel's active room types, limit 3). Same card
+     style as the rooms list: image, name, price/night, View Details. -->
+@if(isset($rooms) && $rooms->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Featured Rooms</h2>
+            <p class="text-muted">Handpicked stays at this property</p>
+        </div>
+        <div class="row g-4">
+            @foreach($rooms as $room)
+                <div class="col-md-6 col-lg-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <img src="{{ $room->image }}" alt="{{ $room->name }}" class="card-img-top" style="height: 250px; object-fit: cover;">
+                        <div class="card-body d-flex flex-column">
+                            <h4 class="fw-bold mb-2">{{ __($room->name) }}</h4>
+                            <div class="d-flex justify-content-between align-items-center mt-auto">
+                                <p class="fw-bold mb-0">{{ showAmount($room->daily_price) }} {{ gs('cur_text') }} / @lang('Night')</p>
+                                <a href="{{ route('vendor.room.detail', ['slug' => $room->slug]) }}" class="btn btn--base btn--sm">@lang('View Details')</a>
+                            </div>
+                            <div class="mt-3">
+                                <a href="{{ route('vendor.book', ['room_id' => $room->id]) }}" class="btn btn--sm fw-bold w-100" style="background:#ff8204; color:#fff;">@lang('Book Now')</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        <div class="text-center mt-4">
+            <a href="{{ route('vendor.rooms') }}" class="btn btn--primary rounded-pill">View All Rooms</a>
+        </div>
+    </div>
+</section>
+@endif
+
 <!-- Real properties — shown only when no business module is enabled
      on this website yet. Real hotels of this vendor, never platform
      services and never another vendor's properties. -->

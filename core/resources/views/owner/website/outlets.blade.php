@@ -16,6 +16,7 @@
                                 <th>@lang('Outlet Name')</th>
                                 <th>@lang('Module / Category')</th>
                                 <th>@lang('Hotline / Phone')</th>
+                                <th>@lang('Map Pin')</th>
                                 <th>@lang('Status')</th>
                                 <th>@lang('Action')</th>
                             </tr>
@@ -23,9 +24,18 @@
                         <tbody>
                             @forelse($outlets as $outlet)
                                 <tr>
-                                    <td><strong>{{ $outlet->display_name ?? $outlet->name }}</strong></td>
+                                    <td><strong>{{ $outlet->name }}</strong>
+                                        @if($outlet->city)<br><small class="text-muted">{{ $outlet->city }}</small>@endif
+                                    </td>
                                     <td><span class="badge bg--info">{{ strtoupper($outlet->module ?? 'outlet') }}</span></td>
                                     <td>{{ $outlet->phone ?? 'N/A' }}</td>
+                                    <td>
+                                        @if($outlet->latitude && $outlet->longitude)
+                                            <span class="badge bg--success"><i class="las la-map-pin"></i> {{ $outlet->latitude }}, {{ $outlet->longitude }}</span>
+                                        @else
+                                            <span class="badge bg--warning">@lang('Not set')</span>
+                                        @endif
+                                    </td>
                                     <td>
                                         @if($outlet->is_active)
                                             <span class="badge bg--success">@lang('Active')</span>
@@ -41,7 +51,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted">@lang('No business outlets configured for this property.')</td>
+                                    <td colspan="6" class="text-center text-muted">@lang('No business outlets configured for this property.')</td>
                                 </tr>
                             @endforelse
                         </tbody>

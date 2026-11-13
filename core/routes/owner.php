@@ -677,6 +677,7 @@ Route::middleware('owner')->group(function () {
                     Route::post('store', 'storePage')->name('store');
                     Route::get('edit/{id}', 'editPageForm')->name('edit');
                     Route::post('update/{id}', 'updatePage')->name('update');
+                    Route::post('publish/{id}', 'publishPage')->name('publish');
                     Route::post('delete/{id}', 'deletePage')->name('delete');
                 });
 

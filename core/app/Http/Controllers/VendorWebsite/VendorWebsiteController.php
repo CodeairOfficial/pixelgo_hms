@@ -351,8 +351,11 @@ class VendorWebsiteController extends Controller
 
         $search = trim((string) $request->query('q', ''));
         if ($search !== '') {
+            $needle = strtolower($search);
             $outlets = $outlets->filter(
-                fn ($o) => str_contains(strtolower($o->name ?? ''), strtolower($search))
+                fn ($o) => str_contains(strtolower($o->name ?? ''), $needle)
+                    || str_contains(strtolower($o->city ?? ''), $needle)
+                    || str_contains(strtolower($o->address ?? ''), $needle)
             )->values();
         }
 
@@ -517,6 +520,13 @@ class VendorWebsiteController extends Controller
      */
     public function moduleBook($subdomain, $module)
     {
+        // Booking without login is NOT allowed (owner rule): send the
+        // guest to the guest login first; redirect()->guest() keeps the
+        // booking URL as the intended destination after login.
+        if (!Auth::guard('guest')->check()) {
+            return redirect()->guest(route('vendor.guest.login'));
+        }
+
         $website = $this->vendorContext->getWebsite();
         $activeModule = $this->resolveBookableModule($website, $module);
 
@@ -534,6 +544,13 @@ class VendorWebsiteController extends Controller
      */
     public function storeModuleBooking(Request $request, $subdomain, $module)
     {
+        // Same rule as the booking form: a module booking must belong
+        // to a logged-in guest. The POST cannot carry the form through
+        // a login, so it redirects to login; the guest re-submits after.
+        if (!Auth::guard('guest')->check()) {
+            return redirect()->guest(route('vendor.guest.login'));
+        }
+
         $website = $this->vendorContext->getWebsite();
         $activeModule = $this->resolveBookableModule($website, $module);
         $outletIds = $activeModule->outlet_list->pluck('id')->all();
@@ -554,7 +571,7 @@ class VendorWebsiteController extends Controller
         $bookingRequest = new BookingRequest();
         $bookingRequest->owner_id = $website->owner_id;
         $bookingRequest->booking_id = 0;
-        $bookingRequest->user_id = 0;
+        $bookingRequest->user_id = Auth::guard('guest')->id();
         $bookingRequest->total_adult = (int) $validated['party_size'];
         $bookingRequest->total_child = 0;
         $bookingRequest->check_in = $validated['date'];

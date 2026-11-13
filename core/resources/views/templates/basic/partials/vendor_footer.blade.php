@@ -82,6 +82,24 @@
       @if($contactAddress)
         <p style="margin-top:6px;">{{ $contactAddress }}</p>
       @endif
+      {{-- Social links from the CMS footer editor; only set links render. --}}
+      @php $footerSocial = $settings?->social_links ?? []; @endphp
+      @if(!empty($footerSocial))
+        <p style="margin-top:14px; display:flex; gap:10px;">
+          @if(!empty($footerSocial['instagram']))
+            <a href="{{ $footerSocial['instagram'] }}" target="_blank" rel="noopener" aria-label="Instagram" style="color:var(--ink); font-size:1.15rem;"><i class="fa-brands fa-instagram"></i></a>
+          @endif
+          @if(!empty($footerSocial['facebook']))
+            <a href="{{ $footerSocial['facebook'] }}" target="_blank" rel="noopener" aria-label="Facebook" style="color:var(--ink); font-size:1.15rem;"><i class="fa-brands fa-facebook-f"></i></a>
+          @endif
+          @if(!empty($footerSocial['x']))
+            <a href="{{ $footerSocial['x'] }}" target="_blank" rel="noopener" aria-label="X" style="color:var(--ink); font-size:1.15rem;"><i class="fa-brands fa-x-twitter"></i></a>
+          @endif
+          @if(!empty($footerSocial['youtube']))
+            <a href="{{ $footerSocial['youtube'] }}" target="_blank" rel="noopener" aria-label="YouTube" style="color:var(--ink); font-size:1.15rem;"><i class="fa-brands fa-youtube"></i></a>
+          @endif
+        </p>
+      @endif
     </div>
     <div class="foot-col">
       <h4>Explore</h4>

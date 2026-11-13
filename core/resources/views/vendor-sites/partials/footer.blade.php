@@ -15,9 +15,36 @@
                 {{ $settings?->footer_description ?? 'Immerse yourself in legendary hospitality, timeless royal elegance, and grand architectural majesty.' }}
             </p>
             <div style="display:flex; gap:14px;">
-                <a href="#" style="width:36px; height:36px; border-radius:50%; border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; color:var(--accent-gold-bright); text-decoration:none;"><i class="fa-brands fa-instagram"></i></a>
-                <a href="#" style="width:36px; height:36px; border-radius:50%; border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; color:var(--accent-gold-bright); text-decoration:none;"><i class="fa-brands fa-facebook-f"></i></a>
-                <a href="#" style="width:36px; height:36px; border-radius:50%; border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; color:var(--accent-gold-bright); text-decoration:none;"><i class="fa-brands fa-x-twitter"></i></a>
+                @php $socialLinks = $settings?->social_links ?? []; @endphp
+                @if(!empty($socialLinks['instagram']))
+                    <a href="{{ $socialLinks['instagram'] }}" target="_blank" rel="noopener" style="width:36px; height:36px; border-radius:50%; border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; color:var(--accent-gold-bright); text-decoration:none;"><i class="fa-brands fa-instagram"></i></a>
+                @endif
+                @if(!empty($socialLinks['facebook']))
+                    <a href="{{ $socialLinks['facebook'] }}" target="_blank" rel="noopener" style="width:36px; height:36px; border-radius:50%; border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; color:var(--accent-gold-bright); text-decoration:none;"><i class="fa-brands fa-facebook-f"></i></a>
+                @endif
+                @if(!empty($socialLinks['x']))
+                    <a href="{{ $socialLinks['x'] }}" target="_blank" rel="noopener" style="width:36px; height:36px; border-radius:50%; border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; color:var(--accent-gold-bright); text-decoration:none;"><i class="fa-brands fa-x-twitter"></i></a>
+                @endif
+                @if(!empty($socialLinks['youtube']))
+                    <a href="{{ $socialLinks['youtube'] }}" target="_blank" rel="noopener" style="width:36px; height:36px; border-radius:50%; border:1px solid var(--border-gold); display:flex; align-items:center; justify-content:center; color:var(--accent-gold-bright); text-decoration:none;"><i class="fa-brands fa-youtube"></i></a>
+                @endif
+            </div>
+            {{-- Contact block: settings first, first active outlet as fallback. --}}
+            @php
+                $contactPhone = $settings?->utility_phone ?? $vendorWebsite?->outlet?->phone ?? null;
+                $contactAddress = $settings?->utility_address ?? $vendorWebsite?->outlet?->full_address ?? null;
+                $contactEmail = $settings?->from_address ?? $vendorWebsite?->outlet?->email ?? null;
+            @endphp
+            <div style="margin-top:20px; font-size:0.9rem; color:var(--text-muted); line-height:1.9;">
+                @if($contactPhone)
+                    <div><i class="fa-solid fa-phone" style="color:var(--accent-gold-bright);"></i> <a href="tel:{{ preg_replace('/[^0-9+]/', '', $contactPhone) }}" style="color:var(--text-muted); text-decoration:none;">{{ $contactPhone }}</a></div>
+                @endif
+                @if($contactEmail)
+                    <div><i class="fa-solid fa-envelope" style="color:var(--accent-gold-bright);"></i> <a href="mailto:{{ $contactEmail }}" style="color:var(--text-muted); text-decoration:none;">{{ $contactEmail }}</a></div>
+                @endif
+                @if($contactAddress)
+                    <div><i class="fa-solid fa-location-dot" style="color:var(--accent-gold-bright);"></i> {{ $contactAddress }}</div>
+                @endif
             </div>
         </div>
 

@@ -87,8 +87,14 @@ $vendorRoutes = function () {
     // CMS page catch-all (must be last). sw.js / manifest.json are
     // real top-level routes in web.php (PWA): the catch-all must not
     // swallow them, or the service-worker fetch 500s on a null website.
+    // Gaps-fix 2026-11-14 (S12): the where pattern MUST NOT match
+    // slashes. The old `.*` let {slug} swallow every multi-segment
+    // path on the subdomain (/booking/kyc, /booking/checkout, /booking)
+    // before web.php's routes were reached, so the KYC form 404d and
+    // the guest checkout flow was unreachable. [^/]+ keeps it to
+    // single-segment CMS page slugs only.
     Route::get('/{slug}', [VendorWebsiteController::class, 'page'])
-        ->where('slug', '^(?!sw\.js$|manifest\.json$).*$')
+        ->where('slug', '^(?!sw\.js$|manifest\.json$)[^/]+$')
         ->name('vendor.page');
 };
 

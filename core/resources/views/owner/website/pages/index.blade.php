@@ -43,6 +43,18 @@
                                     <a href="{{ route('owner.website.pages.edit', $page->id) }}" class="btn btn-sm btn--primary">
                                         <i class="la la-pen"></i> @lang('Edit')
                                     </a>
+                                    <form action="{{ route('owner.website.pages.publish', $page->id) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        @if($page->is_published)
+                                            <button type="submit" class="btn btn-sm btn--warning">
+                                                <i class="la la-eye-slash"></i> @lang('Unpublish')
+                                            </button>
+                                        @else
+                                            <button type="submit" class="btn btn-sm btn--success">
+                                                <i class="la la-eye"></i> @lang('Publish')
+                                            </button>
+                                        @endif
+                                    </form>
                                     <button class="btn btn-sm btn--danger deleteBtn" data-id="{{ $page->id }}" data-title="{{ $page->title }}">
                                         <i class="la la-trash"></i> @lang('Delete')
                                     </button>

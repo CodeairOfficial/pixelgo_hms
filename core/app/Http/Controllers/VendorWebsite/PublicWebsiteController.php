@@ -16,6 +16,7 @@ use App\Models\Booking;
 use App\Models\GuestFrroCompliance;
 use App\Models\WebsitePage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class PublicWebsiteController extends Controller
 {
@@ -170,6 +171,16 @@ class PublicWebsiteController extends Controller
     {
         $ownerId = $this->requireOwnerId();
 
+        // Booking without login is NOT allowed (owner rule). The old
+        // code passed guest_id=null into createPendingBooking, but the
+        // live bookings.guest_id column is NOT NULL, so every checkout
+        // POST died with a 500. Require the guest login first and pass
+        // the real guest id, exactly like the main-domain guest flow.
+        if (!Auth::guard('guest')->check()) {
+            return redirect()->guest(route('vendor.guest.login'));
+        }
+        $guestId = Auth::guard('guest')->id();
+
         // Group 10 (W39): the KYC form now carries the stay (room,
         // dates, rooms) — the old form sent identity data only, so
         // this method could only price one night and create nothing.
@@ -204,7 +215,7 @@ class PublicWebsiteController extends Controller
             ],
             $ownerId,
             getCurrentHotelId(),
-            null,
+            $guestId,
             null
         );
 

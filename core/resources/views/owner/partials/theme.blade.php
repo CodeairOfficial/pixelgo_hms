@@ -233,7 +233,14 @@
     }
 
     /* Cards Structure */
-    .card, .custom--card, .widget-two, .dashboard-widget {
+    /* S14 fix: the theme card background used to beat every bg--*
+       utility (same specificity, later in source order, both
+       !important), so shortcut cards with bg--primary/info/success/
+       warning rendered white-on-white - white bg from here, white
+       text from app.css `*[class*="bg"]`. A card that explicitly
+       carries a bg--* utility keeps its utility colour; every other
+       card still gets the theme card background. */
+    .card:not([class*="bg--"]), .custom--card:not([class*="bg--"]), .widget-two:not([class*="bg--"]), .dashboard-widget:not([class*="bg--"]) {
         background-color: var(--card-bg) !important;
         border-radius: var(--card-radius) !important;
         box-shadow: var(--card-shadow) !important;

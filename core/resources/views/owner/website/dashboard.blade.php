@@ -74,6 +74,7 @@
                     <a href="{{ route('owner.website.header') }}" class="btn btn-sm btn-outline-primary">@lang('Edit Header')</a>
                     <a href="{{ route('owner.website.footer') }}" class="btn btn-sm btn-outline-primary">@lang('Edit Footer')</a>
                     <a href="{{ route('owner.website.pages.index') }}" class="btn btn-sm btn-outline-primary">@lang('Pages')</a>
+                    <a href="{{ route('owner.hotel.room.type.all') }}" class="btn btn-sm btn-outline-primary">@lang('Manage Rooms')</a>
                     <a href="{{ route('owner.website.sections') }}" class="btn btn-sm btn-outline-primary">@lang('Rooms & Sections')</a>
                     <a href="{{ route('owner.website.menus') }}" class="btn btn-sm btn-outline-primary">@lang('Menu / Nav Links')</a>
                     <a href="{{ route('owner.website.outlets') }}" class="btn btn-sm btn-outline-primary">@lang('Banquet Halls & Outlets')</a>

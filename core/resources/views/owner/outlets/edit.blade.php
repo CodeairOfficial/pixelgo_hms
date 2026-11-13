@@ -57,6 +57,15 @@
                             <textarea class="form-control" name="address" rows="3">{{ $outlet->address }}</textarea>
                         </div>
                         <div class="col-md-6 form-group">
+                            <label>@lang('Map Latitude')</label>
+                            <input type="number" step="any" class="form-control" name="latitude" value="{{ $outlet->latitude ?? '' }}" placeholder="e.g. 19.0760">
+                            <small class="form-text text-muted">@lang('Map pin position for this outlet (needs the lat/lng migration applied first)')</small>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>@lang('Map Longitude')</label>
+                            <input type="number" step="any" class="form-control" name="longitude" value="{{ $outlet->longitude ?? '' }}" placeholder="e.g. 72.8777">
+                        </div>
+                        <div class="col-md-6 form-group">
                             <label class="form-check-label">
                                 <input type="checkbox" class="form-check-input" name="is_active" value="1" {{ $outlet->is_active ? 'checked' : '' }}>
                                 @lang('Active')
