@@ -1,0 +1,647 @@
+{
+  "steps": [
+    {
+      "step": "fwd-proxy",
+      "result": "already-running"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794541579897.19874993&unified_session_id=TzW45AMk9AEUcZ"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"46058009C06EA3DE9\"}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "guest-login",
+      "url": "http://g10test.pixelgo.local:8001/guest-preview"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794541579897.19874993&unified_session_id=TzW45AMk9AEUcZ"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"749DFFE79AFA7DFF9\"}"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "step": "room-detail",
+      "url": "http://g10test.pixelgo.local:8001/rooms/g10-deluxe"
+    },
+    {
+      "step": "net",
+      "url": [
+        "booking",
+        "selection"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"booking_id\": 112, \"booking_number\": \"V9Q89RN21P2O\", \"total_amount\": 2360}"
+    },
+    {
+      "step": "selection-submit",
+      "url": "http://g10test.pixelgo.local:8001/booking/selection"
+    },
+    {
+      "step": "selection-done",
+      "booking_id": 112,
+      "booking_number": "V9Q89RN21P2O",
+      "total": 2360
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "data"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"data\": {\"booking_id\": 112, \"booking_number\": \"V9Q89RN21P2O\", \"booking_type\": \"daily\", \"room_type_id\": 63, \"room_type_name\": \"G10 Deluxe\", \"rooms\": 1, \"checkin_date\": \"2026-11-13\", \"checkout_date\": \"2026-11-15\", \"checkin_time\": null, \"checkout_time\": null, \"duration_months\": null, \"price\": 2360, \"tax_charge\": 360, \"total_discount\": 0, \"booking_status\": 0}}"
+    },
+    {
+      "step": "checkout-summary",
+      "text": "Booking Number\tV9Q89RN21P2O | Type\tdaily | Room Type\tG10 Deluxe | Rooms\t1 | Check-in\t2026-11-13 | Check-out\t2026-11-15 | Check-in Time\t | Check-out Time\t | Months\t | Total (incl. GST)\t2360 | GST\t360 | Discount\t0"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "data"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"data\": {\"booking_id\": 112, \"booking_number\": \"V9Q89RN21P2O\", \"booking_type\": \"daily\", \"room_type_id\": 63, \"room_type_name\": \"G10 Deluxe\", \"rooms\": 1, \"checkin_date\": \"2026-11-13\", \"checkout_date\": \"2026-11-15\", \"checkin_time\": null, \"checkout_time\": null, \"duration_months\": null, \"price\": 2360, \"tax_charge\": 360, \"total_discount\": 0, \"booking_status\": 0}}"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794541579897.19874993&unified_session_id=TzW45AMk9AEUcZ"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"6659316A966826EEC\"}"
+    },
+    {
+      "step": "payment-page",
+      "booking_id": "112",
+      "booking_ref": "#V9Q89RN21P2O",
+      "payable": "Payable: 2360 (incl. GST 360)"
+    },
+    {
+      "step": "net",
+      "url": [
+        "public",
+        "initiate"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"trx\": \"XHB9EMAJAGV8\", \"order_id\": \"order_TzW4rRPThCs9VD\", \"redirect_url\": \"http://g10test.pixelgo.local:8001/booking/payment/public/confirm/XHB9EMAJAGV8\"}"
+    },
+    {
+      "step": "initiate-ok",
+      "order": "order_TzW4rRPThCs9VD"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v2/standard_checkout/preferences"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Connecting to 'https://lumberjack.razorpay.com/v1/track?key_id=rzp_test_Tz62S6wrPAfmpw' violates the following Content Security Policy directive: \"connect-src 'self' https://api.pixelgo.live wss://*.p"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://lumberjack.razorpay.com/v1/track?key_id=rzp_test_Tz62S6wrPAfmpw",
+      "error": "csp"
+    },
+    {
+      "step": "net",
+      "url": [
+        "confirm",
+        "XHB9EMAJAGV8"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"order_id\": \"order_TzW4rRPThCs9VD\", \"amount\": \"2360.00000000\", \"currency\": \"INR\", \"razorpay_key\": \"rzp_test_Tz62S6wrPAfmpw\", \"business_name\": \"PixelGo-HMS\", \"user_name\": \"\", \"user_email\": \"\", \"user_mobile\": \"\"}"
+    },
+    {
+      "step": "net",
+      "url": [
+        "standard_checkout",
+        "preferences?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=6659316A966826EECDB3873F6E8DB72CFCFB176943A3B5FBC0426D6D02D34EBD67A3BDA638A1AE908B2389C8C7BAC91A154EF8912208496CE0F052DAF515963D94CCBF81F89EFC9241F135F85C2A57F9400B65F4ED60A0970D86F0DE6E5038478027D2B5F0E0AFB3"
+      ],
+      "status": 200,
+      "body": "{\"ads_slot_config\": {\"ad_slots\": [\"3\", \"4\", \"5\"], \"name\": \"control_variant\", \"total_slots\": \"5\"}, \"buyer_protection\": {\"buyer_protection_widget_experiment\": \"variant_1\", \"eligible\": false}, \"checkout_configuration\": {\"data\": {\"checkout_message_banner\": {\"banner_config\": {\"contact\": {\"background_color\": \"#e67651\", \"text\": \"We're glad to see you onboard!\", \"text_color\": \"#FFFFFF\"}}, \"hide_message_ba"
+    },
+    {
+      "step": "razorpay-rendered",
+      "seen": "text:Payment Options"
+    },
+    {
+      "step": "razorpay-frame-text",
+      "text": "Payment Options"
+    },
+    {
+      "step": "razorpay-methods",
+      "seen": "text:Payment Options"
+    },
+    {
+      "step": "razorpay-after-upi",
+      "seen": "text:Contact details"
+    },
+    {
+      "step": "razorpay-frame-text",
+      "text": "PixelGo-HMS | Price Summary | Payment Options | UPI | Cards | EMI | Netbanking | Wallet | Pay Later | More options | By proceeding, I agree to Razorpay\u2019s Privacy Notice \u2022 Edit Preferences | Contact details |  | Enter mobile & email to continue |  | +91 | Continue"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/8641743.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/7377140.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "rzp-contact",
+      "mobile": "placeholder:Mobile number"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/7750215.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/1404662.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/0636741.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/2440945.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/0506338.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/6675190.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/8885760.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/6199296.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/4590610.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/0459190.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "rzp-contact",
+      "email": "placeholder:Email address"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/9689655.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/6556116.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/9026678.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/7050270.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/5478394.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/4580600.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/6986381.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/prefill/encrypt"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v2/standard_checkout/preferences"
+    },
+    {
+      "step": "rzp-contact-continue",
+      "clicked": "button:Continue"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "WebSocket connection to 'wss://api.sardine.ai/v1/events/stream' failed: WebSocket is closed before the connection is established."
+    },
+    {
+      "step": "req-failed",
+      "url": "https://js.stripe.com/v3/",
+      "error": "net::ERR_CONNECTION_CLOSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/ads/1p/serve"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/preferred_methods"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/order"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "WebSocket connection to 'wss://api.sardine.ai/v1/events/stream' failed: WebSocket is closed before the connection is established."
+    },
+    {
+      "step": "upi-pane-dump",
+      "tag": "after-contact",
+      "elements": 20,
+      "visible_texts": [
+        "Using as +91 95842 15603",
+        "UPI",
+        "Cards",
+        "EMI",
+        "Netbanking",
+        "Wallet",
+        "Pay Later",
+        "Privacy Notice"
+      ]
+    },
+    {
+      "step": "razorpay-frame-text-after-contact",
+      "text": "PixelGo-HMS | We're glad to see you onboard! | Price Summary | \u20b9 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | , | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Using as +91 95842 15603 | Secured by | Payment Options | UPI | Cards | EMI | Netbanking | Wallet | Pay Later | UPI QR | Loading | Scan the QR using any UPI App | By proceeding, I agree to Razorpay\u2019s Privacy Notice \u2022 Edit Preferences"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://pay.google.com/gp/p/ui/payframe"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "DEVELOPER_ERROR in isReadyToPay: Google Pay APIs should be called in secure context!"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://pay.google.com/gp/p/ui/payframe"
+    },
+    {
+      "step": "net",
+      "url": [
+        "standard_checkout",
+        "preferences?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=6659316A966826EECDB3873F6E8DB72CFCFB176943A3B5FBC0426D6D02D34EBD67A3BDA638A1AE908B2389C8C7BAC91A154EF8912208496CE0F052DAF515963D94CCBF81F89EFC9241F135F85C2A57F9400B65F4ED60A0970D86F0DE6E5038478027D2B5F0E0AFB3"
+      ],
+      "status": 200,
+      "body": "{\"client\": {\"city\": \"Atlanta\", \"country\": \"United States\", \"country_iso\": \"US\", \"region\": \"Georgia\", \"region_iso\": \"GA\"}, \"pay_with_partner\": {\"cards\": {\"gpay\": {\"contact_whitelisted\": false, \"merchant_enabled\": false}}, \"cred_pay\": {\"ab_test\": false, \"enabled\": false, \"instruments\": [], \"merchant_enabled\": false, \"oauth_init_url\": \"\", \"state\": \"\"}}}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3937715.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=canary&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2="
+    },
+    {
+      "step": "net",
+      "url": [
+        "prefill",
+        "encrypt?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=6659316A966826EECDB3873F6E8DB72CFCFB176943A3B5FBC0426D6D02D34EBD67A3BDA638A1AE908B2389C8C7BAC91A154EF8912208496CE0F052DAF515963D94CCBF81F89EFC9241F135F85C2A57F9400B65F4ED60A0970D86F0DE6E5038478027D2B5F0E0AFB3"
+      ],
+      "status": 200,
+      "body": "{\"prefill_data_v1\": \"D5m64y2MO0dWWShdlni8zNVV313L+GCwlpK5CQ1KI4Hf7xi2E0PPhthiJvoMe/WOEUvvagRZf+vAIPUtioHnhkoEMPIcntmLfDUx8aol\"}"
+    },
+    {
+      "step": "upi-pane-dump",
+      "tag": "final",
+      "elements": 21,
+      "visible_texts": [
+        "Using as +91 95842 15603",
+        "UPI",
+        "Cards",
+        "EMI",
+        "Netbanking",
+        "Wallet",
+        "Pay Later",
+        "Privacy Notice"
+      ]
+    }
+  ],
+  "ids": {
+    "booking_id": "112",
+    "booking_number": "V9Q89RN21P2O",
+    "booking_ref": "#V9Q89RN21P2O"
+  },
+  "amounts": {
+    "total": 2360
+  },
+  "errors": [
+    "Razorpay UPI collect (VPA) entry not offered in this checkout session: pane shows QR only, no UPI ID tab or field in the dumped DOM"
+  ],
+  "netlog": []
+}

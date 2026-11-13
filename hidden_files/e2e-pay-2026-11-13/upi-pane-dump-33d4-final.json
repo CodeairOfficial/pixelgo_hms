@@ -1,0 +1,170 @@
+[
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "button",
+    "text": "",
+    "placeholder": null,
+    "visible": false
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "button",
+    "text": "",
+    "placeholder": null,
+    "visible": false
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": null,
+    "text": "Using as +91 95842 15603",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "button",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "button",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "INPUT",
+    "role": null,
+    "type": "radio",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "DIV",
+    "role": "button",
+    "type": null,
+    "text": "UPI",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "INPUT",
+    "role": null,
+    "type": "radio",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "DIV",
+    "role": "button",
+    "type": null,
+    "text": "Cards",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "INPUT",
+    "role": null,
+    "type": "radio",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "DIV",
+    "role": "button",
+    "type": null,
+    "text": "EMI",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "INPUT",
+    "role": null,
+    "type": "radio",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "DIV",
+    "role": "button",
+    "type": null,
+    "text": "Netbanking",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "INPUT",
+    "role": null,
+    "type": "radio",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "DIV",
+    "role": "button",
+    "type": null,
+    "text": "Wallet",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "INPUT",
+    "role": null,
+    "type": "radio",
+    "text": "",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "DIV",
+    "role": "button",
+    "type": null,
+    "text": "Pay Later",
+    "placeholder": null,
+    "visible": true
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "button",
+    "text": "",
+    "placeholder": null,
+    "visible": false
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "submit",
+    "text": "Loading",
+    "placeholder": null,
+    "visible": false
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "submit",
+    "text": "",
+    "placeholder": null,
+    "visible": false
+  },
+  {
+    "tag": "BUTTON",
+    "role": null,
+    "type": "button",
+    "text": "Privacy Notice",
+    "placeholder": null,
+    "visible": true
+  }
+]

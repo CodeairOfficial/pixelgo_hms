@@ -1,0 +1,4224 @@
+{
+  "steps": [
+    {
+      "step": "fwd-proxy",
+      "result": "already-running"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794544339140.98240627&unified_session_id=TzWqexMhs0Dxrg"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"7A948E3D0650F87D1\"}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "guest-login",
+      "url": "http://g10test.pixelgo.local:8001/guest-preview"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=baseline&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794544339140.98240627&unified_session_id=TzWqexMhs0Dxrg"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"70CFCAEDC3C28469F\"}"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "step": "room-detail",
+      "url": "http://g10test.pixelgo.local:8001/rooms/g10-deluxe"
+    },
+    {
+      "step": "selection-submit",
+      "url": "http://g10test.pixelgo.local:8001/booking/selection"
+    },
+    {
+      "step": "net",
+      "url": [
+        "booking",
+        "selection"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"booking_id\": 116, \"booking_number\": \"8AWD788CEMCD\", \"total_amount\": 2360}"
+    },
+    {
+      "step": "selection-done",
+      "booking_id": 116,
+      "booking_number": "8AWD788CEMCD",
+      "total": 2360
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "data"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"data\": {\"booking_id\": 116, \"booking_number\": \"8AWD788CEMCD\", \"booking_type\": \"daily\", \"room_type_id\": 63, \"room_type_name\": \"G10 Deluxe\", \"rooms\": 1, \"checkin_date\": \"2026-11-13\", \"checkout_date\": \"2026-11-15\", \"checkin_time\": null, \"checkout_time\": null, \"duration_months\": null, \"price\": 2360, \"tax_charge\": 360, \"total_discount\": 0, \"booking_status\": 0}}"
+    },
+    {
+      "step": "checkout-summary",
+      "text": "Booking Number\t8AWD788CEMCD | Type\tdaily | Room Type\tG10 Deluxe | Rooms\t1 | Check-in\t2026-11-13 | Check-out\t2026-11-15 | Check-in Time\t | Check-out Time\t | Months\t | Total (incl. GST)\t2360 | GST\t360 | Discount\t0"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Loading the script 'https://cdn.razorpay.com/static/cx/razorpay-risk-detection/bundle.js' violates the following Content Security Policy directive: \"script-src 'self' 'unsafe-inline' 'unsafe-eval' htt"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://cdn.razorpay.com/static/cx/razorpay-risk-detection/bundle.js",
+      "error": "csp"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794544339140.98240627&unified_session_id=TzWqexMhs0Dxrg"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"F1B7ACFFE76C9A3EC\"}"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "data"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"data\": {\"booking_id\": 116, \"booking_number\": \"8AWD788CEMCD\", \"booking_type\": \"daily\", \"room_type_id\": 63, \"room_type_name\": \"G10 Deluxe\", \"rooms\": 1, \"checkin_date\": \"2026-11-13\", \"checkout_date\": \"2026-11-15\", \"checkin_time\": null, \"checkout_time\": null, \"duration_months\": null, \"price\": 2360, \"tax_charge\": 360, \"total_discount\": 0, \"booking_status\": 0}}"
+    },
+    {
+      "step": "payment-page",
+      "booking_id": "116",
+      "booking_ref": "#8AWD788CEMCD",
+      "payable": "Payable: 2360 (incl. GST 360)"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v2/standard_checkout/preferences"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Connecting to 'https://lumberjack.razorpay.com/v1/track?key_id=rzp_test_Tz62S6wrPAfmpw' violates the following Content Security Policy directive: \"connect-src 'self' https://api.pixelgo.live wss://*.p"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://lumberjack.razorpay.com/v1/track?key_id=rzp_test_Tz62S6wrPAfmpw",
+      "error": "csp"
+    },
+    {
+      "step": "net",
+      "url": [
+        "public",
+        "initiate"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"trx\": \"C7WWEPY3RL8V\", \"order_id\": \"order_TzWrKSnbUYMH7O\", \"redirect_url\": \"http://g10test.pixelgo.local:8001/booking/payment/public/confirm/C7WWEPY3RL8V\"}"
+    },
+    {
+      "step": "net",
+      "url": [
+        "confirm",
+        "C7WWEPY3RL8V"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"order_id\": \"order_TzWrKSnbUYMH7O\", \"amount\": \"2360.00000000\", \"currency\": \"INR\", \"razorpay_key\": \"rzp_test_Tz62S6wrPAfmpw\", \"business_name\": \"PixelGo-HMS\", \"user_name\": \"\", \"user_email\": \"\", \"user_mobile\": \"\"}"
+    },
+    {
+      "step": "initiate-ok",
+      "order": "order_TzWrKSnbUYMH7O"
+    },
+    {
+      "step": "net",
+      "url": [
+        "standard_checkout",
+        "preferences?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"ads_slot_config\": {\"ad_slots\": [\"3\", \"4\", \"5\"], \"name\": \"control_variant\", \"total_slots\": \"5\"}, \"buyer_protection\": {\"buyer_protection_widget_experiment\": \"variant_1\", \"eligible\": false}, \"checkout_configuration\": {\"data\": {\"checkout_message_banner\": {\"banner_config\": {\"contact\": {\"background_color\": \"#e67651\", \"text\": \"We're glad to see you onboard!\", \"text_color\": \"#FFFFFF\"}}, \"hide_message_ba"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/preferred_methods"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/order"
+    },
+    {
+      "step": "razorpay-rendered",
+      "seen": "text:Payment Options"
+    },
+    {
+      "step": "razorpay-frame-text",
+      "text": "PixelGo-HMS | Price Summary | Secured by | Razorpay | Payment Options | UPI | Cards | EMI | Netbanking | Wallet | Pay Later | UPI QR | Scan the QR using any UPI App | By proceeding, I agree to Razorpay\u2019s Privacy Notice \u2022 Edit Preferences | Contact details |  | Enter mobile & email to continue |  | +91 | Continue"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "preferred_methods?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024&contact=&amount=236000&country_code=in&device_platform=browser&device_type=desktop&p13n_filter=control&order_id=order_TzWrKSnbUYMH7O"
+      ],
+      "status": 200,
+      "body": "{\"preferred_methods\": {\"default\": {\"instruments\": [], \"is_customer_identified\": false, \"user_aggregates_available\": false, \"versionID\": \"v3\", \"prec_improvement_exp\": \"\"}}}"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://pay.google.com/gp/p/ui/payframe"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "DEVELOPER_ERROR in isReadyToPay: Google Pay APIs should be called in secure context!"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/3782546.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "order?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"id\": \"TzWrYNYLBkKHNs\", \"checkout_id\": \"TzWrLDPwGGjgjA\", \"closed_at\": null, \"close_reason\": null, \"expire_at\": 1794545109, \"invoice_id\": null, \"order_id\": \"order_TzWrKSnbUYMH7O\", \"status\": \"active\", \"qr_code\": {\"id\": \"qr_TzWrYU4ukj2TKY\", \"entity\": \"qr_code\", \"created_at\": 1794544390, \"name\": null, \"usage\": \"single_use\", \"type\": \"upi_qr\", \"image_url\": null, \"payment_amount\": 236000, \"status\": \"act"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/qr_code/qr_TzWrYU4ukj2TKY/payment/status"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/5348151.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/9454643.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3468805.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/3693650.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "ui",
+        "payframe?origin=https%3A%2F%2Fapi.razorpay.com&mid=&expids=107012411%2C106971063%2C106908372%2C97704965%2C106846844%2C106943274%2C106704029%2C97728584"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html lang=\\\"en-US\\\" dir=\\\"ltr\\\"><head><base href=\\\"https://pay.google.com/gp/p/\\\"><link rel=\\\"preconnect\\\" href=\\\"//www.gstatic.com\\\"><meta name=\\\"referrer\\\" content=\\\"origin\\\"><link rel=\\\"canonical\\\" href=\\\"https://pay.google.com/gp/p/ui/payframe\\\"><meta name=\\\"viewport\\\" content=\\\"initial-scale=1,minim\"}"
+    },
+    {
+      "step": "net",
+      "url": [
+        "payment",
+        "status?key_id=rzp_test_Tz62S6wrPAfmpw"
+      ],
+      "status": 200,
+      "body": "{\"status\": \"unprocessed\"}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/0843278.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/0308188.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/qr_code/qr_TzWrYU4ukj2TKY/payment/status"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/7073839.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/1848398.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://unpkg.com/@razorpay/i18nify-js/lib/assets/flags/in.svg",
+      "error": "net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "payment",
+        "status?key_id=rzp_test_Tz62S6wrPAfmpw"
+      ],
+      "status": 200,
+      "body": "{\"status\": \"unprocessed\"}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/7324024.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/3784568.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3954787.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "rzp-contact",
+      "mobile": "placeholder:Mobile number"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/qr_code/qr_TzWrYU4ukj2TKY/payment/status"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/8430327.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3647280.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/7053378.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/2080376.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/5096395.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "payment",
+        "status?key_id=rzp_test_Tz62S6wrPAfmpw"
+      ],
+      "status": 200,
+      "body": "{\"status\": \"unprocessed\"}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/6391306.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/1326006.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3260084.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/6375547.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/6537461.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/8014797.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/9639696.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "rzp-contact",
+      "email": "placeholder:Email address"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/qr_code/qr_TzWrYU4ukj2TKY/payment/status"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/6894405.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/5779738.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/3965597.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "payment",
+        "status?key_id=rzp_test_Tz62S6wrPAfmpw"
+      ],
+      "status": 200,
+      "body": "{\"status\": \"unprocessed\"}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/1431096.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/2389895.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/2960644.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/6312972.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://m.stripe.network/inner.html",
+      "error": "net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Loading the script 'https://cdn.razorpay.com/static/cx/razorpay-risk-detection/bundle.js' violates the following Content Security Policy directive: \"script-src 'self' 'unsafe-inline' 'unsafe-eval' htt"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Connecting to 'https://lumberjack.razorpay.com/v1/track?key_id=rzp_test_Tz62S6wrPAfmpw' violates the following Content Security Policy directive: \"connect-src 'self' https://api.pixelgo.live wss://*.p"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/qr_code/qr_TzWrYU4ukj2TKY/payment/status"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/8590656.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/2345938.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "payment",
+        "status?key_id=rzp_test_Tz62S6wrPAfmpw"
+      ],
+      "status": 200,
+      "body": "{\"status\": \"unprocessed\"}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3286126.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/6744438.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/9075882.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/2700512.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/1058194.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/7720050.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/6312932.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/0261763.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3727547.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/6344299.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "DELETE",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/order/TzWrYNYLBkKHNs"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/prefill/encrypt"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v2/standard_checkout/preferences"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/ads/1p/serve"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/order"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/order"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/7751494.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/0199585.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "rzp-contact-continue",
+      "clicked": "button:Continue"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/4990418.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/5663508.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/1498980.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/5601178.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "razorpay-methods",
+      "seen": "text:Payment Options"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/2469562.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "order",
+        "TzWrYNYLBkKHNs?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 204,
+      "body": "{\"_raw\": \"\"}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/1161253.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "prefill",
+        "encrypt?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"prefill_data_v1\": \"QAqKJxGH62KoLXClQM1P4DyJkhaqlFQLMGX18rl4sGIEsgljGdribqPkddBL36jDTOYSC99VxgSfjZuYMpih+I8JkPzJeBWl5D3q8+1x\"}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/1175244.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/1665605.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/7016463.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/3846772.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/1345763.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/7915212.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/9022895.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "standard_checkout",
+        "preferences?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"client\": {\"city\": \"Denver\", \"country\": \"United States\", \"country_iso\": \"US\", \"region\": \"Colorado\", \"region_iso\": \"CO\"}, \"pay_with_partner\": {\"cards\": {\"gpay\": {\"contact_whitelisted\": false, \"merchant_enabled\": false}}, \"cred_pay\": {\"ab_test\": false, \"enabled\": false, \"instruments\": [], \"merchant_enabled\": false, \"oauth_init_url\": \"\", \"state\": \"\"}}}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:37857/6947538.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7070/3474244.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/0844891.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/8832498.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/6959572.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1895665.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/8538060.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "1p",
+        "serve?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"ads\": {}}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/4826162.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "DELETE",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/order/TzWs7RKfFcGZSv"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1182714.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "order?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"id\": \"TzWs7RKfFcGZSv\", \"checkout_id\": \"TzWrLDPwGGjgjA\", \"closed_at\": null, \"close_reason\": null, \"expire_at\": 1794545141, \"invoice_id\": null, \"order_id\": \"order_TzWrKSnbUYMH7O\", \"status\": \"active\", \"qr_code\": {\"id\": \"qr_TzWs7XnWA1sPg6\", \"entity\": \"qr_code\", \"created_at\": 1794544422, \"name\": null, \"usage\": \"single_use\", \"type\": \"upi_qr\", \"image_url\": null, \"payment_amount\": 236000, \"status\": \"act"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/0019305.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "DELETE",
+      "url": "https://api.razorpay.com/v1/standard_checkout/checkout/order/TzWs815dcdVT37"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/8658437.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "order?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"id\": \"TzWs815dcdVT37\", \"checkout_id\": \"TzWrLDPwGGjgjA\", \"closed_at\": null, \"close_reason\": null, \"expire_at\": 1794545142, \"invoice_id\": null, \"order_id\": \"order_TzWrKSnbUYMH7O\", \"status\": \"active\", \"qr_code\": {\"id\": \"qr_TzWs87bjFtd1yc\", \"entity\": \"qr_code\", \"created_at\": 1794544422, \"name\": null, \"usage\": \"single_use\", \"type\": \"upi_qr\", \"image_url\": null, \"payment_amount\": 236000, \"status\": \"act"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/7531420.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v2/standard_checkout/customers/status/+919000000015"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/5549476.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/9775633.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "order",
+        "TzWs7RKfFcGZSv?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 204,
+      "body": "{\"_raw\": \"\"}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/8461226.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "order",
+        "TzWs815dcdVT37?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 204,
+      "body": "{\"_raw\": \"\"}"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/consents"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/2052130.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "razorpay-after-cards",
+      "seen": "label:Card Number"
+    },
+    {
+      "step": "net",
+      "url": [
+        "status",
+        "+919000000015?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024&skip_otp=true&strict=true&otp_verify_v2=true&_%5Bplatform%5D=browser"
+      ],
+      "status": 200,
+      "body": "{\"saved\": false, \"saved_address\": false, \"1cc_consent_banner_views\": 0, \"1cc_customer_consent\": 0, \"saved_cards_count\": 0, \"saved_addresses_count\": 0, \"saved_vpa_count\": 0}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1035771.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://b.stripecdn.com/stripethirdparty-srv/assets/v37.1/HCaptchaInvisible.html?id=a33e72fc-52fc-408e-8a25-adf47f65b916&origin=https%3A%2F%2Fjs.stripe.com",
+      "error": "net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Loading the script 'https://cdn.razorpay.com/static/cx/razorpay-risk-detection/bundle.js' violates the following Content Security Policy directive: \"script-src 'self' 'unsafe-inline' 'unsafe-eval' htt"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Connecting to 'https://lumberjack.razorpay.com/v1/track?key_id=rzp_test_Tz62S6wrPAfmpw' violates the following Content Security Policy directive: \"connect-src 'self' https://api.pixelgo.live wss://*.p"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/8986346.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1822839.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "net",
+      "url": [
+        "standard_checkout",
+        "consents?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"success\": true}"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1416465.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/7522051.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/4206897.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/standard_checkout/payment/iin"
+    },
+    {
+      "step": "rzp-fill",
+      "card_number": "label:Card Number"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/9265138.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1904917.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1035418.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://b.stripecdn.com/stripethirdparty-srv/assets/v37.1/HumanSecurity.html?id=4ac26501-cd0d-483f-b5c2-d9402c00e400&origin=https%3A%2F%2Fjs.stripe.com",
+      "error": "net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/2152506.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Loading the script 'https://cdn.razorpay.com/static/cx/razorpay-risk-detection/bundle.js' violates the following Content Security Policy directive: \"script-src 'self' 'unsafe-inline' 'unsafe-eval' htt"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Connecting to 'https://lumberjack.razorpay.com/v1/track?key_id=rzp_test_Tz62S6wrPAfmpw' violates the following Content Security Policy directive: \"connect-src 'self' https://api.pixelgo.live wss://*.p"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_EMPTY_RESPONSE"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/7680701.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1988094.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1250535.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "net",
+      "url": [
+        "payment",
+        "iin?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024&iin=438628940"
+      ],
+      "status": 200,
+      "body": "{\"flows\": {\"otp\": true, \"recurring\": true, \"iframe\": false, \"emi\": true, \"instalment\": false}, \"type\": \"credit\", \"issuer\": \"UTIB\", \"issuer_name\": \"AXIS BANK LIMITED\", \"network\": \"Visa\", \"cobranding_partner\": null, \"dcc_blacklisted\": false, \"country\": \"IN\", \"bin_currency\": \"INR\"}"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/7384190.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/6830532.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Mixed Content: The page at 'https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout"
+    },
+    {
+      "step": "rzp-fill",
+      "expiry": "label:MM / YY"
+    },
+    {
+      "step": "req-failed",
+      "url": "http://localhost:7071/1098383.png",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    },
+    {
+      "step": "rzp-fill",
+      "cvv": "label:CVV"
+    },
+    {
+      "step": "rzp-name-field",
+      "seen": null
+    },
+    {
+      "step": "rzp-fill",
+      "name": null
+    },
+    {
+      "step": "rzp-name-field",
+      "result": "no-name-field-on-this-card-variant-proceeding"
+    },
+    {
+      "step": "rzp-fill",
+      "email": null
+    },
+    {
+      "step": "rzp-fill",
+      "contact": null
+    },
+    {
+      "step": "rzp-continue-click",
+      "clicked": "button:Continue"
+    },
+    {
+      "step": "rzp-after-continue",
+      "seen": "text:Save your card"
+    },
+    {
+      "step": "razorpay-frame-text",
+      "text": "PixelGo-HMS | We're glad to see you onboard! | Price Summary | \u20b9 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | , | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Using as +91 90000 00015 | Secured by | Payment Options | UPI | Cards | EMI | Netbanking | Wallet | Pay Later | Add a new card | Save this card as per RBI guidelines | Continue |  | Save your card as per RBI guidelines? |  | No need to enter details every time you make a payment | S"
+    },
+    {
+      "step": "rzp-dialog-buttons",
+      "buttons": "[{\"text\": \"Using as +91 90000 00015\", \"visible\": true, \"disabled\": false}, {\"text\": \"Continue\", \"visible\": true, \"disabled\": false}, {\"text\": \"Maybe later\", \"visible\": true, \"disabled\": false}, {\"text\": \"Yes, secure my card\", \"visible\": true, \"disabled\": false}]"
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/standard_checkout/payments/create/ajax"
+    },
+    {
+      "step": "rzp-maybe-later-first",
+      "clicked": "button:Maybe later"
+    },
+    {
+      "step": "create-ajax-saved",
+      "status": 200
+    },
+    {
+      "step": "net",
+      "url": [
+        "create",
+        "ajax?key_id=rzp_test_Tz62S6wrPAfmpw&session_token=F1B7ACFFE76C9A3EC4662FE54F139FD05AC10B3AEA3CB01E4959AB0C2ADB8BDABFF6294D1FB66981D0FACB44D0C15430B7A0FAD7B335783726239726775313FB0F34E236E3DB9B140D4328FE4E622728AD71B5799D8EEA0F3320196546F222371321C88D9F9F4024"
+      ],
+      "status": 200,
+      "body": "{\"type\": \"otp\", \"request\": {\"method\": \"direct\", \"content\": \"<!doctype html>\\n<html>\\n<head>\\n  <title></title>\\n  <meta http-equiv=\\\"X-UA-Compatible\\\" content=\\\"IE=edge\\\">\\n  <meta charset=\\\"utf-8\\\" />\\n  <meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\\n  <link href=\\\"https://fonts.googleapis.com/icon?family=Material+Icons\\\" rel=\\\"stylesheet\\\"/>\\n  <link href=\\\"https://fon"
+    },
+    {
+      "step": "rzp-maybe-later-first",
+      "result": "dialog-closed"
+    },
+    {
+      "step": "rzp-save-card-dismissed",
+      "gone": true
+    },
+    {
+      "step": "rzp-after-save-dismiss",
+      "seen": "text:OTP"
+    },
+    {
+      "step": "rzp-save-card-yes-first",
+      "js": "no-visible-button"
+    },
+    {
+      "step": "rzp-save-card-dismissed",
+      "gone": true
+    },
+    {
+      "step": "rzp-after-save-dismiss",
+      "seen": "text:OTP"
+    },
+    {
+      "step": "rzp-enrollment-otp-screen",
+      "result": "not-present-domestic-card-skipped-enrollment"
+    },
+    {
+      "step": "rzp-pay-click",
+      "clicked": null,
+      "note": "no Pay-amount button visible; OTP may already show"
+    },
+    {
+      "step": "rzp-otp-wait",
+      "seen": "text:OTP"
+    },
+    {
+      "step": "razorpay-frame-text",
+      "text": "PixelGo-HMS | We're glad to see you onboard! | Price Summary | \u20b9 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | , | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 0 | Using as +91 90000 00015 | Secured by | Payment Options | UPI | Cards | EMI | Netbanking | Wallet | Pay Later | Add a new card | Save this card as per RBI guidelines | Continue |  | Timeout in 2:23 mins |  | Axis Bank | 4386 2894 0766 0153 | Enter OTP to complete payment | Enter OTP sent to the number linked to your card ending with 0153 | Pay on bank's page | Resend OTP | Continue | Secured by"
+    },
+    {
+      "step": "iframes",
+      "srcs": "[\"https://api.razorpay.com/v1/checkout/public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_\"]"
+    },
+    {
+      "step": "rzp-otp",
+      "filled": "typed:123456"
+    },
+    {
+      "step": "rzp-otp-hidden-field",
+      "hidden_len": -1
+    },
+    {
+      "step": "rzp-req",
+      "method": "POST",
+      "url": "https://api.razorpay.com/v1/payments/pay_TzWt3MMrK0pqLo/otp_submit/9e8163480e245764187395566aa9f6cae5ccec41"
+    },
+    {
+      "step": "rzp-otp-submit",
+      "clicked": "js-topmost:Continue"
+    },
+    {
+      "step": "net",
+      "url": [
+        "otp_submit",
+        "9e8163480e245764187395566aa9f6cae5ccec41?key_id=rzp_test_Tz62S6wrPAfmpw"
+      ],
+      "status": 200,
+      "body": "{\"razorpay_payment_id\": \"pay_TzWt3MMrK0pqLo\", \"razorpay_order_id\": \"order_TzWrKSnbUYMH7O\", \"razorpay_signature\": \"b78c2cfd5fc5d48ae1a4bbeeb6ec2782c903d3a7456600a7b664278f74cd1757\"}"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"x-rtb-fingerprint-id\""
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Refused to get unsafe header \"request-id\""
+    },
+    {
+      "step": "rzp-otp-submit-advanced",
+      "advanced": true
+    },
+    {
+      "step": "rzp-otp-submit-fired",
+      "fired": true
+    },
+    {
+      "step": "req-failed",
+      "url": "https://checkout-static-next.razorpay.com/build/chunks/v2-entry-29420-baf2bf0b.modern.js",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "step": "req-failed",
+      "url": "https://checkout-static-next.razorpay.com/build/chunks/v2-entry-zero-payment-order-7d05dd89.modern.js",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794544339140.98240627&unified_session_id=TzWqexMhs0Dxrg"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"60C104015DF94FE36\"}"
+    },
+    {
+      "step": "dialog",
+      "message": "Payment successful"
+    },
+    {
+      "step": "net",
+      "url": [
+        "public",
+        "verify"
+      ],
+      "status": 200,
+      "body": "{\"success\": true, \"message\": \"Payment successful\", \"booking_activated\": true, \"booking_number\": \"8AWD788CEMCD\", \"booking_status\": 1}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794544339140.98240627&unified_session_id=TzWqexMhs0Dxrg"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"2A33EA60D68BF538C\"}"
+    },
+    {
+      "step": "post-pay",
+      "url": "http://g10test.pixelgo.local:8001/guest/dashboard"
+    },
+    {
+      "step": "payment-ids",
+      "initiate_response": "{\"success\": true, \"trx\": \"C7WWEPY3RL8V\", \"order_id\": \"order_TzWrKSnbUYMH7O\", \"redirect_url\": \"http://g10test.pixelgo.local:8001/booking/payment/public/confirm/C7WWEPY3RL8V\"}",
+      "verify_response": "{\"success\": true, \"message\": \"Payment successful\", \"booking_activated\": true, \"booking_number\": \"8AWD788CEMCD\", \"booking_status\": 1}"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=baseline&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794544339140.98240627&unified_session_id=TzWqexMhs0Dxrg"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"FE64DAB50A8679460\"}"
+    },
+    {
+      "step": "guest-bookings",
+      "has_number": true,
+      "snippet": "INR (\u20b9) | USD ($) | EUR (\u20ac) | GBP (\u00a3) | G | G10 Test Hotel | HOSPITALITY |  BOOK A STAY | MENU | EXPLORE | Homepage |  | CONNECT WITH US |  |  Dashboard  My Bookings  Wishlist  Profile  My Reviews |  Logout | My Bookings | Booking ID\tCheck In\tCheck Out\tAmount\tStatus\tAction | #8AWD788CEMCD\tNov 13, 2026\tNov 15, 2026\t\u20b92,360.00\tActive\tView | #D4AKND7PXU12\tNov 13, 2026\tNov 15, 2026\t\u20b92,360.00\tPending\tView | #45TFG95B17R9\tNov 13, 2026\tNov 15, "
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794544339140.98240627&unified_session_id=TzWqexMhs0Dxrg"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"95FFB96153E865576\"}"
+    },
+    {
+      "step": "booking-detail",
+      "text": "INR (\u20b9) | USD ($) | EUR (\u20ac) | GBP (\u00a3) | G | G10 Test Hotel | HOSPITALITY |  BOOK A STAY | MENU | EXPLORE | Homepage |  | CONNECT WITH US |  |  Dashboard  My Bookings  Wishlist  Profile  My Reviews |  Logout | Booking #8AWD788CEMCD | Active | Check In |  | Nov 13, 2026 |  | Check Out |  | Nov 15, 2026 |  | Room Details | Room Type\tRoom Number\tPrice | G10 Deluxe\tG10-102\t\u20b91,000.00 | G10 Deluxe\tG10-102\t\u20b91,000.00 | Payment Summary |  | Total Amount: \u20b92,360.00 |  | Paid"
+    },
+    {
+      "step": "owner-login",
+      "url": "http://g10test.pixelgo.local:8001/vendor/onboarding/plan"
+    },
+    {
+      "step": "cancel-page",
+      "url": "http://g10test.pixelgo.local:8001/vendor/onboarding/plan",
+      "text": "Dashboard | How to Use | Hotel Website CMS | Guest Management | Manage Hotel | HRM | Car Parking | BOOKING | Book Room | Add Service | Additional Features | Manage Bookings | Operations | Analytics | Integrations | Acknowledgement | 6 | Reports | Business Profiles | Payment Gateways | Other | PIXELGO HMS V5.0.0 | G10 Test Hotel Outlet | Links | 1 | Choose Your Hospitality Plan & Start 14-Day Free Trial | Choose Your Hospitality Operating Stack |  | Select the business mode plan that matches your property footprint. Upgrade or scale outlets anytime fr"
+    },
+    {
+      "step": "cancel-page",
+      "result": "UNEXPECTED-page-content"
+    }
+  ],
+  "ids": {
+    "booking_id": "116",
+    "booking_number": "8AWD788CEMCD",
+    "booking_ref": "#8AWD788CEMCD",
+    "initiate_response": {
+      "success": true,
+      "trx": "C7WWEPY3RL8V",
+      "order_id": "order_TzWrKSnbUYMH7O",
+      "redirect_url": "http://g10test.pixelgo.local:8001/booking/payment/public/confirm/C7WWEPY3RL8V"
+    },
+    "verify_response": {
+      "success": true,
+      "message": "Payment successful",
+      "booking_activated": true,
+      "booking_number": "8AWD788CEMCD",
+      "booking_status": 1
+    }
+  },
+  "amounts": {
+    "total": 2360
+  },
+  "errors": [
+    "cancel page did not render"
+  ],
+  "netlog": []
+}

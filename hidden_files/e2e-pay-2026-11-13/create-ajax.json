@@ -1,0 +1,1 @@
+{"payment_id":"pay_TzUXISet2b6oqB","redirect":true,"type":"redirect","request":{"url":"https:\/\/api.razorpay.com\/v1\/payments\/TzUXISet2b6oqB\/authenticate","method":"POST","task_id":"fea31bc4731c501483a71a5c9da08cfc"},"version":1}

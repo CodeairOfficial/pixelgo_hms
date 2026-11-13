@@ -1,0 +1,46 @@
+{
+  "steps": [
+    {
+      "step": "fwd-proxy",
+      "result": "already-running"
+    },
+    {
+      "step": "console",
+      "type": "warning",
+      "text": "Unrecognized feature: 'web-share'."
+    },
+    {
+      "step": "rzp-req",
+      "method": "GET",
+      "url": "https://api.razorpay.com/v1/checkout/public"
+    },
+    {
+      "step": "net",
+      "url": [
+        "checkout",
+        "public?traffic_env=production&build=d1ac81de16ac8643811adc9b1d932df2792b35db&build_v1=755bf4b2e2419bf0ffc2bac7c1fd6e126753d61d&checkout_v2=1&new_session=1&run_id=42958975974&rzp_device_id=1.29a437b9361494dc87821dc11fb0a366b1968919.1794541332006.66883466&unified_session_id=TzVziZZw24iLrN"
+      ],
+      "status": 200,
+      "body": "{\"_raw\": \"<!doctype html><html dir=\\\"ltr\\\"><head><meta charset=\\\"utf-8\\\"/><title>Razorpay Checkout</title><link rel=\\\"icon\\\" href=\\\"data:;base64,=\\\"/><meta name=\\\"viewport\\\" content=\\\"user-scalable=no,width=device-width,initial-scale=1,maximum-scale=1\\\"/></head><body></body><script>window.session_token=\\\"4A9964DC9BABCBDD4\"}"
+    },
+    {
+      "step": "console",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "step": "guest-login",
+      "url": "http://g10test.pixelgo.local:8001/guest/login"
+    },
+    {
+      "step": "guest-login",
+      "result": "FAILED-still-on-login-page"
+    }
+  ],
+  "ids": {},
+  "amounts": {},
+  "errors": [
+    "guest login failed"
+  ],
+  "netlog": []
+}
