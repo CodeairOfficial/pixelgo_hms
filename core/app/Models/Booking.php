@@ -303,7 +303,9 @@ class Booking extends Model
                 return 1;
             }
         } else {
-            $checkOutDate = Carbon::parse($this->check_out . ' ' . hotelSetting()->checkout_time);
+            // hotelSetting() returns null when the owner has no hotel_settings row;
+            // fall back to the standard 11:00 checkout time instead of throwing.
+            $checkOutDate = Carbon::parse($this->check_out . ' ' . (hotelSetting()?->checkout_time ?: '11:00:00'));
             if ($this->status == Status::BOOKING_ACTIVE && $now > $checkOutDate) {
                 return 1;
             }
