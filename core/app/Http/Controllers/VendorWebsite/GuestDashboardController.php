@@ -4,8 +4,10 @@ namespace App\Http\Controllers\VendorWebsite;
 
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
+use App\Models\BookedRoom;
 use App\Models\Testimonial;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,6 +82,60 @@ class GuestDashboardController extends Controller
             ->findOrFail($id);
 
         return view('vendor-sites.guest.booking-detail', compact('booking'));
+    }
+
+    /**
+     * S13 guest cancel. Mirrors Api\UserController::cancelBooking for
+     * the guest guard: only the guest's own booking, only ACTIVE with
+     * a future check-in (refund through Razorpay FIRST — a failed
+     * refund leaves the booking untouched) or PENDING (holds no rooms
+     * and no payment, so it cancels directly). Checked-out and
+     * already-cancelled bookings cannot be cancelled. Rooms roll to
+     * cancelled so inventory reopens; vendor management is notified
+     * best-effort.
+     */
+    public function cancelBooking(Request $request, $subdomain, $id)
+    {
+        $guest = Auth::guard('guest')->user();
+        $booking = $guest->bookings()->findOrFail($id);
+
+        if ($booking->status === Status::BOOKING_CANCELED) {
+            return back()->with('error', 'This booking is already cancelled.');
+        }
+        if ($booking->status === Status::BOOKING_CHECKOUT) {
+            return back()->with('error', 'This stay has already checked out and cannot be cancelled.');
+        }
+        if ($booking->status === Status::BOOKING_ACTIVE) {
+            if ($booking->check_in && Carbon::parse($booking->check_in)->lessThanOrEqualTo(now())) {
+                return back()->with('error', 'This booking has started — please request cancellation at the front desk.');
+            }
+            try {
+                app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking);
+            } catch (\App\Services\RazorpayVerifyException $e) {
+                return back()->with('error', 'Refund could not be processed. Your booking has not been cancelled. Please try again.');
+            }
+        }
+
+        $booking->status = Status::BOOKING_CANCELED;
+        $booking->save();
+
+        BookedRoom::where('booking_id', $booking->id)
+            ->where('status', Status::ROOM_ACTIVE)
+            ->update(['status' => Status::ROOM_CANCELED]);
+
+        $booking->createActionHistory('cancel_booking', 'Cancelled by guest');
+
+        try {
+            (new \App\Services\NotificationService())->notifyManagement(
+                $booking->owner_id,
+                'Guest cancelled a booking',
+                'Booking #' . ($booking->booking_number ?? $booking->id) . ' was cancelled by the guest.'
+            );
+        } catch (\Throwable $e) {
+            \Log::warning('Guest booking cancel notify failed: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Booking cancelled successfully.');
     }
 
     public function profile(): View

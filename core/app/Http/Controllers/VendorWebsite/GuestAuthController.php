@@ -9,7 +9,8 @@ use App\Services\VendorContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class GuestAuthController extends Controller
 {
@@ -27,12 +28,16 @@ class GuestAuthController extends Controller
 
     public function login(Request $request)
     {
+        // S9: Email or mobile — the field accepts either; the lookup
+        // tries email first, then the guest's mobile number.
         $credentials = $request->validate([
-            'email' => 'required|email',
+            'login' => 'required|string|max:255',
             'password' => 'required|string',
         ]);
 
         $hotelId = $this->vendorContext->getHotelId();
+
+        $login = trim($credentials['login']);
 
         // Group 10: the 'guest' guard's provider is the Guest model, but
         // this method used to look up GuestAccount (the vendor
@@ -45,7 +50,9 @@ class GuestAuthController extends Controller
         // column, so the stay is the scope. Unified 2026-11-13:
         // self-registrations now write Guest (see register()), so they
         // log in here; legacy GuestAccount rows were merged into guests.
-        $guest = Guest::where('email', $credentials['email'])
+        $guest = Guest::where(function ($q) use ($login) {
+            $q->where('email', $login)->orWhere('mobile', $login);
+        })
             ->where(function ($q) use ($hotelId) {
                 $q->where('hotel_id', $hotelId)
                     ->orWhereHas('bookings', fn ($b) => $b->where('hotel_id', $hotelId));
@@ -54,11 +61,11 @@ class GuestAuthController extends Controller
 
         if (!$guest || !$guest->status || !Hash::check($credentials['password'], $guest->password)) {
             return back()->withErrors([
-                'email' => 'Invalid credentials or account inactive',
-            ])->onlyInput('email');
+                'login' => 'Invalid credentials or account inactive',
+            ])->onlyInput('login');
         }
 
-        Auth::guard('guest')->login($guest);
+        Auth::guard('guest')->login($guest, $request->boolean('remember'));
 
         // A room selection stashed before login becomes a real pending
         // booking now, and the guest lands on its checkout page instead
@@ -92,7 +99,7 @@ class GuestAuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => ['required', 'email'],
             'phone' => 'nullable|string|max:20',
-            'password' => ['required', Password::defaults()],
+            'password' => ['required', PasswordRule::defaults()],
         ]);
 
         $hotelId = $this->vendorContext->getHotelId();
@@ -145,6 +152,66 @@ class GuestAuthController extends Controller
         }
 
         return redirect()->route('guest.preview')->with('success', 'Registration successful! Welcome!');
+    }
+
+    public function showForgotPassword()
+    {
+        if (Auth::guard('guest')->check()) {
+            return redirect()->route('guest.preview');
+        }
+
+        return view('vendor-sites.guest.forgot-password');
+    }
+
+    public function sendResetLink(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+
+        Password::broker('guests')->sendResetLink($request->only('email'));
+
+        // Same "link sent" state whether or not the address has an
+        // account, so the form never confirms an address exists.
+        return back()->with('status', 'sent');
+    }
+
+    // Group 10: $subdomain first — Laravel passes route params
+    // positionally and the domain param precedes {token}.
+    public function showResetForm($subdomain, $token)
+    {
+        return view('vendor-sites.guest.reset-password', [
+            'token' => $token,
+            'email' => request('email'),
+        ]);
+    }
+
+    public function resetPassword(Request $request, $subdomain, $token)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => ['required', PasswordRule::defaults()],
+        ]);
+
+        // The broker's reset validator requires a matching
+        // password_confirmation key even though the form has no
+        // confirm field (same as register) — pass the password twice.
+        $status = Password::broker('guests')->reset(
+            [
+                'email' => $request->email,
+                'password' => $request->password,
+                'password_confirmation' => $request->password,
+                'token' => $token,
+            ],
+            function ($user, $password) {
+                $user->forceFill(['password' => Hash::make($password)])->save();
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->route('vendor.guest.login')
+                ->with('success', 'Password reset. Please log in with your new password.');
+        }
+
+        return back()->withErrors(['email' => __($status)])->onlyInput('email');
     }
 
     public function logout(Request $request)

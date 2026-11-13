@@ -1,31 +1,50 @@
 @extends('vendor-sites.layout.app')
 
 @section('content')
-<section class="sec-block" style="background:#07090e; padding-top:40px;">
-    <div style="max-width:900px; margin:0 auto;">
-        <span class="sec-tag">STEP 2 OF 3 — PAYMENT SETTLEMENT</span>
-        <h1 style="font-family:'Cormorant Garamond',serif; font-size:3.2rem; color:#fff; margin-bottom:10px;">Select Settlement Mode</h1>
-        <p style="color:var(--text-muted); font-size:1.05rem; margin-bottom:32px;">Choose online Razorpay checkout or offline Pay at Hotel cash payment.</p>
+{{-- S12 checkout, Mistral v4: light bg #fbfbf8, ink #18181b, orange #ff8204.
+     Payment stays the real Razorpay flow (UPI / Card via Razorpay).
+     shortcut: no Pay at Property option — it was removed in Group 5
+     because it confirmed bookings that were never saved; re-adding it
+     needs a real offline-payment design, not a button. --}}
+<section style="background:#fbfbf8; min-height:80vh; padding:40px 0;">
+    <div class="container" style="max-width:900px;">
+        <span class="badge mb-2" style="background:#fff7ed; color:#c2410c; border:1px solid #ff8204;">Step 2 of 3 — Payment</span>
+        <h1 class="fw-bold mb-2" style="color:#18181b;">Checkout</h1>
+        <p style="color:#52525b; margin-bottom:24px;">Review your booking and pay securely with UPI or Card via Razorpay.</p>
 
-        <div style="background:#10141e; border:1px solid var(--border-gold); border-radius:14px; padding:40px;">
-            <div style="border-bottom:1px solid var(--border-gold); padding-bottom:20px; margin-bottom:28px;">
-                <span style="font-size:0.8rem; color:var(--text-muted);">GUEST NAME: {{ $guestData['guest_name'] ?? 'Valued Guest' }} | SUITE: {{ $roomType?->name ?? 'Room Reservation' }} | BOOKING: #{{ $booking->booking_number }}</span>
-                <h3 style="font-family:'Cinzel',serif; color:var(--accent-gold-bright); font-size:2rem; margin-top:6px;">
-                    ₹ {{ number_format($totalAmount, 2) }} <span style="font-size:0.85rem; color:var(--text-muted);">(Base ₹ {{ number_format($basePrice, 2) }} + {{ $gstRate }}% GST ₹ {{ number_format($gstAmount, 2) }})</span>
+        <div style="background:#fff; border:1px solid #e7e5e4; border-radius:16px; padding:32px; box-shadow:0 8px 30px rgba(24,24,27,.06);">
+            <div style="border-bottom:1px solid #e7e5e4; padding-bottom:20px; margin-bottom:24px;">
+                <p class="mb-1" style="color:#52525b; font-size:.9rem;">Booking #{{ $booking->booking_number }} &middot; {{ $roomType?->name ?? 'Room Reservation' }}</p>
+                <h3 class="fw-bold mb-0" style="color:#18181b;">
+                    {{ showAmount($totalAmount) }}
                 </h3>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr; gap:24px; margin-bottom:30px;">
-                <!-- Option 1: Real Razorpay SDK -->
-                <div style="background:#080c14; border:1px solid var(--accent-gold-bright); border-radius:12px; padding:24px; text-align:center;">
-                    <i class="fa-solid fa-credit-card" style="font-size:2.5rem; color:var(--accent-gold-bright); margin-bottom:14px;"></i>
-                    <h4 style="font-family:'Cinzel',serif; color:#fff; font-size:1.2rem; margin-bottom:8px;">ONLINE RAZORPAY SDK</h4>
-                    <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:20px;">UPI, QR Code, Credit/Debit Cards, Netbanking</p>
-                    <button type="button" onclick="triggerRazorpay()" class="btn-gold-luxury w-100" style="padding:12px 0;">LAUNCH RAZORPAY <i class="fa-solid fa-bolt ms-1"></i></button>
-                </div>
-                <!-- Group 5 (2026-11-12): the Pay at Hotel offline option is
-                     removed with the deleted create-offline-booking endpoint.
-                     It confirmed bookings that were never saved. -->
+            <h5 class="fw-bold mb-3" style="color:#18181b;">Price breakup</h5>
+            <table class="table mb-4">
+                <tbody>
+                    <tr><th style="color:#52525b;">Room fare</th><td class="text-end">{{ showAmount($basePrice) }}</td></tr>
+                    @if(($booking->total_discount ?? 0) > 0)
+                    <tr><th style="color:#52525b;">Discount</th><td class="text-end text-success">&minus;{{ showAmount($booking->total_discount) }}</td></tr>
+                    @endif
+                    <tr><th style="color:#52525b;">GST ({{ $gstRate }}%)</th><td class="text-end">{{ showAmount($gstAmount) }}</td></tr>
+                    <tr><th style="color:#18181b;">Total payable</th><td class="text-end fw-bold" style="color:#18181b;">{{ showAmount($totalAmount) }}</td></tr>
+                </tbody>
+            </table>
+
+            <h5 class="fw-bold mb-3" style="color:#18181b;">Guest details</h5>
+            <table class="table mb-4">
+                <tbody>
+                    <tr><th style="color:#52525b;">Name</th><td>{{ $guestData['guest_name'] ?? 'Valued Guest' }}</td></tr>
+                    @if(!empty($guestData['email']))<tr><th style="color:#52525b;">Email</th><td>{{ $guestData['email'] }}</td></tr>@endif
+                    @if(!empty($guestData['mobile']))<tr><th style="color:#52525b;">Phone</th><td>{{ $guestData['mobile'] }}</td></tr>@endif
+                </tbody>
+            </table>
+
+            <div style="background:#fbfbf8; border:1px solid #e7e5e4; border-radius:12px; padding:24px; text-align:center;">
+                <h4 class="fw-bold mb-2" style="color:#18181b;">Pay Online — UPI / Card</h4>
+                <p style="color:#52525b; font-size:.9rem; margin-bottom:20px;">UPI, QR Code, Credit/Debit Cards, Netbanking via Razorpay</p>
+                <button type="button" onclick="triggerRazorpay()" class="btn btn-lg fw-bold border-0 w-100" style="background:#ff8204; color:#fff; border-radius:10px; padding:12px;">Pay and Confirm Booking</button>
             </div>
         </div>
     </div>

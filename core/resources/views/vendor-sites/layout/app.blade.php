@@ -13,6 +13,11 @@
     <!-- Google Fonts & Font Awesome -->
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Bootstrap: the guest views (login, register, bookings, checkout, outlets)
+         are written with Bootstrap classes (container/row/form-control/d-flex).
+         Local copy, same file the owner panel uses — no CDN dependency. -->
+    <link href="{{ asset('assets/global/css/bootstrap.min.css') }}" rel="stylesheet">
     
     <!-- Real Razorpay SDK -->
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -31,7 +36,7 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overflow-x: hidden; }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: var(--bg-dark);
@@ -121,9 +126,11 @@
             position: fixed; top: 0; right: 0; width: 440px; max-width: 90vw; height: 100vh;
             background: #090c14; border-left: 1px solid var(--border-gold); z-index: 9999;
             transform: translateX(100%); transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex; flex-direction: column; box-shadow: -20px 0 60px rgba(0,0,0,0.9);
+            display: flex; flex-direction: column;
         }
-        .offcanvas-drawer.active { transform: translateX(0); }
+        /* Shadow only when open: the inactive drawer's shadow bled a dark
+           strip onto the right edge at 390px. */
+        .offcanvas-drawer.active { transform: translateX(0); box-shadow: -20px 0 60px rgba(0,0,0,0.9); }
 
         .sec-block { padding: 100px 80px; }
         .sec-title { font-family: 'Cormorant Garamond', serif; font-size: 3.5rem; line-height: 1.14; color: #ffffff; margin-bottom: 22px; }
@@ -142,6 +149,13 @@
         @media screen and (max-width: 768px) {
             .utility-bar { flex-direction: column; gap: 6px; text-align: center; padding: 10px 16px; }
             .taj-header { padding: 14px 20px; }
+            /* 390px: brand + Book button + Menu button do not fit side by
+               side at full size — shrink the brand and both buttons. */
+            .brand-box { gap: 10px; }
+            .brand-text h1 { font-size: 1.05rem; }
+            .brand-text span { display: none; }
+            .btn-gold-luxury { padding: 10px 14px; font-size: 0.75rem; }
+            .burger-trigger { padding: 10px 12px; gap: 8px; }
             .sec-block { padding: 48px 20px; }
             .sec-title { font-size: 2.4rem; }
             .footer-grid { grid-template-columns: 1fr; gap: 32px; }

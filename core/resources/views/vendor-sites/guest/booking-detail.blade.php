@@ -1,15 +1,32 @@
 @extends('vendor-sites.layout.app')
 
 @section('content')
-<div class="container py-5">
+{{-- S13 booking detail, Mistral v4: confirmed header + booking ID, Cancel Booking, Book Again. --}}
+<section style="background:#fbfbf8; min-height:80vh; padding:40px 0;">
+<div class="container">
     <div class="row">
         <div class="col-md-3">
             @include('vendor-sites.guest.sidebar')
         </div>
         <div class="col-md-9">
-            <div class="card shadow-sm mb-4">
+            @if(session('success'))
+                <div class="alert alert-success">{{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div class="alert alert-danger">{{ session('error') }}</div>
+            @endif
+
+            @if($booking->status == \App\Constants\Status::BOOKING_ACTIVE)
+                <div class="alert mb-4" style="background:#f0fdf4; border:1px solid #16a34a; color:#14532d;">
+                    <strong>Booking Confirmed.</strong> Booking ID #{{ $booking->booking_number }}
+                </div>
+            @endif
+
+            @php $bookAgainType = $booking->bookedRooms->first()?->room?->roomType ?? \App\Models\RoomType::find($booking->contact_info?->web_selection?->room_type_id); @endphp
+
+            <div class="card shadow-sm mb-4" style="border:1px solid #e7e5e4;">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">Booking #{{ $booking->booking_number }}</h5>
+                    <h5 class="mb-0" style="color:#18181b;">Booking #{{ $booking->booking_number }}</h5>
                     <div>
                          @if($booking->status == \App\Constants\Status::BOOKING_ACTIVE)
                             <span class="badge bg-success">Active</span>
@@ -64,13 +81,25 @@
                             <p class="mb-1">Due Amount: <span class="fw-bold text-danger">{{ showAmount($booking->due_amount) }}</span></p>
                         </div>
                     </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        @if($bookAgainType && $bookAgainType->slug)
+                            <a href="{{ route('vendor.room.detail', ['slug' => $bookAgainType->slug]) }}" class="btn" style="background:#ff8204; color:#fff;">Book Again</a>
+                        @endif
+                        @if(in_array($booking->status, [\App\Constants\Status::BOOKING_ACTIVE, \App\Constants\Status::BOOKING_PENDING]))
+                            <form action="{{ route('vendor.guest.booking.cancel', ['id' => $booking->id]) }}" method="POST" onsubmit="return confirm('Cancel booking #{{ $booking->booking_number }}?');">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-danger">Cancel Booking</button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
             </div>
 
             @if($booking->status == \App\Constants\Status::BOOKING_CHECKOUT)
-            <div class="card shadow-sm">
+            <div class="card shadow-sm" style="border:1px solid #e7e5e4;">
                 <div class="card-header bg-white">
-                    <h5 class="mb-0">Write a Review</h5>
+                    <h5 class="mb-0" style="color:#18181b;">Write a Review</h5>
                 </div>
                 <div class="card-body">
                     <form action="{{ route('vendor.guest.reviews.submit') }}" method="POST">
@@ -96,7 +125,7 @@
                             <label class="form-label">Review</label>
                             <textarea name="review_text" class="form-control" rows="4" required placeholder="Tell us about your stay"></textarea>
                         </div>
-                        <button type="submit" class="btn btn-primary">Submit Review</button>
+                        <button type="submit" class="btn" style="background:#ff8204; color:#fff;">Submit Review</button>
                     </form>
                 </div>
             </div>
@@ -104,4 +133,5 @@
         </div>
     </div>
 </div>
+</section>
 @endsection

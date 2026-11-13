@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Laravel\Sanctum\HasApiTokens;
 
 class Guest extends Authenticatable
@@ -105,6 +106,25 @@ class Guest extends Authenticatable
     public function hasIdProof()
     {
         return !empty($this->id_proof_front_image) || !empty($this->id_proof_back_image);
+    }
+
+    /**
+     * The stock ResetPassword URL points at route('password.reset'),
+     * which has no vendor-subdomain route — build the vendor reset URL
+     * and hand it to the notification for this send only.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $url = route('vendor.guest.password.reset', [
+            'token' => $token,
+            'email' => $this->getEmailForPasswordReset(),
+        ]);
+        ResetPassword::createUrlUsing(static fn ($notifiable, $t) => $url);
+        try {
+            $this->notify(new ResetPassword($token));
+        } finally {
+            ResetPassword::createUrlUsing(null);
+        }
     }
 
     public function outlet()
