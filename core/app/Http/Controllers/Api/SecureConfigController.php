@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 class SecureConfigController extends Controller
 {
     /**
-     * Return Google Maps API key only to authenticated admin/owner sessions.
+     * Return Google Maps API key only to authenticated admin/owner/guest sessions.
      * The key is served via AJAX so it never appears in View Source.
      */
     public function googleMapsKey(Request $request)

@@ -186,6 +186,12 @@ return Application::configure(basePath: dirname(__DIR__))
             if (request()->is('api/*')) {
                 return true;
             }
+            // P1 fix 2026-11-13: returning null here (implicit) replaced the
+            // framework's expectsJson() fallback, so every unauthenticated XHR
+            // on a web route fell into the redirect branch, which calls
+            // route('login') - a route that does not exist - and 500'd.
+            // Fall through to expectsJson() so XHR gets a clean 401.
+            return request()->expectsJson();
         });
 
         // Log every uncaught 5xx / non-HTTP exception on API routes with full context

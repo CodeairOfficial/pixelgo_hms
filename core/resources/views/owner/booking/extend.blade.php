@@ -112,7 +112,7 @@
                                     </div>
                                     <div class="form-group">
                                         <label for="new_check_out_time" class="form-label">@lang('New Check Out Time')</label>
-                                        <input type="time" name="new_check_out_time" id="new_check_out_time" class="form-control" value="{{ hotelSetting()->checkout_time }}">
+                                        <input type="time" name="new_check_out_time" id="new_check_out_time" class="form-control" value="{{ hotelSetting()?->checkout_time ?: '11:00:00' }}">
                                     </div>
                                     <div class="form-group">
                                         <label class="form-label">@lang('Extension Days')</label>
@@ -275,7 +275,7 @@
             
             if (newCheckOutDate) {
                 const currentCheckOut = new Date(bookingData.currentCheckOut);
-                const newCheckOut = new Date(newCheckOutDate + ' ' + (newCheckOutTime || '{{ hotelSetting()->checkout_time }}'));
+                const newCheckOut = new Date(newCheckOutDate + ' ' + (newCheckOutTime || '{{ hotelSetting()?->checkout_time ?: '11:00:00' }}'));
                 
                 const diffTime = newCheckOut - currentCheckOut;
                 const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));

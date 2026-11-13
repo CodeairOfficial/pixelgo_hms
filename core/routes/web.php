@@ -36,7 +36,10 @@ Route::get('cron', '\App\Http\Controllers\CronController@cron')->name('cron');
 
 // Secure API key delivery — keys are fetched via AJAX by authenticated sessions only
 // This prevents API keys from appearing in View Source, meta tags, or inline scripts
-Route::middleware('auth')->prefix('secure-config')->group(function () {
+// Guard-aware (P1 fix 2026-11-13): owner/admin/guest sessions live under their own
+// guards, never the default web guard, so plain `auth` 500'd every page load's
+// key fetch with `Route [login] not defined`. Any one guard authenticating is enough.
+Route::middleware('auth:web,admin,owner,guest')->prefix('secure-config')->group(function () {
     Route::get('gmaps', [\App\Http\Controllers\Api\SecureConfigController::class, 'googleMapsKey'])->name('secure.config.gmaps');
     Route::get('firebase', [\App\Http\Controllers\Api\SecureConfigController::class, 'firebaseConfig'])->name('secure.config.firebase');
 });

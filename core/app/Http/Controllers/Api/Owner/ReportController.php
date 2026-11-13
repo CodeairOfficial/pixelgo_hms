@@ -197,7 +197,7 @@ class ReportController extends Controller
             $row->late_checkout_hours = null;
             try {
                 $actual = \Carbon\Carbon::parse($row->check_out . ' ' . ($row->check_out_time ?: '00:00:00'));
-                $standard = \Carbon\Carbon::parse($row->check_out . ' ' . (hotelSetting()->checkout_time ?: '11:00:00'));
+                $standard = \Carbon\Carbon::parse($row->check_out . ' ' . (hotelSetting()?->checkout_time ?: '11:00:00'));
                 $late = $actual->diffInMinutes($standard, false);
                 $row->late_checkout_hours = $late > 0 ? round($late / 60, 1) : 0;
             } catch (\Throwable $e) {

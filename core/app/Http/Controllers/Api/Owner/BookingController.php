@@ -355,7 +355,7 @@ class BookingController extends Controller
             if ($request->new_check_out_time) {
                 $newCheckOut .= ' ' . $request->new_check_out_time;
             } else {
-                $newCheckOut .= ' ' . hotelSetting()->checkout_time;
+                $newCheckOut .= ' ' . (hotelSetting()?->checkout_time ?: '11:00:00');
             }
             
             // Calculate extension days
@@ -382,12 +382,14 @@ class BookingController extends Controller
         
         // Calculate and update tax charge for extension
         $taxCharge = gs('tax_charge') ?? 0;
+        // NOTE (2026-11-13): do NOT write $booking->total_amount here. It is a
+        // read-only computed accessor (Booking::totalAmount) summing
+        // booking_daily_price + tax_charge + ...; those fields already carry
+        // the extension amounts. Writing it made save() emit
+        // UPDATE ... SET total_amount -> 1054 (no such column).
         if ($taxCharge > 0) {
             $extensionTaxAmount = ($totalExtensionAmount * $taxCharge) / 100;
             $booking->tax_charge += $extensionTaxAmount;
-            $booking->total_amount += $totalExtensionAmount + $extensionTaxAmount;
-        } else {
-            $booking->total_amount += $totalExtensionAmount;
         }
         
         $booking->save();
