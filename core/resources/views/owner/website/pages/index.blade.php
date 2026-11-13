@@ -57,11 +57,9 @@
                         </table>
                     </div>
                 </div>
-                @if($pages->hasPages())
-                    <div class="card-footer py-4">
-                        {{ $pages->links() }}
-                    </div>
-                @endif
+                {{-- No pagination footer: pagesIndex returns a plain
+                     collection, not a paginator — $pages->hasPages()
+                     500d this page (Collection::hasPages does not exist). --}}
             </div>
         </div>
     </div>

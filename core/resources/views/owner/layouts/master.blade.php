@@ -28,6 +28,9 @@
     @include('owner.partials.theme')
     
     @stack('style')
+
+    {{-- 390px: Bootstrap rows bleed ~2px past the viewport; clip page-level horizontal overflow. --}}
+    <style>html, body { overflow-x: hidden; }</style>
 </head>
 
 <body>

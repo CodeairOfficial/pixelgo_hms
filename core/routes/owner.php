@@ -641,6 +641,20 @@ Route::middleware('owner')->group(function () {
                 Route::post('setup', 'storeSetup')->name('setup.store');
                 Route::get('settings', 'settings')->name('settings');
                 Route::post('settings', 'updateSettings')->name('settings.update');
+                // CMS screens (wireframe S15/S16/S22/S23/S24/S26)
+                Route::get('header', 'headerForm')->name('header');
+                Route::post('header', 'updateHeader')->name('header.update');
+                Route::get('footer', 'footerForm')->name('footer');
+                Route::post('footer', 'updateFooter')->name('footer.update');
+                Route::get('model-toggles', 'modelToggles')->name('model-toggles');
+                Route::post('model-toggles', 'updateModelToggles')->name('model-toggles.update');
+                Route::get('booking-settings', 'bookingSettings')->name('booking-settings');
+                Route::post('booking-settings', 'updateBookingSettings')->name('booking-settings.update');
+                Route::get('media', 'mediaLibrary')->name('media');
+                Route::post('media', 'uploadMedia')->name('media.upload');
+                Route::post('media/use-hero', 'useMediaAsHero')->name('media.use-hero');
+                Route::get('profile', 'profileForm')->name('profile');
+                Route::post('profile', 'updateProfile')->name('profile.update');
                 Route::get('sections', 'sections')->name('sections');
                 Route::post('sections/{id}', 'updateSection')->name('sections.update');
                 Route::get('menus', 'menus')->name('menus');

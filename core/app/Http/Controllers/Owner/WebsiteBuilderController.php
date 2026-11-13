@@ -11,6 +11,7 @@ use App\Models\NewsletterSubscriber;
 use App\Models\BusinessOutlet;
 use App\Models\WebsitePage;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use App\Rules\FileTypeValidate;
 use App\Models\VendorWebsiteModuleOutlet;
 use App\Models\VendorWebsiteModule;
@@ -20,6 +21,8 @@ use App\Models\WebsiteFaq;
 use App\Models\WebsiteSlider;
 use App\Models\Testimonial;
 use App\Models\HotelFeature;
+use App\Models\Hotel;
+use App\Models\HotelSetting;
 use App\Models\Template;
 
 class WebsiteBuilderController extends Controller
@@ -46,6 +49,105 @@ class WebsiteBuilderController extends Controller
         );
     }
 
+    /**
+     * The vendor's first hotel: website->hotel_id first, else any hotel
+     * the owner owns. (The old code called $this->getHotelIdForOwner(),
+     * which was never defined anywhere — those store paths fatalled.)
+     */
+    private function ownHotelId($owner, $website = null)
+    {
+        $website = $website ?: VendorWebsite::where('owner_id', $owner->id)->first();
+        return $website?->hotel_id ?: Hotel::where('owner_id', $owner->id)->value('id');
+    }
+
+    private function ownWebsite($owner)
+    {
+        return VendorWebsite::where('owner_id', $owner->id)->first();
+    }
+
+    /** Canonical CMS model types (wireframe S22). */
+    private function modelTypes(): array
+    {
+        return ['hotel', 'restaurant', 'bar', 'banquet', 'resort'];
+    }
+
+    /**
+     * Parse a page's stored content back into editor blocks.
+     * Stored form is an HTML comment holding base64 JSON + the rendered
+     * HTML (see blocksToContent): the public blades render the HTML
+     * unchanged, the editor recovers the blocks from the comment.
+     * Legacy plain-HTML / JSON-array content degrades to one block.
+     */
+    private function blocksFromContent(?string $content): array
+    {
+        $content = $content ?? '';
+        if (preg_match('/<!--cms-blocks:([A-Za-z0-9+\/=]+)-->/', $content, $m)) {
+            $decoded = json_decode(base64_decode($m[1]), true);
+            if (is_array($decoded) && isset($decoded['blocks']) && is_array($decoded['blocks'])) {
+                return $decoded['blocks'];
+            }
+        }
+        $trimmed = trim($content);
+        if (str_starts_with($trimmed, '[')) {
+            $decoded = json_decode($trimmed, true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+        if ($trimmed === '') {
+            return [];
+        }
+        return [['type' => 'html', 'data' => ['html' => $content]]];
+    }
+
+    /**
+     * Render blocks to the HTML the public page blades already output.
+     * shortcut: blocks live in content as comment+HTML, not a dedicated
+     * column — upgrade to a blocks JSON column + a theme::page block
+     * renderer if block querying/filtering is ever needed.
+     */
+    private function blocksToContent(array $blocks): string
+    {
+        $html = '';
+        foreach ($blocks as $block) {
+            $type = $block['type'] ?? 'text';
+            $data = $block['data'] ?? [];
+            if ($type === 'heading') {
+                $level = in_array($data['level'] ?? 2, [2, 3], true) ? (int) $data['level'] : 2;
+                $html .= '<h' . $level . '>' . e($data['text'] ?? '') . '</h' . $level . ">\n";
+            } elseif ($type === 'text') {
+                $html .= '<p>' . nl2br(e($data['text'] ?? '')) . "</p>\n";
+            } elseif ($type === 'html') {
+                $html .= ($data['html'] ?? '') . "\n";
+            } elseif ($type === 'image') {
+                $html .= '<p><img src="' . e($data['src'] ?? '') . '" alt="' . e($data['alt'] ?? '') . '" class="img-fluid rounded"></p>' . "\n";
+            } elseif ($type === 'gallery') {
+                $srcs = array_filter(array_map('trim', explode("\n", (string) ($data['srcs'] ?? ''))));
+                $html .= '<div class="cms-gallery d-flex flex-wrap gap-2">';
+                foreach ($srcs as $src) {
+                    $html .= '<img src="' . e($src) . '" alt="" class="img-fluid rounded" style="max-width:220px;">';
+                }
+                $html .= "</div>\n";
+            } elseif ($type === 'button') {
+                $html .= '<p><a href="' . e($data['url'] ?? '#') . '" class="btn btn--primary">' . e($data['label'] ?? 'Learn more') . "</a></p>\n";
+            }
+        }
+        $json = base64_encode(json_encode(['blocks' => array_values($blocks)]));
+        return '<!--cms-blocks:' . $json . '-->' . "\n" . $html;
+    }
+
+    /** Normalise a stored image path to the URL the blades render. */
+    private function mediaUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+        if (str_starts_with($path, 'http') || str_starts_with($path, 'storage/') || str_starts_with($path, 'assets/')) {
+            return asset($path);
+        }
+        return asset('storage/' . $path);
+    }
+
     public function index()
     {
         $pageTitle = 'Website Builder Dashboard';
@@ -56,11 +158,11 @@ class WebsiteBuilderController extends Controller
 
         $stats = [
             'pages' => WebsitePage::where('owner_id', $owner->id)->count(),
-            'modules' => $outlets->count(),
-            'testimonials_pending' => 0,
-            'sliders' => 0,
-            'faqs' => 0,
-            'brands' => 0,
+            'modules' => $website ? VendorWebsiteModule::where('website_id', $website->id)->count() : 0,
+            'testimonials_pending' => Testimonial::where('owner_id', $owner->id)->where('is_approved', false)->count(),
+            'sliders' => WebsiteSlider::where('owner_id', $owner->id)->count(),
+            'faqs' => WebsiteFaq::where('owner_id', $owner->id)->count(),
+            'brands' => WebsiteBrand::where('owner_id', $owner->id)->count(),
             // Group 10 (S2): real visitor count from the analytics
             // table; 0 until visit tracking writes rows (see the API
             // controller for the same note).
@@ -69,7 +171,19 @@ class WebsiteBuilderController extends Controller
                 ->sum('unique_visitors'),
         ];
 
-        return view('owner.website.dashboard', compact('pageTitle', 'website', 'settings', 'outlets', 'stats'));
+        // S14: models ON x/5, live URL, recent activity (real rows only).
+        $modules = $website ? VendorWebsiteModule::where('website_id', $website->id)->get() : collect();
+        $modelsEnabled = $modules->where('is_active', true)->count();
+        $modelsTotal = count($this->modelTypes());
+        $liveUrl = $website?->getDomainUrl();
+        $recentActivity = collect()
+            ->merge(WebsitePage::where('owner_id', $owner->id)->latest('updated_at')->take(5)->get()
+                ->map(fn ($p) => ['type' => 'Page', 'title' => $p->title, 'date' => $p->updated_at, 'url' => route('owner.website.pages.edit', $p->id)]))
+            ->merge(Testimonial::where('owner_id', $owner->id)->latest('updated_at')->take(5)->get()
+                ->map(fn ($t) => ['type' => 'Testimonial', 'title' => $t->title ?: $t->guest_name, 'date' => $t->updated_at, 'url' => route('owner.website.testimonials.index')]))
+            ->sortByDesc('date')->take(5)->values();
+
+        return view('owner.website.dashboard', compact('pageTitle', 'website', 'settings', 'outlets', 'stats', 'modelsEnabled', 'modelsTotal', 'liveUrl', 'recentActivity'));
     }
 
     public function settings()
@@ -266,6 +380,401 @@ class WebsiteBuilderController extends Controller
         $owner = authOwner();
         $outlets = BusinessOutlet::where('owner_id', $owner->id)->get();
         return view('owner.website.outlets', compact('pageTitle', 'outlets'));
+    }
+
+    // ---- S15: CMS Edit Header (dedicated; settings page stays combined) ----
+    // Live vendor header (vendor-sites/partials/header.blade.php) reads:
+    // logo_light, logo_height, utility_bar_enabled, utility_phone,
+    // utility_address, announcement_text + top-level VendorWebsiteMenu
+    // rows (any location). It has NO login button, so there is no
+    // "Show Login Button" field here — the header partial would need
+    // one first (outside this controller's files).
+    public function headerForm()
+    {
+        $pageTitle = 'Edit Header';
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+        $settings = $this->getWebsiteSetting($owner->id);
+        $navMenus = VendorWebsiteMenu::where('owner_id', $owner->id)
+            ->whereNull('parent_id')->where('menu_location', 'header_offcanvas')
+            ->orderBy('sort_order')->get();
+        return view('owner.website.header', compact('pageTitle', 'website', 'settings', 'navMenus'));
+    }
+
+    public function updateHeader(Request $request)
+    {
+        $owner = authOwner();
+        $settings = $this->getWebsiteSetting($owner->id);
+
+        $request->validate([
+            'logo_height' => 'required|integer|min:30|max:120',
+            'utility_phone' => 'nullable|string|max:50',
+            'utility_address' => 'nullable|string|max:255',
+            'announcement_text' => 'nullable|string|max:255',
+            'nav_visible' => 'nullable|array',
+            'nav_visible.*' => 'integer|exists:vendor_website_menus,id',
+        ]);
+
+        if ($request->hasFile('logo_light')) {
+            $settings->logo_light = fileUploader($request->logo_light, getFilePath('logoIcon'));
+        }
+        if ($request->hasFile('logo_dark')) {
+            $settings->logo_dark = fileUploader($request->logo_dark, getFilePath('logoIcon'));
+        }
+
+        $settings->update([
+            'utility_bar_enabled' => $request->has('utility_bar_enabled'),
+            'utility_phone' => $request->utility_phone,
+            'utility_address' => $request->utility_address,
+            'announcement_text' => $request->announcement_text,
+            'logo_height' => $request->logo_height,
+        ]);
+
+        // Nav visibility: VendorWebsiteMenu.is_active already exists;
+        // the live header lists top-level menus (it does not filter
+        // is_active yet — that filter belongs in the header partial).
+        $visible = $request->input('nav_visible', []);
+        VendorWebsiteMenu::where('owner_id', $owner->id)->whereNull('parent_id')
+            ->where('menu_location', 'header_offcanvas')->get()
+            ->each(fn ($m) => $m->update(['is_active' => in_array($m->id, $visible)]));
+
+        $notify[] = ['success', 'Header updated successfully!'];
+        return back()->withNotify($notify);
+    }
+
+    // ---- S16: CMS Edit Footer (dedicated) ----
+    // Live vendor footer (vendor-sites/partials/footer.blade.php) reads:
+    // footer_description, footer_col1/footer_col2 menus, hotel name /
+    // seo_title for the copyright line. Social links + contact info are
+    // stored here but the footer renders them as "#" / not at all yet —
+    // that render change belongs in the footer partial.
+    public function footerForm()
+    {
+        $pageTitle = 'Edit Footer';
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+        $settings = $this->getWebsiteSetting($owner->id);
+        $footerMenus = VendorWebsiteMenu::where('owner_id', $owner->id)
+            ->whereNull('parent_id')->whereIn('menu_location', ['footer_col1', 'footer_col2'])
+            ->orderBy('menu_location')->orderBy('sort_order')->get();
+        $social = $settings->social_links ?? [];
+        return view('owner.website.footer', compact('pageTitle', 'website', 'settings', 'footerMenus', 'social'));
+    }
+
+    public function updateFooter(Request $request)
+    {
+        $owner = authOwner();
+        $settings = $this->getWebsiteSetting($owner->id);
+
+        $request->validate([
+            'footer_description' => 'nullable|string|max:2000',
+            'utility_phone' => 'nullable|string|max:50',
+            'utility_address' => 'nullable|string|max:255',
+            'social_instagram' => 'nullable|url|max:255',
+            'social_facebook' => 'nullable|url|max:255',
+            'social_youtube' => 'nullable|url|max:255',
+            'social_x' => 'nullable|url|max:255',
+            'footer_visible' => 'nullable|array',
+            'footer_visible.*' => 'integer|exists:vendor_website_menus,id',
+        ]);
+
+        if ($request->hasFile('logo_dark')) {
+            $settings->logo_dark = fileUploader($request->logo_dark, getFilePath('logoIcon'));
+        }
+
+        $settings->update([
+            'footer_description' => $request->footer_description,
+            'utility_phone' => $request->utility_phone,
+            'utility_address' => $request->utility_address,
+            'social_links' => array_filter([
+                'instagram' => $request->social_instagram,
+                'facebook' => $request->social_facebook,
+                'youtube' => $request->social_youtube,
+                'x' => $request->social_x,
+            ]),
+        ]);
+
+        $visible = $request->input('footer_visible', []);
+        VendorWebsiteMenu::where('owner_id', $owner->id)->whereNull('parent_id')
+            ->whereIn('menu_location', ['footer_col1', 'footer_col2'])->get()
+            ->each(fn ($m) => $m->update(['is_active' => in_array($m->id, $visible)]));
+
+        $notify[] = ['success', 'Footer updated successfully!'];
+        return back()->withNotify($notify);
+    }
+
+    // ---- S22: CMS Model Toggles ----
+    public function modelToggles()
+    {
+        $pageTitle = 'Model Toggles';
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+        $modules = $website
+            ? VendorWebsiteModule::where('website_id', $website->id)->get()->keyBy('module')
+            : collect();
+        $types = $this->modelTypes();
+        $enabledCount = $modules->where('is_active', true)->count();
+        return view('owner.website.model-toggles', compact('pageTitle', 'website', 'modules', 'types', 'enabledCount'));
+    }
+
+    public function updateModelToggles(Request $request)
+    {
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+        if (!$website) {
+            $notify[] = ['error', 'Create your website first (Website Setup) before toggling models.'];
+            return back()->withNotify($notify);
+        }
+
+        foreach ($this->modelTypes() as $idx => $type) {
+            $module = VendorWebsiteModule::firstOrCreate(
+                ['website_id' => $website->id, 'module' => $type],
+                ['is_active' => false, 'sort_order' => $idx, 'section_name' => ucfirst($type), 'section_slug' => $type]
+            );
+            $module->update(['is_active' => $request->boolean("modules.{$type}")]);
+        }
+
+        $notify[] = ['success', 'Models updated successfully!'];
+        return back()->withNotify($notify);
+    }
+
+    // ---- S23: CMS Booking Settings ----
+    // Storage (all pre-existing, no migration): Login Required +
+    // Allow Guest Booking on VendorWebsite; check-in / check-out times
+    // + cancellation policy on HotelSetting (same columns the owner
+    // Hotel Setting screen already writes). Login Required is enforced
+    // today only as far as VendorSiteMiddleware goes: with the flag on,
+    // the vendor site's default auth guard becomes `guest`.
+    // Check-in/out times are read by the public VendorDiscovery API;
+    // the hotel-level cancellation policy is stored but the guest
+    // booking flow prices/cancels off the per-room-type policy instead.
+    public function bookingSettings()
+    {
+        $pageTitle = 'Booking Settings';
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+        $hotel = $website?->hotel ?: Hotel::where('owner_id', $owner->id)->first();
+        $hotelSetting = $hotel
+            ? HotelSetting::where('owner_id', $owner->id)->where('hotel_id', $hotel->id)->first()
+            : null;
+        return view('owner.website.booking-settings', compact('pageTitle', 'website', 'hotel', 'hotelSetting'));
+    }
+
+    public function updateBookingSettings(Request $request)
+    {
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+
+        $request->validate([
+            'checkin_time' => 'nullable|date_format:H:i',
+            'checkout_time' => 'nullable|date_format:H:i',
+            'cancellation_policy' => 'nullable|string|max:2000',
+        ]);
+
+        if ($website) {
+            $website->update([
+                'require_guest_login' => $request->boolean('require_guest_login'),
+                'allow_guest_booking' => $request->boolean('allow_guest_booking'),
+            ]);
+        }
+
+        $hotel = $website?->hotel ?: Hotel::where('owner_id', $owner->id)->first();
+        if ($hotel) {
+            $setting = HotelSetting::where('owner_id', $owner->id)->where('hotel_id', $hotel->id)->first();
+            if (!$setting) {
+                // HotelSetting has no owner_id/hotel_id in $fillable —
+                // assign as properties like HotelController does.
+                $setting = new HotelSetting();
+                $setting->owner_id = $owner->id;
+                $setting->hotel_id = $hotel->id;
+                $setting->name = $hotel->name;
+            }
+            $setting->checkin_time = $request->checkin_time;
+            $setting->checkout_time = $request->checkout_time;
+            $setting->cancellation_policy = $request->cancellation_policy;
+            $setting->save();
+        }
+
+        $notify[] = ['success', 'Booking settings updated successfully!'];
+        return back()->withNotify($notify);
+    }
+
+    // ---- S24: CMS Media Library ----
+    // No media table exists: the library lists images already stored
+    // for this vendor (slider images, section images, page featured
+    // images, outlet logos, module hero images, brand images, hotel
+    // image). Uploads land in a "Media Library" slider so they have a
+    // real row; "Use as Hero" writes the hero section's primary_image
+    // — the image vendor-sites/home.blade.php actually renders.
+    public function mediaLibrary(Request $request)
+    {
+        $pageTitle = 'Media Library';
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+
+        $images = collect();
+        $add = function ($path, $source, $label) use ($images) {
+            if (!$path || $images->contains('path', $path)) {
+                return;
+            }
+            $images->push(['path' => $path, 'url' => $this->mediaUrl($path), 'source' => $source, 'label' => $label]);
+        };
+
+        WebsiteSlider::where('owner_id', $owner->id)->with('images')->get()
+            ->each(fn ($s) => $s->images->each(fn ($i) => $add($i->image, 'Slider', $s->name . ($i->title ? ' — ' . $i->title : ''))));
+        VendorWebsiteSection::where('owner_id', $owner->id)->get()
+            ->each(function ($s) use ($add) {
+                $add($s->primary_image, 'Section', $s->section_key . ' (primary)');
+                $add($s->secondary_image, 'Section', $s->section_key . ' (secondary)');
+            });
+        WebsitePage::where('owner_id', $owner->id)->whereNotNull('featured_image')->get()
+            ->each(fn ($p) => $add($p->featured_image, 'Page', $p->title));
+        BusinessOutlet::where('owner_id', $owner->id)->whereNotNull('logo')->get()
+            ->each(fn ($o) => $add($o->logo, 'Outlet', $o->business_name ?: $o->name));
+        if ($website) {
+            VendorWebsiteModule::where('website_id', $website->id)->whereNotNull('hero_image')->get()
+                ->each(fn ($m) => $add($m->hero_image, 'Module', $m->label . ' (hero)'));
+        }
+        WebsiteBrand::where('owner_id', $owner->id)->whereNotNull('image')->get()
+            ->each(fn ($b) => $add($b->image, 'Brand', $b->name));
+        HotelSetting::where('owner_id', $owner->id)->whereNotNull('image')->get()
+            ->each(fn ($h) => $add($h->image, 'Hotel', $h->name ?: 'Hotel image'));
+
+        $filter = $request->input('filter', 'all');
+        $filtered = $images->when($filter === 'hero', fn ($c) => $c->whereIn('source', ['Section', 'Module']))
+            ->when($filter === 'gallery', fn ($c) => $c->where('source', 'Slider'))->values();
+        $counts = [
+            'total' => $images->count(),
+            'hero' => $images->whereIn('source', ['Section', 'Module'])->count(),
+            'gallery' => $images->where('source', 'Slider')->count(),
+        ];
+        $heroSection = VendorWebsiteSection::where('owner_id', $owner->id)->where('section_key', 'hero')->first();
+
+        return view('owner.website.media', compact('pageTitle', 'images', 'filtered', 'filter', 'counts', 'heroSection'));
+    }
+
+    public function uploadMedia(Request $request)
+    {
+        $owner = authOwner();
+        $request->validate([
+            'image' => 'required|image|max:4096',
+            'title' => 'nullable|string|max:255',
+        ]);
+
+        $slider = WebsiteSlider::firstOrCreate(
+            ['owner_id' => $owner->id, 'name' => 'Media Library'],
+            ['hotel_id' => $this->ownHotelId($owner), 'is_active' => true]
+        );
+        SliderImage::create([
+            'slider_id' => $slider->id,
+            'image' => $request->file('image')->store('website-media', 'public'),
+            'title' => $request->title ?: $request->file('image')->getClientOriginalName(),
+            'position' => (SliderImage::where('slider_id', $slider->id)->max('position') ?? -1) + 1,
+        ]);
+
+        $notify[] = ['success', 'Image uploaded to the media library!'];
+        return back()->withNotify($notify);
+    }
+
+    public function useMediaAsHero(Request $request)
+    {
+        $owner = authOwner();
+        $request->validate(['path' => 'required|string|max:500']);
+        $path = $request->path;
+        if (!str_starts_with($path, 'http') && !str_starts_with($path, 'storage/') && !str_starts_with($path, 'assets/')) {
+            $path = 'storage/' . ltrim($path, '/');
+        }
+
+        $section = VendorWebsiteSection::firstOrCreate(
+            ['owner_id' => $owner->id, 'section_key' => 'hero'],
+            ['title' => $this->ownWebsite($owner)?->seo_title ?: 'Welcome', 'is_active' => true, 'sort_order' => 1]
+        );
+        $section->update(['primary_image' => $path]);
+
+        $notify[] = ['success', 'Hero image updated!'];
+        return back()->withNotify($notify);
+    }
+
+    // ---- S26: CMS Vendor Profile ----
+    // Every field maps to a real column: Owner firstname/lastname/
+    // email/mobile; default BusinessOutlet business_name/phone/email/
+    // address/city/postal_code/description; VendorWebsite.seo_title as
+    // the tagline (the live header renders seo_title as the brand tag);
+    // VendorWebsiteSetting social_links + logo_light. No field here
+    // invents storage. WhatsApp uses the same mobile number (no
+    // separate WhatsApp column exists anywhere).
+    public function profileForm()
+    {
+        $pageTitle = 'Vendor Profile';
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+        $settings = $this->getWebsiteSetting($owner->id);
+        $outlet = BusinessOutlet::where('owner_id', $owner->id)->orderByDesc('is_default')->first();
+        $hotel = $website?->hotel ?: Hotel::where('owner_id', $owner->id)->first();
+        $liveUrl = $website?->getDomainUrl();
+        return view('owner.website.profile', compact('pageTitle', 'owner', 'website', 'settings', 'outlet', 'hotel', 'liveUrl'));
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $owner = authOwner();
+        $website = $this->ownWebsite($owner);
+        $settings = $this->getWebsiteSetting($owner->id);
+
+        $request->validate([
+            'firstname' => 'required|string|max:100',
+            'lastname' => 'nullable|string|max:100',
+            'email' => 'required|email|max:255|unique:owners,email,' . $owner->id,
+            'mobile' => 'nullable|string|max:20',
+            'tagline' => 'nullable|string|max:255',
+            'business_name' => 'nullable|string|max:255',
+            'outlet_phone' => 'nullable|string|max:50',
+            'outlet_email' => 'nullable|email|max:255',
+            'address' => 'nullable|string|max:500',
+            'city' => 'nullable|string|max:100',
+            'postal_code' => 'nullable|string|max:20',
+            'description' => 'nullable|string|max:2000',
+            'social_instagram' => 'nullable|url|max:255',
+            'social_facebook' => 'nullable|url|max:255',
+            'social_youtube' => 'nullable|url|max:255',
+            'social_x' => 'nullable|url|max:255',
+        ]);
+
+        $owner->firstname = $request->firstname;
+        $owner->lastname = $request->lastname;
+        $owner->email = $request->email;
+        $owner->mobile = $request->mobile;
+        $owner->save();
+
+        $outlet = BusinessOutlet::where('owner_id', $owner->id)->orderByDesc('is_default')->first();
+        if ($outlet) {
+            $outlet->business_name = $request->business_name ?: $outlet->business_name;
+            $outlet->phone = $request->outlet_phone;
+            $outlet->email = $request->outlet_email;
+            $outlet->address = $request->address;
+            $outlet->city = $request->city;
+            $outlet->postal_code = $request->postal_code;
+            $outlet->description = $request->description;
+            $outlet->save();
+        }
+
+        if ($website) {
+            $website->update(['seo_title' => $request->tagline]);
+        }
+
+        if ($request->hasFile('logo_light')) {
+            $settings->logo_light = fileUploader($request->logo_light, getFilePath('logoIcon'));
+        }
+        $settings->social_links = array_filter([
+            'instagram' => $request->social_instagram,
+            'facebook' => $request->social_facebook,
+            'youtube' => $request->social_youtube,
+            'x' => $request->social_x,
+        ]);
+        $settings->save();
+
+        $notify[] = ['success', 'Vendor profile updated successfully!'];
+        return back()->withNotify($notify);
     }
 
     public function pagesIndex()
@@ -515,8 +1024,11 @@ class WebsiteBuilderController extends Controller
         $owner = authOwner();
         $page = WebsitePage::where('owner_id', $owner->id)->findOrFail($id);
         $website = VendorWebsite::where('owner_id', $owner->id)->with('activeModules')->first();
+        // S18: block editor state — parsed from the stored content
+        // (comment JSON, JSON array, or legacy HTML as one html block).
+        $blocks = $this->blocksFromContent($page->content);
 
-        return view('owner.website.pages.edit', compact('pageTitle', 'page', 'website'));
+        return view('owner.website.pages.edit', compact('pageTitle', 'page', 'website', 'blocks'));
     }
 
     public function updatePage(Request $request, $id)
@@ -528,6 +1040,7 @@ class WebsiteBuilderController extends Controller
             'title' => 'required|string|max:255',
             'slug' => 'nullable|alpha_dash|max:255|unique:website_pages,slug,' . $id,
             'content' => 'required|string',
+            'blocks_json' => 'nullable|string',
             'module_type' => 'nullable|string|in:hotel,restaurant,bar,banquet,resort',
             'featured_image' => 'nullable|image|max:2048',
             'seo_title' => 'nullable|string|max:255',
@@ -535,6 +1048,24 @@ class WebsiteBuilderController extends Controller
             'display_in_menu' => 'boolean',
             'is_published' => 'boolean',
         ]);
+
+        // S18: Save Draft / Publish buttons decide is_published; when
+        // the block editor posts blocks_json, the stored content is
+        // rebuilt server-side (comment JSON + rendered HTML) so the
+        // public blades keep rendering it unchanged.
+        $wasPublished = $page->is_published;
+        if ($request->has('publish_action')) {
+            $validated['is_published'] = $request->input('publish_action') === 'publish';
+        }
+        if (($validated['is_published'] ?? $page->is_published) && !$wasPublished && !$page->publish_date) {
+            $validated['publish_date'] = now();
+        }
+        if ($request->filled('blocks_json')) {
+            $blocks = json_decode($request->input('blocks_json'), true);
+            if (is_array($blocks)) {
+                $validated['content'] = $this->blocksToContent($blocks);
+            }
+        }
 
         if ($request->hasFile('featured_image')) {
             if ($page->featured_image) {
@@ -544,6 +1075,7 @@ class WebsiteBuilderController extends Controller
         }
 
         $validated['slug'] = $validated['slug'] ?: Str::slug($validated['title']);
+        unset($validated['blocks_json']);
         $page->update($validated);
 
         $notify[] = ['success', 'Page updated successfully!'];
@@ -578,7 +1110,7 @@ class WebsiteBuilderController extends Controller
 
         HotelFeature::create([
             'owner_id' => $owner->id,
-            'hotel_id' => $this->getHotelIdForOwner($owner),
+            'hotel_id' => $this->ownHotelId($owner),
             'name' => $validated['name'],
             'icon' => $validated['icon'] ?? 'las la-check',
             'description' => $validated['description'] ?? '',
@@ -638,7 +1170,7 @@ class WebsiteBuilderController extends Controller
 
         $testimonial = new Testimonial();
         $testimonial->owner_id = $owner->id;
-        $testimonial->hotel_id = $this->getHotelIdForOwner($owner) ?: 0;
+        $testimonial->hotel_id = $this->ownHotelId($owner) ?: 0;
         $testimonial->outlet_id = getCurrentOutletId() ?: 0;
         $testimonial->guest_name = $request->guest_name;
         $testimonial->guest_email = $request->guest_email;
@@ -717,7 +1249,7 @@ class WebsiteBuilderController extends Controller
 
         WebsiteSlider::create([
             'owner_id' => $owner->id,
-            'hotel_id' => $this->getHotelIdForOwner($owner),
+            'hotel_id' => $this->ownHotelId($owner),
             'name' => $validated['name'],
             'title' => $validated['title'] ?? null,
             'subtitle' => $validated['subtitle'] ?? null,
@@ -835,7 +1367,7 @@ class WebsiteBuilderController extends Controller
 
         WebsiteFaq::create([
             'owner_id' => $owner->id,
-            'hotel_id' => $this->getHotelIdForOwner($owner),
+            'hotel_id' => $this->ownHotelId($owner),
             'question' => $validated['question'],
             'answer' => $validated['answer'],
             'position' => $validated['position'] ?? 0,
@@ -893,7 +1425,7 @@ class WebsiteBuilderController extends Controller
 
         WebsiteBrand::create([
             'owner_id' => $owner->id,
-            'hotel_id' => $this->getHotelIdForOwner($owner),
+            'hotel_id' => $this->ownHotelId($owner),
             'name' => $request->name,
             'image' => $request->file('image')->store('website-brands', 'public'),
             'position' => $request->position ?? 0,
