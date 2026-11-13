@@ -27,6 +27,12 @@ class OwnerPermissionMiddleware
         }
 
         if (!Role::hasPermission()) {
+            // The profile page is the fallback target itself: gating it
+            // redirects staff without the profile permission back onto
+            // /vendor/profile forever (ERR_TOO_MANY_REDIRECTS). Let it through.
+            if ($request->route()?->getName() === 'owner.profile') {
+                return $next($request);
+            }
             return redirect()->route('owner.profile');
         }
         return $next($request);

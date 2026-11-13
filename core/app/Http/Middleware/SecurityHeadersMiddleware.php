@@ -71,11 +71,14 @@ class SecurityHeadersMiddleware
             // the modal iframe and its API calls must be allowed, otherwise
             // the vendor-site payment page can never open the modal in a
             // real browser (2026-11-13 §33b: script-src + frame-src blocked it).
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com https://cdnjs.cloudflare.com https://checkout.razorpay.com https://api.razorpay.com",
+            // Google Maps JS API: the key is fetched via /secure-config and the
+            // script injected from google-maps.js — without maps.googleapis.com
+            // here the script is CSP-blocked and Maps never loads on any page.
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com https://cdnjs.cloudflare.com https://checkout.razorpay.com https://api.razorpay.com https://maps.googleapis.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
             "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
             "img-src 'self' data: https: http:",
-            "connect-src 'self' https://api.pixelgo.live wss://*.pixelgo.live https://checkout.razorpay.com https://api.razorpay.com",
+            "connect-src 'self' https://api.pixelgo.live wss://*.pixelgo.live https://checkout.razorpay.com https://api.razorpay.com https://maps.googleapis.com",
             "frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com",
             "object-src 'none'",
             "base-uri 'self'",
