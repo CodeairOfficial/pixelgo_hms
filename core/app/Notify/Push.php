@@ -82,7 +82,12 @@ class Push extends NotifyProcess implements Notifiable
         $message = $this->getMessage();
         if ($message) {
             try {
-                $credentialsFilePath = getFilePath('pushConfig') . '/push_config.json';
+                // §34: getFilePath() returns a path relative to public/
+                // ('assets/admin'); resolve it against public_path() so
+                // the file is found whatever the PHP working directory is
+                // (under `php artisan serve` the CWD is the Laravel root,
+                // where 'assets/admin/push_config.json' does not exist).
+                $credentialsFilePath = public_path(getFilePath('pushConfig') . '/push_config.json');
                 $client = new \Google_Client();
                 $client->setAuthConfig($credentialsFilePath);
                 $client->addScope('https://www.googleapis.com/auth/firebase.messaging');
