@@ -475,7 +475,7 @@ class Booking extends Model
         $hourlyLimit = hotelSetting()->late_checkout_hourly_limit ?? 4;
         
         // Get room rate based on booking type
-        $roomRate = $this->booking_fare / max(1, $this->stayingDays());
+        $roomRate = $this->booking_daily_price / max(1, $this->stayingDays());
         
         if ($lateHours <= $hourlyLimit) {
             // Apply hourly charges
