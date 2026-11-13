@@ -68,6 +68,77 @@
 </section>
 @endif
 
+@if(!empty($resortActivities) && $resortActivities->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Activities</h2>
+        </div>
+        <div class="row g-4">
+            @foreach($resortActivities as $activity)
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ $activity->name }}</h5>
+                        <p class="text-muted small mb-0">{{ ucfirst($activity->type) }} @if($activity->price > 0) &middot; {{ showAmount($activity->price) }} {{ gs('cur_text') }} @else &middot; Free @endif</p>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+@if(!empty($resortPackages) && $resortPackages->count())
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Packages</h2>
+        </div>
+        <div class="row g-4">
+            @foreach($resortPackages as $package)
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ $package->name }}</h5>
+                        <p class="text-muted small mb-1">{{ $package->type_label }}</p>
+                        @if($package->timings)<p class="text-muted small mb-1">{{ $package->timings }}</p>@endif
+                        <p class="fw-bold mb-3">{{ showAmount($package->price) }} {{ gs('cur_text') }}</p>
+                        <a href="{{ route('vendor.book') }}" class="btn btn-sm btn--primary rounded-pill">Book Your Stay</a>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+@if(!empty($resortRooms) && $resortRooms->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Villas &amp; Rooms</h2>
+        </div>
+        <div class="row g-4">
+            @foreach($resortRooms as $resortRoom)
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ $resortRoom->name }}</h5>
+                        <p class="text-muted small mb-1">Sleeps {{ $resortRoom->total_adult }} adults @if($resortRoom->total_child) + {{ $resortRoom->total_child }} children @endif</p>
+                        <p class="fw-bold mb-3">{{ showAmount($resortRoom->daily_price) }} {{ gs('cur_text') }} / Night</p>
+                        <a href="{{ route('vendor.book', ['room_id' => $resortRoom->id]) }}" class="btn btn-sm btn--primary rounded-pill">Book Your Stay</a>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
 <!-- Features Section -->
 @php
     $features = \App\Models\HotelFeature::where('owner_id', $website->owner_id)

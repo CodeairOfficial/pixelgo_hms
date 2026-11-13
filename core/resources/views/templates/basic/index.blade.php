@@ -40,6 +40,29 @@
     </div>
 </section>
 
+<!-- S1 + S27: availability search bar (dates + guests) -->
+<section class="py-4" style="background:#fbfbf8;">
+    <div class="container">
+        <form action="{{ route('vendor.search') }}" method="GET" class="row g-2 align-items-end justify-content-center">
+            <div class="col-md-3">
+                <label class="form-label fw-bold" style="color:#18181b;">Check-In</label>
+                <input type="date" name="checkin" class="form-control" required min="{{ date('Y-m-d') }}" value="{{ request('checkin') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold" style="color:#18181b;">Check-Out</label>
+                <input type="date" name="checkout" class="form-control" required min="{{ date('Y-m-d', strtotime('+1 day')) }}" value="{{ request('checkout') }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label fw-bold" style="color:#18181b;">Guests</label>
+                <input type="number" name="adults" class="form-control" min="1" value="{{ request('adults', 2) }}" required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn w-100 fw-bold" style="background:#ff8204; color:#fff;">Search</button>
+            </div>
+        </form>
+    </div>
+</section>
+
 <!-- Business Modules Grid -->
 @if($modules && $modules->count())
 <section class="py-5">
@@ -139,7 +162,7 @@
                 @foreach($slider->images->take(4) as $image)
                 <div class="col-6 col-md-3">
                     <div class="card border-0 overflow-hidden">
-                        <img src="{{ $image->image ? asset('storage/' . $image->image) : asset('assets/images/placeholder.jpg') }}" 
+                        <img src="{{ $image->image ? asset('storage/' . $image->image) : asset('assets/images/default.png') }}" 
                              class="card-img-top" alt="{{ $slider->title }}" style="height: 200px; object-fit: cover;">
                     </div>
                 </div>

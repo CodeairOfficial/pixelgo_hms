@@ -17,16 +17,43 @@
                 <p class="lead mb-4">{{ $module->section_description ?? 'Host memorable events in our elegant banquet venues.' }}</p>
                 <div class="d-flex gap-3 flex-wrap">
                     <a href="{{ route('vendor.module.book', ['module' => 'banquet']) }}" class="btn btn-light btn-lg rounded-pill px-4">
-                        <i class="las la-calendar-check"></i> Book Event
+                        <i class="las la-calendar-check"></i> Send Enquiry
                     </a>
-                    <a href="{{ route('vendor.contact') }}" class="btn btn-outline-light btn-lg rounded-pill px-4">
-                        <i class="las la-phone"></i> Contact Us
+                    @php $callPhone = $outlets->first()?->phone ?? $website->owner?->mobile; @endphp
+                    @if($callPhone)
+                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $callPhone) }}" class="btn btn-outline-light btn-lg rounded-pill px-4">
+                        <i class="las la-phone"></i> Call Vendor: {{ $callPhone }}
                     </a>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+@if(!empty($venues) && $venues->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5"><h2 class="fw-bold">Our Banquet Halls</h2></div>
+        <div class="row g-4">
+            @foreach($venues as $venue)
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="las la-archway text-primary"></i> {{ $venue->name }}</h5>
+                        <p class="text-muted small mb-1">Capacity: {{ $venue->capacity }} guests</p>
+                        <p class="text-muted small">Hourly: {{ showAmount($venue->hourly_price) }} {{ gs('cur_text') }} &middot; Daily: {{ showAmount($venue->daily_price) }} {{ gs('cur_text') }}</p>
+                        <div class="mt-3">
+                            <a href="{{ route('vendor.module.book', ['module' => 'banquet', 'outlet' => $venue->outlet_id]) }}" class="btn btn-sm btn--primary rounded-pill">Send Enquiry</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
 
 @if($outlets && $outlets->count())
 <section class="py-5">

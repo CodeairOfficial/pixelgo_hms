@@ -4,14 +4,26 @@ namespace App\Http\Controllers\VendorWebsite;
 
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Guest\BookingController as GuestBookingController;
+use App\Lib\TaxHelper;
+use App\Models\Booking;
 use App\Models\BookingRequest;
+use App\Models\BarItem;
+use App\Models\EventVenue;
 use App\Models\Hotel;
+use App\Models\HotelSetting;
 use App\Models\OwnerBusinessSetting;
+use App\Models\ResortActivity;
+use App\Models\ResortPackage;
+use App\Models\Restaurant\RestaurantCategory;
+use App\Models\Restaurant\RestaurantItem;
 use App\Models\RoomType;
 use App\Models\VendorWebsite;
 use App\Models\VendorWebsiteModule;
 use App\Models\VendorWebsiteSection;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\Rule;
 use App\Services\VendorContext;
@@ -132,6 +144,31 @@ class VendorWebsiteController extends Controller
             'outlets' => $module->outlet_list,
             'businessName' => $this->moduleBusinessName($website, $module),
         ];
+
+        // Real menu/venue/activity data for the module's own property —
+        // the theme blades previously rendered outlets only.
+        if ($module->module === 'restaurant') {
+            $viewData['menuCategories'] = RestaurantCategory::where('hotel_id', $module->hotel_id)
+                ->where('is_active', true)->orderBy('name')->get();
+            // price > 0 excludes seeded rows whose name is a bare price.
+            $viewData['menuItems'] = RestaurantItem::where('hotel_id', $module->hotel_id)
+                ->where('is_active', true)->where('price', '>', 0)
+                ->with('group')->orderBy('category_id')->orderBy('name')->get();
+        } elseif ($module->module === 'bar') {
+            // Bar items carry no hotel_id in the seed, so scope by owner.
+            $viewData['barItems'] = BarItem::where('owner_id', $website->owner_id)
+                ->where('status', 1)->orderBy('category')->orderBy('name')->get();
+        } elseif ($module->module === 'banquet') {
+            $viewData['venues'] = EventVenue::where('hotel_id', $module->hotel_id)
+                ->where('status', 1)->orderBy('capacity')->get();
+        } elseif ($module->module === 'resort') {
+            $viewData['resortActivities'] = ResortActivity::where('hotel_id', $module->hotel_id)
+                ->active()->orderBy('name')->get();
+            $viewData['resortPackages'] = ResortPackage::where('hotel_id', $module->hotel_id)
+                ->active()->orderBy('price')->get();
+            $viewData['resortRooms'] = RoomType::where('hotel_id', $module->hotel_id)
+                ->where('status', 1)->orderBy('daily_price')->get();
+        }
 
         $viewMap = [
             'hotel' => 'theme::hotel',
@@ -285,11 +322,145 @@ class VendorWebsiteController extends Controller
     }
 
     /**
+     * S8 outlet selection: every active outlet of every active module
+     * of this website, searchable (?q=), one selectable (?outlet=).
+     * Single-property vendors skip this screen entirely.
+     * shortcut: selection is carried as a query param to the homepage
+     * / rooms list — it is not persisted per guest; store it on the
+     * guest profile when outlet-scoped booking lands.
+     */
+    public function outlets(Request $request)
+    {
+        $website = $this->vendorContext->getWebsite();
+        if (!$website) {
+            abort(404, 'Website not found');
+        }
+
+        $outlets = collect();
+        foreach ($website->activeModules as $module) {
+            foreach ($module->outlet_list as $outlet) {
+                $outlet->module_label = $module->label;
+                $outlet->module_slug = $module->module;
+                $outlets->push($outlet);
+            }
+        }
+
+        if ($outlets->count() <= 1) {
+            return redirect()->route('vendor.home');
+        }
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $outlets = $outlets->filter(
+                fn ($o) => str_contains(strtolower($o->name ?? ''), strtolower($search))
+            )->values();
+        }
+
+        return view('vendor-sites.outlets', [
+            'pageTitle' => 'Choose a Location',
+            'website' => $website,
+            'outlets' => $outlets,
+            'selectedOutlet' => $request->query('outlet'),
+            'search' => $search,
+        ]);
+    }
+
+    /**
+     * S27 search / availability results. Room availability reuses
+     * Guest\BookingController::availableRoomCount (real BookedRoom
+     * inventory, same check as /booking/availability); module rows
+     * come from this website's active flags, never invented data.
+     * No dates yet = the search form only; no matching rooms = the
+     * No Result state.
+     */
+    public function search(Request $request)
+    {
+        $website = $this->vendorContext->getWebsite();
+        $hotel = $this->vendorContext->getHotel();
+        if (!$hotel) {
+            abort(404, 'No hotel configured');
+        }
+
+        $checkin = $request->query('checkin');
+        $checkout = $request->query('checkout');
+        $adults = max(1, (int) ($request->query('adults', 1) ?: 1));
+        $outletId = $request->query('outlet') ?: null;
+
+        $results = null;
+        $noResult = false;
+        $dateError = null;
+
+        if ($checkin && $checkout) {
+            $checkIn = Carbon::parse($checkin);
+            $checkOut = Carbon::parse($checkout);
+            if ($checkOut->lte($checkIn)) {
+                $dateError = 'Check-out must be after check-in.';
+            } else {
+                $rangeEnd = $checkOut->copy()->subDay();
+                $checker = new GuestBookingController;
+                $roomTypes = RoomType::where('hotel_id', $hotel->id)
+                    ->where('status', 1)
+                    ->where('total_adult', '>=', $adults)
+                    ->when($outletId, fn ($q) => $q->where('outlet_id', $outletId))
+                    ->orderBy('daily_price')
+                    ->get();
+
+                $rooms = [];
+                foreach ($roomTypes as $roomType) {
+                    $rooms[] = [
+                        'roomType' => $roomType,
+                        'available' => $checker->availableRoomCount($roomType, 'daily', $checkIn, $checkOut, $rangeEnd),
+                    ];
+                }
+
+                $activeModules = $website->activeModules;
+                $modules = [];
+                foreach (['hotel', 'restaurant', 'bar', 'banquet', 'resort'] as $module) {
+                    $found = $activeModules->firstWhere('module', $module);
+                    $modules[] = [
+                        'module' => $module,
+                        'label' => $found?->label ?? ucfirst($module),
+                        'active' => (bool) $found,
+                    ];
+                }
+
+                $results = ['rooms' => $rooms, 'modules' => $modules];
+                $noResult = empty($rooms);
+            }
+        }
+
+        return view('theme::search', [
+            'pageTitle' => 'Search Availability',
+            'website' => $website,
+            'hotel' => $hotel,
+            'outlets' => $this->outletsForHotel($website, $hotel),
+            'selectedOutlet' => $outletId,
+            'checkin' => $checkin,
+            'checkout' => $checkout,
+            'adults' => $adults,
+            'results' => $results,
+            'noResult' => $noResult,
+            'dateError' => $dateError,
+        ]);
+    }
+
+    /**
      * Booking page
      *
      * Group 10: $subdomain first - Laravel passes route params
      * positionally and the domain param precedes {room_id?} (see
      * roomDetail()).
+     *
+     * S12: this is the real booking entry, not a stub. With a room it
+     * shows the room, a 1-night price breakup (nightly fare, discount,
+     * GST at the tiered rate — the exact total is priced server-side
+     * when the selection is saved), the logged-in guest's details
+     * prefilled, and the booking form that posts to the real
+     * Guest\BookingController::saveSelection flow (anonymous guests
+     * get their selection stashed, log in, and resume at checkout).
+     * A selection already in the session shows its real pending
+     * booking + a Continue to Checkout link. Without a room it stays
+     * the room search form.
      */
     public function book($subdomain, $roomId = null)
     {
@@ -303,6 +474,25 @@ class VendorWebsiteController extends Controller
         }
 
         $outlets = $this->outletsForHotel($website, $hotel);
+        $guest = Auth::guard('guest')->user();
+
+        $pendingBooking = null;
+        $selection = session('guest_booking_selection');
+        if ($roomType && $selection && (int) ($selection['room_type_id'] ?? 0) === $roomType->id) {
+            $pendingBooking = Booking::where('id', $selection['booking_id'] ?? 0)
+                ->where('status', Status::BOOKING_PENDING)
+                ->first();
+        }
+
+        $nightly = 0.0;
+        $discount = 0.0;
+        $gstRate = 0.0;
+        if ($roomType) {
+            $nightly = (float) $roomType->daily_price;
+            $discount = (float) ($roomType->discount ?? 0);
+            $hotelSetting = HotelSetting::where('owner_id', $website->owner_id)->first();
+            $gstRate = TaxHelper::computeRoomGstRate($nightly, (float) ($hotelSetting->tax_percentage ?? 18));
+        }
 
         return view('theme::book', [
             'pageTitle' => $pageTitle,
@@ -311,6 +501,12 @@ class VendorWebsiteController extends Controller
             'hotel' => $hotel,
             'outlets' => $outlets,
             'selectedOutlet' => request('outlet'),
+            'guest' => $guest,
+            'pendingBooking' => $pendingBooking,
+            'selection' => $selection,
+            'nightly' => $nightly,
+            'discount' => $discount,
+            'gstRate' => $gstRate,
         ]);
     }
 
@@ -453,6 +649,13 @@ class VendorWebsiteController extends Controller
     public function page($subdomain, $slug)
     {
         $website = $this->vendorContext->getWebsite();
+
+        // No vendor website resolves for this host (e.g. the bare main
+        // domain): a CMS page cannot exist here — 404, never a 500 on
+        // a null $website->owner_id.
+        if (!$website) {
+            abort(404);
+        }
 
         $page = \App\Models\WebsitePage::where('owner_id', $website->owner_id)
             ->where('slug', $slug)

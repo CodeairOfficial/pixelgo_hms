@@ -34,6 +34,11 @@ $vendorRoutes = function () {
     Route::get('/rooms', [VendorWebsiteController::class, 'rooms'])->name('vendor.rooms');
     Route::get('/rooms/{slug}', [VendorWebsiteController::class, 'roomDetail'])->name('vendor.room.detail');
 
+    // S8 outlet selection + S27 search (before the /{slug} catch-all:
+    // both would otherwise be swallowed by page() and 404).
+    Route::get('/outlets', [VendorWebsiteController::class, 'outlets'])->name('vendor.outlets');
+    Route::get('/search', [VendorWebsiteController::class, 'search'])->name('vendor.search');
+
     // Static pages
     Route::get('/about', [VendorWebsiteController::class, 'about'])->name('vendor.about');
     Route::get('/contact', [VendorWebsiteController::class, 'contact'])->name('vendor.contact');
@@ -48,11 +53,20 @@ $vendorRoutes = function () {
     Route::post('/guest/register', [GuestAuthController::class, 'register'])->name('vendor.guest.register.post');
     Route::post('/guest/logout', [GuestAuthController::class, 'logout'])->name('vendor.guest.logout');
 
+    // S11 forgot / reset password (guests broker, see config/auth.php)
+    Route::get('/guest/forgot-password', [GuestAuthController::class, 'showForgotPassword'])->name('vendor.guest.password.request');
+    Route::post('/guest/forgot-password', [GuestAuthController::class, 'sendResetLink'])->name('vendor.guest.password.email');
+    Route::get('/guest/reset-password/{token}', [GuestAuthController::class, 'showResetForm'])->name('vendor.guest.password.reset');
+    Route::post('/guest/reset-password/{token}', [GuestAuthController::class, 'resetPassword'])->name('vendor.guest.password.update');
+
     // Guest Dashboard (protected)
     Route::middleware('auth:guest')->prefix('guest')->name('vendor.guest.')->group(function () {
         Route::get('/dashboard', [GuestDashboardController::class, 'dashboard'])->name('dashboard');
         Route::get('/bookings', [GuestDashboardController::class, 'bookings'])->name('bookings');
         Route::get('/booking/{id}', [GuestDashboardController::class, 'bookingDetail'])->name('booking.detail');
+        // S13: guest cancels their own booking (mirrors the API
+        // UserController::cancelBooking rules for the guest guard).
+        Route::post('/booking/{id}/cancel', [GuestDashboardController::class, 'cancelBooking'])->name('booking.cancel');
         Route::get('/profile', [GuestDashboardController::class, 'profile'])->name('profile');
         Route::post('/profile', [GuestDashboardController::class, 'updateProfile'])->name('profile.update');
         // Group 10 (FA-195/205): reviews() + submitReview() existed
@@ -70,8 +84,12 @@ $vendorRoutes = function () {
     // generate the same /guest-preview URL.
     Route::get('/guest-preview', [GuestDashboardController::class, 'index'])->middleware('auth:guest')->name('guest.preview');
 
-    // CMS page catch-all (must be last)
-    Route::get('/{slug}', [VendorWebsiteController::class, 'page'])->name('vendor.page');
+    // CMS page catch-all (must be last). sw.js / manifest.json are
+    // real top-level routes in web.php (PWA): the catch-all must not
+    // swallow them, or the service-worker fetch 500s on a null website.
+    Route::get('/{slug}', [VendorWebsiteController::class, 'page'])
+        ->where('slug', '^(?!sw\.js$|manifest\.json$).*$')
+        ->name('vendor.page');
 };
 
 // Group 10: the custom-domain group MUST register FIRST. Both groups

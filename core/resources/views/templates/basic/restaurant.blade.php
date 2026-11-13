@@ -18,10 +18,39 @@
                 <a href="{{ route('vendor.module.book', ['module' => 'restaurant']) }}" class="btn btn-light btn-lg rounded-pill px-4">
                     <i class="las la-calendar-check"></i> Book a Table
                 </a>
+                @if(!auth()->guard('guest')->check())
+                    <p class="mt-3 mb-0 small">Guest login is required to book a table — <a href="{{ route('vendor.guest.login') }}" class="text-white text-decoration-underline">sign in</a> or <a href="{{ route('vendor.guest.register') }}" class="text-white text-decoration-underline">create a guest account</a>.</p>
+                @endif
             </div>
         </div>
     </div>
 </section>
+
+@if(!empty($menuCategories) && $menuCategories->count() && !empty($menuItems) && $menuItems->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Our Menu</h2>
+        </div>
+        @foreach($menuCategories as $menuCategory)
+            @php $categoryItems = $menuItems->where('category_id', $menuCategory->id); @endphp
+            @if($categoryItems->count())
+            <h3 class="fw-bold mt-4 mb-3">{{ $menuCategory->name }}</h3>
+            <div class="row g-3">
+                @foreach($categoryItems as $menuItem)
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-between border-bottom py-2">
+                        <span>{{ $menuItem->name }} @if($menuItem->group)<span class="badge bg--success ms-1">{{ $menuItem->group->name }}</span>@endif</span>
+                        <strong class="text-nowrap ms-3">{{ showAmount($menuItem->price) }} {{ gs('cur_text') }}</strong>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+            @endif
+        @endforeach
+    </div>
+</section>
+@endif
 
 @if($outlets && $outlets->count())
 <section class="py-5">

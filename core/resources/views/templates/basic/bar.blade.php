@@ -52,4 +52,28 @@
     </div>
 </section>
 @endif
+
+@if(!empty($barItems) && $barItems->count())
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5"><h2 class="fw-bold">Drinks Menu</h2></div>
+        @foreach($barItems->groupBy('category') as $drinkCategory => $drinks)
+            <h3 class="fw-bold mt-4 mb-3">{{ $drinkCategory ?: 'Drinks' }}</h3>
+            <div class="row g-3">
+                @foreach($drinks as $drink)
+                <div class="col-md-6">
+                    <div class="d-flex justify-content-between border-bottom py-2">
+                        <span>{{ $drink->name }}</span>
+                        <strong class="text-nowrap ms-3">{{ showAmount($drink->price) }} {{ gs('cur_text') }}</strong>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        @endforeach
+        <div class="text-center mt-5">
+            <a href="{{ route('vendor.module.book', ['module' => 'bar']) }}" class="btn btn--primary btn-lg rounded-pill px-4">Book a Table</a>
+        </div>
+    </div>
+</section>
+@endif
 @endsection
