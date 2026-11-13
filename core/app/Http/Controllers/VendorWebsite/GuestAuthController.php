@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\VendorWebsite;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Guest\BookingController;
 use App\Models\Guest;
 use App\Services\VendorContext;
 use Illuminate\Http\Request;
@@ -59,6 +60,17 @@ class GuestAuthController extends Controller
 
         Auth::guard('guest')->login($guest);
 
+        // A room selection stashed before login becomes a real pending
+        // booking now, and the guest lands on its checkout page instead
+        // of the dashboard. No pending selection: the old landing.
+        // NOTE: redirect by path, not route('guest.booking.checkout'):
+        // that name is also on POST /guest/booking/check-out/{id}
+        // (registered later, so it owns the name) and generating it
+        // without an id throws UrlGenerationException.
+        if (BookingController::resumePendingSelection($guest)) {
+            return redirect('/booking/checkout');
+        }
+
         return redirect()->intended(route('guest.preview'));
     }
 
@@ -73,13 +85,14 @@ class GuestAuthController extends Controller
 
     public function register(Request $request)
     {
+        // One name field, no password confirmation: the guest record
+        // stores a single name, and the extra field was the only thing
+        // standing between a guest and their booking.
         $validated = $request->validate([
-            'firstname' => 'required|string|max:255',
-            'lastname' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
             'email' => ['required', 'email'],
             'phone' => 'nullable|string|max:20',
             'password' => ['required', Password::defaults()],
-            'password_confirmation' => 'required|same:password',
         ]);
 
         $hotelId = $this->vendorContext->getHotelId();
@@ -100,7 +113,7 @@ class GuestAuthController extends Controller
             ])->onlyInput('email');
         }
 
-        $name = trim($validated['firstname'] . ' ' . ($validated['lastname'] ?? ''));
+        $name = trim($validated['name']);
 
         if ($existing) {
             $existing->update([
@@ -122,6 +135,14 @@ class GuestAuthController extends Controller
         }
 
         Auth::guard('guest')->login($guest);
+
+        // Same resume as login: a stashed selection becomes a pending
+        // booking and the guest lands on its checkout page.
+        // (Path redirect, not route('guest.booking.checkout'): that
+        // name is owned by POST /guest/booking/check-out/{id}.)
+        if (BookingController::resumePendingSelection($guest)) {
+            return redirect('/booking/checkout')->with('success', 'Registration successful! Welcome!');
+        }
 
         return redirect()->route('guest.preview')->with('success', 'Registration successful! Welcome!');
     }

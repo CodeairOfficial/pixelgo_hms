@@ -16,6 +16,10 @@
                         <p class="mb-0" style="color: rgba(237,232,223,0.7); font-size: 0.95rem;">Sign in to your vendor site account.</p>
                     </div>
 
+                    @if(session('guest_pending_selection'))
+                        <div class="mb-4 text-center" style="color:#C9A84C; font-size: 0.95rem;">Log in to continue your booking, your room and dates are saved.</div>
+                    @endif
+
                     <form method="POST" action="{{ route('vendor.guest.login.post') }}">
                         @csrf
                         <div class="mb-4">

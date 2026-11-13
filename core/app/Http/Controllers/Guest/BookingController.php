@@ -8,6 +8,7 @@ use App\Lib\TaxHelper;
 use App\Models\BookedRoom;
 use App\Models\Booking;
 use App\Models\BookingRequestDetail;
+use App\Models\Guest;
 use App\Models\HotelSetting;
 use App\Models\Room;
 use App\Models\RoomType;
@@ -407,6 +408,72 @@ class BookingController extends Controller
         return true;
     }
 
+    /**
+     * The checkout session payload for a pending booking: the shape
+     * checkoutData() and the checkout blade read. Built once here so
+     * saveSelection() and resumePendingSelection() cannot drift apart.
+     */
+    public static function sessionPayload(Booking $booking, array $input, RoomType $roomType): array
+    {
+        return [
+            'booking_id' => $booking->id,
+            'booking_number' => $booking->booking_number,
+            'booking_type' => $input['booking_type'],
+            'room_type_id' => $roomType->id,
+            'room_type_name' => $roomType->name,
+            'rooms' => (int) $input['rooms'],
+            'checkin_date' => $input['checkin_date'] ?? null,
+            'checkout_date' => $input['checkout_date'] ?? null,
+            'checkin_time' => $input['checkin_time'] ?? null,
+            'checkout_time' => $input['checkout_time'] ?? null,
+            'duration_months' => $input['duration_months'] ?? null,
+            'price' => (float) $booking->total_amount,
+            'tax_charge' => (float) $booking->tax_charge,
+            'total_discount' => (float) $booking->total_discount,
+        ];
+    }
+
+    /**
+     * Finish a selection stashed by saveSelection() once the guest has
+     * logged in or registered: create the pending booking under their
+     * guest id and put the checkout session payload in place. Returns
+     * the booking, or null when nothing was pending (or the selection
+     * can no longer be honoured — rooms gone; the guest re-picks).
+     * shortcut: a stale selection is dropped silently, the guest is not
+     * told why; add a flash notice if guests report losing selections.
+     */
+    public static function resumePendingSelection(Guest $guest): ?Booking
+    {
+        $pending = session()->get('guest_pending_selection');
+        if (!$pending) {
+            return null;
+        }
+        session()->forget('guest_pending_selection');
+
+        try {
+            $roomType = RoomType::where('owner_id', getOwnerParentId())->findOrFail($pending['room_type_id']);
+            $booking = static::createPendingBooking(
+                $pending,
+                [
+                    'name' => $guest->name,
+                    'email' => $guest->email,
+                    'phone' => $guest->mobile,
+                ],
+                getOwnerParentId(),
+                getCurrentHotelId(),
+                $guest->id,
+                null
+            );
+            session()->put('guest_booking_selection', static::sessionPayload($booking, $pending, $roomType));
+
+            return $booking;
+        } catch (\Throwable $e) {
+            \Log::info('Guest pending booking could not be resumed: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
     public function saveSelection(Request $request)
     {
         $request->validate([
@@ -420,9 +487,31 @@ class BookingController extends Controller
             'duration_months' => 'required_if:booking_type,monthly|integer|min:1'
         ]);
 
+        // Anonymous booking is not allowed: bookings.guest_id is NOT
+        // NULL, so creating one here 500d. Stash the validated
+        // selection and send the guest to log in / register; the
+        // booking is created under their id right after login
+        // (see resumePendingSelection). The fetch caller on the
+        // booking page gets a 401 JSON instead of a redirect, because
+        // fetch follows redirects and would hand it the login HTML.
+        $guest = auth('guest')->user();
+        if (!$guest) {
+            $selection = $request->only(['booking_type', 'room_type_id', 'rooms', 'checkin_date', 'checkout_date', 'checkin_time', 'checkout_time', 'duration_months', 'total_adult', 'total_child']);
+            session()->put('guest_pending_selection', $selection);
+
+            if ($request->expectsJson() || $request->isJson()) {
+                return response()->json([
+                    'success' => false,
+                    'login_required' => true,
+                    'login_url' => route('vendor.guest.login'),
+                ], 401);
+            }
+
+            return redirect()->route('vendor.guest.login');
+        }
+
         $roomType = RoomType::currentOwner()->findOrFail($request->room_type_id);
 
-        $guest = auth('guest')->user();
         $user = auth('web')->user();
         $contact = [
             'name' => $guest->name ?? $user->fullname ?? 'Guest',
@@ -451,22 +540,7 @@ class BookingController extends Controller
             $existing
         );
 
-        session()->put('guest_booking_selection', [
-            'booking_id' => $booking->id,
-            'booking_number' => $booking->booking_number,
-            'booking_type' => $request->booking_type,
-            'room_type_id' => $roomType->id,
-            'room_type_name' => $roomType->name,
-            'rooms' => (int) $request->rooms,
-            'checkin_date' => $request->checkin_date,
-            'checkout_date' => $request->checkout_date,
-            'checkin_time' => $request->checkin_time,
-            'checkout_time' => $request->checkout_time,
-            'duration_months' => $request->duration_months,
-            'price' => (float) $booking->total_amount,
-            'tax_charge' => (float) $booking->tax_charge,
-            'total_discount' => (float) $booking->total_discount,
-        ]);
+        session()->put('guest_booking_selection', static::sessionPayload($booking, $request->only(['booking_type', 'room_type_id', 'rooms', 'checkin_date', 'checkout_date', 'checkin_time', 'checkout_time', 'duration_months']), $roomType));
 
         return response()->json([
             'success' => true,

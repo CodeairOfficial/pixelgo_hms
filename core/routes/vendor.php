@@ -62,6 +62,14 @@ $vendorRoutes = function () {
         Route::post('/reviews', [GuestDashboardController::class, 'submitReview'])->name('reviews.submit');
     });
 
+    // Guest dashboard preview. Registered here BEFORE the /{slug}
+    // catch-all below: on vendor hosts the catch-all would otherwise
+    // swallow /guest-preview first and 404 (page() firstOrFail on a
+    // missing CMS page), which is where every login/register
+    // redirect lands. The main-domain copy stays in web.php; both
+    // generate the same /guest-preview URL.
+    Route::get('/guest-preview', [GuestDashboardController::class, 'index'])->middleware('auth:guest')->name('guest.preview');
+
     // CMS page catch-all (must be last)
     Route::get('/{slug}', [VendorWebsiteController::class, 'page'])->name('vendor.page');
 };

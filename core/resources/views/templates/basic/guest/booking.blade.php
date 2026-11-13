@@ -121,6 +121,10 @@
                     const token = document.querySelector('#bookingForm input[name=_token]').value;
                     const r = await fetch('/booking/selection', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify(payload) });
                     const j = await r.json();
+                    // Anonymous guests get 401 + login_url (no anonymous
+                    // booking): send them to log in, the selection is
+                    // stashed in session and resumes after login.
+                    if (j.login_url) { window.location.href = j.login_url; return; }
                     if (j.success) window.location.href = '/booking/checkout';
                 };
                 body.appendChild(h);
