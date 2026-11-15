@@ -1028,7 +1028,7 @@ class DemoDataSeeder extends Seeder
     private function createWhatsApp()
     {
         try {
-            DB::table('wa_settings')->insertOrIgnore(['owner_id' => $this->oid, 'phone_number_id' => '123456789', 'access_token' => 'demo_token', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('wa_settings')->insertOrIgnore(['owner_id' => $this->oid, 'phone_number_id' => '123456789', 'access_token' => encrypt('demo_token'), 'created_at' => now(), 'updated_at' => now()]);
         } catch (\Exception $e) {}
     }
 

@@ -173,6 +173,12 @@ class GstReportController extends Controller
         $ownerId = $this->ownerId();
 
         // 1. Hotel Bookings
+        // NOTE (GST position, decided): credit notes (gst_credit_notes)
+        // are intentionally NOT netted off here. The Section 34(2)
+        // proviso bars any output-tax reduction where the tax incidence
+        // was passed on to the guest — on a cancelled B2C booking the GST
+        // is retained, so the original invoice stands as filed. Never
+        // declare a credit note in this report (see CN-2627-000001).
         $bookings = Booking::where('owner_id', $ownerId)
             ->whereBetween('created_at', [$from, $to])
             ->where('status', '!=', 0)
@@ -272,7 +278,7 @@ class GstReportController extends Controller
                 $gross = (float) $rb->total_amount;
                 $invoices[] = [
                     'type' => 'resort',
-                    'invoice_number' => $rb->gst_invoice_number ?: $rb->booking_number,
+                    'invoice_number' => ($rb->gst_invoice_number ?? null) ?: ($rb->booking_number ?? ('RESORT-' . $rb->id)),
                     'date' => Carbon::parse($rb->created_at),
                     'taxable_value' => $taxable,
                     'tax_amount' => $tax,
@@ -302,7 +308,7 @@ class GstReportController extends Controller
                 $gross = (float) $eb->total_amount;
                 $invoices[] = [
                     'type' => 'event',
-                    'invoice_number' => $eb->gst_invoice_number ?: $eb->booking_number,
+                    'invoice_number' => ($eb->gst_invoice_number ?? null) ?: ($eb->booking_number ?? ('EVENT-' . $eb->id)),
                     'date' => Carbon::parse($eb->created_at),
                     'taxable_value' => $taxable,
                     'tax_amount' => $tax,

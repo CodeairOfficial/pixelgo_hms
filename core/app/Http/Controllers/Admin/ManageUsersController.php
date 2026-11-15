@@ -201,7 +201,10 @@ class ManageUsersController extends Controller
     public function login($id)
     {
         Auth::loginUsingId($id);
-        return to_route('user.home');
+        // 'user.home' was never a defined route (the customer user home was
+        // swept with the user.* routes), so login-as-user 500'd here. The
+        // logged-in user lands on the site home. Fixed 2026-11-15, verified live.
+        return redirect('/');
     }
 
     public function status(Request $request, $id)

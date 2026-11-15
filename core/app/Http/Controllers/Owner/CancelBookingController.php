@@ -31,7 +31,10 @@ class CancelBookingController extends Controller
         // the cancellation fee the hotel keeps. A failed refund leaves the
         // booking untouched so the owner can retry instead of losing the
         // guest's money.
-        $refundAmount = max(0, (clone $bookedRooms)->sum('fare') + (clone $bookedRooms)->sum('tax_charge') - (clone $bookedRooms)->sum('cancellation_fee'));
+        // GST position (decided): on cancel the refund is the principal
+        // (fare) only — the GST component is retained per policy and is
+        // never refunded, so room tax is NOT in the refundable sum.
+        $refundAmount = max(0, (clone $bookedRooms)->sum('fare') - (clone $bookedRooms)->sum('cancellation_fee'));
         try {
             $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking, $refundAmount);
         } catch (\App\Services\RazorpayVerifyException $e) {
@@ -41,12 +44,12 @@ class CancelBookingController extends Controller
 
         $cancelledCgst = (clone $bookedRooms)->sum('cgst_amount');
         $cancelledSgst = (clone $bookedRooms)->sum('sgst_amount');
-        
+
         $booking->cancellation_fee += (clone $bookedRooms)->sum('cancellation_fee');
-        $booking->booking_daily_price  -= (clone $bookedRooms)->sum('fare');
-        $booking->tax_charge -= (clone $bookedRooms)->sum('tax_charge');
-        $booking->cgst_amount -= $cancelledCgst;
-        $booking->sgst_amount -= $cancelledSgst;
+        // GST kept: do NOT decrement booking_daily_price / tax_charge /
+        // cgst_amount / sgst_amount on a full cancel. The row keeps fare +
+        // tax so the GST report still shows the filed invoice
+        // (taxable 2,000, tax 360) instead of taxable 0 with tax 360.
 
         $booking->status = Status::BOOKING_CANCELED;
         $booking->save();
@@ -86,7 +89,7 @@ class CancelBookingController extends Controller
 
         $notify[] = ['success', 'Booking canceled successfully'];
         if (!empty($refund)) {
-            $notify[] = ['success', 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days.'];
+            $notify[] = ['success', 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days. Only the room fare is refunded; the GST component is retained as per policy and is not refunded.'];
         }
         return to_route('owner.booking.all')->withNotify($notify);
     }
@@ -112,7 +115,10 @@ class CancelBookingController extends Controller
         // Group 3 (FA-060): refund the cancelled date's portion through
         // Razorpay FIRST, net of the cancellation fee. A failed refund
         // leaves the booking untouched.
-        $refundAmount = max(0, (clone $bookedRooms)->sum('fare') + (clone $bookedRooms)->sum('tax_charge') - (clone $bookedRooms)->sum('cancellation_fee'));
+        // GST position (decided): on cancel the refund is the principal
+        // (fare) only — the GST component is retained per policy and is
+        // never refunded, so room tax is NOT in the refundable sum.
+        $refundAmount = max(0, (clone $bookedRooms)->sum('fare') - (clone $bookedRooms)->sum('cancellation_fee'));
         try {
             $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking, $refundAmount);
         } catch (\App\Services\RazorpayVerifyException $e) {
@@ -124,10 +130,15 @@ class CancelBookingController extends Controller
         $cancelledSgst = (clone $bookedRooms)->sum('sgst_amount');
 
         $booking->cancellation_fee += (clone $bookedRooms)->sum('cancellation_fee');
-        $booking->booking_daily_price  -= (clone $bookedRooms)->sum('fare');
-        $booking->tax_charge -= (clone $bookedRooms)->sum('tax_charge');
-        $booking->cgst_amount -= $cancelledCgst;
-        $booking->sgst_amount -= $cancelledSgst;
+        // Decrement only while the booking survives (partial cancel). When
+        // this is the last date the booking is fully cancelled: GST kept,
+        // so the row keeps fare + tax (see cancelFullBooking).
+        if ($bookedForOtherDates) {
+            $booking->booking_daily_price  -= (clone $bookedRooms)->sum('fare');
+            $booking->tax_charge -= (clone $bookedRooms)->sum('tax_charge');
+            $booking->cgst_amount -= $cancelledCgst;
+            $booking->sgst_amount -= $cancelledSgst;
+        }
 
         if (!$bookedForOtherDates) {
             $booking->status = Status::BOOKING_CANCELED;
@@ -172,7 +183,7 @@ class CancelBookingController extends Controller
 
         $notify[] = ['success', 'Booking canceled successfully'];
         if (!empty($refund)) {
-            $notify[] = ['success', 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days.'];
+            $notify[] = ['success', 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days. Only the room fare is refunded; the GST component is retained as per policy and is not refunded.'];
         }
         return back()->withNotify($notify);
     }
@@ -200,7 +211,10 @@ class CancelBookingController extends Controller
         // Group 3 (FA-060): refund this room's portion through Razorpay
         // FIRST, net of the cancellation fee. A failed refund leaves the
         // booking untouched.
-        $refundAmount = max(0, $bookedRoom->fare + $bookedRoom->tax_charge - $bookedRoom->cancellation_fee);
+        // GST position (decided): on cancel the refund is the principal
+        // (fare) only — the GST component is retained per policy and is
+        // never refunded, so room tax is NOT in the refundable sum.
+        $refundAmount = max(0, $bookedRoom->fare - $bookedRoom->cancellation_fee);
         try {
             $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking, $refundAmount);
         } catch (\App\Services\RazorpayVerifyException $e) {
@@ -209,10 +223,15 @@ class CancelBookingController extends Controller
         }
 
         $booking->cancellation_fee += $bookedRoom->cancellation_fee;
-        $booking->booking_daily_price -= $bookedRoom->fare;
-        $booking->tax_charge -= $bookedRoom->tax_charge;
-        $booking->cgst_amount -= $bookedRoom->cgst_amount;
-        $booking->sgst_amount -= $bookedRoom->sgst_amount;
+        // Decrement only while other rooms survive (partial cancel). When
+        // this is the last room the booking is fully cancelled: GST kept,
+        // so the row keeps fare + tax (see cancelFullBooking).
+        if ($anotherBookedRooms) {
+            $booking->booking_daily_price -= $bookedRoom->fare;
+            $booking->tax_charge -= $bookedRoom->tax_charge;
+            $booking->cgst_amount -= $bookedRoom->cgst_amount;
+            $booking->sgst_amount -= $bookedRoom->sgst_amount;
+        }
 
         if (!$anotherBookedRooms) {
             $booking->status = Status::BOOKING_CANCELED;
@@ -251,7 +270,7 @@ class CancelBookingController extends Controller
 
         $notify[] = ['success', 'Room canceled successfully'];
         if (!empty($refund)) {
-            $notify[] = ['success', 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days.'];
+            $notify[] = ['success', 'Refund initiated with Razorpay. Refunds typically take 5 to 7 business days. Only the room fare is refunded; the GST component is retained as per policy and is not refunded.'];
         }
         return back()->withNotify($notify);
     }

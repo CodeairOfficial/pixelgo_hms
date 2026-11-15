@@ -120,6 +120,10 @@
         @foreach($cmsPages as $pg)
           <li><a href="{{ route('vendor.page', ['slug' => $pg->slug]) }}">{{ $pg->title }}</a></li>
         @endforeach
+        {{-- S16: policy pages are published but display_in_menu=false, so the CMS loop above never lists them — link them directly, same as the vendor-sites footer. --}}
+        <li><a href="{{ route('vendor.page', ['slug' => 'privacy-policy']) }}">Privacy Policy</a></li>
+        <li><a href="{{ route('vendor.page', ['slug' => 'terms-of-service']) }}">Terms of Service</a></li>
+        <li><a href="{{ route('vendor.page', ['slug' => 'refund-cancellation']) }}">Refund & Cancellation</a></li>
         <li><a href="{{ route('vendor.contact') }}">Contact</a></li>
       </ul>
     </div>

@@ -137,6 +137,18 @@
         </div>
     </div>
 </section>
+@else
+{{-- S7: hotel 58 (Serenity Resort & Spa) has 0 room types and 0 rooms, so
+     there is nothing real to list. Honest empty state — never another
+     hotel's rooms passed off as this resort's. --}}
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold">Villas &amp; Rooms</h2>
+        </div>
+        <p class="text-center text-muted mb-0">No villas or rooms are listed for this resort yet. Please check back soon or contact us for stays.</p>
+    </div>
+</section>
 @endif
 
 <!-- Features Section -->

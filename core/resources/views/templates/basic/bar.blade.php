@@ -76,4 +76,14 @@
     </div>
 </section>
 @endif
+
+{{-- S5 Happy Hours: no data source exists (no happy_hours / offers table,
+     and bar_items carry no offer fields), so this renders an honest empty
+     state — never invented hours, prices or discounts. --}}
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-4"><h2 class="fw-bold">Happy Hours</h2></div>
+        <p class="text-center text-muted mb-0">No happy-hour offers are listed at the moment. Please check back soon or ask our team at the bar.</p>
+    </div>
+</section>
 @endsection

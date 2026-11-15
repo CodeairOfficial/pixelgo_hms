@@ -64,9 +64,9 @@
                 @foreach($col2Menus as $menu)
                     <li style="margin-bottom:10px;"><a href="{{ $menu->target_value }}" style="color:var(--text-muted); text-decoration:none;"><i class="fa-solid fa-chevron-right me-2" style="font-size:0.75rem; color:var(--accent-gold);"></i> {{ $menu->title }}</a></li>
                 @endforeach
-                <li style="margin-bottom:10px;"><a href="#" style="color:var(--text-muted); text-decoration:none;"><i class="fa-solid fa-chevron-right me-2" style="font-size:0.75rem; color:var(--accent-gold);"></i> Privacy Policy</a></li>
-                <li style="margin-bottom:10px;"><a href="#" style="color:var(--text-muted); text-decoration:none;"><i class="fa-solid fa-chevron-right me-2" style="font-size:0.75rem; color:var(--accent-gold);"></i> Terms of Service</a></li>
-                <li style="margin-bottom:10px;"><a href="#" style="color:var(--text-muted); text-decoration:none;"><i class="fa-solid fa-chevron-right me-2" style="font-size:0.75rem; color:var(--accent-gold);"></i> Refund & Cancellation</a></li>
+                <li style="margin-bottom:10px;"><a href="{{ route('vendor.page', ['slug' => 'privacy-policy']) }}" style="color:var(--text-muted); text-decoration:none;"><i class="fa-solid fa-chevron-right me-2" style="font-size:0.75rem; color:var(--accent-gold);"></i> Privacy Policy</a></li>
+                <li style="margin-bottom:10px;"><a href="{{ route('vendor.page', ['slug' => 'terms-of-service']) }}" style="color:var(--text-muted); text-decoration:none;"><i class="fa-solid fa-chevron-right me-2" style="font-size:0.75rem; color:var(--accent-gold);"></i> Terms of Service</a></li>
+                <li style="margin-bottom:10px;"><a href="{{ route('vendor.page', ['slug' => 'refund-cancellation']) }}" style="color:var(--text-muted); text-decoration:none;"><i class="fa-solid fa-chevron-right me-2" style="font-size:0.75rem; color:var(--accent-gold);"></i> Refund & Cancellation</a></li>
             </ul>
         </div>
 

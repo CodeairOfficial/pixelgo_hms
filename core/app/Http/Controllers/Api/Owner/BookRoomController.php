@@ -509,6 +509,8 @@ public function book(Request $request)
     $totalFare      = 0;
     $totalDiscount  = 0;
     $totalTax       = 0;
+    $totalCgst      = 0;
+    $totalSgst      = 0;
     $tax            = optional($parentOwner->hotelSetting)->tax_percentage ?? 0;
 
     $totalAdultCapacity = 0;
@@ -608,10 +610,17 @@ if ($isMonthly) {
 
         // === Tax and totals ===
         $singleRoomTax = $fare * $tax / 100;
+        // Intra-state B2C stay: 50/50 CGST/SGST (web BookRoom twin does
+        // the same; this API twin recorded tax with a 0/0 split).
+        $splits = \App\Lib\TaxHelper::computeGstSplit($fare, $tax, 'intra');
+        $singleRoomCgst = $splits['cgst'];
+        $singleRoomSgst = $splits['sgst'];
 
         $totalFare      += $unitFare * $duration;
         $totalDiscount  += $discount * $duration;
         $totalTax       += $singleRoomTax;
+        $totalCgst      += $singleRoomCgst;
+        $totalSgst      += $singleRoomSgst;
 
         $totalAdultCapacity += $room->roomType->total_adult;
         $totalChildCapacity += $room->roomType->total_child;
@@ -624,6 +633,9 @@ if ($isMonthly) {
         $data['fare']             = $fare;
         $data['discount']         = $discount;
         $data['tax_charge']       = $singleRoomTax;
+        $data['cgst_amount']      = $singleRoomCgst;
+        $data['sgst_amount']      = $singleRoomSgst;
+        $data['igst_amount']      = 0;
         $data['cancellation_fee'] = $room->roomType->cancellation_fee;
         $data['status']           = Status::ROOM_ACTIVE;
         $data['created_at']       = Carbon::now($indianTimezone);
@@ -658,6 +670,9 @@ if ($isMonthly) {
     $booking->total_child    = $request->total_child ?? 0;
     $booking->total_discount = $totalDiscount;
     $booking->tax_charge     = $totalTax;
+    $booking->cgst_amount    = $totalCgst;
+    $booking->sgst_amount    = $totalSgst;
+    $booking->igst_amount    = 0;
                 $booking->booking_daily_price = $totalFare; // Subtotal before tax/discount
     $booking->paid_amount    = $request->paid_amount ?? 0;
     $booking->status         = Status::BOOKING_ACTIVE;
