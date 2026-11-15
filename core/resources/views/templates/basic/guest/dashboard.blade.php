@@ -185,3 +185,10 @@
     </div>
 </div>
 @endsection
+
+@push('script')
+    {{-- FCM web push (2026-11-15): renders the subscription flow on the guest
+         dashboard. @stack('script') sits after jQuery in the guest app
+         layout, so the script's $ calls are safe here. --}}
+    @include('partials.push_script')
+@endpush

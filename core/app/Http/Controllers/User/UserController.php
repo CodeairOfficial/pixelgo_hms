@@ -27,8 +27,13 @@ class UserController extends Controller
             return ['success' => true, 'message' => 'Already exists'];
         }
 
+        // Guest dashboard posts here under the guest guard, web users under
+        // the default guard. Guest ids live in device_tokens.user_id by app
+        // convention (NotificationService::notifyGuestUser queries user_id).
+        $user = auth()->user() ?? auth('guest')->user();
+
         $deviceToken          = new DeviceToken();
-        $deviceToken->user_id = auth()->user()->id;
+        $deviceToken->user_id = $user->id;
         $deviceToken->token   = $request->token;
         $deviceToken->is_app  = Status::NO;
         $deviceToken->save();

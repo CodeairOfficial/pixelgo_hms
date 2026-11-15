@@ -94,6 +94,11 @@ Route::group([
     Route::post('/guest/logout', [GuestAuthController::class, 'logout'])->name('guest.logout');
     Route::get('/guest/dashboard', [GuestDashboardController::class, 'index'])->middleware('auth:guest');
 
+    // FCM web push (2026-11-15): the guest dashboard posts its device token
+    // here under the guest guard. The web-guard route (user.add.device.token
+    // in routes/user.php) 302s guests to login, so guests need their own.
+    Route::post('/guest/add-device-token', [\App\Http\Controllers\User\UserController::class, 'addDeviceToken'])->middleware('auth:guest')->name('guest.add.device.token');
+
     // Group 10 (W28/W29/W30): profile, password and KYC were
     // controller methods with NO routes, and /guest/kyc was a closure
     // that passed no $guest — the blade 500d on its

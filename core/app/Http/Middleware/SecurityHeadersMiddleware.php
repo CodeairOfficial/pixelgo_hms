@@ -78,7 +78,11 @@ class SecurityHeadersMiddleware
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
             "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
             "img-src 'self' data: https: http:",
-            "connect-src 'self' https://api.pixelgo.live wss://*.pixelgo.live https://checkout.razorpay.com https://api.razorpay.com https://maps.googleapis.com",
+            // FCM web push: the Firebase JS SDK mints its token via
+            // fcmregistrations.googleapis.com + firebaseinstallations.googleapis.com.
+            // Without these hosts here, connect-src blocks those fetches in ANY
+            // browser and messaging.getToken() can never succeed (2026-11-15 FCM test).
+            "connect-src 'self' https://api.pixelgo.live wss://*.pixelgo.live https://checkout.razorpay.com https://api.razorpay.com https://maps.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com",
             "frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com",
             "object-src 'none'",
             "base-uri 'self'",
