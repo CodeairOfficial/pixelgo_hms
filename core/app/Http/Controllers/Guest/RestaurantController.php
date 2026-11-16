@@ -238,20 +238,28 @@ class RestaurantController extends Controller
             })->findOrFail($request->order_id);
         $due = (float)$order->grand_total - (float)$order->paid_amount;
         if ($due <= 0) { return response()->json(['error' => 'No payment due'], 400); }
-        $rzpOrder = $this->razorpay->order->create([
+
+        $vendorId = $order->vendor_id ?: ($order->owner_id ?: getOwnerParentId());
+        $vendor = \App\Models\Owner::find($vendorId);
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        $splitResult = $verify->createOrderWithSplit([
             'receipt' => 'restaurant_' . $order->id . '_' . time(),
-            'amount' => round($due * 100),
+            'amount' => (int) round($due * 100),
             'currency' => 'INR',
             'notes' => ['restaurant_order_id' => $order->id],
-        ]);
+        ], $vendor, (float) $due, $order->id, $this->razorpay);
+
+        $rzpOrderId = $splitResult['order_id'];
+
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
-            'rzp_order_id' => $rzpOrder->id,
+            'rzp_order_id' => $rzpOrderId,
             'amount' => $due,
             'currency' => 'INR',
+            'split_attached' => $splitResult['split_attached'],
             'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
-            'redirect_url' => route('guest.restaurant.payment.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrder->id])
+            'redirect_url' => route('guest.restaurant.payment.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrderId])
         ]);
     }
 
@@ -345,6 +353,15 @@ class RestaurantController extends Controller
             $order->save();
         });
         $this->sendReceiptEmailIfAvailable($order);
+
+        // Group 2 & Issue 2/6: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $order->id,
+            null,
+            $this->razorpay
+        );
+
         return response()->json(['success' => true]);
     }
 

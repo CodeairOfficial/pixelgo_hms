@@ -174,6 +174,7 @@ Route::middleware('owner')->group(function () {
         Route::controller(\App\Http\Controllers\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->name('payment-gateways.')->group(function(){
             Route::get('/', 'index')->name('index');
             Route::post('/update', 'update')->name('update');
+            Route::post('/sync', 'syncStatus')->name('sync');
         });
 
         // Transactions

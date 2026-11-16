@@ -252,16 +252,31 @@ class PaymentController extends Controller
                 }
             }
 
-            $order = $api->order->create($orderData);
+            $splitAttached = false;
+            $fallbackTriggered = false;
+            try {
+                $order = $api->order->create($orderData);
+                $splitAttached = isset($orderData['transfers']);
+            } catch (\Throwable $e) {
+                if (isset($orderData['transfers'])) {
+                    \Illuminate\Support\Facades\Log::warning("Razorpay Route transfer failed for vendor {$vendor->id} (account: {$vendor->razorpay_account_id}): " . $e->getMessage() . ". Retrying without transfers.");
+                    unset($orderData['transfers']);
+                    $order = $api->order->create($orderData);
+                    $splitAttached = false;
+                    $fallbackTriggered = true;
+                } else {
+                    throw $e;
+                }
+            }
 
-            if ($splitAttached) {
+            if ($splitAttached || $fallbackTriggered) {
                 RazorpayTransfer::create([
                     'payment_log_id'        => 0,
                     'booking_id'            => $booking->id,
                     'owner_id'              => $vendor->id,
                     'amount'                => $vendorAmount,
                     'platform_fee_retained' => $platformFee,
-                    'status'                => 'pending',
+                    'status'                => $fallbackTriggered ? 'manual_review' : 'pending',
                 ]);
             }
 
@@ -349,14 +364,11 @@ class PaymentController extends Controller
             $booking->save();
 
             $transfer = RazorpayTransfer::where('booking_id', $booking->id)
-                ->where('status', 'pending')
+                ->whereIn('status', ['pending', 'manual_review'])
                 ->latest()
                 ->first();
             if ($transfer) {
-                $transfer->payment_log_id = $log->id;
-                $transfer->status         = 'processed';
-                $transfer->processed_at   = now();
-                $transfer->save();
+                $verify->syncTransfer($transfer, $confirmed['payment_id'], $log->id);
             }
         });
 

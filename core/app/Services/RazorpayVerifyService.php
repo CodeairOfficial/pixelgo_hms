@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Constants\Status;
 use App\Models\Booking;
 use App\Models\Deposit;
+use App\Models\Owner;
 use App\Models\PaymentLog;
+use App\Models\RazorpayTransfer;
 use Illuminate\Support\Facades\Log;
 use Razorpay\Api\Api as RazorpayApi;
 
@@ -286,7 +288,7 @@ class RazorpayVerifyService
      * only once the cumulative refunded amount covers what was paid.
      * Returns true when a new refund was recorded.
      */
-    public function recordConfirmedRefund(Deposit $deposit, string $refundId, float $amount, string $status = 'processed'): bool
+    public function recordConfirmedRefund(Deposit $deposit, string $refundId, float $amount, string $status = 'processed', ?RazorpayApi $api = null): bool
     {
         $detail = $this->depositDetailArray($deposit);
         foreach ((array) ($detail['refunds'] ?? []) as $r) {
@@ -311,6 +313,33 @@ class RazorpayVerifyService
         }
         $deposit->detail = $detail;
         $deposit->save();
+
+        // Group 3 & Issue 7: Reverse associated Razorpay Route transfers if present
+        if ($deposit->booking_id) {
+            $transfers = RazorpayTransfer::where('booking_id', $deposit->booking_id)
+                ->whereIn('status', ['pending', 'processed', 'manual_review'])
+                ->get();
+
+            foreach ($transfers as $trf) {
+                if ($trf->transfer_id) {
+                    try {
+                        $api ??= $this->api();
+                        $trfObj = $api->transfer->fetch($trf->transfer_id);
+                        $reversePaise = (int) round(min($amount, (float) $trf->amount) * 100);
+                        if ($reversePaise > 0) {
+                            $trfObj->reverse(['amount' => $reversePaise]);
+                        }
+                    } catch (\Throwable $e) {
+                        Log::warning('Razorpay Route transfer reversal attempt failed or already reversed: ' . $e->getMessage(), [
+                            'transfer_id' => $trf->transfer_id,
+                            'booking_id' => $deposit->booking_id,
+                        ]);
+                    }
+                }
+                $trf->status = 'reversed';
+                $trf->save();
+            }
+        }
 
         $booking = $deposit->booking_id ? Booking::find($deposit->booking_id) : null;
         if ($booking) {
@@ -374,7 +403,7 @@ class RazorpayVerifyService
             if (($r['id'] ?? '') === '' || !in_array($r['status'] ?? '', ['processed', 'pending'], true)) {
                 continue;
             }
-            if ($this->recordConfirmedRefund($deposit, (string) $r['id'], (float) (($r['amount'] ?? 0) / 100), (string) $r['status'])) {
+            if ($this->recordConfirmedRefund($deposit, (string) $r['id'], (float) (($r['amount'] ?? 0) / 100), (string) $r['status'], $api)) {
                 $newlyRecorded += (float) (($r['amount'] ?? 0) / 100);
                 $newlyRecordedRefund = $r;
             }
@@ -414,7 +443,200 @@ class RazorpayVerifyService
         if (!in_array($confirmed['status'] ?? '', ['processed', 'pending'], true)) {
             throw new RazorpayVerifyException('Refund was not confirmed by Razorpay.');
         }
-        $this->recordConfirmedRefund($deposit, (string) $refund['id'], $refundAmount, (string) $confirmed['status']);
+        $this->recordConfirmedRefund($deposit, (string) $refund['id'], $refundAmount, (string) $confirmed['status'], $api);
         return $refund;
+    }
+
+    /**
+     * Create a Razorpay Order with automatic Route split calculation,
+     * transfer payload generation, and Route fallback protection (Issue 1 & Issue 8).
+     *
+     * If the vendor's linked account is missing, inactive, suspended, or
+     * Route is rejected by Razorpay (HTTP 400/422), this transparently falls
+     * back to creating a standard non-split order so the guest checkout
+     * never breaks. When fallback triggers, a RazorpayTransfer record is
+     * flagged with status 'manual_review' so the platform can settle manually.
+     *
+     * @param array $orderParams base order parameters (receipt, amount in paise, currency)
+     * @param \App\Models\Owner|null $vendor vendor model
+     * @param float $payableAmount amount in rupees
+     * @param int $entityId booking_id or order_id
+     * @param ?RazorpayApi $api
+     * @return array{order: mixed, order_id: string, split_attached: bool, fallback_triggered: bool, platform_fee: float, vendor_amount: float}
+     */
+    public function createOrderWithSplit(
+        array $orderParams,
+        ?Owner $vendor,
+        float $payableAmount,
+        int $entityId,
+        ?RazorpayApi $api = null
+    ): array {
+        $api ??= $this->api();
+
+        $platformFee = 0.0;
+        $vendorAmount = 0.0;
+        $hasLinkedAccount = (bool) ($vendor && !empty($vendor->razorpay_account_id));
+
+        if ($hasLinkedAccount && $payableAmount > 0) {
+            $commissionType = function_exists('gs') ? gs('platform_commission_type') : 'percentage';
+            $commissionValue = function_exists('gs') ? (float) (gs('platform_commission_value') ?? 10) : 10.0;
+            if ($commissionType === 'percentage') {
+                $platformFee = round(($payableAmount * $commissionValue) / 100, 2);
+            } else {
+                $platformFee = round($commissionValue, 2);
+            }
+            $vendorAmount = max(0.0, round($payableAmount - $platformFee, 2));
+
+            if ($vendorAmount > 0) {
+                $orderParams['transfers'] = [
+                    [
+                        'account'  => $vendor->razorpay_account_id,
+                        'amount'   => (int) round($vendorAmount * 100),
+                        'currency' => $orderParams['currency'] ?? 'INR',
+                        'notes'    => array_merge($orderParams['notes'] ?? [], [
+                            'entity_id' => $entityId,
+                            'owner_id'  => $vendor->id,
+                        ]),
+                        'on_hold'  => 0,
+                    ]
+                ];
+            }
+        }
+
+        // Defensive: always ensure payment_capture is 1 (auto-capture, Site 4)
+        $orderParams['payment_capture'] = 1;
+
+        $splitAttached = false;
+        $fallbackTriggered = false;
+
+        try {
+            $order = $api->order->create($orderParams);
+            $splitAttached = isset($orderParams['transfers']);
+        } catch (\Throwable $e) {
+            // Issue 8: if Route transfers caused the failure, fall back to non-split order
+            if (isset($orderParams['transfers'])) {
+                Log::warning("Razorpay Route split rejected for vendor {$vendor->id} (account: {$vendor->razorpay_account_id}): " . $e->getMessage() . ". Retrying without transfers.");
+                unset($orderParams['transfers']);
+                $order = $api->order->create($orderParams);
+                $splitAttached = false;
+                $fallbackTriggered = true;
+            } else {
+                throw $e;
+            }
+        }
+
+        $orderId = is_array($order) ? ($order['id'] ?? '') : ($order->id ?? '');
+
+        // Persist transfer record
+        if ($hasLinkedAccount && $vendorAmount > 0) {
+            $status = $fallbackTriggered ? 'manual_review' : ($splitAttached ? 'pending' : 'no_split');
+            if ($splitAttached || $fallbackTriggered) {
+                RazorpayTransfer::create([
+                    'payment_log_id'        => 0,
+                    'booking_id'            => $entityId,
+                    'owner_id'              => $vendor->id,
+                    'transfer_id'           => null,
+                    'amount'                => $vendorAmount,
+                    'platform_fee_retained' => $platformFee,
+                    'status'                => $status,
+                ]);
+            }
+        }
+
+        return [
+            'order'              => $order,
+            'order_id'           => $orderId,
+            'split_attached'     => $splitAttached,
+            'fallback_triggered' => $fallbackTriggered,
+            'platform_fee'       => $platformFee,
+            'vendor_amount'      => $vendorAmount,
+        ];
+    }
+
+    /**
+     * Sync transfer execution proof from Razorpay (Issue 2).
+     * Fetches the transfer collection from Razorpay payment, populates transfer_id
+     * (trf_...), sets status and processed_at, and links payment_log_id.
+     */
+    public function syncTransfer(
+        RazorpayTransfer $transfer,
+        string $paymentId,
+        ?int $paymentLogId = null,
+        ?RazorpayApi $api = null
+    ): ?array {
+        $api ??= $this->api();
+        try {
+            $payment = $api->payment->fetch($paymentId);
+            $transfers = $payment->transfers();
+            $items = [];
+            if (is_array($transfers['items'] ?? null)) {
+                $items = $transfers['items'];
+            } elseif (method_exists($transfers, 'toArray')) {
+                $arr = $transfers->toArray();
+                $items = $arr['items'] ?? [];
+            }
+
+            if (!empty($items)) {
+                $owner = $transfer->owner_id ? Owner::find($transfer->owner_id) : null;
+                $matched = null;
+                if ($owner && $owner->razorpay_account_id) {
+                    foreach ($items as $item) {
+                        if (($item['recipient'] ?? '') === $owner->razorpay_account_id) {
+                            $matched = $item;
+                            break;
+                        }
+                    }
+                }
+                $matched ??= $items[0];
+
+                $transfer->transfer_id = $matched['id'] ?? $transfer->transfer_id;
+                $rzpStatus = strtolower((string) ($matched['status'] ?? 'processed'));
+                $transfer->status = $rzpStatus;
+                if ($rzpStatus === 'processed') {
+                    $transfer->processed_at = now();
+                }
+                if ($paymentLogId) {
+                    $transfer->payment_log_id = $paymentLogId;
+                }
+                $transfer->save();
+                return $matched;
+            } else {
+                Log::info("No transfers found on Razorpay payment {$paymentId} for transfer record {$transfer->id}");
+                if ($paymentLogId && $transfer->payment_log_id != $paymentLogId) {
+                    $transfer->payment_log_id = $paymentLogId;
+                    $transfer->save();
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning("Failed to sync Razorpay transfer for payment {$paymentId}: " . $e->getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * Look up and sync the pending transfer(s) for a given payment / entity.
+     */
+    public function syncPaymentTransfers(
+        string $paymentId,
+        ?int $bookingId = null,
+        ?int $paymentLogId = null,
+        ?RazorpayApi $api = null
+    ): ?RazorpayTransfer {
+        $query = RazorpayTransfer::query();
+        if ($bookingId !== null) {
+            $query->where('booking_id', $bookingId);
+        }
+
+        $transfer = (clone $query)->whereIn('status', ['pending', 'manual_review'])->latest()->first();
+        if (!$transfer && $bookingId !== null) {
+            $transfer = (clone $query)->latest()->first();
+        }
+
+        if ($transfer) {
+            $this->syncTransfer($transfer, $paymentId, $paymentLogId, $api);
+            return $transfer;
+        }
+
+        return null;
     }
 }

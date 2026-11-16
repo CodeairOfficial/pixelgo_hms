@@ -665,17 +665,26 @@ class BookingController extends Controller
 
         try {
             $api = new \Razorpay\Api\Api($key, $secret);
-            $order = $api->order->create([
+            $vendor = \App\Models\Owner::find($booking->owner_id);
+            $verify = app(\App\Services\RazorpayVerifyService::class);
+            $splitResult = $verify->createOrderWithSplit([
                 'receipt' => 'bk_' . $booking->booking_number,
                 'amount' => intval(round($due * 100)),
                 'currency' => 'INR',
-            ]);
+                'notes' => [
+                    'booking_id' => $booking->id,
+                    'booking_number' => $booking->booking_number,
+                ],
+            ], $vendor, (float) $due, $booking->id, $api);
+
+            $order = $splitResult['order'];
 
             return response()->json([
                 'status' => true,
-                'order_id' => $order['id'],
-                'amount' => $order['amount'],
+                'order_id' => $splitResult['order_id'],
+                'amount' => is_array($order) ? ($order['amount'] ?? intval(round($due * 100))) : ($order->amount ?? intval(round($due * 100))),
                 'key' => $key,
+                'split_attached' => $splitResult['split_attached'],
             ]);
         } catch (\Exception $e) {
             \Log::warning('Razorpay order creation failed: ' . $e->getMessage());

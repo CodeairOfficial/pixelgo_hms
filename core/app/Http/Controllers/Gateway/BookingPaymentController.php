@@ -50,15 +50,18 @@ class BookingPaymentController extends Controller
                     return response()->json(['error' => 'No payment required'], 400);
                 }
 
-                $order = $this->razorpay->order->create([
+                $vendor = Owner::find($booking->owner_id);
+                $verifyService = app(\App\Services\RazorpayVerifyService::class);
+                $splitResult = $verifyService->createOrderWithSplit([
                     'receipt' => 'booking_' . $booking->id . '_' . time(),
-                    'amount' => round($payableAmount * 100), 
+                    'amount' => (int) round($payableAmount * 100),
                     'currency' => $request->currency,
                     'notes' => [
                         'booking_id' => $booking->id,
                     ],
-                ]);
+                ], $vendor, $payableAmount, $booking->id, $this->razorpay);
 
+                $orderId = $splitResult['order_id'];
 
                 $deposit = new Deposit();
                 $deposit->user_id = auth()->id() ?? ($booking->user_id ?? 0);
@@ -70,7 +73,7 @@ class BookingPaymentController extends Controller
                 $deposit->charge = 0;
                 $deposit->rate = 1;
                 $deposit->final_amount = $payableAmount;
-                $deposit->btc_wallet = $order->id; 
+                $deposit->btc_wallet = $orderId; 
                 $deposit->trx = getTrx();
                 $deposit->status = Status::PAYMENT_INITIATE;
                 $deposit->save();
@@ -81,7 +84,8 @@ class BookingPaymentController extends Controller
                 return response()->json([
                     'success' => true,
                     'trx' => $deposit->trx,
-                    'order_id' => $order->id,
+                    'order_id' => $orderId,
+                    'split_attached' => $splitResult['split_attached'],
                     'redirect_url' => route($confirmRoute, ['trx' => $deposit->trx]),
                 ]);
                 
@@ -233,6 +237,9 @@ public function verify(Request $request)
                 true,
                 $booking->owner_id
             );
+
+            // Group 2 & Issue 2: sync transfer execution proof from Razorpay
+            $verify->syncPaymentTransfers($request->razorpay_payment_id, $booking->id, null, $this->razorpay);
 
             $user = auth()->user();
             if ($user) {

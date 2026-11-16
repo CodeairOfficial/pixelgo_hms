@@ -96,16 +96,31 @@ class EventPaymentController extends Controller
             }
         }
 
-        $rzpOrder = $this->razorpay->order->create($orderData);
+        $splitAttached = false;
+        $fallbackTriggered = false;
+        try {
+            $rzpOrder = $this->razorpay->order->create($orderData);
+            $splitAttached = isset($orderData['transfers']);
+        } catch (\Throwable $e) {
+            if (isset($orderData['transfers'])) {
+                \Illuminate\Support\Facades\Log::warning("Razorpay Route transfer failed for vendor {$vendor->id}: " . $e->getMessage() . ". Retrying without transfers.");
+                unset($orderData['transfers']);
+                $rzpOrder = $this->razorpay->order->create($orderData);
+                $splitAttached = false;
+                $fallbackTriggered = true;
+            } else {
+                throw $e;
+            }
+        }
 
-        if ($vendor && $vendor_amount > 0) {
+        if ($vendor && $vendor_amount > 0 && ($splitAttached || $fallbackTriggered)) {
             RazorpayTransfer::create([
                 'payment_log_id' => 0,
                 'booking_id' => $booking->id,
                 'owner_id' => $vendor->id,
                 'amount' => $vendor_amount,
                 'platform_fee_retained' => $platform_fee,
-                'status' => 'pending'
+                'status' => $fallbackTriggered ? 'manual_review' : 'pending'
             ]);
         }
 
@@ -183,17 +198,12 @@ class EventPaymentController extends Controller
                 'payment_system'  => 'razorpay',
             ]);
 
-            $transferRecord = RazorpayTransfer::where('booking_id', $booking->id)
-                ->where('status', 'pending')
-                ->latest()
-                ->first();
-
-            if ($transferRecord) {
-                $transferRecord->payment_log_id = $paymentLog->id;
-                $transferRecord->status = 'processed';
-                $transferRecord->processed_at = now();
-                $transferRecord->save();
-            }
+            app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+                $request->razorpay_payment_id,
+                $booking->id,
+                $paymentLog->id,
+                $this->razorpay
+            );
         });
 
         $notify[] = ['success', 'Booking payment successful. Your event is confirmed.'];

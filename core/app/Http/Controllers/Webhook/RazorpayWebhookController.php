@@ -199,6 +199,7 @@ class RazorpayWebhookController extends Controller
                 $order->paid_at = now();
             }
             $order->save();
+            app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $order->id);
         }
     }
 
@@ -215,12 +216,7 @@ class RazorpayWebhookController extends Controller
         $order->payment_method = 'razorpay';
         $order->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $order->id)->where('status', 'pending')->latest()->first();
-        if ($transfer) {
-            $transfer->status = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
-        }
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $order->id);
     }
 
     private function processResortBooking($receipt, $paymentId, $amount)
@@ -240,12 +236,7 @@ class RazorpayWebhookController extends Controller
         }
         $booking->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $booking->id)->where('status', 'pending')->latest()->first();
-        if ($transfer) {
-            $transfer->status = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
-        }
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $booking->id);
     }
 
     private function processHotelBooking($receipt, $orderId, $paymentId, $amount)
@@ -285,6 +276,8 @@ class RazorpayWebhookController extends Controller
             true, 
             $booking->owner_id
         );
+
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $booking->id);
     }
 
     private function processEventBooking($receipt, $paymentId, $amount)
@@ -302,12 +295,7 @@ class RazorpayWebhookController extends Controller
         $booking->payment_method = 'razorpay';
         $booking->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $booking->id)->where('status', 'pending')->latest()->first();
-        if ($transfer) {
-            $transfer->status = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
-        }
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $booking->id);
     }
     
     private function processOwnerFeature($receipt, $paymentId, $amount)

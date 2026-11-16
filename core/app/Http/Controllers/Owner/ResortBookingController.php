@@ -404,16 +404,13 @@ class ResortBookingController extends Controller
 
         $booking->save();
 
-        // Update transfer record
-        $transferRecord = \App\Models\RazorpayTransfer::where('booking_id', $booking->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transferRecord) {
-            $transferRecord->status = 'processed';
-            $transferRecord->processed_at = now();
-            $transferRecord->save();
-        }
+        // Group 2 & Issue 2: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $booking->id,
+            null,
+            $api
+        );
 
         $notify[] = ['success', 'Payment verified successfully'];
         return $detailRoute->withNotify($notify);
@@ -490,7 +487,22 @@ class ResortBookingController extends Controller
             }
         }
 
-        $rzpOrder = $api->order->create($orderData);
+        $splitAttached = false;
+        $fallbackTriggered = false;
+        try {
+            $rzpOrder = $api->order->create($orderData);
+            $splitAttached = isset($orderData['transfers']);
+        } catch (\Throwable $e) {
+            if (isset($orderData['transfers'])) {
+                \Illuminate\Support\Facades\Log::warning("Razorpay Route transfer failed for vendor {$vendor->id}: " . $e->getMessage() . ". Retrying without transfers.");
+                unset($orderData['transfers']);
+                $rzpOrder = $api->order->create($orderData);
+                $splitAttached = false;
+                $fallbackTriggered = true;
+            } else {
+                throw $e;
+            }
+        }
 
         // Group 2 (FA-061/X1): persist the order id on the booking so
         // verify can require the presented order id to be this one.
@@ -498,14 +510,14 @@ class ResortBookingController extends Controller
         $booking->save();
 
         // Record transfer
-        if (isset($orderData['transfers'])) {
+        if ($splitAttached || $fallbackTriggered) {
             \App\Models\RazorpayTransfer::create([
                 'payment_log_id'        => 0,
                 'booking_id'            => $booking->id,
                 'owner_id'              => $vendor->id,
                 'amount'                => $vendorAmount,
                 'platform_fee_retained' => $platformFee,
-                'status'                => 'pending',
+                'status'                => $fallbackTriggered ? 'manual_review' : 'pending',
             ]);
         }
 

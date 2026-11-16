@@ -330,15 +330,13 @@ class BarOrderController extends Controller
         $order->payment_method = 'razorpay';
         $order->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $order->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transfer) {
-            $transfer->status       = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
-        }
+        // Group 2 & Issue 2: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $order->id,
+            null,
+            $this->razorpay
+        );
 
         return responseSuccess('success', ['Payment verified'], [
             'order_id' => $order->id,

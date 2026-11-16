@@ -307,21 +307,36 @@ class ResortBookingApiController extends Controller
             }
         }
 
-        $order = $api->order->create($orderData);
+        $splitAttached = false;
+        $fallbackTriggered = false;
+        try {
+            $order = $api->order->create($orderData);
+            $splitAttached = isset($orderData['transfers']);
+        } catch (\Throwable $e) {
+            if (isset($orderData['transfers'])) {
+                \Illuminate\Support\Facades\Log::warning("Razorpay Route transfer failed for vendor {$vendor->id}: " . $e->getMessage() . ". Retrying without transfers.");
+                unset($orderData['transfers']);
+                $order = $api->order->create($orderData);
+                $splitAttached = false;
+                $fallbackTriggered = true;
+            } else {
+                throw $e;
+            }
+        }
 
         // Group 2 (FA-061/X1): persist the order id on the booking so
         // verify can require the presented order id to be this one.
         $booking->razorpay_order_id = $order['id'];
         $booking->save();
 
-        if ($splitAttached) {
+        if ($splitAttached || $fallbackTriggered) {
             RazorpayTransfer::create([
                 'payment_log_id'         => 0,
                 'booking_id'             => $booking->id,
                 'owner_id'               => $vendor->id,
                 'amount'                 => $vendorAmount,
                 'platform_fee_retained'  => $platformFee,
-                'status'                 => 'pending',
+                'status'                 => $fallbackTriggered ? 'manual_review' : 'pending',
             ]);
         }
 
@@ -420,15 +435,12 @@ class ResortBookingApiController extends Controller
             }
             $booking->save();
 
-            $transfer = RazorpayTransfer::where('booking_id', $booking->id)
-                ->where('status', 'pending')
-                ->latest()
-                ->first();
-            if ($transfer) {
-                $transfer->status       = 'processed';
-                $transfer->processed_at = now();
-                $transfer->save();
-            }
+            app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+                $request->razorpay_payment_id,
+                $booking->id,
+                null,
+                $api
+            );
         });
 
         return response()->json(['status' => 'success', 'message' => 'Payment verified']);

@@ -431,6 +431,14 @@ class PosController extends Controller
             $order->save();
         });
 
+        // Group 2 & Issue 2/6: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $order->id,
+            null,
+            $this->razorpay
+        );
+
         return response()->json(['success' => true, 'message' => 'Payment successful']);
     }
 }
