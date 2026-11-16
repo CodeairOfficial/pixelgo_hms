@@ -1,241 +1,440 @@
-# PixelGo HMS - Enterprise Multi-Vendor Hospitality Platform
+<p align="center">
+  <img src="docs/assets/pixelgo-hero.svg" alt="PixelGo HMS — Hotel Operations OS" width="1200">
+</p>
 
-[![Version](https://img.shields.io/badge/Version-4.3.0--Enterprise-blue.svg)](https://pixelgo.live)
-[![Framework](https://img.shields.io/badge/Laravel-11.x-FF2D20.svg?logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4.svg?logo=php&logoColor=white)](https://php.net)
-[![Mobile](https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter&logoColor=white)](https://flutter.dev)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0"><img src="https://img.shields.io/badge/Version-5.0.0-ff8204" alt="Version 5.0.0"></a>
+  <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x-FF2D20.svg?logo=laravel&logoColor=white" alt="Laravel 11"></a>
+  <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.3-777BB4.svg?logo=php&logoColor=white" alt="PHP 8.3"></a>
+  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter&logoColor=white" alt="Flutter"></a>
+  <a href="https://mariadb.org"><img src="https://img.shields.io/badge/MariaDB-10.11-C0765A.svg?logo=mariadb&logoColor=white" alt="MariaDB"></a>
+  <a href="https://pixelgo.live"><img src="https://img.shields.io/badge/Live-pixelgo.live-ff8204" alt="Live at pixelgo.live"></a>
+</p>
 
-**PixelGo HMS** is a cloud-native, multi-tenant enterprise operating system built specifically for modern Indian hospitality. Designed from the ground up to replace fragmented legacy software, PixelGo unites **Hotels, Restaurants, Bars, Banquet Lawns, and Resorts** under a single synchronized database, Master Folio billing engine, and real-time Flutter mobile ecosystem.
-
----
-
-## 📋 Table of Contents
-
-1. [Why PixelGo vs. Legacy Systems](#why-pixelgo-vs-legacy-systems)
-2. [Core Platform Capabilities](#core-platform-capabilities)
-3. [Deep-Dive Module Breakdown](#deep-dive-module-breakdown)
-   - [🏨 Hotel & Property Management (HMS)](#-hotel--property-management-hms)
-   - [🍽️ Restaurant POS & Kitchen Operations](#️-restaurant-pos--kitchen-operations)
-   - [🍸 Bar & Liquor Inventory Management](#-bar--liquor-inventory-management)
-   - [🏰 Banquet, Lawn & Event BEO Engine](#-banquet-lawn--event-beo-engine)
-   - [🌴 Independent Resort & Day-Use Module](#-independent-resort--day-use-module)
-   - [👥 Enterprise HRM & Shift Scoping](#-enterprise-hrm--shift-scoping)
-   - [🌐 White-Label Website Builder & Custom Domains](#-white-label-website-builder--custom-domains)
-   - [📱 Flutter Mobile Operations (`hotel-app`)](#-flutter-mobile-operations-hotel-app)
-   - [🇮🇳 India-Specific Compliance & GST Suite](#-india-specific-compliance--gst-suite)
-4. [System Architecture & Data Flow](#system-architecture--data-flow)
-5. [Database Schema Overview](#database-schema-overview)
-6. [API & Mobile Sync Architecture](#api--mobile-sync-architecture)
-7. [Installation & Local Development Guide](#installation--local-development-guide)
-8. [Release History & Changelog](#release-history--changelog)
-9. [Security & Multi-Tenancy Isolation](#security--multi-tenancy-isolation)
-10. [Support & License](#support--license)
+<p align="center">
+  <b>PixelGo HMS</b> is a multi-vendor hotel operations OS. One core runs the whole property:
+  rooms, restaurant POS, bar, banquets, resort outlets, billing, and the guest-facing
+  website and apps — with every charge landing on one master folio.
+  <br>
+  <a href="https://pixelgo.live">Live site</a> ·
+  <a href="https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0">Latest release v5.0.0</a> ·
+  <a href="https://github.com/sunmughan/pixelgo_hms/releases">All releases</a>
+</p>
 
 ---
 
-## 🎯 Why PixelGo vs. Legacy Systems
+## Contents
 
-Legacy property management systems (e.g., eZee, Hotelogix, Little Hotelier) were architected 15+ years ago exclusively for daily room bookings, forcing operators to bolt on separate software for restaurants, bar tabs, and Indian GST reporting. 
-
-| Feature | Legacy Tools (eZee / Hotelogix) | Little Hotelier | PixelGo HMS v4.3.0 (India's #1) |
-| :--- | :---: | :---: | :---: |
-| **Unified Daily / Hourly / Monthly Booking** | 🟡 Partial | ❌ No | ✅ **Native in One Engine** |
-| **Native Restaurant POS + KOT Sync** | ❌ No | ❌ No | ✅ **Real-time Room Folio Sync** |
-| **Bar Operations & ml-level Inventory** | ❌ No | ❌ No | ✅ **Full Liquor Tracking + POS** |
-| **Banquet & Event BEO Contracts** | 🟡 Add-on required | ❌ No | ✅ **Integrated BEO + Quotations** |
-| **Resort Module & Zone POS** | ❌ No | ❌ No | ✅ **Activity & Day-Use Passes** |
-| **Multi-Vendor SaaS Workspaces** | ❌ No | ❌ No | ✅ **Isolated Tenant Architecture** |
-| **POS ↔ Room Folio Invoice Sync** | ❌ No | ❌ No | ✅ **Automatic Real-Time Posting** |
-| **Full Operations on Smartphone App** | ❌ No | 🟡 Dashboard Only | ✅ **100% API Parity Flutter App** |
-| **White-Label Guest Website Builder** | ❌ No | ❌ No | ✅ **Custom Domains + Cloudflare** |
-| **India-Specific (GST, UPI, Aadhaar KYC)** | 🟡 Add-on required | ❌ No | ✅ **Native GST Slabs + GSTR Reports** |
-| **OTA Channel Manager (Booking.com/MMT)** | 🟡 Add-on required | 🟡 Limited | ✅ **Channex.io API-First Integration** |
-| **WhatsApp Business Notifications** | ❌ No | ❌ No | ✅ **AiSensy + Booking Lifecycle Events** |
-| **PWA Mobile App for Ground Staff** | ❌ No | ❌ No | ✅ **Multi-Language Big-Button Interface** |
-| **API Key Security (Zero Client Exposure)** | ❌ No | ❌ No | ✅ **Server-Side Secure Delivery** |
-
----
-
-## ✨ Core Platform Capabilities
-
-- **Unified Multi-Tenant Engine**: Single SaaS installation powers thousands of independent hotel operators (`owners` table) with zero data bleed.
-- **Dynamic Business Mode Toggle**: Vendors choose their operating footprint during setup (`Hotel`, `Restaurant`, `Bar`, `Banquet`, `Resort`). Navigation menus, dashboard KPIs, and quick-actions adapt instantly.
-- **Master Folio Ledger**: Eliminates double-entry billing. A guest dining at the restaurant or ordering drinks at the pool bar can charge transactions directly against their active room reservation.
-- **Real-Time Thermal Printing**: Direct ESC/POS printing for 80mm kitchen orders (KOT), bar receipts, and guest checkout folios via Bluetooth, LAN, or USB.
-- **Automated Dynamic Pricing**: Production-ready pricing algorithms (`SeasonalPricingController`, `DemandPricingController`, `DiscountController`, `CorporateRateController`) automatically adjust room tariffs based on occupancy surges and calendar dates.
+- [Download the apps](#download-the-apps)
+- [What PixelGo HMS is](#what-pixelgo-hms-is)
+- [System at a glance](#system-at-a-glance)
+- [Modules](#modules)
+- [Guest booking flow](#guest-booking-flow)
+- [Check-in and check-out](#check-in-and-check-out)
+- [Payments and Razorpay Route split](#payments-and-razorpay-route-split)
+- [Guest cancel and refunds](#guest-cancel-and-refunds)
+- [Vendor onboarding](#vendor-onboarding)
+- [Vendor website and CMS](#vendor-website-and-cms)
+- [Mobile apps](#mobile-apps)
+- [Roles and access](#roles-and-access)
+- [API](#api)
+- [Security](#security)
+- [Tech stack](#tech-stack)
+- [Installation](#installation)
+- [Project layout](#project-layout)
+- [Support](#support)
 
 ---
 
-## 🔍 Deep-Dive Module Breakdown
+## Download the apps
 
-### 🏨 Hotel & Property Management (HMS)
-- **Multi-Booking Engine**:
-  - **Daily Room Nights**: Standard check-in/check-out lifecycle with multi-room folio allocation.
-  - **Hourly / Day-Use Bookings**: Configurable check-in time buffers, automatic hourly countdown, and late check-out overtime rate calculation.
-  - **Monthly Corporate Leasing**: Extended stay management with periodic billing cycles and corporate invoicing.
-- **Room & Housekeeping Management**:
-  - Live room grid displaying `Available`, `Occupied`, `Reserved`, `Dirty`, and `Under Maintenance` statuses.
-  - Automated housekeeping task assignments and quick turnaround triggers.
-- **Aadhaar / KYC Verification Workflow**:
-  - Direct ID document upload and verification status tracking integrated into check-in forms to satisfy Indian police reporting regulations.
+Android builds for the two Flutter apps ship with GitHub releases.
 
-### 🍽️ Restaurant POS & Kitchen Operations
-- **Touch-Optimized POS**:
-  - Visual table layouts (`restaurant_areas`, `restaurant_tables`) with color-coded status (`Vacant`, `Seated`, `Billed`).
-  - Support for Dine-In, Takeaway, and Room Service delivery modes.
-  - Half/Full/Custom portion variant pricing (`restaurant_item_variants`).
-- **Kitchen Order Tickets (KOT)**:
-  - Instant dispatch to kitchen printers upon order confirmation.
-  - Modification tracking and order cancellation logs with supervisor override.
-- **Inventory & Recipe Management**:
-  - Ingredient-level stock deduction upon every dish sale (`restaurant_stocks`).
-  - Comprehensive waste tracking (`restaurant_wastes`), damage tracking (`restaurant_damages`), and vendor purchase orders.
+| App | Who uses it | Download |
+| --- | --- | --- |
+| **Vendor app** | Owners and staff — run the property from a phone | [Releases page](https://github.com/sunmughan/pixelgo_hms/releases) |
+| **Guest app** | Guests — discover, book, and manage stays | [Releases page](https://github.com/sunmughan/pixelgo_hms/releases) |
 
-### 🍸 Bar & Liquor Inventory Management
-- **High-Speed Bar POS**:
-  - Tailored interface for rapid drink ordering across categories (`Spirits`, `Beer`, `Wine`, `Cocktails`, `Snacks`, `Cigarettes`).
-- **Milliliter (ml) Precision Tracking**:
-  - Track bottle openings and exact ml pours (30ml/60ml/90ml pegs).
-  - Automated low-stock alerts and liquor variance reports to prevent pilferage.
-- **Happy Hour & Tab Management**:
-  - Open and manage bar tabs with direct integration into the guest's hotel room ledger (`booking_bar_charges`).
-
-### 🏰 Banquet, Lawn & Event BEO Engine
-- **Venue & Package Builder**:
-  - Manage multiple event spaces (`Lawns`, `Banquet Halls`, `Conference Rooms`) with strict date and time-slot collision checks.
-- **Banquet Event Orders (BEO)**:
-  - Generate professional, printable A4 BEO contracts detailing stage decor, seating layouts, audio-visual requirements, and catering menus.
-- **Milestone Billing & Quotations**:
-  - Track booking advances, security deposits, and final event settlements (`event_bookings`).
-
-### 🌴 Independent Resort & Day-Use Module
-- **Resort Activity Passes**:
-  - Manage non-room guests visiting for swimming pool access, spa treatments, or adventure sports.
-- **Zone-Based Outlets**:
-  - Independent POS registers for poolside bars, beachside shacks, and souvenir shops.
-
-### 👥 Enterprise HRM & Shift Scoping
-- **Role-Based Access Control (RBAC)**:
-  - Create custom staff profiles with granular permission wildcards (`Multi-Outlet Shift Scoping & Permission Wildcards`).
-- **Shift & Attendance Management**:
-  - Employee shift tracking, attendance logs, and payroll calculation helpers.
-- **Audit Trails**:
-  - Complete security log tracking every price override, order cancellation, and folio modification.
-
-### 🌐 White-Label Website Builder & Custom Domains
-- **Dedicated Guest Websites**:
-  - Every vendor automatically receives a public booking portal (`vendor.pixelgo.live`).
-- **Custom Domain & Cloudflare Automation**:
-  - Vendors can connect custom domains (e.g., `www.luxuryhotelindia.com`) via automated CNAME/A verification and Cloudflare SSL provisioning.
-- **Visual Schema Builder**:
-  - Customizable hero banners, photo galleries, amenities grids, and live direct-booking checkout flows.
-
-### 📱 Flutter Mobile Operations (`hotel-app`)
-- **100% Backend API Parity**:
-  - Over 66+ REST API endpoints (`core/app/Http/Controllers/Api/Owner/`) ensure the mobile app can perform every task available on the web dashboard.
-- **Real Actions from Your Pocket**:
-  - Check-in/check-out guests directly from mobile.
-  - Take restaurant/bar orders at the table and print KOT via Bluetooth thermal printers.
-  - Live revenue analytics (`₹ Lakh/Crore` formatting), room occupancy dials, and delayed check-out alerts.
-
-### 🇮🇳 India-Specific Compliance & GST Suite
-- **Native GST Slabs**:
-  - Configurable CGST, SGST, and IGST tax tiers (e.g., 5% for food, 12%/18% based on room tariff thresholds).
-- **Automated Tax Return Reports**:
-  - Export instant `GSTR-1`, `GSTR-3B`, `GSTR-4/9`, and `CMP-08` compliance summaries.
-- **Payment Routing & UPI**:
-  - Integrated Razorpay universal routing for UPI, Net Banking, and Card payments with instant webhook confirmation.
+> Latest release: **v5.0.0** — [release page](https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0).
+> App source lives in `mobile-apps/vendor_app` and `mobile-apps/customer_app`.
 
 ---
 
-## 🏗️ System Architecture & Data Flow
+## What PixelGo HMS is
 
-```text
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                               PIXELGO HMS ECOSYSTEM                              │
-├───────────────────────────────┬──────────────────────────────────┬───────────────┤
-│       WEB VENDOR PORTAL       │         GUEST WEBSITES           │  FLUTTER APP  │
-│  (Blade / Bootstrap 5 / AJAX) │    (Dynamic Page Builder / SEO)  │ (Dart / REST) │
-└───────────────┬───────────────┴─────────────────┬────────────────┴───────┬───────┘
-                │                                 │                        │
-                ▼                                 ▼                        ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                             LARAVEL 11.X CORE ROUTING                            │
-│ ┌─────────────────────────┐  ┌─────────────────────────┐  ┌────────────────────┐ │
-│ │  owner.php (Web Vendor) │  │ web.php (Public / Guest)│  │ api_owner.php (App)│ │
-│ └─────────────┬───────────┘  └────────────┬────────────┘  └──────────┬─────────┘ │
-└───────────────┼───────────────────────────┼──────────────────────────┼───────────┘
-                │                           │                          │
-                ▼                           ▼                          ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                              TENANT ISOLATION LAYER                              │
-│       VendorContext Middleware  ──>  getOwnerParentId() & Sanctum Auth Guard     │
-└───────────────────────────────────────────┬──────────────────────────────────────┘
-                                            │
-                                            ▼
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                             MASTER FOLIO BILLING ENGINE                          │
-│                                                                                  │
-│   ┌───────────────────┐       ┌──────────────────────┐       ┌───────────────┐   │
-│   │   Room Rent &     │       │   Restaurant POS &   │       │   Bar Tabs &  │   │
-│   │   Extensions      │       │   Kitchen Orders     │       │   Liquor Pours│   │
-│   └─────────┬─────────┘       └──────────┬───────────┘       └───────┬───────┘   │
-│             │                            │                           │           │
-│             ▼                            ▼                           ▼           │
-│   ┌─────────────────┐         ┌──────────────────────┐       ┌───────────────┐   │
-│   │ `bookings`      │ <────── │`booking_restaurant_  │ <──── │ `booking_bar_ │   │
-│   │ (Master Folio)  │         │ charges`             │       │ charges`      │   │
-│   └─────────┬───────┘         └──────────────────────┘       └───────────────┘   │
-│             │                                                                    │
-│             ▼                                                                    │
-│   ┌──────────────────────────────────────────────────────────────────────────┐   │
-│   │                      Consolidated Guest Invoice                          │   │
-│   │              (Unified GST Calculation + Thermal ESC/POS Print)           │   │
-│   └──────────────────────────────────────────────────────────────────────────┘   │
-└──────────────────────────────────────────────────────────────────────────────────┘
+A hotel is not one business. It is a property with rooms, a restaurant, a bar,
+banquet halls, and sometimes a resort — each with its own till, its own stock,
+and its own staff. PixelGo HMS puts all of them on one core, one database,
+and one guest folio, so a dinner or a drink can be charged to the room and
+settled on a single invoice.
+
+```mermaid
+flowchart LR
+    subgraph Property["One property"]
+        R["Rooms"]
+        P["Restaurant POS"]
+        B["Bar"]
+        Q["Banquets"]
+        S["Resort outlets"]
+    end
+    Property --> F["Master Folio"]
+    F --> I["One invoice with GST"]
+    I --> G["Guest"]
 ```
 
----
-
-## 🗄️ Database Schema Overview
-
-The database (`MySQL 8.0` / `MariaDB`) is organized around strict foreign-key integrity and multi-tenant scoping (`owner_id`):
-
-### Core Tenant & Authentication Tables
-- **`owners`**: Hotel/Vendor root accounts, active business modes JSON (`["hotel","restaurant","bar"]`), subscriptions, and domain verification statuses.
-- **`admins`**: Super admin accounts for global SaaS management, vendor onboarding, and changelog publishing.
-
-### Hotel & Room Booking Tables
-- **`rooms` / `room_types`**: Physical room numbers, pricing tiers, and maintenance states.
-- **`bookings`**: The central **Master Folio** record storing check-in/out timestamps, guest info, payment status (`Paid`, `Unpaid`), and total ledger balances.
-- **`booked_rooms`**: Individual night/day room allocations tied to a master booking.
-- **`guests`**: Guest identity history, Aadhaar number logs, and loyalty reward points.
-
-### Restaurant & Bar POS Tables
-- **`restaurant_categories` / `bar_categories`**: Menu organization (`Appetizers`, `Main Course`, `Single Malts`).
-- **`restaurant_items` / `bar_items`**: Stock inventory with pricing, SKU, and unit measurements (`kg`, `pcs`, `ml`, `bottles`).
-- **`restaurant_orders` / `bar_orders`**: POS transactions storing table numbers, subtotal, GST amounts, and payment mode (`Cash`, `Card`, `Room Charge`).
-- **`booking_restaurant_charges` / `booking_bar_charges`**: Pivot tables linking unpaid POS transactions directly to `bookings.id`.
-
-### Banquet & Event Tables
-- **`event_venues`**: Hall/Lawn setups with max capacity and base tariff.
-- **`event_bookings`**: BEO contracts with client details, event date ranges, quotation amounts, and deposit schedule.
-
-### System & Changelog Tables
-- **`changelogs`**: Stored release notes (`version`, `title`, `summary`, `content`, JSON feature arrays) displayed via interactive modal to vendors upon upgrade.
-- **`changelog_views`**: Tracks which vendor admins/staff have acknowledged specific release announcements.
+- **Multi-vendor SaaS** — one installation serves many independent properties
+  (`owners` table). Tenant scoping keeps every property's data separate.
+- **Five business modes** — a vendor runs any mix of Hotel, Restaurant, Bar,
+  Banquet, and Resort. Menus, dashboards, and KPIs adapt to the modes enabled.
+- **Master Folio billing** — room rent, restaurant orders, bar tabs, and event
+  charges post to the same booking ledger. No double entry, one checkout.
+- **Guest-facing everything** — every vendor gets a public booking website,
+  and guests get a web account plus a Flutter app.
+- **Mistral design** — the homepage and all 19 frontend views use the Mistral
+  design language: ink `#101013`, Mistral orange `#ff8204`.
 
 ---
 
-## 🔌 API & Mobile Sync Architecture
+## System at a glance
 
-**Base URL:** `/api/owner/`  
-**Authentication:** `Bearer {sanctum_token}`
+<p align="center">
+  <img src="docs/assets/architecture-animated.svg" alt="PixelGo HMS architecture — clients, Laravel core, database and services" width="1200">
+</p>
 
-All mobile requests strictly return a standardized JSON envelope to guarantee reliable parsing inside Flutter's `freezed` and `json_serializable` data models:
+```mermaid
+flowchart TB
+    subgraph Clients["Clients"]
+        GW["Guest website"]
+        VP["Vendor portal"]
+        FA["Flutter apps"]
+    end
+    subgraph Core["Laravel 11 Core"]
+        RT["Routing: web, vendor, admin, API"]
+        TN["Tenant isolation middleware"]
+        MF["Master Folio billing"]
+        PY["Payment verify and refunds"]
+    end
+    subgraph Services["Services and storage"]
+        DB["MariaDB / MySQL"]
+        RZ["Razorpay"]
+        FC["FCM push"]
+        WA["WhatsApp gateway"]
+    end
+    GW --> RT
+    VP --> RT
+    FA --> RT
+    RT --> TN
+    TN --> MF
+    MF --> PY
+    MF --> DB
+    PY --> RZ
+    PY --> DB
+    Core --> FC
+    Core --> WA
+```
 
-### Standard Success Envelope
+### How the pieces fit
+
+| Layer | What it does | Where it lives |
+| --- | --- | --- |
+| Guest website | Public booking portal per vendor, on subdomain or custom domain | `core/routes/vendor.php`, `core/app/Http/Controllers/VendorWebsite/` |
+| Vendor portal | Owner dashboard: bookings, POS, inventory, reports, CMS | `core/routes/owner.php` (`/vendor`), `core/app/Http/Controllers/Owner/` |
+| Super admin | SaaS control: vendors, plans, demo requests, settings | `core/routes/admin.php` (`/admin`), `core/app/Http/Controllers/Admin/` |
+| Flutter apps | Vendor app for owners and staff, Guest app for customers | `mobile-apps/vendor_app`, `mobile-apps/customer_app` |
+| API | Sanctum-authenticated REST for the apps | `core/routes/api_owner.php`, `api_owner_v1.php`, `api_user*.php`, `api_staff.php`, `api_admin*.php` |
+| Payments | Razorpay checkout, Route split, verify, refunds, webhooks | `core/app/Http/Controllers/Gateway/Razorpay/`, `core/app/Services/RazorpayVerifyService.php` |
+| Database | 188 models, tenant scoped by owner | `core/app/Models/`, `core/database/migrations/` |
+
+### Route inventory
+
+Route declarations counted in the code (`Route::` lines per file):
+
+```mermaid
+pie title Route declarations by surface
+    "Owner web" : 847
+    "Owner API" : 709
+    "Admin web" : 393
+    "Admin API" : 369
+    "Guest web" : 160
+    "Guest and staff APIs" : 203
+    "Vendor site, reseller, user, IPN" : 111
+```
+
+| Route file | Declarations | Surface |
+| --- | ---: | --- |
+| `core/routes/owner.php` | 847 | Owner web portal (`/vendor`) |
+| `core/routes/api_owner.php` | 656 | Owner API (`/api/owner`) |
+| `core/routes/admin.php` | 393 | Super admin web (`/admin`) |
+| `core/routes/api_admin.php` | 308 | Admin API (`/api/admin`) |
+| `core/routes/web.php` | 160 | Public and guest web |
+| `core/routes/api_v1.php` | 89 | Versioned public API (`/api/v1`) |
+| `core/routes/api_user_v1.php` | 65 | Guest API v1 (`/api/v1/user`) |
+| `core/routes/api_admin_v1.php` | 61 | Admin API v1 (`/api/v1/admin`) |
+| `core/routes/api_owner_v1.php` | 53 | Owner API v1 (`/api/v1/owner`) |
+| `core/routes/reseller.php` | 36 | Reseller web (`/reseller`) |
+| `core/routes/vendor.php` | 33 | Vendor public website |
+| `core/routes/api_staff.php` | 30 | Staff API (`/api/staff`) |
+| `core/routes/ipn.php` | 28 | Payment IPN callbacks (`/ipn`) |
+| `core/routes/api_user.php` | 19 | Guest API (`/api/user`) |
+| `core/routes/user.php` | 14 | User web (`/user`) |
+
+Total: **2,792** route declarations. The versioned `/api/v1/*` routes are
+canonical; the legacy `/api/*` routes are kept for backward compatibility.
+
+---
+
+## Modules
+
+| Module | What it does | Code |
+| --- | --- | --- |
+| **Hotel and rooms** | Room types, live room grid, daily / hourly / monthly bookings, housekeeping workflows, late check-out charges | `Api/Owner/RoomController.php`, `RoomTypeController.php`, `BookingManageController.php`, `CleaningWorkflowController.php` |
+| **Restaurant POS** | Table grid, dine-in / takeaway / room service, variants, inventory deduction, waste and damage tracking | `Api/Owner/Restaurant*.php`, `RestaurantOrderChannelController.php` |
+| **Bar** | Drink POS, bottle and ml stock, pour sizes as JSON, tabs charged to the room folio | `Api/Owner/Bar/`, `BarItem.php` (`pour_sizes`) |
+| **Banquet and events** | Venues, packages, BEO contracts, Razorpay event payments with verify | `Api/Owner/EventBookingController.php` (`beo`, `initiateRazorpay`, `verifyRazorpay`), `EventVenueController.php`, `EventPackageController.php` |
+| **Resort** | Day-use passes and zone outlets with their own POS | `BusinessOutletController.php`, resort outlet routes |
+| **HRM and staff** | Staff sub-accounts, roles and permissions, shifts, duty roster, attendance | `Api/Owner/StaffController.php`, `RolesController.php`, `ShiftController.php`, `DutyRosterController.php` |
+| **Vendor website and CMS** | Public vendor site with rooms, outlets, search, gallery; CMS for pages, header, footer, rooms, menus, venues, media library | `VendorWebsite/`, `Owner/` CMS controllers |
+| **Guest account** | Guest login and register, My Bookings, cancel, dashboard, KYC | `Guest/DashboardController.php`, `VendorWebsite/GuestDashboardController.php` |
+| **Billing and GST** | Master Folio, consolidated invoice, GST reports GSTR-1, GSTR-3B, GSTR-4, GSTR-9, CMP-08 | `GstReportController.php`, `FinancialReportController.php`, `EInvoiceController.php` |
+| **Payments** | Razorpay checkout, Route split to linked accounts, signature verify, refunds, 30+ gateway drivers | `Gateway/Razorpay/`, `Gateway/` (31 driver directories) |
+| **Notifications and push** | FCM web push to guests, notification log, booking and payment triggers, WhatsApp gateway | `NotificationController.php`, `Notify/WhatsappGateway.php` |
+| **Subscriptions** | Vendor plans, checkout, renewals | `SubscriptionController.php`, `BusinessPlan.php`, `PlansSeeder.php` |
+| **Demo requests** | Public demo form, admin inbox with read and reply tracking | `DemoRequestController.php`, `POST /demo-request` |
+| **Channel manager** | Channex settings in admin, inbound reservation webhook | `ChannelManagerController.php`, `POST /api/webhooks/channex` |
+| **PWA** | Manifest and service worker for staff phones | `PwaManifestController.php` (`/manifest.json`, `/sw.js`) |
+
+---
+
+## Guest booking flow
+
+<p align="center">
+  <img src="docs/assets/booking-flow-animated.svg" alt="Guest booking flow — search, select room, guest details, pay, confirmed" width="1200">
+</p>
+
+```mermaid
+flowchart LR
+    A["Guest opens vendor site"] --> B["Search dates and rooms"]
+    B --> C["Pick room type"]
+    C --> D["Guest login"]
+    D --> E["Checkout and pay"]
+    E --> F["Booking confirmed"]
+    D -- "New guest" --> G["Register"] --> E
+```
+
+How it works in the code:
+
+1. **Search** — vendor site `/search` checks availability for the dates.
+2. **Select** — room detail `/rooms/{slug}` shows the room and the booking form.
+3. **Guest login** — booking requires a guest login; an anonymous selection
+   redirects to guest login and resumes after auth.
+4. **Checkout** — `/booking/checkout` creates the booking and passes its id
+   to payment.
+5. **Pay** — `/booking/payment` runs Razorpay checkout.
+6. **Confirmed** — the booking number is issued and shows in My Bookings.
+
+The same flow runs on the vendor's public website and in the Guest app,
+against the same booking and payment code.
+
+---
+
+## Check-in and check-out
+
+```mermaid
+flowchart TD
+    A["Reservation confirmed"] --> B["Guest arrives"]
+    B --> C["KYC and ID check"]
+    C --> D["Check-in and key handover"]
+    D --> E["Stay: POS charges post to folio"]
+    E --> F["Check-out and folio settled"]
+    F --> G["Invoice with GST"]
+    E -- "Late check-out" --> H["Late check-out charge"] --> F
+    A -- "Guest cancels" --> I["Cancel and Razorpay refund"]
+```
+
+- **Today lists** — today's check-ins, today's check-outs, and delayed
+  check-outs are first-class views (`BookingManageController`).
+- **Key handover** — `handoverKey` tracks the physical key against the booking.
+- **Room charges** — restaurant and bar orders can post to the active room
+  folio instead of being paid at the table.
+- **Late check-out** — the charge reads `booking_daily_price`, so the rate
+  always matches the booked tariff.
+
+---
+
+## Payments and Razorpay Route split
+
+A guest payment is split at the moment the Razorpay order is created: the
+platform keeps its share and the vendor's linked account receives the rest.
+Transfers are verified with proof — a transfer is never treated as done
+without it.
+
+```mermaid
+flowchart TD
+    A["Guest pays at checkout"] --> B["Order created with Route split"]
+    B --> C["Platform share"]
+    B --> D["Vendor linked account share"]
+    B --> E["Transfer verification with proof"]
+    E --> F["Payment marked captured"]
+```
+
+```mermaid
+sequenceDiagram
+    participant Guest
+    participant Web
+    participant Server
+    participant Razorpay
+    participant Vendor
+    Guest->>Web: Pay at checkout
+    Web->>Server: Create order with split
+    Server->>Razorpay: Create order and transfers
+    Razorpay-->>Server: Order and transfer ids
+    Server-->>Web: Checkout session
+    Web->>Razorpay: Customer completes payment
+    Razorpay-->>Server: Webhook and signature
+    Server->>Server: Verify signature and amount
+    alt Payment captured
+        Server->>Vendor: Transfer marked processed with proof
+        Server-->>Guest: Booking confirmed
+    else Payment failed
+        Server-->>Guest: Booking stays unpaid, retry offered
+    end
+```
+
+### Payment facts
+
+| Item | Detail |
+| --- | --- |
+| Primary gateway | Razorpay — checkout, Route split, verify, refunds |
+| Split | Created with the order via `RazorpayVerifyService::createOrderWithSplit` |
+| Verify | Signature and amount verified server-side; replayed payment ids rejected |
+| KYC | Linked-account KYC status via `PaymentGatewayController::kycStatus` |
+| Fallback | No mock order fallback — a gateway failure fails loudly |
+| Other gateways | 31 gateway driver directories under `core/app/Http/Controllers/Gateway/` (Stripe, PayPal, Paytm, Mollie, Flutterwave, and more) |
+
+---
+
+## Guest cancel and refunds
+
+```mermaid
+sequenceDiagram
+    participant Guest
+    participant Web
+    participant Server
+    participant Razorpay
+    Guest->>Web: Cancel booking
+    Web->>Server: Cancel request
+    Server->>Razorpay: Refund principal minus fee
+    alt Refund confirmed
+        Razorpay-->>Server: Refund id
+        Server->>Server: Mark payment refunded
+        Server-->>Guest: Booking cancelled
+    else Refund failed
+        Server-->>Guest: Booking not cancelled, try again
+    end
+```
+
+- Cancel is available from the guest web dashboard, the vendor-site guest
+  dashboard, and the owner API (`CancelBookingController`).
+- The refund is the cancelled fare minus the cancellation fee.
+- A payment is marked refunded only after Razorpay confirms the refund.
+- A failed refund leaves the booking uncancelled — the guest is never left
+  with a cancelled stay and no money back.
+- Partial-amount refund retries are hardened against double refunds.
+
+---
+
+## Vendor onboarding
+
+```mermaid
+flowchart LR
+    A["Owner signs up"] --> B["Choose plan"]
+    B --> C["Pay for subscription"]
+    C --> D["Pick subdomain"]
+    D --> E["Choose template"]
+    E --> F["Vendor site goes live"]
+```
+
+The onboarding controller walks the owner through plan, payment, subdomain,
+and template (`Owner/OnboardingController.php`). After onboarding, the vendor
+gets a public website on their subdomain, a custom domain option, and the
+owner portal with the modules for their business modes.
+
+---
+
+## Vendor website and CMS
+
+Every vendor gets a public website that reads real data from their own
+property — no demo content.
+
+- **Pages** — home, rooms, outlets, search, gallery, module pages for
+  restaurant, bar, and banquet, each bound to live data.
+- **Booking on the site** — room booking and module bookings
+  (`/{module}/book` for restaurant, bar, banquet) with login enforcement
+  at checkout.
+- **CMS** — dashboard, header and footer editors, pages CRUD with block
+  editor, rooms, menus, venues, model toggles, booking settings, media
+  library, vendor profile.
+- **Search** — `/search` availability search with real per-module data.
+- **Custom domains** — vendors can connect their own domain; subdomain
+  routing is resolved by `TenantCustomDomainMiddleware`.
+- **Guest account on the site** — login with email or mobile and
+  remember-me, register, forgot and reset password, My Bookings, cancel,
+  checkout view.
+
+---
+
+## Mobile apps
+
+| App | Users | Source | What it does |
+| --- | --- | --- | --- |
+| **Vendor app** | Owners and staff | `mobile-apps/vendor_app` | Dashboard, bookings, check-in and check-out, POS orders, KOT, reports, staff login |
+| **Guest app** | Guests | `mobile-apps/customer_app` | Discover properties, search, real booking, My Bookings, verification flow |
+| **Shared core** | Both apps | `mobile-apps/shared_core` | Shared Dart code used by both apps |
+
+- Flutter with Dart SDK `^3.11.0`.
+- Both apps talk to the same Sanctum API as the web portal.
+- Vendor app includes Firebase messaging, secure storage, and Razorpay
+  Flutter bindings (`razorpay_flutter`).
+- The vendor app Mistral theme, real staff login, and FCM token sync are
+  in the app code; the fake OTP screen was deleted.
+
+---
+
+## Roles and access
+
+| Role | Signs in at | Can do |
+| --- | --- | --- |
+| **Super Admin** | `/admin` | Vendors, plans, demo-request inbox, settings, channel manager, reports |
+| **Owner** | `/vendor` web portal, Vendor app | Own property only: bookings, POS, inventory, staff, CMS, reports, payouts |
+| **Staff** | Vendor app (sub-account) | Assigned outlets and duties only, scoped by role and permissions |
+| **Guest** | Guest login on vendor site, Guest app | Search, book, pay, My Bookings, cancel, KYC |
+| **Reseller** | `/reseller` | Reseller workspace |
+
+- Staff are owner sub-accounts. Permissions are enforced with
+  `Role::hasPermission`, deny by default, and staff tokens cannot call
+  legacy owner endpoints.
+- Owner staff login-as impersonation was deleted.
+
+---
+
+## API
+
+**Base URLs**
+
+| API | Base URL | Auth |
+| --- | --- | --- |
+| Owner API v1 | `/api/v1/owner` | Sanctum token |
+| Owner API (legacy) | `/api/owner` | Sanctum token |
+| Guest API v1 | `/api/v1/user` | Sanctum token |
+| Staff API | `/api/staff` | Sanctum token |
+| Admin API | `/api/v1/admin`, `/api/admin` | Sanctum token |
+| Public API v1 | `/api/v1` | Mixed |
+
+**Auth** — `Authorization: Bearer {sanctum_token}`. Owner tokens are
+scoped to the main owner; staff tokens are scoped to their outlets.
+
+**Response envelope** — every owner API response uses one envelope:
+
 ```json
 {
   "remark": "success",
@@ -250,30 +449,86 @@ All mobile requests strictly return a standardized JSON envelope to guarantee re
 }
 ```
 
-### Key API Endpoints
-| HTTP Method | Endpoint | Description |
-| :---: | :--- | :--- |
-| `POST` | `/api/owner/login` | Vendor authentication returning Sanctum token & user profile |
-| `GET` | `/api/owner/dashboard` | Live operational metrics, occupancy percentages, and recent activities |
-| `GET` | `/api/owner/hotel/rooms` | Real-time status grid of all rooms across the property |
-| `POST` | `/api/owner/hotel/booking/create` | Instant walk-in check-in or advance room reservation |
-| `GET` | `/api/owner/restaurant/pos` | Retrieve live menu categories, items, variant pricing, and table grid |
-| `POST` | `/api/owner/restaurant/order` | Place POS order or charge directly to checked-in guest folio |
-| `GET` | `/api/owner/bar/items` | Fetch liquor stock with live bottle & ml count |
-| `GET` | `/api/owner/hrm/staff` | List active employees, roles, and attendance check-ins |
+**Key endpoint groups** (`/api/owner` and `/api/v1/owner`):
+
+| Group | Purpose |
+| --- | --- |
+| `POST /login` | Vendor auth, returns Sanctum token and profile |
+| `dashboard` | Live metrics, occupancy, recent activity |
+| `hotel/rooms`, `hotel/room-type` | Room grid and room types |
+| `hotel/booking/create` | Walk-in check-in and advance reservation |
+| `bookings` | All, active, cancelled, checked-out, today's lists |
+| `restaurant/pos`, `restaurant/order` | Menu, tables, place order, charge to folio |
+| `bar/items` | Liquor stock with bottle and ml counts |
+| `staff`, `roles` | Staff accounts, role templates, permissions |
+| `subscriptions` | Vendor plans and renewals |
+| `payment-gateways` | Gateway settings and Razorpay KYC status |
+| `e-invoice` | E-invoicing |
+| `channel-manager` | Channex property mapping and sync |
+| `transactions` | Payment transactions |
+| `notifications` | Owner notifications |
+| `shift`, `duty-roster` | Shifts and rosters |
+| `onboarding` | Vendor onboarding steps |
+| `custom-domain` | Custom domain setup |
+| `theme` | Website theme settings |
+
+**Public webhooks**
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/webhooks/channex` | Inbound OTA reservations, idempotent by external booking id |
+| `POST /demo-request` | Public demo-request form submission |
+| `/secure-config/gmaps`, `/secure-config/firebase` | API keys served auth-guarded, never in page source |
 
 ---
 
-## 🚀 Installation & Local Development Guide
+## Security
+
+| Control | How it works in code |
+| --- | --- |
+| Tenant scoping | Owner queries scope by `owner_id` via `getOwnerParentId()` |
+| API auth | Sanctum guards, rate limiting, staff tokens scoped to outlets |
+| CSRF | All web forms and AJAX validate `@csrf` / `X-CSRF-TOKEN` |
+| Input sanitization | HTML Purifier (`ezyang/htmlpurifier`) on rich-text inputs |
+| Credentials at rest | Gateway credentials, general-settings credentials, and webhook secrets use the `encrypted` cast |
+| Webhook secrets | `Webhook.secret` is `encrypted`; migration `2026_11_15_000002_encrypt_webhook_secrets_at_rest` re-encrypted stored secrets in place |
+| API key zero-exposure | Google Maps and Firebase config served only via authenticated `/secure-config/*` endpoints, with referrer validation and `no-cache` headers |
+| Payment verify | Razorpay signatures verified server-side; no mock order fallback |
+| Password resets | Reset codes are expiry-bound, email-bound, and single-use |
+| Staff auth | No impersonation login routes; no dummy staff identity; no fake OTP |
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | Laravel 11, PHP 8.3 |
+| Database | MariaDB 10.11 / MySQL 8 |
+| Frontend | Blade, Bootstrap 5, Mistral design tokens |
+| Mobile | Flutter, Dart SDK `^3.11.0` |
+| API auth | Laravel Sanctum |
+| Payments | Razorpay SDK, plus 30 more gateway drivers |
+| Push | Firebase Cloud Messaging (web push) |
+| Social login | Laravel Socialite (Google, Facebook) |
+| PDF and print | Dompdf, ESC/POS thermal printing |
+| Queue and cache | Database queue, file and database cache, Redis supported |
+| Mail | SMTP, Mailjet, SendGrid, PHPMailer |
+
+---
+
+## Installation
 
 ### Prerequisites
-- **PHP**: `^8.3`
-- **Composer**: `v2.x`
-- **Database**: `MySQL 8.0+` or `MariaDB 10.6+`
-- **Node.js**: `v18.x+` (for compiling web assets if needed)
-- **Flutter SDK**: `v3.19+` (for mobile app compilation)
 
-### 1. Backend Laravel Setup (`/core`)
+- PHP `^8.3` with common extensions
+- Composer `v2.x`
+- MySQL 8.0+ or MariaDB 10.6+
+- Node.js `v18.x+` (only if compiling web assets)
+- Flutter SDK with Dart `^3.11.0` (only for the mobile apps)
+
+### 1. Backend — Laravel (`core/`)
+
 ```bash
 # Clone the repository
 git clone https://github.com/sunmughan/pixelgo_hms.git
@@ -282,166 +537,111 @@ cd pixelgo_hms/core
 # Install PHP dependencies
 composer install --no-dev --optimize-autoloader
 
-# Create environment file
+# Create the environment file
 cp .env.example .env
 
-# Generate application key
+# Generate the application key
 php artisan key:generate
 
-# Configure your database inside .env:
-# DB_CONNECTION=mysql
-# DB_HOST=127.0.0.1
-# DB_PORT=3306
-# DB_DATABASE=pixelgo_hms
-# DB_USERNAME=root
-# DB_PASSWORD=yourpassword
-
-# Run migrations and seed master data (including Changelogs and default permissions)
+# Run migrations and seed master data
 php artisan migrate --seed
 
-# Create storage symlink for uploaded logos, KYC documents, and menu images
+# Storage symlink for uploads (logos, KYC documents, menu images)
 php artisan storage:link
 
-# Clear all system caches to ensure fresh configuration
+# Clear caches
 php artisan view:clear && php artisan cache:clear && php artisan config:clear
 
-# Start local development server
+# Start the local server
 php artisan serve
-# Access Super Admin at: http://127.0.0.1:8000/admin
-# Access Vendor Portal at: http://127.0.0.1:8000/owner
 ```
 
-### 2. Flutter Mobile Application Setup (`/hotel-app`)
+Then open:
+
+| Portal | URL |
+| --- | --- |
+| Super Admin | `http://127.0.0.1:8000/admin` |
+| Vendor portal | `http://127.0.0.1:8000/vendor` |
+| Public site | `http://127.0.0.1:8000/` |
+
+### 2. Configure `.env`
+
+Copy `.env.example` to `.env` and set at least these keys:
+
+| Key | Purpose |
+| --- | --- |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Database connection |
+| `APP_URL` | Public URL of the installation |
+| `RAZORPAY_KEY`, `RAZORPAY_SECRET` | Razorpay payments and Route split |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Google social login |
+| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_REDIRECT_URI` | Facebook social login |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | Outgoing mail |
+| `PUSHER_APP_ID`, `PUSHER_APP_KEY`, `PUSHER_APP_SECRET`, `PUSHER_APP_CLUSTER` | Realtime broadcasts |
+
+### 3. Mobile apps (`mobile-apps/`)
+
 ```bash
-cd ../hotel-app
-
-# Fetch Dart/Flutter dependencies
+# Vendor app
+cd ../mobile-apps/vendor_app
 flutter pub get
+flutter run
 
-# Update API Base URL inside lib/core/utils/constants.dart
-# e.g., const String apiBaseUrl = "http://10.0.2.2:8000/api/owner/"; (for Android Emulator)
-
-# Run the app on connected device / emulator
+# Guest app
+cd ../mobile-apps/customer_app
+flutter pub get
 flutter run
 ```
 
----
-
-## 📜 Release History & Changelog
-
-### **v4.3.0 (July 13, 2026) — Enterprise Operations Suite: GST, WhatsApp, PWA, Channel Manager & Security Hardening** *(Current Release)*
-
-#### 🇮🇳 Step 1: India GST Engine
-- **Added**: Auto-calculated GST tax slabs (5%, 12%, 18%, 28%) with real-time split into CGST/SGST (intra-state) and IGST (inter-state) across all booking, restaurant, bar, and banquet invoices.
-- **Added**: GSTIN validation and storage per outlet with automatic tax jurisdiction detection based on guest state vs. property state.
-- **Added**: Dedicated GST report exports (`GSTR-1`, `GSTR-3B` summary) with date-range filtering from the owner accounting dashboard.
-- **Added**: Database migration `add_gst_fields_to_general_settings` for global GST configuration and `add_gst_fields_to_hotels_table` for per-outlet GSTIN and tax slab overrides.
-
-#### 💬 Step 2: WhatsApp Business API Integration
-- **Added**: Multi-provider WhatsApp notification system (`AiSensy`, `Twilio`, `Meta Cloud API`) with superadmin provider selection in notification settings.
-- **Added**: Automated WhatsApp message triggers for booking confirmations, check-in welcome, check-out receipts, payment received, and booking cancellations — across all 5 business models.
-- **Added**: Template message management with dynamic variable injection (`{{guest_name}}`, `{{booking_id}}`, `{{amount}}`, `{{check_in_date}}`, etc.).
-- **Added**: Delivery status tracking (`sent`, `delivered`, `read`, `failed`) with retry logic for failed messages.
-- **Added**: Per-outlet WhatsApp toggle — owners can independently enable/disable WhatsApp notifications per business unit.
-
-#### 📱 Step 3: Progressive Web App (PWA) for Ground Staff
-- **Added**: Simplified mobile-first PWA interface for housekeepers, waiters, and ground staff on entry-level Android devices.
-- **Added**: Housekeeper dashboard with big-button room status toggling (`Mark Clean`, `Mark Dirty`, `Under Maintenance`) — no complex navigation required.
-- **Added**: Waiter dashboard with table grid, quick order placement, KOT dispatch, and bill generation in 3 taps.
-- **Added**: Multi-language support with 8 Indian languages: Hindi (हिन्दी), Kannada (ಕನ್ನಡ), Tamil (தமிழ்), Telugu (తెలుగు), Malayalam (മലയാളം), Marathi (मराठी), Bengali (বাংলা), and Gujarati (ગુજરાતી).
-- **Added**: Offline-capable service worker with manifest.json for Add-to-Home-Screen installation on staff phones.
-- **Added**: Role-based access — staff see only their assigned duties (housekeeping OR waiter), not the full owner dashboard.
-
-#### 🔗 Step 4: Channex.io Channel Manager Integration
-- **Added**: Developer-first Channex.io API integration for real-time OTA distribution to Booking.com, MakeMyTrip, Agoda, Expedia, Goibibo, and Airbnb.
-- **Added**: Superadmin-level global Channex API key configuration with masked password input and enable/disable toggle in system settings.
-- **Added**: Owner-level property mapping — each outlet stores its `channex_property_id` with per-room-type `channex_room_type_id` and `channex_rate_plan_id` mapping.
-- **Added**: Inbound webhook handler (`POST /api/webhooks/channex`) for real-time booking ingestion with idempotency checks (`external_booking_id`).
-- **Added**: `ChannelManagerSyncService` with `pushAvailability()`, `pushRates()`, and `pullReservations()` methods for bidirectional OTA sync.
-- **Added**: Database migrations for `channex_config` in `general_settings`, `channex_property_id` and `channex_sync_enabled` in `hotels`, and `channex_room_type_id` / `channex_rate_plan_id` in `room_types`.
-
-#### 🔒 Step 5: Security Hardening — API Key Protection
-- **Added**: `SecureConfigController` with `auth` middleware to serve Google Maps and Firebase API keys via authenticated AJAX endpoints (`/secure-config/gmaps`, `/secure-config/firebase`) instead of exposing them in HTML source code.
-- **Removed**: `<meta name="google-maps-api-key">` tag from all 4 layout master files (admin, owner, frontend, marketing) — API key no longer visible in View Source.
-- **Removed**: Hardcoded Firebase API key from `configs.js` and inline `@json(gs('firebase_config'))` from `push_script.blade.php` — Firebase config now fetched via secure server-side endpoint.
-- **Removed**: All `console.log`, `console.warn`, and `console.error` statements from public JavaScript files (`google-maps.js`, `firebase-messaging-sw.js`) to prevent internal system information leaking in browser console.
-- **Added**: `loading=async` attribute to Google Maps script tag per Google's best-practice loading guidelines.
-- **Added**: HTTP referrer validation and `no-cache` headers on secure config endpoints to prevent key caching and cross-origin theft.
-
-#### 🎨 UI/UX Improvements
-- **Fixed**: Mobile App Launcher icon alignment — all icons now sit in a straight horizontal grid line regardless of label text length (1-line vs 2-line labels).
-- **Fixed**: Eliminated black pill background containers from mobile app launcher labels by separating desktop (`.dock-label`) and mobile (`.dock-mobile-label`) elements entirely.
-- **Improved**: Search bar padding and placeholder text on mobile app launcher views.
-- **Upgraded**: Core system version to `v4.3.0` across `helpers.php`, `config/app.php`, and `composer.json`.
+Point each app at your API base URL before running it on a device or
+emulator.
 
 ---
 
-### **v4.2.0 (July 11, 2026) — Landing Page & UI/UX Perfection Suite**
-- **Added**: Continuous right-to-left brand logos marquee carousel with hardware-accelerated GPU animations (`translate3d`) and interactive hover pause on the primary landing page.
-- **Added**: Responsive Comparison Table (`"Why Operators Switch"`) footer CTA placement. Added a dedicated desktop & tablet table footer row (`<tfoot>`) placing `Get Started Free` precisely underneath the **PixelGo HMS** column, while preserving zero-regression mobile button positioning.
-- **Added**: Core system upgrade to `v4.2.0` across `helpers.php`, `config/app.php`, and `composer.json`.
-- **Improved**: Global section header typography alignment (`align-items: flex-start`) and description vertical line offsets across landing templates.
-- **Improved**: Centered blog detail page hero headings (`<h1>`), breadcrumbs, metadata, tags (`.blog-tags`), and social sharing bars for balanced editorial readability.
-- **Improved**: `@stack('style')` injection hierarchy in `landing_master.blade.php` to guarantee keyframe execution before DOM rendering.
-- **Fixed**: Static brand logos grid rendering across legacy browser viewports.
+## Project layout
+
+```text
+pixelgo_hms/
+├── README.md                  # This file
+├── docs/
+│   └── assets/                # Animated README art (original SVG, SMIL)
+│       ├── pixelgo-hero.svg
+│       ├── booking-flow-animated.svg
+│       └── architecture-animated.svg
+├── index.php                  # Web entry point
+├── assets/                    # Served web assets (admin, owner, templates)
+├── core/                      # Laravel 11 application
+│   ├── app/
+│   │   ├── Http/Controllers/  # Admin, Owner, Api, Guest, Gateway, VendorWebsite
+│   │   ├── Models/            # 188 models
+│   │   ├── Services/          # RazorpayVerifyService, StaffPerformanceService
+│   │   └── Lib/               # SocialLogin and helpers
+│   ├── routes/                # web, owner, admin, vendor, api_*, ipn, reseller
+│   ├── config/                # app, services, auth, payment gateways
+│   ├── database/
+│   │   ├── migrations/        # Includes credential-encryption migrations
+│   │   └── seeders/           # Plans, templates, permissions, demo data
+│   ├── resources/views/       # Blade templates, Mistral frontend
+│   └── public/                # Public web root assets
+└── mobile-apps/
+    ├── vendor_app/            # Flutter owner and staff app
+    ├── customer_app/          # Flutter guest app
+    └── shared_core/           # Shared Dart code
+```
 
 ---
 
-### **v4.1.0 (July 8, 2026) — Multi-Business Website Platform & Mobile App Evolution**
-- **Added**: Multi-Business Website Builder across all 5 operating modes (`Hotel`, `Restaurant`, `Bar`, `Banquet`, `Resort`).
-- **Added**: Location-first guest discovery mobile app with booking lookup, in-stay dashboard, and public APIs.
-- **Added**: Admin Login-as-Guest and comprehensive vendor KPI contrast metrics.
-- **Fixed**: Live server 500 configuration cache errors and Android `file_picker` Gradle build deprecations.
+## Support
 
----
+- **Live site**: [https://pixelgo.live](https://pixelgo.live)
+- **Latest release**: [v5.0.0](https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0)
+- **All releases**: [https://github.com/sunmughan/pixelgo_hms/releases](https://github.com/sunmughan/pixelgo_hms/releases)
+- **Issues**: [https://github.com/sunmughan/pixelgo_hms/issues](https://github.com/sunmughan/pixelgo_hms/issues)
+- **Support**: support@pixelgo.live
 
-### **v4.0.0 (June 29, 2026) — Enterprise Release: Interactive Search & UI/UX Evolution**
-- **Added**: Real-time AJAX search overlay across the vendor dashboard allowing instant lookup of bookings, rooms, POS orders, and guest records.
-- **Added**: Modern mobile header with left-aligned burger triggers and quick-action shortcuts.
-- **Added**: Unified Sidenav Navigation with floating Quick Compass action orb and bottom modal flyout menu.
-- **Fixed**: Vendor App Launcher workspace mode card click handler CSRF token mismatches.
-
----
-
-### **v3.7.0 (June 27, 2026) — Enterprise Scalability Engine**
-- **Added**: Comprehensive GST compliance module with `GSTR-1`, `GSTR-3B`, `GSTR-4/9`, and `CMP-08` reporting.
-- **Added**: Universal Razorpay dynamic QR routing and multi-outlet shift scoping.
-
----
-
-### **v3.0.0 — v3.6.0 (January — April 2026)**
-- Launched Banquet & Event BEO builder, dedicated Bar POS with ml precision tracking, independent Resort module, and achieved 100% Flutter mobile app API parity across 66+ controllers.
-
----
-
-## 🔒 Security & Multi-Tenancy Isolation
-
-1. **Strict Tenant Scoping**:
-   Every model query inside `app/Http/Controllers/Owner/` and `app/Http/Controllers/Api/Owner/` enforces tenant isolation:
-   ```php
-   $rooms = Room::where('owner_id', getOwnerParentId())->get();
-   ```
-2. **Sanctum API Protection**:
-   Mobile API routes are shielded by `auth:sanctum` guards and rate-limited to prevent brute-force login attempts.
-3. **Cross-Site Request Forgery (CSRF)**:
-   All web forms and AJAX requests strictly validate `@csrf` / `X-CSRF-TOKEN` headers.
-4. **Input Sanitization**:
-   HTML Purifier (`ezyang/htmlpurifier`) scrubs all rich-text inputs across website builder pages and BEO terms to block XSS attacks.
-5. **API Key Zero-Exposure Architecture** *(v4.3.0)*:
-   Google Maps API keys and Firebase configurations are never embedded in HTML source, meta tags, or inline scripts. All sensitive keys are served exclusively via authenticated server-side endpoints (`/secure-config/*`) with HTTP referrer validation, session authentication guards, and strict `no-cache` response headers. Public JavaScript files contain zero `console.log` statements to prevent internal system information leakage.
-6. **Channex Webhook Security**:
-   Inbound OTA booking webhooks validate payload structure and enforce idempotency via `external_booking_id` deduplication before inserting reservation records.
-
----
-
-## 📞 Support & License
-
-- **Documentation & Live Demo**: [https://pixelgo.live](https://pixelgo.live)
-- **Inquiries & Technical Support**: support@pixelgo.live
-- **License**: This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+License: MIT (as declared in `core/composer.json`).
 
 ---
 
 <div align="center">
-  <b>PixelGo HMS v4.3.0</b> — <i>Crafted with precision for Indian Hospitality by the PixelGo Engineering Team</i>
+  <b>PixelGo HMS v5.0.0</b> — <i>Hotel Operations OS, built for Indian hospitality.</i>
 </div>
