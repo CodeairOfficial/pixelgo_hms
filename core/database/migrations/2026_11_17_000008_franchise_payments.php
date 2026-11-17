@@ -40,38 +40,65 @@ return new class extends Migration
             });
         }
 
-        if (!Schema::hasColumn('razorpay_transfers', 'outlet_id')) {
-            Schema::table('razorpay_transfers', function (Blueprint $table) {
+        // Per-column guards: outlet_id already exists on some
+        // databases (added by an earlier migration), so one shared
+        // guard would silently skip the other columns.
+        Schema::table('razorpay_transfers', function (Blueprint $table) {
+            if (!Schema::hasColumn('razorpay_transfers', 'outlet_id')) {
                 $table->unsignedBigInteger('outlet_id')->nullable()->after('owner_id')->index();
+            }
+            if (!Schema::hasColumn('razorpay_transfers', 'franchise_agreement_id')) {
                 $table->unsignedBigInteger('franchise_agreement_id')->nullable()->after('outlet_id')->index();
+            }
+            if (!Schema::hasColumn('razorpay_transfers', 'transfer_role')) {
                 $table->string('transfer_role')->nullable()->after('franchise_agreement_id');
+            }
+            if (!Schema::hasColumn('razorpay_transfers', 'razorpay_account_id')) {
                 $table->string('razorpay_account_id')->nullable()->after('transfer_role');
-            });
-        }
+            }
+        });
 
-        if (!Schema::hasColumn('bookings', 'outlet_id')) {
-            Schema::table('bookings', function (Blueprint $table) {
+        Schema::table('bookings', function (Blueprint $table) {
+            if (!Schema::hasColumn('bookings', 'outlet_id')) {
                 $table->unsignedBigInteger('outlet_id')->nullable()->after('hotel_id')->index();
+            }
+            if (!Schema::hasColumn('bookings', 'franchise_agreement_id')) {
                 $table->unsignedBigInteger('franchise_agreement_id')->nullable()->after('outlet_id')->index();
+            }
+            if (!Schema::hasColumn('bookings', 'payment_settlement_snapshot')) {
                 $table->json('payment_settlement_snapshot')->nullable()->after('franchise_agreement_id');
-            });
-        }
+            }
+        });
     }
 
     public function down(): void
     {
         Schema::dropIfExists('franchise_agreements');
 
-        if (Schema::hasColumn('razorpay_transfers', 'outlet_id')) {
-            Schema::table('razorpay_transfers', function (Blueprint $table) {
-                $table->dropColumn(['outlet_id', 'franchise_agreement_id', 'transfer_role', 'razorpay_account_id']);
-            });
+        // Drop one column at a time, guarded: on databases where
+        // bookings.outlet_id pre-existed, up() added only the other
+        // two columns, so a bulk drop would fail on the missing one.
+        // bookings.outlet_id is never dropped here: it pre-exists on
+        // some databases (with a foreign key) and this migration did
+        // not create it there.
+        foreach (['franchise_agreement_id', 'transfer_role', 'razorpay_account_id'] as $column) {
+            if (Schema::hasColumn('razorpay_transfers', $column)) {
+                Schema::table('razorpay_transfers', function (Blueprint $table) use ($column) {
+                    $table->dropColumn($column);
+                });
+            }
         }
+        // outlet_id columns are never dropped here: bookings.outlet_id
+        // pre-exists on some databases (with a foreign key) and this
+        // migration did not create it there; leaving the transfer one
+        // in place on rollback is harmless.
 
-        if (Schema::hasColumn('bookings', 'outlet_id')) {
-            Schema::table('bookings', function (Blueprint $table) {
-                $table->dropColumn(['outlet_id', 'franchise_agreement_id', 'payment_settlement_snapshot']);
-            });
+        foreach (['franchise_agreement_id', 'payment_settlement_snapshot'] as $column) {
+            if (Schema::hasColumn('bookings', $column)) {
+                Schema::table('bookings', function (Blueprint $table) use ($column) {
+                    $table->dropColumn($column);
+                });
+            }
         }
     }
 };
