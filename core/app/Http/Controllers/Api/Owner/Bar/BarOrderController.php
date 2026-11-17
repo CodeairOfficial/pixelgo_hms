@@ -399,45 +399,40 @@ class BarOrderController extends Controller
             ],
         ];
 
-        $vendor        = Owner::find($order->owner_id);
-        $platformFee   = 0.0;
-        $vendorAmount  = 0.0;
-        $splitAttached = false;
-
-        if ($vendor && $vendor->razorpay_account_id) {
-            $commissionType  = gs('platform_commission_type');
-            $commissionValue = (float) gs('platform_commission_value');
-
-            $platformFee  = $commissionType === 'percentage'
-                ? ($due * $commissionValue) / 100
-                : $commissionValue;
-            $vendorAmount = $due - $platformFee;
-
-            if ($vendorAmount > 0) {
-                $orderData['transfers'] = [[
-                    'account'  => $vendor->razorpay_account_id,
-                    'amount'   => (int) round($vendorAmount * 100),
-                    'currency' => 'INR',
-                    'notes'    => [
-                        'bar_order_id' => $order->id,
-                    ],
-                    'on_hold'  => 0,
-                ]];
-                $splitAttached = true;
-            }
+        $vendor = Owner::find($order->owner_id);
+        // Shared split resolver (commission + franchise two-transfer):
+        // a blocked franchise outlet throws here, before any order.
+        $split = (new \App\Services\RazorpayVerifyService())->buildSplitTransfers(
+            $due, $vendor, function_exists('getCurrentOutletId') ? getCurrentOutletId() : null,
+            $order->id, ['bar_order_id' => $order->id]
+        );
+        if ($split['blocked'] !== null) {
+            throw new \RuntimeException($split['blocked']);
+        }
+        $platformFee = $split['platform_fee'];
+        $vendorAmount = $split['vendor_amount'];
+        $splitAttached = !empty($split['transfers']);
+        if ($splitAttached) {
+            $orderData['transfers'] = $split['transfers'];
         }
 
         $rzpOrder = $api->order->create($orderData);
 
         if ($splitAttached) {
-            RazorpayTransfer::create([
-                'payment_log_id'         => 0,
-                'booking_id'             => $order->id,
-                'owner_id'               => $vendor->id,
-                'amount'                 => $vendorAmount,
-                'platform_fee_retained'  => $platformFee,
-                'status'                 => 'pending',
-            ]);
+            foreach ($split['rows'] as $row) {
+                RazorpayTransfer::create([
+                    'payment_log_id' => 0,
+                    'booking_id' => $order->id,
+                    'owner_id' => $row['owner_id'],
+                    'amount' => $row['amount'],
+                    'platform_fee_retained' => $row['platform_fee_retained'],
+                    'status' => 'pending',
+                    'outlet_id' => $split['outlet_id'],
+                    'franchise_agreement_id' => $split['agreement']?->id,
+                    'transfer_role' => $row['role'],
+                    'razorpay_account_id' => $row['account'],
+                ]);
+            }
         }
 
         return [

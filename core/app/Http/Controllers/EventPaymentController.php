@@ -70,31 +70,19 @@ class EventPaymentController extends Controller
         // (an unlinked vendor cannot receive a Route transfer); but an
         // unlinked vendor still has to be paid their share later, and
         // without a row the payable vanished entirely.
-        $platform_fee = 0;
-        $vendor_amount = 0;
-        if ($vendor) {
-            $commissionType = gs('platform_commission_type');
-            $commissionValue = gs('platform_commission_value');
-
-            $platform_fee = $commissionType == 'percentage'
-                ? ($due * $commissionValue) / 100
-                : $commissionValue;
-
-            $vendor_amount = $due - $platform_fee;
-
-            if ($vendor_amount > 0 && $vendor->razorpay_account_id) {
-                $orderData['transfers'] = [
-                    [
-                        'account' => $vendor->razorpay_account_id,
-                        'amount' => round($vendor_amount * 100),
-                        'currency' => 'INR',
-                        'notes' => [
-                            'event_booking_id' => $booking->id,
-                        ],
-                        'on_hold' => 0
-                    ]
-                ];
-            }
+        // Shared split resolver (commission + franchise two-transfer).
+        $split = (new \App\Services\RazorpayVerifyService())->buildSplitTransfers(
+            $due, $vendor, function_exists('getCurrentOutletId') ? getCurrentOutletId() : null,
+            $booking->id, ['event_booking_id' => $booking->id]
+        );
+        if ($split['blocked'] !== null) {
+            $notify[] = ['error', $split['blocked']];
+            return back()->withNotify($notify);
+        }
+        $platform_fee = $split['platform_fee'];
+        $vendor_amount = $split['vendor_amount'];
+        if (!empty($split['transfers'])) {
+            $orderData['transfers'] = $split['transfers'];
         }
 
         $splitAttached = false;
@@ -124,14 +112,20 @@ class EventPaymentController extends Controller
         }
 
         if ($vendor && $vendor_amount > 0 && $splitAttached) {
-            RazorpayTransfer::create([
-                'payment_log_id' => 0,
-                'booking_id' => $booking->id,
-                'owner_id' => $vendor->id,
-                'amount' => $vendor_amount,
-                'platform_fee_retained' => $platform_fee,
-                'status' => 'pending'
-            ]);
+            foreach ($split['rows'] as $row) {
+                RazorpayTransfer::create([
+                    'payment_log_id' => 0,
+                    'booking_id' => $booking->id,
+                    'owner_id' => $row['owner_id'],
+                    'amount' => $row['amount'],
+                    'platform_fee_retained' => $row['platform_fee_retained'],
+                    'status' => 'pending',
+                    'outlet_id' => $split['outlet_id'],
+                    'franchise_agreement_id' => $split['agreement']?->id,
+                    'transfer_role' => $row['role'],
+                    'razorpay_account_id' => $row['account'],
+                ]);
+            }
         }
 
         return view('vendor.events.payment_checkout', compact('booking', 'rzpOrder', 'due'));
