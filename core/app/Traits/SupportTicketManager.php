@@ -24,8 +24,15 @@ trait SupportTicketManager
 
     public function supportTicket()
     {
-        $user = $this->user;
+        // $this->user is captured in the controller constructor, before
+        // the auth:sanctum middleware runs, so it is null for API calls;
+        // resolve the user at call time, like storeSupportTicket() does.
+        $user = $this->user ?: auth()->user();
         if (!$user) {
+            if ($this->apiRequest) {
+                $notify[] = 'Unauthorized user';
+                return responseError('unauthorized', $notify);
+            }
             abort(404);
         }
         $pageTitle = "Support Tickets";

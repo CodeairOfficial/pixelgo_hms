@@ -52,6 +52,12 @@ class SupportTicket extends Model
         return $this->hasMany(SupportMessage::class);
     }
 
+    // Api\User\TicketController::show() eager-loads 'messages'; without
+    // this alias every show call 500d (RelationNotFoundException).
+    public function messages(){
+        return $this->hasMany(SupportMessage::class);
+    }
+
 
     public function scopePending($query){
         return $query->whereIn('status', [Status::TICKET_OPEN,Status::TICKET_REPLY]);

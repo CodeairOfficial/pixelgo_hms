@@ -40,7 +40,7 @@ class TicketController extends Controller
      */
     public function show($id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
@@ -65,7 +65,7 @@ class TicketController extends Controller
      */
     public function reply(Request $request, $id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
@@ -103,7 +103,7 @@ class TicketController extends Controller
      */
     public function close(Request $request, $id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
@@ -130,7 +130,7 @@ class TicketController extends Controller
      */
     public function download($id, $attachmentId)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
