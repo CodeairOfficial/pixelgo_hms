@@ -109,7 +109,7 @@ class ReviewController extends Controller
             })
             ->where(function ($q) {
                 $q->where('status', Status::BOOKING_CHECKOUT)
-                  ->orWhere('checkout', '<=', now()->toDateString());
+                  ->orWhere('check_out', '<=', now()->toDateString());
             });
 
         if ($request->filled('booking_id')) {
