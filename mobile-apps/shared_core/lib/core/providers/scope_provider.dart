@@ -61,8 +61,16 @@ class ScopeProvider with ChangeNotifier {
   }
 
   bool can(String code) {
-    if (isOwner || _permissions.contains('*')) return true;
-    return _permissions.contains(code);
+    if (isOwner || _permissions.contains('*') || _permissions.contains('owner.*')) return true;
+    if (_permissions.contains(code)) return true;
+    for (final pattern in _permissions) {
+      if (pattern == '*' || pattern == 'owner.*') return true;
+      if (pattern.endsWith('.*')) {
+        final prefix = pattern.substring(0, pattern.length - 2);
+        if (code == prefix || code.startsWith('$prefix.')) return true;
+      }
+    }
+    return false;
   }
 
   Future<void> loadScope() async {

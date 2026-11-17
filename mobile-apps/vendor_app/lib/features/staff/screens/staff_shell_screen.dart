@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_core/core/providers/permission_provider.dart';
 import 'package:shared_core/core/providers/scope_provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/shared/widgets/compact_scope_switcher.dart';
@@ -27,12 +28,20 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final staffAuth = Provider.of<StaffAuthProvider>(context, listen: false);
       final scope = Provider.of<ScopeProvider>(context, listen: false);
+      final perm = Provider.of<PermissionProvider>(context, listen: false);
       if (staffAuth.currentStaff == null) {
         // Real session restore: backend /me + real outlets.
         final ok = await staffAuth.loadFromSession();
         if (!ok && mounted) context.go('/login');
       }
-      scope.loadScope();
+      await scope.loadScope();
+      if (mounted) {
+        perm.setPermissions(
+          permissions: scope.permissions,
+          isSuperOwner: scope.isOwner,
+          roleName: scope.userRole,
+        );
+      }
     });
   }
 
@@ -40,55 +49,94 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
   Widget build(BuildContext context) {
     final staffAuth = Provider.of<StaffAuthProvider>(context);
     final scope = Provider.of<ScopeProvider>(context);
+    final perm = Provider.of<PermissionProvider>(context);
     final activeOutlet = staffAuth.activeOutlet;
     final outletType = (scope.activeModule.isNotEmpty ? scope.activeModule : (activeOutlet?.type ?? 'hotel')).toLowerCase();
 
-    // DYNAMIC TAB ADAPTATION BASED ON OUTLET MODULE TYPE
+    // DYNAMIC TAB ADAPTATION BASED ON ROLE PERMISSIONS & OUTLET MODULE TYPE
     List<Widget> screens = [];
     List<BottomNavigationBarItem> navItems = [];
 
+    final canSeeRequests = perm.isSuperOwner || 
+        perm.can('guest_requests.manage') || 
+        perm.can('guest_requests.view') || 
+        perm.can('bookings.view') ||
+        perm.can('owner.guest.requests.*') ||
+        perm.can('owner.booking.*');
+
+    final canSeePos = perm.isSuperOwner || 
+        perm.can('pos.view') || 
+        perm.can('pos.sell') || 
+        perm.can('owner.restaurant.pos.*');
+
+    final canSeeKds = perm.isSuperOwner || 
+        perm.can('kds.view') || 
+        perm.can('kds.update') || 
+        perm.can('owner.restaurant.kitchen.*');
+
+    final canSeeHousekeeping = (outletType == 'hotel' || outletType == 'resort') && (
+        perm.isSuperOwner || 
+        perm.can('housekeeping.view') || 
+        perm.can('housekeeping.manage') || 
+        perm.can('housekeeping.own_tasks') || 
+        perm.can('owner.housekeeping.*')
+    );
+
     if (outletType == 'bar') {
-      // 🍺 STANDALONE BAR OUTLET: Zero hotel/room clutter!
-      screens = [
-        const PosKotScreen(), // Bar Counter & Table Billing
-        const GuestRequestsScreen(), // Bar VIP Guest Reservations
-      ];
-      navItems = const [
-        BottomNavigationBarItem(icon: Icon(Icons.local_bar_rounded), label: 'Bar Billing'),
-        BottomNavigationBarItem(icon: Icon(Icons.table_restaurant_rounded), label: 'Bar Tables'),
-      ];
+      if (canSeePos) {
+        screens.add(const PosKotScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.local_bar_rounded), label: 'Bar Billing'));
+      }
+      if (canSeeRequests) {
+        screens.add(const GuestRequestsScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.table_restaurant_rounded), label: 'Bar VIP'));
+      }
     } else if (outletType == 'restaurant') {
-      // 🍽️ STANDALONE RESTAURANT OUTLET: Only POS, KOT, and Kitchen KDS!
-      screens = [
-        const PosKotScreen(), // POS Table Grid & KOT
-        const KdsScreen(), // Kitchen KDS for Chefs
-      ];
-      navItems = const [
-        BottomNavigationBarItem(icon: Icon(Icons.point_of_sale_rounded), label: 'POS & KOT'),
-        BottomNavigationBarItem(icon: Icon(Icons.soup_kitchen_rounded), label: 'Kitchen KDS'),
-      ];
+      if (canSeePos) {
+        screens.add(const PosKotScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.point_of_sale_rounded), label: 'POS & KOT'));
+      }
+      if (canSeeKds) {
+        screens.add(const KdsScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.soup_kitchen_rounded), label: 'Kitchen KDS'));
+      }
+      if (canSeeRequests) {
+        screens.add(const GuestRequestsScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.table_restaurant_rounded), label: 'Tables'));
+      }
     } else if (outletType == 'banquet') {
-      // 🎪 STANDALONE BANQUET HALL OUTLET: Hall Booking & Event Sheets!
-      screens = [
-        const GuestRequestsScreen(), // Event Booking BEOs & Requests
-      ];
-      navItems = const [
-        BottomNavigationBarItem(icon: Icon(Icons.celebration_rounded), label: 'Banquet BEOs'),
-      ];
+      if (canSeeRequests) {
+        screens.add(const GuestRequestsScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.celebration_rounded), label: 'Banquet BEOs'));
+      }
+      if (canSeePos) {
+        screens.add(const PosKotScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.point_of_sale_rounded), label: 'POS'));
+      }
     } else {
-      // 🏨 STANDALONE HOTEL / RESORT / HYBRID 5-IN-1 CHAIN
-      screens = [
-        const GuestRequestsScreen(),
-        const PosKotScreen(),
-        const KdsScreen(),
-        const HousekeepingScreen(),
-      ];
-      navItems = const [
-        BottomNavigationBarItem(icon: Icon(Icons.room_service_rounded), label: 'Requests'),
-        BottomNavigationBarItem(icon: Icon(Icons.point_of_sale_rounded), label: 'POS & KOT'),
-        BottomNavigationBarItem(icon: Icon(Icons.soup_kitchen_rounded), label: 'Kitchen KDS'),
-        BottomNavigationBarItem(icon: Icon(Icons.cleaning_services_rounded), label: 'Housekeeping'),
-      ];
+      // Standalone Hotel / Resort
+      if (canSeeRequests) {
+        screens.add(const GuestRequestsScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.room_service_rounded), label: 'Requests'));
+      }
+      if (canSeePos) {
+        screens.add(const PosKotScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.point_of_sale_rounded), label: 'POS & KOT'));
+      }
+      if (canSeeKds) {
+        screens.add(const KdsScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.soup_kitchen_rounded), label: 'Kitchen KDS'));
+      }
+      if (canSeeHousekeeping) {
+        screens.add(const HousekeepingScreen());
+        navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.cleaning_services_rounded), label: 'Housekeeping'));
+      }
+    }
+
+    // Fallback if no specific tabs match
+    if (screens.isEmpty) {
+      screens.add(const GuestRequestsScreen());
+      navItems.add(const BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Tasks'));
     }
 
     // Ensure index bounds safety

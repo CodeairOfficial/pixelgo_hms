@@ -14,6 +14,47 @@ class Role extends Model
 
     protected $fillable = ['name', 'owner_id'];
 
+    /** Phase 2: Dot-notation permission aliases for backward compatibility with wildcard patterns */
+    public static array $codeAliases = [
+        'bookings.view' => ['owner.booking.*', 'owner.bookings.*', 'owner.manage.booking.*'],
+        'bookings.create' => ['owner.book.room.*', 'owner.booking.*'],
+        'bookings.edit' => ['owner.manage.booking.*', 'owner.booking.*'],
+        'bookings.checkin_checkout' => ['owner.manage.booking.*', 'owner.booking.*'],
+        'bookings.refund_void' => ['owner.cancel.booking.*'],
+        'guest_requests.manage' => ['owner.guest.requests.*'],
+        'guest_requests.view' => ['owner.guest.requests.*'],
+        'pos.view' => ['owner.restaurant.pos.*', 'owner.restaurant.*'],
+        'pos.sell' => ['owner.restaurant.pos.*', 'owner.restaurant.order.*', 'owner.restaurant.*'],
+        'pos.void' => ['owner.restaurant.order.*', 'owner.restaurant.*'],
+        'kds.view' => ['owner.restaurant.kitchen.*', 'owner.restaurant.*'],
+        'kds.update' => ['owner.restaurant.kitchen.*', 'owner.restaurant.*'],
+        'menu.manage' => ['owner.restaurant.menu.*', 'owner.restaurant.*'],
+        'inventory.manage' => ['owner.restaurant.inventory.*', 'owner.restaurant.*'],
+        'bar.view' => ['owner.bar.*'],
+        'bar.sell' => ['owner.bar.*', 'owner.restaurant.pos.*'],
+        'bar.excise' => ['owner.bar.*'],
+        'housekeeping.view' => ['owner.housekeeping.*', 'owner.cleaning.*'],
+        'housekeeping.manage' => ['owner.housekeeping.*', 'owner.cleaning.*'],
+        'housekeeping.own_tasks' => ['owner.housekeeping.*'],
+        'maintenance.view' => ['owner.maintenance.*'],
+        'maintenance.manage' => ['owner.maintenance.*'],
+        'pricing.view' => ['owner.pricing.*', 'owner.discount.*'],
+        'pricing.edit' => ['owner.pricing.*', 'owner.discount.*'],
+        'reports.view' => ['owner.report.*', 'owner.chart.*'],
+        'reports.gst' => ['owner.report.*'],
+        'hrm.view' => ['owner.staff.*'],
+        'hrm.manage' => ['owner.staff.*'],
+        'hrm.payroll' => ['owner.staff.*'],
+        'roles.manage' => ['owner.roles.*'],
+        'team.manage' => ['owner.staff.*'],
+        'settings.view' => ['owner.hotel.setting.*', 'owner.domain.*', 'owner.theme.*'],
+        'settings.edit' => ['owner.hotel.setting.*', 'owner.domain.*', 'owner.theme.*'],
+        'finance.view' => ['owner.payment.*', 'owner.deposit.*'],
+        'finance.withdraw' => ['owner.withdraw.*'],
+        'website.manage' => ['owner.theme.*', 'owner.domain.*'],
+        'audit.view' => ['owner.report.*'],
+    ];
+
     public function permissions()
     {
         return $this->belongsToMany(Permission::class);
@@ -102,6 +143,17 @@ class Role extends Model
                 foreach ($patterns as $pattern) {
                     if (Str::is($pattern, (string) $wanted)) {
                         return true;
+                    }
+                }
+
+                // Phase 2: Dot-notation alias resolution
+                if (isset(self::$codeAliases[$wanted])) {
+                    foreach (self::$codeAliases[$wanted] as $aliasPattern) {
+                        foreach ($patterns as $pattern) {
+                            if (Str::is($pattern, (string) $aliasPattern) || Str::is($aliasPattern, (string) $pattern)) {
+                                return true;
+                            }
+                        }
                     }
                 }
             }

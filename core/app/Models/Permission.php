@@ -9,6 +9,7 @@ class Permission extends Model
 {
 
     public $timestamps = false;
+    protected $guarded = ['id'];
 
     public $excludedActions = ['LoginController', 'ForgotPasswordController', 'ResetPasswordController', 'PermissionController', 'OwnerController@profile', 'OwnerController@profileUpdate', 'OwnerController@password', 'OwnerController@passwordUpdate', 'AuthorizationController', 'OwnerController@show2faForm', 'OwnerController@create2fa', 'OwnerController@disable2fa', 'OwnerController@bookingReport', 'OwnerController@paymentReport', 'BookRoomController@updateRoomSessionData'];
 

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../features/auth/providers/auth_provider.dart';
@@ -33,6 +32,13 @@ final router = GoRouter(
       if (auth.role == UserRole.staff) return '/staff/dashboard';
       if (auth.role == UserRole.owner) return '/shift-selection';
       return '/dashboard';
+    }
+
+    // Role-based route guards: prevent staff from accessing owner-only shell
+    if (isAuth && auth.role == UserRole.staff) {
+      if (state.matchedLocation == '/dashboard' || state.matchedLocation == '/shift-selection') {
+        return '/staff/dashboard';
+      }
     }
     return null;
   },

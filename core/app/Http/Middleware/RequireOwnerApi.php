@@ -33,6 +33,15 @@ class RequireOwnerApi
             ], 403);
         }
 
+        if ($user->status != 1) {
+            $user->tokens()->delete();
+            return response()->json([
+                'remark' => 'account_disabled',
+                'status' => 'error',
+                'message' => ['error' => ['Your account has been deactivated.']],
+            ], 403);
+        }
+
         return $next($request);
     }
 }

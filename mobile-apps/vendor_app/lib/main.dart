@@ -13,6 +13,7 @@ import 'package:shared_core/core/theme/theme_provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'package:shared_core/core/providers/scope_provider.dart';
+import 'package:shared_core/core/providers/permission_provider.dart';
 import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/staff/auth/providers/staff_auth_provider.dart';
@@ -90,6 +91,7 @@ void main() async {
           // Group 8 (FA-338): the staff shell needs its provider.
           ChangeNotifierProvider(create: (_) => StaffAuthProvider()),
           ChangeNotifierProvider(create: (_) => ScopeProvider()),
+          ChangeNotifierProvider(create: (_) => PermissionProvider()),
           ChangeNotifierProvider(create: (_) => ActiveModuleProvider()),
           ChangeNotifierProvider(create: (_) => OutletProvider()),
           ChangeNotifierProvider(create: (_) => GuestProvider()),

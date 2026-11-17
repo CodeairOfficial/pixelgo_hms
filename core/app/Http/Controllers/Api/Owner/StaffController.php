@@ -34,6 +34,11 @@ class StaffController extends Controller
         $owner->status = $owner->status == Status::ENABLE ? Status::DISABLE : Status::ENABLE;
         $owner->save();
 
+        // Immediate Token Revocation: On staff deactivation, immediately revoke active Sanctum tokens
+        if ($owner->status == Status::DISABLE) {
+            $owner->tokens()->delete();
+        }
+
         return responseSuccess('success', ['Status updated successfully']);
     }
 

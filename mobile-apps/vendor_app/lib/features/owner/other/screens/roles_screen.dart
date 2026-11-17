@@ -73,6 +73,42 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
     }
   }
 
+  Future<void> _seedTemplates() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Seed 11 Standard Templates?'),
+        content: const Text(
+          'This will seed or re-synchronize the 11 standard industry roles '
+          '(Property Manager, Branch Manager, Front Desk, Housekeeper, Chef, Bar Operator, Accounts, Auditor, etc.) '
+          'with their recommended permission matrices.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Seed Templates'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _loading = true);
+    try {
+      await _api.post('/roles/seed-templates', {});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Standard role templates seeded successfully!')),
+      );
+      _load();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Seed failed: $e')));
+      }
+    }
+  }
+
   Future<void> _showForm({dynamic role}) async {
     final id = role?['id'] as int?;
     Map<String, dynamic> data;
@@ -244,6 +280,16 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
           children: [
             Row(children: [
               const Expanded(child: Text('Roles & Permissions', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+              OutlinedButton.icon(
+                onPressed: _seedTemplates,
+                icon: const Icon(Icons.auto_awesome, size: 16),
+                label: const Text('Seed Templates'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+              const SizedBox(width: 8),
               IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
             ]),
             const SizedBox(height: 8),

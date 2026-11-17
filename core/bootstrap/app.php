@@ -157,6 +157,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'owner.guest'            => RedirectIfOwner::class,
             'staff'                  => EnsureStaff::class,
             'staff.permission'       => RequireStaffPermission::class,
+            'check.permission'       => \App\Http\Middleware\CheckPermission::class,
+            'permission'             => \App\Http\Middleware\CheckPermission::class,
             'check.owner.status'     => CheckOwnerStatus::class,
             'owner.permission'       => OwnerPermissionMiddleware::class,
             'owner.validity'         => OwnerValidity::class,
