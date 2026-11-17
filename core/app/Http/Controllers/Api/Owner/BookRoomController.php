@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookedRoom;
 use App\Models\Guest;
+use App\Models\GuestBlacklist;
 use App\Models\Owner;
 use App\Models\PaymentSystem;
 use App\Models\Room;
@@ -500,6 +501,15 @@ public function book(Request $request)
 
     $owner = auth()->user();
     $parentOwner = $owner ? $owner->load('hotelSetting') : null;
+
+    // Phase 10 G3 (competitor row 1144): a blocked guest cannot be
+    // booked. The contact is resolved above for every guest path
+    // (walk-in request fields, existing guest record, registered user).
+    $blockMobile = $contactInfo['phone'] ?? $request->mobile;
+    $blockEmail = $request->email ?? ($existingGuest->email ?? ($user->email ?? null));
+    if ($entry = GuestBlacklist::blockedFor($owner->id, $blockMobile, $blockEmail)) {
+        return response()->json(['error' => ['This guest is blocked: ' . $entry->reason]], 422);
+    }
 
     if ($owner && $owner->parent_id) {
         $parentOwner = Owner::where('id', $owner->parent_id)->with('hotelSetting')->first();

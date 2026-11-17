@@ -85,6 +85,19 @@ Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
         Route::get('{id}/service-prepayments', 'servicePrepayments');
         Route::post('{id}/service-prepayments/{prepaymentId}/pay', 'payServicePrepayment');
     });
+    // Phase 10 G3 — guest blacklist, guest documents, registration card,
+    // emails inside the reservation.
+    Route::controller(\App\Http\Controllers\Api\Owner\GuestSafetyController::class)->group(function () {
+        Route::get('guest-blacklist', 'indexBlacklist');
+        Route::post('guest-blacklist', 'storeBlacklist');
+        Route::get('guest-blacklist/check', 'checkBlacklist');
+        Route::post('guest-blacklist/{id}/remove', 'removeBlacklist');
+        Route::get('guests/{guestId}/documents', 'indexDocuments');
+        Route::post('guests/{guestId}/documents', 'storeDocument');
+        Route::delete('guests/{guestId}/documents/{docId}', 'destroyDocument');
+        Route::get('bookings/{id}/registration-card', 'registrationCard');
+        Route::get('bookings/{id}/emails', 'emails');
+    });
 
     // C9 Form C submission half.
     Route::controller(\App\Http\Controllers\Api\Owner\FormCController::class)->prefix('form-c')->group(function () {
