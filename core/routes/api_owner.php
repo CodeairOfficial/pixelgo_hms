@@ -248,6 +248,17 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::post('kyc', 'kycSubmit');
     });
 
+    // Franchise agreements (Phase 4): brand <-> franchisee <-> outlet,
+    // brand commission share. Brand read-only reporting included.
+    Route::controller(\App\Http\Controllers\Api\Owner\FranchiseAgreementController::class)->prefix('franchise-agreements')->middleware('check.permission:settings.edit,finance.view')->group(function () {
+        Route::get('report', 'report');
+        Route::get('', 'index');
+        Route::post('', 'store');
+        Route::get('{id}', 'show');
+        Route::post('{id}/activate', 'activate');
+        Route::post('{id}/terminate', 'terminate');
+    });
+
     // Sprint 7.3 — E-invoice IRP audit + manual generation. The IRN is also
     // auto-generated from the customer payment verify path; these endpoints
     // exist so the vendor can retry failed attempts or cancel mistaken IRNs.

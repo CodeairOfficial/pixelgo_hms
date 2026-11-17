@@ -23,3 +23,5 @@ Schedule::command('owner:daily-digest')->dailyAt('07:00');
 Schedule::command('rooms:release-blocked')->hourly();
 Schedule::command('reminders:outstanding')->dailyAt('09:00');
 Schedule::command('ical:sync')->everyTwoHours();
+// Phase 1: retry pending Razorpay Route transfer proof every 15 min.
+Schedule::command('transfers:sync-pending')->everyFifteenMinutes();
