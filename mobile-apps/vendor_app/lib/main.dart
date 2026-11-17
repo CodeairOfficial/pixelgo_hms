@@ -14,6 +14,7 @@ import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'package:shared_core/core/providers/scope_provider.dart';
 import 'package:shared_core/core/providers/permission_provider.dart';
+import 'package:shared_core/core/services/offline_outbox_service.dart';
 import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/staff/auth/providers/staff_auth_provider.dart';
@@ -26,6 +27,9 @@ void main() async {
   
   // Initialize the persistent logging system
   await LogService.instance.init();
+
+  // Initialize offline outbox queue for front desk & POS resilience (Phase 6)
+  await OfflineOutboxService().init();
   
   // Firebase: Android/iOS read their platform config files. Web has no
   // firebase_options.dart (no web app registered in the Firebase project

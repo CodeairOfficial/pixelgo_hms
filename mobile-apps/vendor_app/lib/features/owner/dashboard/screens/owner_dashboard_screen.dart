@@ -107,6 +107,8 @@ import '../../other/screens/payment_gateway_screen.dart';
 import '../../other/screens/razorpay_kyc_screen.dart';
 import '../../other/screens/e_invoice_screen.dart';
 import '../../other/screens/channel_manager_screen.dart';
+import '../../other/screens/night_audit_screen.dart';
+import 'package:shared_core/core/services/offline_outbox_service.dart';
 import '../../bar/screens/excise_register_screen.dart';
 import '../../restaurant/screens/reports/aggregator_reconciliation_screen.dart';
 import '../../restaurant/screens/order_channels_screen.dart';
@@ -402,6 +404,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Other|Razorpay Payouts (KYC)': bodyContent = const RazorpayKycScreen(); break;
       case 'Other|E-Invoice (IRP)': bodyContent = const EInvoiceScreen(); break;
       case 'Other|OTA Channel Manager': bodyContent = const ChannelManagerScreen(); break;
+      case 'Other|Night Audit (Daily Close)': bodyContent = const NightAuditScreen(); break;
       case 'Bar Operations|Excise Register': bodyContent = const ExciseRegisterScreen(); break;
       case 'Reports|Restaurant|Aggregator Reconciliation': bodyContent = const AggregatorReconciliationScreen(); break;
       case 'Manage Restaurant|Order Channels': bodyContent = const OrderChannelsScreen(); break;
@@ -473,6 +476,45 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
               },
             ),
           ),
+        ),
+        ValueListenableBuilder<int>(
+          valueListenable: OfflineOutboxService().pendingCount,
+          builder: (context, count, _) {
+            if (count == 0) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 8.0),
+              child: InkWell(
+                onTap: () async {
+                  final synced = await OfflineOutboxService().syncOutbox();
+                  if (context.mounted && synced > 0) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Synced $synced offline actions!')),
+                    );
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.amberAccent, width: 1),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.cloud_upload_outlined, color: Colors.amberAccent, size: 16),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$count',
+                        style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
         IconButton(
           icon: const Icon(Icons.notifications_outlined, color: Colors.white),
@@ -812,6 +854,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             // Sprint 7.3 + 8.3 — IRP audit + OTA sync controls.
             'E-Invoice (IRP)',
             'OTA Channel Manager',
+            'Night Audit (Daily Close)',
             'Currencies',
             'Printers',
             'Webhooks',

@@ -29,7 +29,6 @@ class ContextualMetric extends StatelessWidget {
   }) {
     final diff = current - yesterday;
     final pct = yesterday > 0 ? ((diff / yesterday) * 100).round() : 0;
-    final arrow = pct >= 0 ? Icon(Icons.arrow_upward, size: 14, color: Color(pct >= 0 ? 0xFF4CAF50 : 0xFFF44336)) : const Icon(Icons.arrow_downward, size: 14, color: Color(0xFFF44336));
     return ContextualMetric(
       label: label,
       value: current.toString(),

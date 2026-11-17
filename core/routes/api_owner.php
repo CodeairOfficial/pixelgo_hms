@@ -16,6 +16,13 @@ Route::middleware(['auth:sanctum'])->prefix('scope')->controller(\App\Http\Contr
     Route::post('switch', 'switchScope');
 });
 
+// Night Audit & Daily Reconciliation (Phase 6) — top-level alias
+Route::middleware(['auth:sanctum'])->prefix('night-audit')->controller(\App\Http\Controllers\Api\Owner\NightAuditController::class)->group(function () {
+    Route::get('status', 'status');
+    Route::post('run', 'run');
+    Route::get('history', 'history');
+});
+
 
 use App\Http\Controllers\Api\Owner\DomainController;
 use Illuminate\Support\Facades\Route;
@@ -1089,6 +1096,13 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::post('{id}/approve', 'approve');
                 Route::post('{id}/reject', 'reject');
                 Route::post('{id}/respond', 'respond');
+            });
+
+            // Phase 6: Night Audit & Daily Reconciliation
+            Route::controller(\App\Http\Controllers\Api\Owner\NightAuditController::class)->prefix('night-audit')->group(function () {
+                Route::get('status', 'status');
+                Route::post('run', 'run');
+                Route::get('history', 'history');
             });
 
         });

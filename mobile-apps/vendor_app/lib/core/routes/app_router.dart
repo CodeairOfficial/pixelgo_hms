@@ -11,6 +11,7 @@ import '../../features/owner/dashboard/screens/owner_notifications_screen.dart';
 import '../../features/owner/guests/screens/guest_list_screen.dart';
 import '../../features/owner/guests/screens/guest_detail_screen.dart';
 import '../../features/owner/guests/screens/in_house_guests_screen.dart';
+import '../../features/owner/other/screens/night_audit_screen.dart';
 import 'package:shared_core/core/services/log_service.dart';
 
 final router = GoRouter(
@@ -94,6 +95,10 @@ final router = GoRouter(
     GoRoute(
       path: '/owner/guests/in-house',
       builder: (context, state) => const InHouseGuestsScreen(),
+    ),
+    GoRoute(
+      path: '/owner/night-audit',
+      builder: (context, state) => const NightAuditScreen(),
     ),
   ],
 );
