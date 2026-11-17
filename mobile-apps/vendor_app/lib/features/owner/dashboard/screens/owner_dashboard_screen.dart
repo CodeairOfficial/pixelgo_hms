@@ -1,9 +1,7 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_core/core/widgets/glass_container.dart';
-import 'package:shared_core/core/theme/app_themes.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'package:shared_core/core/providers/scope_provider.dart';
 import 'package:shared_core/shared/widgets/compact_scope_switcher.dart';
@@ -436,13 +434,11 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     }
 
     final appBar = AppBar(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
       title: _currentRoute == 'Dashboard'
           ? const CompactScopeRow()
           : Text(
               _currentRoute.split('|').last,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: MistralType.screen,
             ),
       actions: [
         Padding(
@@ -450,8 +446,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: activeMode,
-              icon: const Icon(Icons.arrow_drop_down, color: Colors.blue),
-              dropdownColor: const Color(0xFF0A0F24),
+              icon: const Icon(Icons.arrow_drop_down, color: MistralColors.steel950),
               items: activeModuleProvider.availableModules.map((String mode) {
                 return DropdownMenuItem<String>(
                   value: mode,
@@ -463,10 +458,10 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                         mode == 'bar' ? Icons.local_bar :
                         mode == 'banquet' ? Icons.event : Icons.pool,
                         size: 16,
-                        color: Colors.blue,
+                        color: MistralColors.steel950,
                       ),
                       const SizedBox(width: 8),
-                      Text(mode.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text(mode.toUpperCase(), style: MistralType.bodyStrong),
                     ],
                   ),
                 );
@@ -499,18 +494,18 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.2),
+                    color: MistralColors.bgSoft,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.amberAccent, width: 1),
+                    border: Border.all(color: MistralColors.line, width: 1),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.cloud_upload_outlined, color: Colors.amberAccent, size: 16),
+                      const Icon(Icons.cloud_upload_outlined, color: MistralColors.orange, size: 16),
                       const SizedBox(width: 4),
                       Text(
                         '$count',
-                        style: const TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                        style: const TextStyle(color: MistralColors.orange, fontWeight: FontWeight.bold, fontSize: 12),
                       ),
                     ],
                   ),
@@ -520,7 +515,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           },
         ),
         IconButton(
-          icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+          icon: const Icon(Icons.notifications_outlined),
           onPressed: () {
             Navigator.push(
               context,
@@ -531,45 +526,21 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
         IconButton(
           // Sprint 9.2 (G6) — quick language switcher so vendors can flip the
           // UI between English/Hindi/Tamil without digging through settings.
-          icon: const Icon(Icons.translate, color: Colors.white),
+          icon: const Icon(Icons.translate),
           tooltip: AppStrings.t(context, 'profile.language'),
           onPressed: () => _showLanguagePicker(context),
         ),
         IconButton(
-          icon: const Icon(Icons.logout, color: Colors.white),
+          icon: const Icon(Icons.logout),
           tooltip: AppStrings.t(context, 'auth.logout'),
           onPressed: () => _logout(context),
         ),
       ],
     );
 
-    final size = MediaQuery.of(context).size;
-    final wrappedBodyContent = Container(
+    final wrappedBodyContent = Padding(
       padding: const EdgeInsets.all(16.0),
-      child: GlassContainer(
-        padding: const EdgeInsets.all(8.0),
-        borderRadius: 16.0,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12.0),
-          child: Theme(
-            data: AppThemes.darkTheme.copyWith(
-              scaffoldBackgroundColor: Colors.transparent,
-              appBarTheme: isDesktop
-                  ? AppThemes.darkTheme.appBarTheme
-                  : const AppBarTheme(
-                      toolbarHeight: 0,
-                      elevation: 0,
-                      backgroundColor: Colors.transparent,
-                    ),
-              cardTheme: CardThemeData(
-                color: Colors.white.withOpacity(0.04),
-                elevation: 0,
-              ),
-            ),
-            child: bodyContent,
-          ),
-        ),
-      ),
+      child: bodyContent,
     );
 
     final mainLayout = SafeArea(
@@ -584,40 +555,8 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
               ],
             )
           : Scaffold(
-              backgroundColor: Colors.transparent,
               appBar: appBar,
-              drawer: Theme(
-                data: AppThemes.darkTheme,
-                child: Drawer(
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topRight: Radius.circular(24),
-                      bottomRight: Radius.circular(24),
-                    ),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0A0F24).withOpacity(0.55),
-                          border: Border(
-                            right: BorderSide(
-                              color: Colors.white.withOpacity(0.15),
-                              width: 1.5,
-                            ),
-                          ),
-                          borderRadius: const BorderRadius.only(
-                            topRight: Radius.circular(24),
-                            bottomRight: Radius.circular(24),
-                          ),
-                        ),
-                        child: _buildSidebar(),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              drawer: Drawer(child: _buildSidebar()),
               body: wrappedBodyContent,
             ),
     );
@@ -625,77 +564,8 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // Premium Mesh Gradient Background
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF050714),
-                  Color(0xFF0C102C),
-                  Color(0xFF030409),
-                ],
-              ),
-            ),
-          ),
-          // Glowing radial orb 1 (top-right)
-          Positioned(
-            top: -120,
-            right: -120,
-            child: Container(
-              width: 320,
-              height: 320,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF6366F1).withOpacity(0.38),
-                    const Color(0xFF6366F1).withOpacity(0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Glowing radial orb 2 (bottom-left)
-          Positioned(
-            bottom: -80,
-            left: -80,
-            child: Container(
-              width: 350,
-              height: 350,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFFEC4899).withOpacity(0.32),
-                    const Color(0xFFEC4899).withOpacity(0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Glowing radial orb 3 (center-right)
-          Positioned(
-            top: size.height * 0.35,
-            right: size.width * 0.05,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFF06B6D4).withOpacity(0.18),
-                    const Color(0xFF06B6D4).withOpacity(0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
           if (isDesktop)
             Scaffold(
-              backgroundColor: Colors.transparent,
               appBar: appBar,
               body: mainLayout,
             )
@@ -718,51 +588,30 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     final activeModuleProvider = context.watch<ActiveModuleProvider>();
     final activeMode = activeModuleProvider.activeModule;
 
-    return GlassContainer(
-      borderRadius: 0,
-      border: Border(
-        right: BorderSide(color: Colors.white.withOpacity(0.1), width: 1.5),
+    return Container(
+      decoration: const BoxDecoration(
+        color: MistralColors.surface,
+        border: Border(right: BorderSide(color: MistralColors.line)),
       ),
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
           DrawerHeader(
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Colors.white.withOpacity(0.08), width: 1),
+              border: const Border(
+                bottom: BorderSide(color: MistralColors.line, width: 1),
               ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6366F1).withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.blur_on, color: Color(0xFF6366F1), size: 28),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'PixelGo',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
+                const PixelGoWordmark(markSize: 32, fontSize: 22),
                 const SizedBox(height: 12),
                 Text(
                   'VENDOR WORKSPACE',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
+                    color: MistralColors.muted,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.2,
@@ -878,17 +727,17 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             'Changelogs',
             'System Logs',
           ]),
-          const Divider(color: Colors.white12, height: 24),
+          const Divider(height: 24),
           ListTile(
-            leading: const Icon(Icons.translate, color: Colors.white60),
+            leading: const Icon(Icons.translate, color: MistralColors.muted),
             title: Text(AppStrings.t(context, 'profile.language'),
-                style: const TextStyle(color: Colors.white70)),
+                style: MistralType.body),
             onTap: () => _showLanguagePicker(context),
           ),
           ListTile(
-            leading: const Icon(Icons.logout, color: Colors.white60),
+            leading: const Icon(Icons.logout, color: MistralColors.muted),
             title: Text(AppStrings.t(context, 'auth.logout'),
-                style: const TextStyle(color: Colors.white70)),
+                style: MistralType.body),
             onTap: () => _logout(context),
           )
         ],
@@ -937,17 +786,10 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: isSelected
-              ? LinearGradient(
-                  colors: [
-                    const Color(0xFF6366F1).withOpacity(0.2),
-                    const Color(0xFFEC4899).withOpacity(0.05),
-                  ],
-                )
-              : null,
+          borderRadius: BorderRadius.circular(6),
+          color: isSelected ? MistralColors.bgSoft : Colors.transparent,
           border: isSelected
-              ? Border.all(color: const Color(0xFF6366F1).withOpacity(0.3), width: 1)
+              ? Border.all(color: MistralColors.line, width: 1)
               : Border.all(color: Colors.transparent, width: 1),
         ),
         child: ListTile(
@@ -956,19 +798,21 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           leading: Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF6366F1).withOpacity(0.2) : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
+              color: isSelected
+                  ? MistralColors.orange.withValues(alpha: 0.15)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(6),
             ),
             child: Icon(
               icon,
-              color: isSelected ? const Color(0xFFEC4899) : Colors.white70,
+              color: isSelected ? MistralColors.orange : MistralColors.muted,
               size: 20,
             ),
           ),
           title: Text(
             title,
             style: TextStyle(
-              color: isSelected ? Colors.white : Colors.white70,
+              color: isSelected ? MistralColors.ink : MistralColors.ink2,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               fontSize: 13,
               letterSpacing: 0.2,
@@ -986,38 +830,29 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
 
   Widget _buildNavGroup(String title, IconData icon, List<String> children) {
     final isExpanded = _currentRoute.startsWith('$title|');
-    return Theme(
-      data: Theme.of(context).copyWith(
-        dividerColor: Colors.transparent,
-        unselectedWidgetColor: Colors.white70,
-        colorScheme: const ColorScheme.dark(
-          primary: Colors.white,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          color: isExpanded ? MistralColors.bgSoft : Colors.transparent,
+          border: isExpanded ? Border.all(color: MistralColors.line, width: 1) : null,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: isExpanded ? Colors.white.withOpacity(0.02) : Colors.transparent,
-            border: isExpanded
-                ? Border.all(color: Colors.white.withOpacity(0.05), width: 1)
-                : null,
-          ),
-          child: ExpansionTile(
-            initiallyExpanded: isExpanded,
-            tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-            leading: Icon(icon, color: isExpanded ? const Color(0xFF6366F1) : Colors.white70, size: 20),
-            title: Text(
-              title,
-              style: TextStyle(
-                color: isExpanded ? Colors.white : Colors.white70,
-                fontSize: 13,
-                fontWeight: isExpanded ? FontWeight.bold : FontWeight.w500,
-              ),
+        child: ExpansionTile(
+          initiallyExpanded: isExpanded,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          leading: Icon(icon,
+              color: isExpanded ? MistralColors.orange : MistralColors.muted, size: 20),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: isExpanded ? MistralColors.ink : MistralColors.ink2,
+              fontSize: 13,
+              fontWeight: isExpanded ? FontWeight.bold : FontWeight.w500,
             ),
-            iconColor: Colors.white,
-            collapsedIconColor: Colors.white70,
+          ),
+          iconColor: MistralColors.ink,
+          collapsedIconColor: MistralColors.muted,
             childrenPadding: EdgeInsets.zero,
             children: children.map((child) {
               final routeKey = '$title|$child';
@@ -1026,17 +861,10 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                 padding: const EdgeInsets.only(left: 20, right: 8, top: 2, bottom: 2),
                 child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    gradient: isSelected
-                        ? LinearGradient(
-                            colors: [
-                              const Color(0xFF6366F1).withOpacity(0.18),
-                              const Color(0xFFEC4899).withOpacity(0.04),
-                            ],
-                          )
-                        : null,
+                    borderRadius: BorderRadius.circular(6),
+                    color: isSelected ? MistralColors.bgSoft : Colors.transparent,
                     border: isSelected
-                        ? Border.all(color: const Color(0xFF6366F1).withOpacity(0.3), width: 1)
+                        ? Border.all(color: MistralColors.line, width: 1)
                         : null,
                   ),
                   child: ListTile(
@@ -1045,12 +873,12 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                     leading: Icon(
                       Icons.circle,
                       size: 6,
-                      color: isSelected ? const Color(0xFFEC4899) : Colors.white30,
+                      color: isSelected ? MistralColors.orange : MistralColors.line,
                     ),
                     title: Text(
                       child,
                       style: TextStyle(
-                        color: isSelected ? Colors.white : Colors.white54,
+                        color: isSelected ? MistralColors.ink : MistralColors.muted,
                         fontSize: 12,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
@@ -1066,62 +894,47 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             }).toList(),
           ),
         ),
-      ),
-    );
+      );
   }
 
   Widget _buildNestedNavGroup(String title, IconData icon, Map<String, List<String>> nestedChildren) {
     final isExpanded = _currentRoute.startsWith('$title|');
-    return Theme(
-      data: Theme.of(context).copyWith(
-        dividerColor: Colors.transparent,
-        unselectedWidgetColor: Colors.white70,
-        colorScheme: const ColorScheme.dark(
-          primary: Colors.white,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(6),
+          color: isExpanded ? MistralColors.bgSoft : Colors.transparent,
+          border: isExpanded ? Border.all(color: MistralColors.line, width: 1) : null,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: isExpanded ? Colors.white.withOpacity(0.02) : Colors.transparent,
-            border: isExpanded
-                ? Border.all(color: Colors.white.withOpacity(0.05), width: 1)
-                : null,
-          ),
-          child: ExpansionTile(
-            initiallyExpanded: isExpanded,
-            tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-            leading: Icon(icon, color: isExpanded ? const Color(0xFF6366F1) : Colors.white70, size: 20),
-            title: Text(
-              title,
-              style: TextStyle(
-                color: isExpanded ? Colors.white : Colors.white70,
-                fontSize: 13,
-                fontWeight: isExpanded ? FontWeight.bold : FontWeight.w500,
-              ),
+        child: ExpansionTile(
+          initiallyExpanded: isExpanded,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          leading: Icon(icon,
+              color: isExpanded ? MistralColors.orange : MistralColors.muted, size: 20),
+          title: Text(
+            title,
+            style: TextStyle(
+              color: isExpanded ? MistralColors.ink : MistralColors.ink2,
+              fontSize: 13,
+              fontWeight: isExpanded ? FontWeight.bold : FontWeight.w500,
             ),
-            iconColor: Colors.white,
-            collapsedIconColor: Colors.white70,
+          ),
+          iconColor: MistralColors.ink,
+          collapsedIconColor: MistralColors.muted,
             childrenPadding: EdgeInsets.zero,
             children: nestedChildren.entries.map((entry) {
               final groupTitle = entry.key;
               final items = entry.value;
               final isGroupExpanded = _currentRoute.startsWith('$title|$groupTitle|');
-              return Theme(
-                data: Theme.of(context).copyWith(
-                  dividerColor: Colors.transparent,
-                  unselectedWidgetColor: Colors.white70,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 12),
-                  child: ExpansionTile(
+              return Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: ExpansionTile(
                     tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
                     title: Text(
                       groupTitle,
                       style: TextStyle(
-                        color: isGroupExpanded ? Colors.white : Colors.white60,
+                        color: isGroupExpanded ? MistralColors.ink : MistralColors.muted,
                         fontWeight: FontWeight.w500,
                         fontSize: 13,
                       ),
@@ -1133,17 +946,10 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                         padding: const EdgeInsets.only(left: 12, right: 8, top: 1, bottom: 1),
                         child: Container(
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
-                            gradient: isSelected
-                                ? LinearGradient(
-                                    colors: [
-                                      const Color(0xFF6366F1).withOpacity(0.18),
-                                      const Color(0xFFEC4899).withOpacity(0.04),
-                                    ],
-                                  )
-                                : null,
+                            borderRadius: BorderRadius.circular(6),
+                            color: isSelected ? MistralColors.bgSoft : Colors.transparent,
                             border: isSelected
-                                ? Border.all(color: const Color(0xFF6366F1).withOpacity(0.3), width: 1)
+                                ? Border.all(color: MistralColors.line, width: 1)
                                 : null,
                           ),
                           child: ListTile(
@@ -1152,12 +958,12 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                             leading: Icon(
                               Icons.circle,
                               size: 5,
-                              color: isSelected ? const Color(0xFFEC4899) : Colors.white24,
+                              color: isSelected ? MistralColors.orange : MistralColors.line,
                             ),
                             title: Text(
                               child,
                               style: TextStyle(
-                                color: isSelected ? Colors.white : Colors.white54,
+                                color: isSelected ? MistralColors.ink : MistralColors.muted,
                                 fontSize: 12,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                               ),
@@ -1172,13 +978,11 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                       );
                     }).toList(),
                   ),
-                ),
-              );
+                );
             }).toList(),
           ),
         ),
-      ),
-    );
+      );
   }
 
   void _logout(BuildContext context) async {
