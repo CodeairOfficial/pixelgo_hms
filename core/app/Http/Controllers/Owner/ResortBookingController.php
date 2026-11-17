@@ -472,6 +472,7 @@ class ResortBookingController extends Controller
             $booking->id, ['resort_booking_id' => $booking->id]
         );
         if ($split['blocked'] !== null) {
+            \App\Services\RazorpayVerifyService::recordUnlinkedPayable($split, $booking->id);
             throw new \RuntimeException($split['blocked']);
         }
         $platformFee = $split['platform_fee'];

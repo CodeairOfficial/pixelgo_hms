@@ -712,6 +712,14 @@ class BookingController extends Controller
             ]);
         } catch (\Exception $e) {
             \Log::warning('Razorpay order creation failed: ' . $e->getMessage());
+            // Phase 2: surface the blocked-vendor message (offer UPI)
+            // instead of a generic failure.
+            if ($e instanceof \App\Services\RazorpayVerifyException) {
+                return response()->json([
+                    'status' => false,
+                    'message' => $e->getMessage(),
+                ], 502);
+            }
             return response()->json([
                 'status' => false,
                 'message' => 'Payment gateway failed. Please try again.',

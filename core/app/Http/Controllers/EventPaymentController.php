@@ -64,18 +64,18 @@ class EventPaymentController extends Controller
             'notes' => ['event_booking_id' => $booking->id],
         ];
 
-        // Group 10 (FA-178): the vendor's payable is recorded whether
-        // or not the vendor has a linked Razorpay account. The transfer
-        // only goes onto the Razorpay order when the vendor IS linked
-        // (an unlinked vendor cannot receive a Route transfer); but an
-        // unlinked vendor still has to be paid their share later, and
-        // without a row the payable vanished entirely.
+        // Phase 2 unlinked-vendor rule: a blocked checkout records
+        // the vendor share as a payable row (manual_review, no
+        // transfer_id). The old comment here claimed the row was
+        // recorded, but row creation below was gated on splitAttached,
+        // so an unlinked vendor's payable vanished entirely.
         // Shared split resolver (commission + franchise two-transfer).
         $split = (new \App\Services\RazorpayVerifyService())->buildSplitTransfers(
             $due, $vendor, function_exists('getCurrentOutletId') ? getCurrentOutletId() : null,
             $booking->id, ['event_booking_id' => $booking->id]
         );
         if ($split['blocked'] !== null) {
+            \App\Services\RazorpayVerifyService::recordUnlinkedPayable($split, $booking->id);
             $notify[] = ['error', $split['blocked']];
             return back()->withNotify($notify);
         }

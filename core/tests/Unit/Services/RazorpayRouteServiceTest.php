@@ -98,6 +98,69 @@ class RazorpayRouteServiceTest extends TestCase
         $this->assertNull(RazorpayTransfer::where('booking_id', 9992)->latest()->first());
     }
 
+    public function test_unlinked_vendor_blocks_checkout_and_records_payable_row(): void
+    {
+        // Phase 2 unlinked-vendor rule: no linked account means no
+        // order, no money moved, a clear message offering UPI, and a
+        // manual_review payable row for the vendor share. A guest
+        // retry must not stack a second payable row.
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->never())->method('create');
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $vendor = new Owner();
+        $vendor->id = 9995;
+        $vendor->razorpay_account_id = null;
+
+        try {
+            $this->service->createOrderWithSplit([
+                'receipt' => 'booking_9995_test',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $vendor, 1000.0, 9995, $mockApi);
+            $this->fail('Expected RazorpayVerifyException for unlinked vendor');
+        } catch (RazorpayVerifyException $e) {
+            $this->assertStringContainsString('pay by UPI', $e->getMessage());
+        }
+
+        $row = RazorpayTransfer::where('booking_id', 9995)->where('status', 'manual_review')->first();
+        $this->assertNotNull($row);
+        $this->assertEquals(900.0, (float) $row->amount);
+        $this->assertEquals(100.0, (float) $row->platform_fee_retained);
+        $this->assertNull($row->transfer_id);
+        $this->assertEquals('vendor', $row->transfer_role);
+
+        // Retry: still exactly one payable row.
+        try {
+            $this->service->createOrderWithSplit([
+                'receipt' => 'booking_9995_test',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $vendor, 1000.0, 9995, $mockApi);
+        } catch (RazorpayVerifyException $e) {
+            // Expected again.
+        }
+        $this->assertEquals(1, RazorpayTransfer::where('booking_id', 9995)->where('status', 'manual_review')->count());
+
+        $row->delete();
+    }
+
+    public function test_build_split_transfers_returns_blocked_for_unlinked_vendor(): void
+    {
+        $vendor = new Owner();
+        $vendor->id = 9990;
+        $vendor->razorpay_account_id = '';
+
+        $split = $this->service->buildSplitTransfers(1000.0, $vendor, null, 9990);
+        $this->assertNotNull($split['blocked']);
+        $this->assertStringContainsString('pay by UPI', $split['blocked']);
+        $this->assertEmpty($split['transfers']);
+        $this->assertEquals(900.0, $split['unlinked_payable']['amount']);
+        $this->assertEquals(100.0, $split['unlinked_payable']['platform_fee']);
+    }
+
     public function test_sync_transfer_populates_transfer_id_and_processed_status(): void
     {
         $mockPayment = $this->createMock(\Razorpay\Api\Payment::class);

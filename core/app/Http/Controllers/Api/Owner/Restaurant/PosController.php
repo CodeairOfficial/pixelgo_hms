@@ -295,6 +295,7 @@ class PosController extends Controller
             $order->id, ['restaurant_order_id' => $order->id]
         );
         if ($split['blocked'] !== null) {
+            \App\Services\RazorpayVerifyService::recordUnlinkedPayable($split, $order->id);
             return response()->json(['error' => $split['blocked']], 502);
         }
         $platformFee = $split['platform_fee'];

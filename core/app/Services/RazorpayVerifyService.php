@@ -529,7 +529,7 @@ class RazorpayVerifyService
             'transfers' => [], 'rows' => [], 'platform_fee' => 0.0,
             'vendor_amount' => 0.0, 'franchisee_amount' => 0.0, 'brand_amount' => 0.0,
             'agreement' => null, 'outlet_id' => $outletId, 'blocked' => null,
-            'payment_owner_id' => null,
+            'payment_owner_id' => null, 'unlinked_payable' => null,
         ];
         if ($payable <= 0) {
             return $result;
@@ -631,27 +631,77 @@ class RazorpayVerifyService
             }
         }
 
-        // Single-owner path (unchanged behaviour): one transfer to the
-        // vendor linked account; unlinked vendors get no split, as before.
-        if ($vendor && !empty($vendor->razorpay_account_id)) {
-            [$platformFee, $vendorAmount] = self::commissionFor($payable);
-            if ($vendorAmount > 0) {
-                $result['platform_fee'] = $platformFee;
-                $result['vendor_amount'] = $vendorAmount;
-                $result['franchisee_amount'] = $vendorAmount;
-                $result['transfers'] = [[
-                    'account' => $vendor->razorpay_account_id,
-                    'amount' => (int) round($vendorAmount * 100),
-                    'currency' => 'INR',
-                    'notes' => array_merge($notes, ['entity_id' => $entityId, 'owner_id' => $vendor->id]),
-                    'on_hold' => 0,
-                ]];
-                $result['rows'] = [
-                    ['owner_id' => $vendor->id, 'account' => $vendor->razorpay_account_id, 'amount' => $vendorAmount, 'role' => 'vendor', 'platform_fee_retained' => $platformFee],
+        // Single-owner path: one transfer to the vendor linked account.
+        // Phase 2 unlinked-vendor rule: an unlinked vendor blocks
+        // Razorpay checkout (the guest is offered UPI instead) and the
+        // vendor share is recorded as a payable row by the caller —
+        // never a silent non-split order holding the full amount.
+        [$platformFee, $vendorAmount] = self::commissionFor($payable);
+        if (!$vendor || empty($vendor->razorpay_account_id)) {
+            $result['platform_fee'] = $platformFee;
+            $result['vendor_amount'] = $vendorAmount;
+            $result['blocked'] = 'This hotel is not activated for Razorpay payments yet. Please pay by UPI.';
+            if ($vendor) {
+                $result['unlinked_payable'] = [
+                    'owner_id' => $vendor->id, 'amount' => $vendorAmount,
+                    'platform_fee' => $platformFee,
                 ];
             }
+            return $result;
+        }
+        if ($vendorAmount > 0) {
+            $result['platform_fee'] = $platformFee;
+            $result['vendor_amount'] = $vendorAmount;
+            $result['franchisee_amount'] = $vendorAmount;
+            $result['transfers'] = [[
+                'account' => $vendor->razorpay_account_id,
+                'amount' => (int) round($vendorAmount * 100),
+                'currency' => 'INR',
+                'notes' => array_merge($notes, ['entity_id' => $entityId, 'owner_id' => $vendor->id]),
+                'on_hold' => 0,
+            ]];
+            $result['rows'] = [
+                ['owner_id' => $vendor->id, 'account' => $vendor->razorpay_account_id, 'amount' => $vendorAmount, 'role' => 'vendor', 'platform_fee_retained' => $platformFee],
+            ];
         }
         return $result;
+    }
+
+    /**
+     * Phase 2 unlinked-vendor rule: record the vendor share as a
+     * payable row (status manual_review, no transfer_id) so a blocked
+     * Razorpay checkout never silently holds money. Idempotent per
+     * entity: a guest retrying checkout must not stack duplicate rows.
+     */
+    public static function recordUnlinkedPayable(array $split, int $entityId): void
+    {
+        $payable = $split['unlinked_payable'] ?? null;
+        if (!$payable || empty($payable['owner_id']) || ($payable['amount'] ?? 0) <= 0) {
+            return;
+        }
+        try {
+            $exists = RazorpayTransfer::where('booking_id', $entityId)
+                ->where('owner_id', $payable['owner_id'])
+                ->where('status', 'manual_review')
+                ->whereNull('transfer_id')
+                ->exists();
+            if ($exists) {
+                return;
+            }
+            RazorpayTransfer::create([
+                'payment_log_id' => 0,
+                'booking_id' => $entityId,
+                'owner_id' => $payable['owner_id'],
+                'transfer_id' => null,
+                'amount' => $payable['amount'],
+                'platform_fee_retained' => $payable['platform_fee'] ?? 0.0,
+                'status' => 'manual_review',
+                'outlet_id' => $split['outlet_id'] ?? null,
+                'transfer_role' => 'vendor',
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Could not record unlinked-vendor payable for entity #' . $entityId . ': ' . $e->getMessage());
+        }
     }
 
     /**
@@ -729,6 +779,9 @@ class RazorpayVerifyService
             } catch (\Throwable $notifyError) {
                 Log::warning('Could not queue blocked-split manual-review notification: ' . $notifyError->getMessage());
             }
+            // Phase 2: an unlinked vendor's share is recorded as a
+            // payable row, so the blocked checkout holds nothing silently.
+            self::recordUnlinkedPayable($split, $entityId);
             throw new RazorpayVerifyException($split['blocked']);
         }
         $platformFee = $split['platform_fee'];

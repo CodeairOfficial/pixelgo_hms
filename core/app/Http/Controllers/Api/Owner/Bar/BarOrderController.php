@@ -407,6 +407,7 @@ class BarOrderController extends Controller
             $order->id, ['bar_order_id' => $order->id]
         );
         if ($split['blocked'] !== null) {
+            \App\Services\RazorpayVerifyService::recordUnlinkedPayable($split, $order->id);
             throw new \RuntimeException($split['blocked']);
         }
         $platformFee = $split['platform_fee'];
