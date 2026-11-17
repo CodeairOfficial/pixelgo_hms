@@ -28,6 +28,30 @@ class MistralColors {
   static const mint = Color(0xFFA8DCC0);
   static const blue = Color(0xFF1D6FE0);
   static const sky = Color(0xFFA9CCF5);
+  /// Error banner tint, already used by the customer auth screens.
+  static const errorTint = Color(0xFFFDECEA);
+}
+
+/// Spacing scale (4pt grid) and radii from DESIGN-TOKENS.md.
+/// Page padding 20, card padding 12, section gaps 24/16, gaps 8/12/16/24.
+class MistralSpacing {
+  static const double page = 20;
+  static const double card = 12;
+  static const double section = 24;
+  static const double sectionSmall = 16;
+  static const double gapSmall = 8;
+  static const double gap = 12;
+  static const double gapLarge = 16;
+  static const double gapXLarge = 24;
+}
+
+class MistralRadius {
+  /// Buttons, inputs, small controls.
+  static const double control = 6;
+  /// Cards, dialogs, sheets.
+  static const double card = 12;
+  /// Small tags only.
+  static const double pill = 999;
 }
 
 /// ONE typography scale for the customer app (Phase 1 consistency fix,
@@ -339,6 +363,66 @@ class MistralTheme {
             borderRadius: BorderRadius.all(Radius.circular(6))),
       ),
       dividerTheme: const DividerThemeData(color: MistralColors.line, thickness: 1),
+      navigationBarTheme: const NavigationBarThemeData(
+        backgroundColor: MistralColors.surface,
+        indicatorColor: MistralColors.bgSoft,
+        labelTextStyle: WidgetStatePropertyAll(
+            TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink)),
+        iconTheme: WidgetStatePropertyAll(IconThemeData(color: MistralColors.ink)),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: MistralColors.steel950,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12))),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: MistralColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          side: BorderSide(color: MistralColors.line),
+        ),
+        titleTextStyle: TextStyle(
+            fontSize: 18, fontWeight: FontWeight.w600, color: MistralColors.ink),
+        contentTextStyle: TextStyle(fontSize: 14, color: MistralColors.ink2),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: MistralColors.orange,
+        linearTrackColor: MistralColors.bgTert,
+        circularTrackColor: MistralColors.bgTert,
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelColor: MistralColors.ink,
+        unselectedLabelColor: MistralColors.muted,
+        indicatorColor: MistralColors.orange,
+        labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? Colors.white : MistralColors.muted),
+        trackColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? MistralColors.steel950 : MistralColors.bgTert),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? MistralColors.steel950 : null),
+        checkColor: const WidgetStatePropertyAll(Colors.white),
+        side: const BorderSide(color: MistralColors.line),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected) ? MistralColors.steel950 : MistralColors.muted),
+      ),
+      popupMenuTheme: const PopupMenuThemeData(
+        color: MistralColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          side: BorderSide(color: MistralColors.line),
+        ),
+        textStyle: TextStyle(fontSize: 14, color: MistralColors.ink),
+      ),
     );
   }
 }

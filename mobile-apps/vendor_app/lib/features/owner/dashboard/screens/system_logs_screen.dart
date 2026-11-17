@@ -226,7 +226,6 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
 
               // Search bar
               GlassContainer(
-                opacity: 0.04,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: TextField(
                   controller: _searchController,

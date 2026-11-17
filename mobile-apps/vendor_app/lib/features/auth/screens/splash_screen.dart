@@ -154,7 +154,6 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     width: 130,
                     height: 130,
                     borderRadius: 32,
-                    opacity: 0.12,
                     child: const Center(
                       child: Icon(
                         Icons.hotel_class,

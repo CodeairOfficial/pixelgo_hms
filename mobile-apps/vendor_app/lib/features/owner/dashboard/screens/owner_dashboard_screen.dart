@@ -548,7 +548,6 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       padding: const EdgeInsets.all(16.0),
       child: GlassContainer(
         padding: const EdgeInsets.all(8.0),
-        opacity: 0.05,
         borderRadius: 16.0,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12.0),
@@ -721,7 +720,6 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
 
     return GlassContainer(
       borderRadius: 0,
-      opacity: 0.03,
       border: Border(
         right: BorderSide(color: Colors.white.withOpacity(0.1), width: 1.5),
       ),
