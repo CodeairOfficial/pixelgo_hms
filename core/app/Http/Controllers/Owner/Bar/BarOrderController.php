@@ -298,14 +298,18 @@ class BarOrderController extends Controller
 
         $vendor = \App\Models\Owner::find($order->owner_id);
         $verify = app(\App\Services\RazorpayVerifyService::class);
-        $splitResult = $verify->createOrderWithSplit([
-            'receipt' => 'bar_' . $order->id . '_' . time(),
-            'amount' => (int) round($payable * 100),
-            'currency' => 'INR',
-            'notes' => [
-                'bar_order_id' => $order->id,
-            ],
-        ], $vendor, (float) $payable, $order->id, $this->razorpay);
+        try {
+            $splitResult = $verify->createOrderWithSplit([
+                'receipt' => 'bar_' . $order->id . '_' . time(),
+                'amount' => (int) round($payable * 100),
+                'currency' => 'INR',
+                'notes' => [
+                    'bar_order_id' => $order->id,
+                ],
+            ], $vendor, (float) $payable, $order->id, $this->razorpay);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => 'Payment gateway could not attach the vendor split. Please ask the vendor to fix their linked Razorpay account and try again.'], 502);
+        }
 
         $rzpOrderId = $splitResult['order_id'];
 

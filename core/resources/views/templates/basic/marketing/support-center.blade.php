@@ -183,9 +183,9 @@
 <!-- SECTION 1: SUPPORT HERO -->
 <section class="support-hero gsap-reveal">
     <div class="status-badge"><span class="status-dot"></span> All Systems Operational (99.98% Uptime SLA)</div>
-    <h1 class="support-title">24/7 Uncompromised <span>Hospitality Support Center</span></h1>
+    <h1 class="support-title">Dedicated <span>Hospitality Support Center</span></h1>
     <p class="support-sub">
-        Our support architects and technical engineers are on standby 24 hours a day, 365 days a year. Whether you need immediate emergency terminal troubleshooting or custom API guidance, we resolve issues in minutes, not days.
+        Our support team is here to help during published support hours. Whether you need terminal troubleshooting or custom API guidance, open a ticket and we will get back to you within the published response time for your hotel.
     </p>
     <div style="display: flex; justify-content: center; gap: 16px; flex-wrap: wrap">
         <a href="#submit-ticket" class="h-auth-btn primary" style="padding: 14px 34px; font-size: 0.92rem; background: linear-gradient(135deg, #00d4a8, #008f71); box-shadow: 0 4px 20px rgba(0,212,168,0.28); color: #fff">Open Support Ticket</a>
@@ -302,7 +302,7 @@
             <span class="mk" style="background: #00d4a8"></span>
             <h4 style="font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 10px">WhatsApp Instant Dispatch</h4>
             <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 18px">Fast asynchronous chat support with image and log upload capabilities.</p>
-            <span style="color: var(--gold); font-weight: 600">24/7 Priority Chat</span>
+            <span style="color: var(--gold); font-weight: 600">Priority Chat</span>
         </div>
     </div>
 </section>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Owner\Resort;
 
 use App\Http\Controllers\Controller;
 use App\Models\Owner;
+use App\Models\AdminNotification;
 use App\Models\RazorpayTransfer;
 use App\Models\ResortBooking;
 use App\Models\ResortBookingActivity;
@@ -308,17 +309,25 @@ class ResortBookingApiController extends Controller
         }
 
         $splitAttached = false;
-        $fallbackTriggered = false;
         try {
             $order = $api->order->create($orderData);
             $splitAttached = isset($orderData['transfers']);
         } catch (\Throwable $e) {
             if (isset($orderData['transfers'])) {
-                \Illuminate\Support\Facades\Log::warning("Razorpay Route transfer failed for vendor {$vendor->id}: " . $e->getMessage() . ". Retrying without transfers.");
-                unset($orderData['transfers']);
-                $order = $api->order->create($orderData);
-                $splitAttached = false;
-                $fallbackTriggered = true;
+                // Route split rejected: fail loudly, never collect the
+                // vendor's share without the split. No order is created
+                // and no money moves; the admin notification below is
+                // the manual-review task.
+                \Illuminate\Support\Facades\Log::error("Razorpay Route split rejected for " . 'resort booking #' . $booking->id . " (vendor #" . ($vendor->id ?? 0) . "): " . $e->getMessage() . '. Order NOT created.');
+                try {
+                    $adminNotification = new AdminNotification();
+                    $adminNotification->owner_id = $vendor->id ?? 0;
+                    $adminNotification->title = 'Manual review: Razorpay Route split rejected for ' . 'resort booking #' . $booking->id . ' (vendor #' . ($vendor->id ?? 0) . '). Guest must retry after the vendor linked account is fixed.';
+                    $adminNotification->save();
+                } catch (\Throwable $notifyError) {
+                    \Illuminate\Support\Facades\Log::warning('Could not queue Route split manual-review notification: ' . $notifyError->getMessage());
+                }
+                throw $e;
             } else {
                 throw $e;
             }
@@ -329,14 +338,14 @@ class ResortBookingApiController extends Controller
         $booking->razorpay_order_id = $order['id'];
         $booking->save();
 
-        if ($splitAttached || $fallbackTriggered) {
+        if ($splitAttached) {
             RazorpayTransfer::create([
                 'payment_log_id'         => 0,
                 'booking_id'             => $booking->id,
                 'owner_id'               => $vendor->id,
                 'amount'                 => $vendorAmount,
                 'platform_fee_retained'  => $platformFee,
-                'status'                 => $fallbackTriggered ? 'manual_review' : 'pending',
+                'status'                 => 'pending',
             ]);
         }
 

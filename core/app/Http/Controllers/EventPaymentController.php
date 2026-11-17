@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\EventBooking;
+use App\Models\AdminNotification;
 use App\Models\Owner;
 use App\Models\RazorpayTransfer;
 use Razorpay\Api\Api;
@@ -97,30 +98,39 @@ class EventPaymentController extends Controller
         }
 
         $splitAttached = false;
-        $fallbackTriggered = false;
         try {
             $rzpOrder = $this->razorpay->order->create($orderData);
             $splitAttached = isset($orderData['transfers']);
         } catch (\Throwable $e) {
             if (isset($orderData['transfers'])) {
-                \Illuminate\Support\Facades\Log::warning("Razorpay Route transfer failed for vendor {$vendor->id}: " . $e->getMessage() . ". Retrying without transfers.");
-                unset($orderData['transfers']);
-                $rzpOrder = $this->razorpay->order->create($orderData);
-                $splitAttached = false;
-                $fallbackTriggered = true;
+                // Route split rejected: fail loudly, never collect the
+                // vendor's share without the split. No order is created
+                // and no money moves; the admin notification below is
+                // the manual-review task.
+                \Illuminate\Support\Facades\Log::error("Razorpay Route split rejected for " . 'event booking #' . $booking->id . " (vendor #" . ($vendor->id ?? 0) . "): " . $e->getMessage() . '. Order NOT created.');
+                try {
+                    $adminNotification = new AdminNotification();
+                    $adminNotification->owner_id = $vendor->id ?? 0;
+                    $adminNotification->title = 'Manual review: Razorpay Route split rejected for ' . 'event booking #' . $booking->id . ' (vendor #' . ($vendor->id ?? 0) . '). Guest must retry after the vendor linked account is fixed.';
+                    $adminNotification->save();
+                } catch (\Throwable $notifyError) {
+                    \Illuminate\Support\Facades\Log::warning('Could not queue Route split manual-review notification: ' . $notifyError->getMessage());
+                }
+                $notify[] = ['error', 'Payment gateway could not attach the vendor split. Please ask the vendor to fix their linked Razorpay account and try again.'];
+                return back()->withNotify($notify);
             } else {
                 throw $e;
             }
         }
 
-        if ($vendor && $vendor_amount > 0 && ($splitAttached || $fallbackTriggered)) {
+        if ($vendor && $vendor_amount > 0 && $splitAttached) {
             RazorpayTransfer::create([
                 'payment_log_id' => 0,
                 'booking_id' => $booking->id,
                 'owner_id' => $vendor->id,
                 'amount' => $vendor_amount,
                 'platform_fee_retained' => $platform_fee,
-                'status' => $fallbackTriggered ? 'manual_review' : 'pending'
+                'status' => 'pending'
             ]);
         }
 
