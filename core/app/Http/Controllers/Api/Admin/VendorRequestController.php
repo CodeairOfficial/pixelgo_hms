@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
-use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\HotelSetting;
 use App\Models\Owner;
-use Illuminate\Support\Facades\Hash;
 
 class VendorRequestController extends Controller
 {
