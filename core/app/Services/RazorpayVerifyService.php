@@ -804,6 +804,42 @@ class RazorpayVerifyService
     }
 
     /**
+     * Store the settlement snapshot on a resort booking after one of
+     * the inline order builders creates the Razorpay order. Same
+     * shape as the snapshot createOrderWithSplit() writes on hotel
+     * bookings: the resolved outlet, agreement and transfer
+     * accounts/roles at creation, so a mid-day bank or agreement
+     * change never reroutes in-flight bookings. Guarded: no-op
+     * until the migration adding the columns has run; a snapshot
+     * failure is logged and never breaks checkout.
+     */
+    public static function storeResortSettlementSnapshot(\App\Models\ResortBooking $booking, array $split, bool $splitAttached): void
+    {
+        if (!$splitAttached && !($split['agreement'] ?? null)) {
+            return;
+        }
+        try {
+            if (!Schema::hasColumn('resort_bookings', 'payment_settlement_snapshot')
+                || !Schema::hasColumn('resort_bookings', 'franchise_agreement_id')) {
+                return;
+            }
+            $booking->outlet_id = $split['outlet_id'];
+            $booking->franchise_agreement_id = $split['agreement']?->id;
+            $booking->payment_settlement_snapshot = [
+                'outlet_id' => $split['outlet_id'],
+                'franchise_agreement_id' => $split['agreement']?->id,
+                'transfers' => array_map(fn ($r) => [
+                    'owner_id' => $r['owner_id'], 'account' => $r['account'],
+                    'amount' => $r['amount'], 'role' => $r['role'],
+                ], $split['rows']),
+            ];
+            $booking->save();
+        } catch (\Throwable $e) {
+            Log::warning('Could not store payment settlement snapshot for resort booking #' . $booking->id . ': ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Sync transfer execution proof from Razorpay (Issue 2).
      * Fetches the transfer collection from Razorpay payment, populates transfer_id
      * (trf_...), sets status and processed_at, and links payment_log_id.

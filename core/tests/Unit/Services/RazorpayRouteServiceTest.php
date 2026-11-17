@@ -8,6 +8,7 @@ use App\Models\Deposit;
 use App\Models\FranchiseAgreement;
 use App\Models\Owner;
 use App\Models\RazorpayTransfer;
+use App\Models\ResortBooking;
 use App\Services\RazorpayVerifyException;
 use App\Services\RazorpayVerifyService;
 use Razorpay\Api\Api as RazorpayApi;
@@ -411,6 +412,54 @@ class RazorpayRouteServiceTest extends TestCase
             ], $franchisee, 1000.0, 9999, $mockApi, (int) $outlet->id);
         } finally {
             $this->assertNull(RazorpayTransfer::where('franchise_agreement_id', $agreement->id)->first());
+            $this->dropFranchiseSetup($setup);
+        }
+    }
+
+    public function test_store_resort_settlement_snapshot_stores_outlet_agreement_and_transfers(): void
+    {
+        // The inline resort builders resolve the split themselves, so
+        // the booking-level snapshot is stored by this helper, in the
+        // same shape createOrderWithSplit() writes on hotel bookings.
+        $setup = $this->makeFranchiseSetup(91);
+        [$brand, $franchisee, $outlet, $agreement] = $setup;
+
+        $booking = new ResortBooking();
+        $booking->forceFill([
+            'booking_number' => 'RB-TEST-91',
+            'owner_id' => $franchisee->id,
+            'user_id' => 1,
+            'resort_package_id' => 0,
+            'date' => now()->toDateString(),
+            'total_amount' => 1000.0,
+            'status' => 0,
+        ]);
+        $booking->save();
+
+        try {
+            $split = $this->service->buildSplitTransfers(
+                1000.0, $franchisee, (int) $outlet->id, $booking->id, ['resort_booking_id' => $booking->id]
+            );
+            $this->assertNull($split['blocked']);
+
+            RazorpayVerifyService::storeResortSettlementSnapshot($booking, $split, true);
+
+            $fresh = ResortBooking::find($booking->id);
+            $this->assertEquals((int) $outlet->id, (int) $fresh->outlet_id);
+            $this->assertEquals($agreement->id, (int) $fresh->franchise_agreement_id);
+            $snapshot = $fresh->payment_settlement_snapshot;
+            $this->assertIsArray($snapshot);
+            $this->assertEquals((int) $outlet->id, (int) $snapshot['outlet_id']);
+            $this->assertEquals($agreement->id, (int) $snapshot['franchise_agreement_id']);
+            $this->assertCount(2, $snapshot['transfers']);
+            $this->assertEquals('franchisee', $snapshot['transfers'][0]['role']);
+            $this->assertEquals($franchisee->razorpay_account_id, $snapshot['transfers'][0]['account']);
+            $this->assertEquals(720.0, (float) $snapshot['transfers'][0]['amount']);
+            $this->assertEquals('brand', $snapshot['transfers'][1]['role']);
+            $this->assertEquals($brand->razorpay_account_id, $snapshot['transfers'][1]['account']);
+            $this->assertEquals(180.0, (float) $snapshot['transfers'][1]['amount']);
+        } finally {
+            $booking->delete();
             $this->dropFranchiseSetup($setup);
         }
     }

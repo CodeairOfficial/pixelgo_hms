@@ -26,6 +26,7 @@ class ResortBooking extends Model
         'checkout_date' => 'date',
         'arrived_at'    => 'datetime',
         'completed_at'  => 'datetime',
+        'payment_settlement_snapshot' => 'array',
     ];
 
     // ── Relationships ───────────────────────────────────────────────

@@ -29,12 +29,17 @@ class ProcessController extends Controller
 
             $vendor = ($deposit->booking_id && $deposit->owner_id) ? \App\Models\Owner::find($deposit->owner_id) : null;
             $verify = app(\App\Services\RazorpayVerifyService::class);
+            // Franchise outlet for this booking: without it the split
+            // takes the single-owner path and the brand share is
+            // silently skipped. Receipt stays $deposit->trx, so the
+            // snapshot guard in createOrderWithSplit is unchanged.
+            $booking = $deposit->booking_id ? \App\Models\Booking::find($deposit->booking_id) : null;
             $splitResult = $verify->createOrderWithSplit([
                 'receipt' => $deposit->trx,
                 'amount' => (int) round($deposit->final_amount * 100),
                 'currency' => $deposit->method_currency,
                 'payment_capture' => 1,
-            ], $vendor, (float) $deposit->final_amount, $deposit->booking_id ?? 0, $api);
+            ], $vendor, (float) $deposit->final_amount, $deposit->booking_id ?? 0, $api, $booking ? \App\Services\RazorpayVerifyService::outletIdForBooking($booking) : null);
 
             $order = $splitResult['order'];
 

@@ -510,6 +510,10 @@ class ResortBookingController extends Controller
         $booking->razorpay_order_id = $rzpOrder->id;
         $booking->save();
 
+        // Settlement snapshot: outlet, agreement and transfer accounts
+        // at creation (same shape as createOrderWithSplit).
+        \App\Services\RazorpayVerifyService::storeResortSettlementSnapshot($booking, $split, $splitAttached);
+
         // Record transfer
         if ($splitAttached) {
             foreach ($split['rows'] as $row) {
