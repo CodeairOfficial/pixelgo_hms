@@ -31,7 +31,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     Route::post('logout', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'logout']);
     
     // Dashboard & Analytics
-    Route::controller(\App\Http\Controllers\Api\Owner\DashboardController::class)->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\DashboardController::class)->middleware('check.permission:owner.dashboard')->group(function () {
         Route::get('dashboard', 'index');
         Route::get('analytics/advanced', 'advancedAnalytics');
         Route::get('analytics/real-time', 'realTimeMetrics');
@@ -40,14 +40,14 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     });
     
     // Staff Performance
-    Route::controller(\App\Http\Controllers\Api\Owner\StaffPerformanceController::class)->prefix('staff-performance')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\StaffPerformanceController::class)->prefix('staff-performance')->middleware('check.permission:hrm.view')->group(function () {
         Route::get('/', 'index');
         Route::get('trends', 'performanceTrends');
         Route::get('department/{departmentId}', 'departmentPerformance');
     });
     
     // Recommendations - Now implemented with proper controller
-    Route::controller(\App\Http\Controllers\Api\Owner\RecommendationController::class)->prefix('recommendations')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\RecommendationController::class)->prefix('recommendations')->middleware('check.permission:reports.view')->group(function () {
         Route::get('/', 'index');
         Route::get('performance', 'performance');
         Route::get('upselling', 'upselling');
@@ -56,7 +56,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     });
     
     // Webhooks - Now implemented with proper controller
-    Route::controller(\App\Http\Controllers\Api\Owner\WebhookController::class)->prefix('webhooks')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\WebhookController::class)->prefix('webhooks')->middleware('check.permission:settings.edit')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'store');
         Route::put('/{id}', 'update');
@@ -69,7 +69,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     
     
     // Multi-currency - Now implemented with proper controller
-    Route::controller(\App\Http\Controllers\Api\Owner\CurrencyController::class)->prefix('currencies')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\CurrencyController::class)->prefix('currencies')->middleware('check.permission:finance.view')->group(function () {
         Route::get('/', 'index');
         Route::get('/rates', 'exchangeRates');
         Route::post('/convert', 'convert');
@@ -85,7 +85,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::post('notifications/read-all', 'readAll');
     });
     
-    Route::controller(\App\Http\Controllers\Api\Owner\StaffController::class)->prefix('staff')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\StaffController::class)->prefix('staff')->middleware('check.permission:team.manage,hrm.manage')->group(function () {
         Route::get('/', 'index');
         Route::post('/', 'save');
         // NOTE: POST /{id}/login (staff impersonation via loginUsingId) was
@@ -93,12 +93,18 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         // POST /api/staff/login with email + password.
     });
     
-    Route::controller(\App\Http\Controllers\Api\Owner\HotelController::class)->prefix('hotel')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\HotelController::class)->prefix('hotel')->middleware('check.permission:settings.edit')->group(function () {
         Route::get('settings', 'settings');
         Route::post('settings/update', 'updateSettings');
     });
     
-    Route::controller(\App\Http\Controllers\Api\Owner\BookingController::class)->prefix('bookings')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\BookingController::class)->prefix('bookings')->middleware('check.permission:bookings.view,bookings.edit,bookings.refund_void')->group(function () {    // B4: audit log (read-only).
+    Route::controller(\App\Http\Controllers\Api\Owner\AuditLogController::class)->prefix('audit-logs')->middleware('check.permission:audit.view')->group(function () {
+        Route::get('', 'index');
+        Route::get('{id}', 'show');
+    });
+
+
         Route::get('/', 'index');
         Route::get('/{id}', 'show');
         Route::post('/{id}/manage', 'manage');

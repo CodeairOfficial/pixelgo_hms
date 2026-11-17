@@ -7,6 +7,7 @@ import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/shared/widgets/compact_scope_switcher.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../auth/providers/staff_auth_provider.dart';
+import '../../owner/widgets/login_as_banner.dart';
 import '../pos/screens/pos_kot_screen.dart';
 import '../kitchen/screens/kds_screen.dart';
 import '../housekeeping/screens/housekeeping_screen.dart';
@@ -172,7 +173,19 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
           child: Divider(height: 1, color: MistralColors.line),
         ),
       ),
-      body: screens[_currentIndex],
+      body: Stack(
+        children: [
+          screens[_currentIndex],
+          // B4: login-as banner floats over the body (adds no persistent
+          // chrome height, so the 112px budget in B5 still holds).
+          const Positioned(
+            top: 8,
+            left: 16,
+            right: 16,
+            child: LoginAsBanner(),
+          ),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         selectedItemColor: MistralColors.orange,

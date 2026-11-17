@@ -10,7 +10,7 @@ import 'package:shared_core/shared/widgets/compact_scope_switcher.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/active_module_provider.dart';
 import '../../providers/outlet_provider.dart';
-import '../../widgets/outlet_selection_widget.dart';
+import '../../widgets/login_as_banner.dart';
 import '../../screens/owner_outlets_screen.dart';
 import '../../loyalty/screens/owner_loyalty_screen.dart';
 import '../widgets/vendor_kpi_summary_widget.dart';
@@ -65,7 +65,6 @@ import '../../bookings/screens/add_service_screen.dart';
 import '../../bookings/screens/refundable_bookings_screen.dart';
 import '../../bookings/screens/delayed_checkout_screen.dart';
 import '../../bookings/screens/booked_rooms_screen.dart';
-import '../../bookings/screens/extra_services_screen.dart';
 import '../../restaurant/screens/restaurant_groups_screen.dart';
 import '../../restaurant/screens/restaurant_variants_screen.dart';
 import '../../restaurant/screens/restaurant_suppliers_screen.dart';
@@ -699,6 +698,14 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             )
           else
             mainLayout,
+          // B4: login-as banner floats over the body (adds no persistent
+          // chrome height, so the 112px budget in B5 still holds).
+          const Positioned(
+            top: 8,
+            left: 16,
+            right: 16,
+            child: LoginAsBanner(),
+          ),
         ],
       ),
     );

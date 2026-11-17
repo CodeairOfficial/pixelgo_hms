@@ -128,7 +128,41 @@ class _PixelGoVendorAppState extends State<PixelGoVendorApp> {
   }
 
   void _setupNotificationListener() {
-    _notifSubscription = NotificationService.onClickNotification.stream.listen((data) {
+    _notifSubscription = NotificationService.onClickNotification.stream.listen((data) async {
+      // B4: notification deep links switch scope first, then navigate.
+      // The server puts property_id / outlet_id / route in the FCM data
+      // payload (NotificationService::notifyRoleScope). Only allowlisted
+      // in-app routes are followed; anything else falls through to the
+      // legacy action handling below.
+      final propertyId = int.tryParse(data['property_id']?.toString() ?? '');
+      final outletId = int.tryParse(data['outlet_id']?.toString() ?? '');
+      final route = data['route']?.toString();
+      const allowedRoutes = {
+        '/owner/notifications',
+        '/dashboard',
+        '/staff/dashboard',
+        '/owner/audit-logs',
+        '/owner/aggregated-dashboard',
+        '/owner/night-audit',
+        '/owner/guests',
+      };
+      if ((propertyId != null && propertyId > 0) || (outletId != null && outletId > 0)) {
+        if (mounted) {
+          try {
+            await context.read<ScopeProvider>().switchScope(
+              propertyId: propertyId,
+              outletId: outletId,
+            );
+          } catch (e, stack) {
+            LogService.instance.logError('Deep-link scope switch failed', tag: 'NOTIF', error: e, stackTrace: stack);
+          }
+        }
+      }
+      if (route != null && allowedRoutes.contains(route)) {
+        router.push(route);
+        return;
+      }
+
       final action = data['app_click_action']?.toString();
       if (action == 'BOOKINGS' || action == 'TRANSACTIONS') {
         router.push('/owner/notifications');

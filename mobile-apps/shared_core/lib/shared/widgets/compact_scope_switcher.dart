@@ -260,6 +260,30 @@ class _ScopeSwitcherSheetState extends State<ScopeSwitcherSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               shrinkWrap: true,
               children: [
+                // B3: "All branches" scope — owner and Property Manager only.
+                if (scope.allBranchesAvailable && query.isEmpty) ...[
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                    child: Text(
+                      'ALL BRANCHES',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: MistralColors.muted,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                  for (final prop in scope.properties)
+                    _buildAllBranchesRow(
+                      prop,
+                      scope,
+                      isSelected: scope.isAllBranchesScope &&
+                          scope.activePropertyId ==
+                              (int.tryParse(prop['id'].toString()) ?? 0),
+                    ),
+                ],
+
                 for (final prop in filteredProperties)
                   _buildPropertyAccordion(prop, scope, query),
 
@@ -378,16 +402,131 @@ class _ScopeSwitcherSheetState extends State<ScopeSwitcherSheet> {
     );
   }
 
+  /// B1: try the switch; when a POS order is open, offer the draft option
+  /// instead of silently leaving the user on the old scope.
+  Future<void> _attemptSwitch(
+    ScopeProvider scope, {
+    int? outletId,
+    int? propertyId,
+    String? scopeMode,
+  }) async {
+    if (scope.hasOpenPosOrder) {
+      final proceed = await _showPosBlockDialog();
+      if (proceed != true) return;
+      final ok = await scope.draftOpenPosOrderAndSwitch();
+      if (!mounted) return;
+      if (ok) {
+        Navigator.pop(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the order as a draft. Still on the current branch.')),
+        );
+      }
+      return;
+    }
+    final ok = await scope.switchScope(
+      outletId: outletId,
+      propertyId: propertyId,
+      scopeMode: scopeMode,
+    );
+    if (!mounted) return;
+    if (ok) {
+      Navigator.pop(context);
+    } else if (scope.posOrderBlocked) {
+      final proceed = await _showPosBlockDialog();
+      if (proceed == true) {
+        final drafted = await scope.draftOpenPosOrderAndSwitch();
+        if (mounted && drafted) Navigator.pop(context);
+      }
+    }
+  }
+
+  Future<bool?> _showPosBlockDialog() {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Open POS order'),
+        content: const Text(
+          'A POS order is still open on this branch. Switch anyway and save it as a draft, or stay here and finish it first.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Stay here'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Save as draft & switch'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAllBranchesRow(
+    Map<String, dynamic> prop,
+    ScopeProvider scope, {
+    required bool isSelected,
+  }) {
+    final propId = int.tryParse(prop['id'].toString()) ?? 0;
+    final propName = prop['name']?.toString() ?? 'Property';
+    final branches = (prop['branches'] as List?) ?? [];
+
+    return InkWell(
+      onTap: () async {
+        await _attemptSwitch(scope, propertyId: propId, scopeMode: 'all');
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? MistralColors.orange.withOpacity(0.08) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected ? MistralColors.orange.withOpacity(0.3) : MistralColors.line,
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.account_tree_rounded, size: 16, color: MistralColors.muted),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'All branches — $propName',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? MistralColors.orange : MistralColors.ink,
+                    ),
+                  ),
+                  Text(
+                    '${branches.length} ${branches.length == 1 ? "branch" : "branches"} combined',
+                    style: const TextStyle(fontSize: 11, color: MistralColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            if (isSelected)
+              const Icon(Icons.check_circle_rounded, size: 18, color: MistralColors.orange),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildBranchRow(Map<String, dynamic> branch, ScopeProvider scope) {
     final bId = int.tryParse(branch['id'].toString()) ?? 0;
     final bName = branch['name']?.toString() ?? 'Branch';
     final module = branch['module']?.toString() ?? 'hotel';
-    final isSelected = scope.activeOutletId == bId;
+    final isSelected = scope.activeOutletId == bId && !scope.isAllBranchesScope;
 
     return InkWell(
       onTap: () async {
-        Navigator.pop(context);
-        await scope.switchScope(outletId: bId);
+        await _attemptSwitch(scope, outletId: bId);
       },
       borderRadius: BorderRadius.circular(8),
       child: Container(

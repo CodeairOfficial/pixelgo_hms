@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/providers/scope_provider.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
 
 class RestaurantPosScreen extends StatefulWidget {
@@ -39,14 +41,96 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _fetchPosData();
+    // B1: let the scope switcher save this cart as a draft (held order)
+    // instead of blocking the switch with no way forward.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ScopeProvider>().onDraftPosCart = _placeCartAsDraft;
+    });
   }
 
   @override
   void dispose() {
+    try {
+      final scope = context.read<ScopeProvider>();
+      if (scope.onDraftPosCart == _placeCartAsDraft) scope.onDraftPosCart = null;
+      scope.setOpenPosOrder(null);
+      scope.setPosCartActive(false);
+    } catch (_) {}
     _tabController.dispose();
     _guestNameCtrl.dispose();
     _paymentRefCtrl.dispose();
     super.dispose();
+  }
+
+  /// B1: mirror the cart / open-order state into the ScopeProvider so a
+  /// scope switch can be blocked while this POS order is open.
+  void _syncPosScopeState() {
+    try {
+      context.read<ScopeProvider>().setPosCartActive(_cart.isNotEmpty);
+    } catch (_) {}
+  }
+
+  /// B1: place the in-progress cart as a held (draft) order so a scope
+  /// switch can proceed. Returns false when the cart cannot be placed
+  /// yet (e.g. no table picked) — the switch then stays blocked.
+  Future<bool> _placeCartAsDraft() async {
+    if (_cart.isEmpty) return false;
+    final payload = _orderPayloadOrNull();
+    if (payload == null) return false;
+    try {
+      final res = await _api.post('/restaurant/pos/order', payload);
+      final orderId = (res is Map) ? res['order_id'] : null;
+      if (orderId == null) return false;
+      await _api.post('/restaurant/order/$orderId/status', {'status': 'hold'});
+      if (!mounted) return true;
+      setState(() => _cart.clear());
+      _syncPosScopeState();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Order #$orderId saved as draft')),
+      );
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+      return false;
+    }
+  }
+
+  /// Shared order payload for the checkout sheet and the draft path.
+  /// Returns null (with a snackbar) when the order cannot be placed yet.
+  Map<String, dynamic>? _orderPayloadOrNull() {
+    if (_mode == 'dine_in' && _selectedTableId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select table')));
+      return null;
+    }
+    if (_guestType == 'new' && _guestNameCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest name is required')));
+      return null;
+    }
+    if (_guestType == 'hotel_guest' && _selectedBookingId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select booking')));
+      return null;
+    }
+    return <String, dynamic>{
+      'mode': _mode,
+      'guest_type': _guestType,
+      'table_id': _mode == 'dine_in' ? _selectedTableId : null,
+      'booking_id': _guestType == 'hotel_guest' ? _selectedBookingId : null,
+      'charge_to_room': _guestType == 'hotel_guest' ? _chargeToRoom : false,
+      'guest_name': _guestType == 'new' ? _guestNameCtrl.text.trim() : null,
+      'payment_method': _guestType == 'new'
+          ? _paymentMethod
+          : (_guestType == 'hotel_guest' && !_chargeToRoom ? _paymentMethod : null),
+      'items': _cart.values
+          .map((line) => {
+                'id': line.item['id'],
+                'quantity': line.qty,
+                if (line.variant != null) 'variant_id': line.variant!['id'],
+              })
+          .toList(),
+    };
   }
 
   List<Map<String, dynamic>> _asMapList(dynamic raw) {
@@ -103,6 +187,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
         _cart[key] = _CartLine(item: item, variant: variant, qty: 1);
       }
     });
+    _syncPosScopeState();
   }
 
   Future<void> _addToCart(Map<String, dynamic> item) async {
@@ -287,6 +372,10 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
           });
           if (!mounted) return;
           setState(() => _cart.clear());
+          try {
+            context.read<ScopeProvider>().setOpenPosOrder(null);
+            context.read<ScopeProvider>().setPosCartActive(false);
+          } catch (_) {}
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Payment verified — order paid'),
@@ -352,37 +441,8 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
           }
 
           Future<void> placeOrder() async {
-            if (_mode == 'dine_in' && _selectedTableId == null) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select table')));
-              return;
-            }
-            if (_guestType == 'new' && _guestNameCtrl.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest name is required')));
-              return;
-            }
-            if (_guestType == 'hotel_guest' && _selectedBookingId == null) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select booking')));
-              return;
-            }
-
-            final payload = <String, dynamic>{
-              'mode': _mode,
-              'guest_type': _guestType,
-              'table_id': _mode == 'dine_in' ? _selectedTableId : null,
-              'booking_id': _guestType == 'hotel_guest' ? _selectedBookingId : null,
-              'charge_to_room': _guestType == 'hotel_guest' ? _chargeToRoom : false,
-              'guest_name': _guestType == 'new' ? _guestNameCtrl.text.trim() : null,
-              'payment_method': _guestType == 'new'
-                  ? _paymentMethod
-                  : (_guestType == 'hotel_guest' && !_chargeToRoom ? _paymentMethod : null),
-              'items': _cart.values
-                  .map((line) => {
-                        'id': line.item['id'],
-                        'quantity': line.qty,
-                        if (line.variant != null) 'variant_id': line.variant!['id'],
-                      })
-                  .toList(),
-            };
+            final payload = _orderPayloadOrNull();
+            if (payload == null) return;
 
             try {
               final res = await _api.post('/restaurant/pos/order', payload);
@@ -411,6 +471,16 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
               if (!mounted) return;
               Navigator.pop(c);
               setState(() => _cart.clear());
+              // B1: an unpaid order stays open on this branch — a scope
+              // switch must block (or draft) until it is settled.
+              try {
+                final scope = context.read<ScopeProvider>();
+                scope.setPosCartActive(false);
+                if (!needsPayment) {
+                  final oid = orderId is int ? orderId : int.tryParse(orderId.toString());
+                  scope.setOpenPosOrder(oid);
+                }
+              } catch (_) {}
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order placed')));
               setState(() => _isLoading = true);
               await _fetchPosData();
@@ -783,6 +853,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                                     _cart.remove(key);
                                   }
                                 });
+                                _syncPosScopeState();
                               },
                             ),
                             Text(line.qty.toString(), style: const TextStyle(color: Colors.white)),

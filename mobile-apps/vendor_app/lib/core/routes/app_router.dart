@@ -8,6 +8,8 @@ import '../../features/auth/screens/onboarding_screen.dart';
 import '../../features/owner/dashboard/screens/owner_dashboard_screen.dart';
 import '../../features/staff/screens/staff_shell_screen.dart';
 import '../../features/owner/dashboard/screens/owner_notifications_screen.dart';
+import '../../features/owner/audit/screens/audit_log_screen.dart';
+import '../../features/owner/dashboard/screens/aggregated_dashboard_screen.dart';
 import '../../features/owner/guests/screens/guest_list_screen.dart';
 import '../../features/owner/guests/screens/guest_detail_screen.dart';
 import '../../features/owner/guests/screens/in_house_guests_screen.dart';
@@ -38,7 +40,9 @@ final router = GoRouter(
 
     // Role-based route guards: prevent staff from accessing owner-only shell
     if (isAuth && auth.role == UserRole.staff) {
-      if (state.matchedLocation == '/dashboard' || state.matchedLocation == '/shift-selection') {
+      if (state.matchedLocation == '/dashboard' ||
+          state.matchedLocation == '/shift-selection' ||
+          state.matchedLocation == '/owner/aggregated-dashboard') {
         return '/staff/dashboard';
       }
     }
@@ -104,6 +108,17 @@ final router = GoRouter(
     GoRoute(
       path: '/owner/room-status-week',
       builder: (context, state) => const RoomStatusWeekScreen(),
+    ),
+    // B4: audit log (owner + staff holding audit.view; server enforces).
+    GoRoute(
+      path: '/owner/audit-logs',
+      builder: (context, state) => const AuditLogScreen(),
+    ),
+    // B3: aggregated cross-property dashboard (owner + Property Manager;
+    // staff are redirected above, server enforces for everyone else).
+    GoRoute(
+      path: '/owner/aggregated-dashboard',
+      builder: (context, state) => const AggregatedDashboardScreen(),
     ),
   ],
 );

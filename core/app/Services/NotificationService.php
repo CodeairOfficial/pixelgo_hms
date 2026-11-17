@@ -13,9 +13,14 @@ use Google_Client;
 class NotificationService
 {
     /**
-     * Send notification to a specific owner/staff member
+     * Send notification to a specific owner/staff member.
+     *
+     * $data carries the FCM deep-link payload (type, route, property_id,
+     * outlet_id) so the app can switch scope on tap. $push=false writes
+     * the inbox row only; the caller sends the push itself (used by
+     * notifyRoleScope(), which filters device tokens by scope first).
      */
-    public function notifyUser($userId, $title, $message, $clickUrl = null)     
+    public function notifyUser($userId, $title, $message, $clickUrl = null, array $data = [], bool $push = true)
     {
         try {
             $notif = new OwnerNotification();
@@ -26,7 +31,9 @@ class NotificationService
             $notif->is_read = 0;
             $notif->save();
 
-            $this->sendPushNotification($userId, $title, $message);
+            if ($push) {
+                $this->sendPushNotification($userId, $title, $message, $data);
+            }
 
             return true;
         } catch (\Exception $e) {
@@ -84,12 +91,38 @@ class NotificationService
     /**
      * Send FCM Push Notification using HTTP v1 API
      */
-    protected function sendPushNotification($userId, $title, $message)
+    protected function sendPushNotification($userId, $title, $message, array $data = [])
     {
         $tokens = DeviceToken::where('owner_id', $userId)->pluck('token')->toArray();
         if (!empty($tokens)) {
-            $this->sendPushNotificationForTokens($tokens, $title, $message);
+            $this->sendPushNotificationForTokens($tokens, $title, $message, $data);
         }
+    }
+
+    /**
+     * B4: push to one user's devices whose registered scope matches the
+     * target scope. Tokens with NULL property/outlet columns are all-scope
+     * tokens (registered before the scope columns existed) and match any
+     * target. Returns the number of tokens messaged.
+     */
+    public function sendPushNotificationToScopedTokens($userId, $title, $message, array $data = [], $propertyId = null, $outletId = null): int
+    {
+        $query = DeviceToken::where('owner_id', $userId);
+        if ($propertyId) {
+            $query->where(function ($q) use ($propertyId) {
+                $q->whereNull('property_id')->orWhere('property_id', $propertyId);
+            });
+        }
+        if ($outletId) {
+            $query->where(function ($q) use ($outletId) {
+                $q->whereNull('outlet_id')->orWhere('outlet_id', $outletId);
+            });
+        }
+        $tokens = $query->pluck('token')->toArray();
+        if (!empty($tokens)) {
+            $this->sendPushNotificationForTokens($tokens, $title, $message, $data);
+        }
+        return count($tokens);
     }
 
     /**
@@ -103,7 +136,7 @@ class NotificationService
      * user uploads the pixelgohms service-account file, this logs and
      * skips instead of throwing.
      */
-    public function sendPushNotificationForTokens(array $tokens, string $title, string $message)
+    public function sendPushNotificationForTokens(array $tokens, string $title, string $message, array $data = [])
     {
         try {
             if (empty($tokens)) return;
@@ -134,20 +167,26 @@ class NotificationService
             }
 
             foreach ($tokens as $deviceToken) {
-                $data = [
+                $payload = [
                     "message" => [
                         "token" => $deviceToken,
                         "notification" => [
                             "title" => $title,
                             "body" => $message,
-                        ]
+                        ],
+                        // B4: deep-link payload. The vendor app reads
+                        // property_id / outlet_id / route on tap and
+                        // switches scope before navigating.
+                        "data" => array_merge([
+                            "click_action" => "FLUTTER_NOTIFICATION_CLICK",
+                        ], array_map('strval', $data)),
                     ]
                 ];
 
                 $response = Http::withHeaders([
                     'Authorization' => 'Bearer ' . $access_token,
                     'Content-Type' => 'application/json',
-                ])->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", $data);
+                ])->post("https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send", $payload);
 
                 if (!$response->successful()) {
                     \Log::error("FCM Send Failed: " . $response->body());
@@ -159,15 +198,48 @@ class NotificationService
         }
     }
 
-    public function notifyByRole($ownerParentId, array $roles, $title, $message)
+    /**
+     * B4: notify every staff member holding one of $roles, at one scope.
+     *
+     * Role filter: staff whose role name is in $roles (template names from
+     * RoleTemplates, e.g. 'Housekeeper', 'Property Manager'). The main
+     * owner is included when 'Owner' is in $roles.
+     * Scope filter: when $outletId is given, only staff authorised for
+     * that outlet (staff_outlets pivot) are notified, and the push goes
+     * only to their devices registered at that scope. $data is the FCM
+     * deep-link payload (route, property_id, outlet_id, ...).
+     */
+    public function notifyRoleScope($vendorId, array $roles, $title, $message, array $data = [], $propertyId = null, $outletId = null): int
     {
-        $staff = Owner::where('parent_id', $ownerParentId)
+        $notified = 0;
+
+        if (in_array('Owner', $roles, true)) {
+            $this->notifyUser($vendorId, $title, $message, null, $data, false);
+            $notified += $this->sendPushNotificationToScopedTokens($vendorId, $title, $message, $data, $propertyId, $outletId);
+        }
+
+        $staff = Owner::where('parent_id', $vendorId)
             ->whereHas('role', function ($q) use ($roles) {
                 $q->whereIn('name', $roles);
             })->get();
 
         foreach ($staff as $user) {
-            $this->notifyUser($user->id, $title, $message);
+            if ($outletId) {
+                try {
+                    if (!in_array((int) $outletId, $user->authorisedOutletIds(), true)) {
+                        continue;
+                    }
+                } catch (\Throwable $e) {
+                    // If the outlet check itself fails, do not silently
+                    // drop the notification: fall through and notify.
+                }
+            }
+
+            // Inbox row for every matched staff member; push only to
+            // devices registered at the target scope.
+            $this->notifyUser($user->id, $title, $message, null, $data, false);
+            $this->sendPushNotificationToScopedTokens($user->id, $title, $message, $data, $propertyId, $outletId);
+            $notified++;
 
             // Send WhatsApp message to staff if they have a mobile number
             if ($user->mobile && gs('wn')) {
@@ -177,7 +249,7 @@ class NotificationService
                         'mobileNumber' => $user->dial_code . $user->mobile,
                         'email' => $user->email,
                         'username' => $user->username,
-                        'owner_id' => $ownerParentId
+                        'owner_id' => $vendorId
                     ];
                     notify($recipient, 'DEFAULT', [
                         'subject' => $title,
@@ -188,6 +260,13 @@ class NotificationService
                 }
             }
         }
+
+        return $notified;
+    }
+
+    public function notifyByRole($ownerParentId, array $roles, $title, $message, array $data = [], $propertyId = null, $outletId = null)
+    {
+        $this->notifyRoleScope($ownerParentId, $roles, $title, $message, $data, $propertyId, $outletId);
     }
 
     /**

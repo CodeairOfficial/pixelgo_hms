@@ -153,6 +153,16 @@ class RestaurantOrderController extends Controller
             $order->save();
         });
 
+        // B4: void (and hold) of a bill is audited with actor + outlet.
+        if (in_array($request->status, ['void', 'hold'], true)) {
+            \App\Services\AuditLogger::log($request->status === 'void' ? 'pos_order_voided' : 'pos_order_drafted', [
+                'entity_type' => 'restaurant_order',
+                'entity_id' => $order->id,
+                'outlet_id' => $order->outlet_id ?? null,
+                'details' => ['reason' => $request->reason, 'grand_total' => $order->grand_total],
+            ]);
+        }
+
         return responseSuccess('success', ['Order status has been updated.']);
     }
 

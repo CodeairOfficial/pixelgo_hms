@@ -114,6 +114,14 @@ class RolesController extends Controller
 
         $role->permissions()->sync($request->permissions);
         Role::clearPermissionCache($role);
+
+        // B4: role changes are audited (actor, outlet, time).
+        \App\Services\AuditLogger::log($id ? 'role_updated' : 'role_created', [
+            'entity_type' => 'role',
+            'entity_id' => $role->id,
+            'details' => ['role_name' => $role->name, 'permission_ids' => $request->permissions ?? []],
+        ]);
+
         return responseSuccess('success', [$notification]);
     }
 
@@ -135,6 +143,14 @@ class RolesController extends Controller
         $role->permissions()->detach();
         Role::clearPermissionCache($role);
         $role->delete();
+
+        // B4: role deletions are audited.
+        \App\Services\AuditLogger::log('role_deleted', [
+            'entity_type' => 'role',
+            'entity_id' => $id,
+            'details' => ['role_name' => $role->name],
+        ]);
+
         return responseSuccess('success', ['Role deleted successfully']);
     }
 }

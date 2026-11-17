@@ -126,7 +126,22 @@ class NotificationService {
         'staff' => '/api/staff/notifications/update-fcm-token',
         _       => '/api/owner/notifications/update-fcm-token',
       };
-      await _api.postRaw(endpoint, {'token': token});
+      // B4: register the token with the role + scope it serves, so the
+      // server can route pushes by role and outlet instead of blasting
+      // every device the vendor owns. Scope keys are the same ones
+      // ApiClient persists for the X-Property-Id / X-Outlet-Id headers.
+      final payload = <String, dynamic>{'token': token};
+      if (roleStr == 'owner' || roleStr == 'staff') {
+        final roleName = await _storage.read(key: 'user_role_name');
+        final propertyId = await _storage.read(key: 'active_property_id');
+        final outletId = await _storage.read(key: 'active_outlet_id');
+        if (roleName != null && roleName.isNotEmpty) payload['role'] = roleName;
+        final prop = int.tryParse(propertyId ?? '');
+        if (prop != null && prop > 0) payload['property_id'] = prop;
+        final out = int.tryParse(outletId ?? '');
+        if (out != null && out > 0) payload['outlet_id'] = out;
+      }
+      await _api.postRaw(endpoint, payload);
     } catch (e) {
       if (kDebugMode) {
         print('Failed to sync FCM token: $e');

@@ -15,6 +15,8 @@ Route::middleware(['auth:sanctum'])->prefix('scope')->controller(\App\Http\Contr
     Route::get('/', 'getScope');
     Route::post('switch', 'switchScope');
 });
+    // B3: aggregated cross-property dashboard (owner + Property Manager only).
+    Route::get('aggregated-dashboard', 'aggregatedDashboard');
 
 // Night Audit & Daily Reconciliation (Phase 6) — top-level alias
 Route::middleware(['auth:sanctum'])->prefix('night-audit')->controller(\App\Http\Controllers\Api\Owner\NightAuditController::class)->group(function () {
@@ -195,6 +197,19 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::post('start', 'start');
     });
 
+    // B4: audit log (read-only). Main owner bypasses check.permission;
+    // staff reach it through the staff API with audit.view instead.
+    Route::controller(\App\Http\Controllers\Api\Owner\AuditLogController::class)->prefix('audit-logs')->middleware('check.permission:audit.view')->group(function () {
+        Route::get('', 'index');
+        Route::get('{id}', 'show');
+    });
+
+    // B4: login-as (owner acts as staff, 30-minute token, audited).
+    Route::controller(\App\Http\Controllers\Api\Owner\LoginAsController::class)->prefix('login-as')->group(function () {
+        Route::post('staff/{id}', 'loginAs');
+        Route::post('exit', 'exit');
+    });
+
     Route::controller(AuthorizationController::class)->group(function () {
         Route::get('authorization', 'authorizeForm');
         Route::get('resend-verify/{type}', 'sendVerifyCode');
@@ -216,7 +231,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     Route::get('user-info', [\App\Http\Controllers\Api\Owner\Auth\LoginController::class, 'userInfo']);
 
     // Subscriptions
-    Route::controller(\App\Http\Controllers\Api\Owner\SubscriptionController::class)->prefix('subscriptions')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\SubscriptionController::class)->prefix('subscriptions')->middleware('check.permission:finance.view')->group(function () {
         Route::get('', 'index');
         Route::post('purchase', 'purchase');
         Route::post('initiate', 'initiate');
@@ -224,7 +239,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     });
 
     // Payment Gateways
-    Route::controller(\App\Http\Controllers\Api\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->middleware('check.permission:settings.edit,finance.view')->group(function () {
         Route::get('', 'index');
         Route::post('update', 'update');
         Route::get('kyc', 'kycStatus');
@@ -234,7 +249,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     // Sprint 7.3 — E-invoice IRP audit + manual generation. The IRN is also
     // auto-generated from the customer payment verify path; these endpoints
     // exist so the vendor can retry failed attempts or cancel mistaken IRNs.
-    Route::controller(\App\Http\Controllers\Api\Owner\EInvoiceController::class)->prefix('e-invoice')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\EInvoiceController::class)->prefix('e-invoice')->middleware('check.permission:reports.gst')->group(function () {
         Route::get('', 'index');
         Route::get('booking/{id}', 'forBooking');
         Route::post('booking/{id}/generate', 'generate');
@@ -244,7 +259,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     // Sprint 8.3 — OTA channel manager triggers (push availability + rates,
     // pull reservations). Backed by ChannelManagerSyncService which uses
     // the active ChannelManagerProvider binding (Null by default).
-    Route::controller(\App\Http\Controllers\Api\Owner\ChannelManagerController::class)->prefix('channel-manager')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\ChannelManagerController::class)->prefix('channel-manager')->middleware('check.permission:settings.edit')->group(function () {
         Route::get('status', 'status');
         Route::post('push-availability', 'pushAvailability');
         Route::post('push-rates', 'pushRates');
@@ -252,17 +267,17 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     });
 
     // Transactions
-    Route::controller(\App\Http\Controllers\Api\Owner\TransactionController::class)->prefix('transactions')->group(function () {
+    Route::controller(\App\Http\Controllers\Api\Owner\TransactionController::class)->prefix('transactions')->middleware('check.permission:finance.view')->group(function () {
         Route::get('', 'index');
         Route::post('{id}/status', 'updateStatus');
     });
 
     // Unified Billing
-    Route::post('verify-room', [\App\Http\Controllers\Api\Owner\UnifiedBillingController::class, 'verifyRoom']);
+    Route::post('verify-room', [\App\Http\Controllers\Api\Owner\UnifiedBillingController::class, 'verifyRoom'])->middleware('check.permission:bookings.view');
 
     Route::group([], function () {
 
-        Route::controller(OwnerController::class)->group(function () {
+        Route::controller(OwnerController::class)->middleware('check.permission:owner.dashboard')->group(function () {
             Route::get('dashboard', 'dashboard');
             Route::get('documentation', 'documentation');
             Route::get('hotels/switch/{id}', 'switchHotel');
@@ -296,7 +311,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::get('download-attachments/{file_hash}', 'downloadAttachment');
             });
 
-            Route::controller(StaffController::class)->prefix('staff')->group(function () {
+            Route::controller(StaffController::class)->prefix('staff')->middleware('check.permission:team.manage,hrm.manage')->group(function () {
                 Route::get('', 'index');
                 Route::post('save/{id?}', 'save');
                 Route::post('switch-status/{id}', 'status');
@@ -305,7 +320,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 // POST /api/staff/login with email + password.
             });
 
-            Route::controller(RolesController::class)->prefix('roles')->group(function () {
+            Route::controller(RolesController::class)->prefix('roles')->middleware('check.permission:roles.manage')->group(function () {
                 Route::get('', 'index');
                 Route::get('add', 'add');
                 Route::get('edit/{id}', 'edit');
@@ -317,7 +332,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
             Route::name('hotel.')->prefix('hotel')->group(function () {
                 //Hotel setting
-                Route::controller(HotelSettingController::class)->prefix('setting')->group(function () {
+                Route::controller(HotelSettingController::class)->prefix('setting')->middleware('check.permission:settings.edit,settings.view')->group(function () {
                     Route::get('', 'index');
                     Route::post('update/{id}', 'update');
                     Route::post('delete/{id}', 'delete');
@@ -330,7 +345,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 });
 
                 //Room Type
-                Route::controller(RoomTypeController::class)->prefix('room-type')->group(function () {
+                Route::controller(RoomTypeController::class)->prefix('room-type')->middleware('check.permission:settings.edit,settings.view')->group(function () {
                     Route::get('', 'index');
                     Route::get('create', 'create');
                     Route::get('edit/{id}', 'edit');
@@ -339,7 +354,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 });
 
                 //Room
-                Route::controller(RoomController::class)->prefix('room')->group(function () {
+                Route::controller(RoomController::class)->prefix('room')->middleware('check.permission:settings.edit,settings.view')->group(function () {
                     Route::get('', 'index');
                     Route::post('add', 'addRoom');
                     Route::post('update/{id}', 'addRoom');
@@ -347,14 +362,14 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 });
 
                 //Extra Services
-                Route::controller(ExtraServiceController::class)->prefix('premium-service')->group(function () {
+                Route::controller(ExtraServiceController::class)->prefix('premium-service')->middleware('check.permission:settings.edit,settings.view')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
                 });
 
                 // Custom Domain
-                Route::controller(DomainController::class)->prefix('custom-domain')->group(function () {
+                Route::controller(DomainController::class)->prefix('custom-domain')->middleware('check.permission:website.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('store', 'store');
                     Route::post('update', 'update');
@@ -364,7 +379,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 });
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\TemplateController::class)->prefix('theme')->group(function(){
+            Route::controller(\App\Http\Controllers\Api\Owner\TemplateController::class)->prefix('theme')->middleware('check.permission:website.manage')->group(function(){
                 Route::get('', 'index');
                 Route::get('preview/{id}', 'preview');
                 Route::post('apply/{id}', 'apply');
@@ -372,13 +387,13 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
             // Restaurant
             Route::name('restaurant.')->prefix('restaurant')->group(function () {
-                Route::controller(RestaurantAreaController::class)->prefix('area')->group(function () {
+                Route::controller(RestaurantAreaController::class)->prefix('area')->middleware('check.permission:menu.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
                 });
 
-                Route::controller(RestaurantTableController::class)->prefix('table')->group(function () {
+                Route::controller(RestaurantTableController::class)->prefix('table')->middleware('check.permission:menu.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
@@ -386,7 +401,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('delete/{id}', 'delete');
                 });
 
-                Route::controller(RestaurantCategoryController::class)->prefix('category')->group(function () {
+                Route::controller(RestaurantCategoryController::class)->prefix('category')->middleware('check.permission:menu.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
@@ -394,19 +409,19 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('delete/{id}', 'delete');
                 });
 
-                Route::controller(RestaurantInventoryMovementController::class)->prefix('inventory-movement')->group(function () {
+                Route::controller(RestaurantInventoryMovementController::class)->prefix('inventory-movement')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                 });
 
-                Route::controller(RestaurantGroupController::class)->prefix('group')->group(function () {
+                Route::controller(RestaurantGroupController::class)->prefix('group')->middleware('check.permission:menu.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
-                Route::controller(RestaurantItemController::class)->prefix('item')->group(function () {
+                Route::controller(RestaurantItemController::class)->prefix('item')->middleware('check.permission:menu.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::post('generate', 'generate');
@@ -414,14 +429,14 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('delete/{id}', 'delete');
                 });
 
-                Route::controller(RestaurantItemVariantController::class)->prefix('variant')->group(function () {
+                Route::controller(RestaurantItemVariantController::class)->prefix('variant')->middleware('check.permission:menu.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
-                Route::controller(RestaurantInventoryItemController::class)->prefix('inventory-item')->group(function () {
+                Route::controller(RestaurantInventoryItemController::class)->prefix('inventory-item')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
@@ -429,31 +444,31 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('seed-from-menu', 'seedFromMenu');
                 });
 
-                Route::controller(RestaurantInventoryMovementController::class)->prefix('inventory-movement')->group(function () {
+                Route::controller(RestaurantInventoryMovementController::class)->prefix('inventory-movement')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
                 });
 
-                Route::controller(RestaurantWasteLogController::class)->prefix('waste-log')->group(function () {
+                Route::controller(RestaurantWasteLogController::class)->prefix('waste-log')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // // Route::post('status/{id}', 'status');
                 });
 
-                Route::controller(RestaurantDamageController::class)->prefix('damage')->group(function () {
+                Route::controller(RestaurantDamageController::class)->prefix('damage')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // // Route::post('status/{id}', 'status');
                 });
 
-                Route::controller(RestaurantReturnController::class)->prefix('return')->group(function () {
+                Route::controller(RestaurantReturnController::class)->prefix('return')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // // Route::post('status/{id}', 'status');
                 });
 
-                Route::controller(\App\Http\Controllers\Api\Owner\Restaurant\RestaurantPurchaseController::class)->prefix('purchase')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Restaurant\RestaurantPurchaseController::class)->prefix('purchase')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     Route::get('details/{id}', 'details');
@@ -461,14 +476,14 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('delete/{id}', 'delete');
                 });
 
-                Route::controller(\App\Http\Controllers\Api\Owner\Restaurant\RestaurantSupplierController::class)->prefix('supplier')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Restaurant\RestaurantSupplierController::class)->prefix('supplier')->middleware('check.permission:inventory.manage')->group(function () {
                     Route::get('', 'index');
                     Route::post('save/{id?}', 'save');
                     // Route::post('status/{id}', 'status');
                     Route::post('delete/{id}', 'delete');
                 });
 
-                Route::controller(RestaurantOrderController::class)->prefix('order')->group(function () {
+                Route::controller(RestaurantOrderController::class)->prefix('order')->middleware('check.permission:pos.sell,pos.view')->group(function () {
                     Route::get('', 'index');
                     Route::get('bill/{id}', 'bill');
                     Route::post('convert/{id}', 'convertToBill');
@@ -480,25 +495,25 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 // The aggregator reconciliation report reads from index();
                 // vendors upsert their contracted commission % here.
                 Route::controller(\App\Http\Controllers\Api\Owner\RestaurantOrderChannelController::class)
-                    ->prefix('order-channels')->group(function () {
+                    ->prefix('order-channels')->middleware('check.permission:settings.edit')->group(function () {
                         Route::get('', 'index');
                         Route::post('', 'upsert');
                         Route::post('{id}/toggle', 'toggle');
                         Route::post('{id}/delete', 'destroy');
                     });
 
-                Route::controller(OrderPaymentController::class)->prefix('order/{id}/payments')->group(function () {
+                Route::controller(OrderPaymentController::class)->prefix('order/{id}/payments')->middleware('check.permission:finance.view,pos.sell')->group(function () {
                     Route::get('', 'index');
                     Route::post('', 'store');
                 });
 
-                Route::controller(KitchenController::class)->prefix('kitchen')->group(function () {
+                Route::controller(KitchenController::class)->prefix('kitchen')->middleware('check.permission:kds.update,kds.view')->group(function () {
                     Route::get('', 'index');
                     Route::get('kot/{id}', 'kot');
                     Route::post('complete/{id}', 'complete');
                 });
 
-                Route::controller(RestoReportController::class)->prefix('report')->group(function () {
+                Route::controller(RestoReportController::class)->prefix('report')->middleware('check.permission:reports.view')->group(function () {
                     Route::get('daily-sales', 'dailySales');
                     Route::get('order-type-summary', 'orderTypeSummary');
                     Route::get('top-items', 'topItems');
@@ -507,7 +522,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::get('movement-summary', 'movementSummary');
                 });
 
-                Route::controller(PosController::class)->prefix('pos')->group(function () {
+                Route::controller(PosController::class)->prefix('pos')->middleware('check.permission:pos.sell,pos.view')->group(function () {
                     Route::get('', 'index');
                     Route::post('order', 'placeOrder');
                     Route::post('razorpay/initiate', 'initiateOnlinePayment');
@@ -515,7 +530,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 });
 
                 // Phase 5: Dining Table Reservations
-                Route::controller(\App\Http\Controllers\Api\Owner\DiningReservationController::class)->prefix('reservations')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\DiningReservationController::class)->prefix('reservations')->middleware('check.permission:bookings.create,bookings.view')->group(function () {
                     Route::get('/', 'index');
                     Route::post('{id}/confirm', 'confirm');
                     Route::post('{id}/seat', 'seat');
@@ -525,7 +540,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Pricing Management Routes
-            Route::prefix('pricing')->group(function () {
+            Route::prefix('pricing')->middleware('check.permission:pricing.edit,pricing.view')->group(function () {
                 
                 // Seasonal Pricing Routes
                 Route::controller(SeasonalPricingController::class)->prefix('seasonal')->group(function () {
@@ -576,7 +591,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 // Muhurat calendar — auspicious dates that stack a multiplier
                 // onto any matching pricing rule (banquet / resort).
                 Route::controller(\App\Http\Controllers\Api\Owner\MuhuratCalendarController::class)
-                    ->prefix('muhurat')->group(function () {
+                    ->prefix('muhurat')->middleware('check.permission:pricing.edit')->group(function () {
                         Route::get('', 'index');
                         Route::post('', 'store');
                         Route::post('{id}/delete', 'destroy');
@@ -588,7 +603,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 // (BAR-EXC-04): there is no state excise portal integration;
                 // "submit" means ready-to-file, never a verified filing.
                 Route::controller(\App\Http\Controllers\Api\Owner\ExciseRegisterController::class)
-                    ->prefix('excise-register')->group(function () {
+                    ->prefix('excise-register')->middleware('check.permission:bar.excise')->group(function () {
                         Route::post('{id}/physical', 'physical');
                         Route::post('export-url', 'exportUrl');
                     });
@@ -596,7 +611,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 // Pricing Preview Route
             });
 
-            Route::controller(BookRoomController::class)->group(function () {
+            Route::controller(BookRoomController::class)->middleware('check.permission:bookings.create,bookings.view')->group(function () {
                 Route::get('book-room', 'room');
                 Route::post('room-book', 'book');
                 Route::post('booking/save', 'book');
@@ -606,7 +621,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::post('available-rooms', 'availableRooms');
             });
 
-            Route::name('booking.')->prefix('booking')->group(function () {
+            Route::name('booking.')->prefix('booking')->middleware('check.permission:bookings.view,bookings.edit,bookings.checkin_checkout,bookings.refund_void')->group(function () {
 
                 Route::controller(BookingController::class)->group(function () {
                     Route::get('all-bookings', 'allBookingList');
@@ -665,23 +680,23 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
             
             // Printer detection route (outside booking group)
-            Route::post('printer/detect', [PrinterController::class, 'detectPrinters']);
+            Route::post('printer/detect', [PrinterController::class, 'detectPrinters'])->middleware('check.permission:settings.view');
 
-            Route::controller(BookingController::class)->prefix('booking')->group(function () {
+            Route::controller(BookingController::class)->prefix('booking')->middleware('check.permission:bookings.view')->group(function () {
                 Route::get('upcoming/check-in', 'upcomingCheckIn');
                 Route::get('upcoming/checkout', 'upcomingCheckout');
                 Route::get('pending/check-in', 'pendingCheckIn');
                 Route::get('delayed/checkout', 'delayedCheckouts');
             });
 
-            Route::controller(BookingExtraServiceController::class)->prefix('premium-service')->group(function () {
+            Route::controller(BookingExtraServiceController::class)->prefix('premium-service')->middleware('check.permission:bookings.edit')->group(function () {
                 Route::get('all', 'list');
                 Route::get('add-new', 'addNew');
                 Route::post('add', 'addService');
                 Route::post('delete/{id}', 'delete');
             });
 
-            Route::controller(ManageBookingRequestController::class)->prefix('booking')->group(function () {
+            Route::controller(ManageBookingRequestController::class)->prefix('booking')->middleware('check.permission:bookings.edit,bookings.view')->group(function () {
                 Route::get('requests', 'index');
                 Route::get('request/detail/{id}', 'approve');
                 Route::post('request/cancel/{id}', 'cancel');
@@ -689,18 +704,18 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // New Report Routes
-            Route::controller(\App\Http\Controllers\Api\Owner\BarReportController::class)->prefix('bar/report')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\BarReportController::class)->prefix('bar/report')->middleware('check.permission:reports.view')->group(function () {
                 Route::get('daily-sales', 'dailySales');
                 Route::get('top-items', 'topItems');
                 Route::get('inventory-consumption', 'inventoryConsumption');
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\BanquetReportController::class)->prefix('banquet/report')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\BanquetReportController::class)->prefix('banquet/report')->middleware('check.permission:reports.view')->group(function () {
                 Route::get('bookings', 'bookings');
                 Route::get('revenue', 'revenue');
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\GstReportController::class)->prefix('gst/report')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\GstReportController::class)->prefix('gst/report')->middleware('check.permission:reports.gst')->group(function () {
                 Route::get('gstr1', 'gstr1');
                 Route::get('gstr3b', 'gstr3b');
                 Route::get('gstr9', 'gstr9');
@@ -710,13 +725,13 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
             // Operations
 
-            Route::controller(\App\Http\Controllers\Api\Owner\CleaningWorkflowController::class)->prefix('cleaning')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\CleaningWorkflowController::class)->prefix('cleaning')->middleware('check.permission:housekeeping.manage,housekeeping.view')->group(function () {
                 Route::get('', 'index');
                 Route::get('create', 'create');
                 Route::post('', 'store');
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\MaintenanceController::class)->prefix('maintenance')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\MaintenanceController::class)->prefix('maintenance')->middleware('check.permission:maintenance.manage,maintenance.view')->group(function () {
                 Route::get('', 'index');
                 Route::get('create', 'create');
                 Route::post('', 'store');
@@ -724,12 +739,12 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Analytics & Integrations
-            Route::controller(\App\Http\Controllers\Api\Owner\GuestAnalyticsController::class)->prefix('analytics')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\GuestAnalyticsController::class)->prefix('analytics')->middleware('check.permission:reports.view')->group(function () {
                 Route::get('guests', 'index');
             });
 
             // Website Builder
-            Route::controller(\App\Http\Controllers\Api\Owner\WebsiteBuilderController::class)->prefix('website')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\WebsiteBuilderController::class)->prefix('website')->middleware('check.permission:website.manage')->group(function () {
                 Route::get('', 'index');
                 Route::get('setup', 'settingsForm');
                 Route::get('settings', 'settingsForm');
@@ -822,27 +837,27 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 });
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\MapsController::class)->prefix('maps')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\MapsController::class)->prefix('maps')->middleware('check.permission:settings.view')->group(function () {
                 Route::get('', 'index');
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\WeatherController::class)->prefix('weather')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\WeatherController::class)->prefix('weather')->middleware('check.permission:settings.view')->group(function () {
                 Route::get('', 'index');
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\SocialController::class)->prefix('social')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\SocialController::class)->prefix('social')->middleware('check.permission:settings.view')->group(function () {
                 Route::get('reviews', 'reviews');
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\FinancialReportController::class)->prefix('financial')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\FinancialReportController::class)->prefix('financial')->middleware('check.permission:finance.view')->group(function () {
                 Route::get('', 'index');
             });
 
             
 
-            Route::get('hotels/create', [\App\Http\Controllers\Api\Owner\HotelController::class, 'create']);
+            Route::get('hotels/create', [\App\Http\Controllers\Api\Owner\HotelController::class, 'create'])->middleware('check.permission:settings.edit');
 
-            Route::controller(\App\Http\Controllers\Api\Owner\HousekeepingController::class)->prefix('housekeeping')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\HousekeepingController::class)->prefix('housekeeping')->middleware('check.permission:housekeeping.manage,housekeeping.view,housekeeping.own_tasks')->group(function () {
                 Route::get('', 'index');
                 Route::get('create', 'create');
                 Route::post('store', 'store');
@@ -870,19 +885,19 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Laundry Operations
-            Route::controller(\App\Http\Controllers\Api\Owner\LaundryController::class)->prefix('operations/laundry')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\LaundryController::class)->prefix('operations/laundry')->middleware('check.permission:housekeeping.manage,housekeeping.view')->group(function () {
                 Route::get('', 'index');
                 Route::post('{id}/status', 'updateStatus');
             });
 
             // WhatsApp
-            Route::controller(\App\Http\Controllers\Api\Owner\WhatsAppController::class)->prefix('whatsapp')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\WhatsAppController::class)->prefix('whatsapp')->middleware('check.permission:settings.edit')->group(function () {
                 Route::get('', 'index');
                 Route::post('', 'update');
             });
 
             // HRM
-            Route::prefix('hrm')->group(function () {
+            Route::prefix('hrm')->middleware('check.permission:hrm.manage,hrm.view,hrm.payroll')->group(function () {
                 // General HRM (Departments, Positions, Jobs)
                 Route::controller(\App\Http\Controllers\Api\Owner\HrmController::class)->group(function () {
                     // Departments
@@ -949,7 +964,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Car Parking
-            Route::controller(\App\Http\Controllers\Api\Owner\CarParkingController::class)->prefix('parking')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\CarParkingController::class)->prefix('parking')->middleware('check.permission:settings.edit,settings.view')->group(function () {
                 // Zones
                 Route::get('zones', 'zoneIndex');
                 Route::post('zones/store', 'zoneStore');
@@ -970,7 +985,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Report
-            Route::controller(ReportController::class)->prefix('report')->group(function () {
+            Route::controller(ReportController::class)->prefix('report')->middleware('check.permission:reports.view')->group(function () {
                 Route::get('transaction', 'transaction');
                 Route::get('payments/received/history', 'paymentsReceived');
                 Route::get('payment/returned/history', 'paymentReturned');
@@ -982,13 +997,13 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::get('aggregated/vendor-summary', 'vendorSummary');
             });
 
-            Route::controller(\App\Http\Controllers\Api\Owner\PermissionController::class)->prefix('permissions')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\PermissionController::class)->prefix('permissions')->middleware('check.permission:roles.manage')->group(function () {
                 Route::get('', 'index');
                 Route::post('update-permissions', 'updatePermissions');
             });
 
             // Withdraw
-            Route::controller(\App\Http\Controllers\Api\Owner\WithdrawController::class)->prefix('withdraw')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\WithdrawController::class)->prefix('withdraw')->middleware('check.permission:finance.withdraw,finance.view')->group(function () {
                 Route::get('', 'withdrawMoney');
                 Route::post('', 'withdrawStore');
                 Route::get('preview', 'withdrawPreview');
@@ -1000,7 +1015,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Guest Management (registered + in-house guests)
-            Route::controller(\App\Http\Controllers\Api\Owner\GuestController::class)->prefix('guests')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\GuestController::class)->prefix('guests')->middleware('check.permission:bookings.view,guest_requests.view')->group(function () {
                 Route::get('', 'index');
                 Route::get('in-house', 'inHouse');
                 Route::get('outlets', 'outletsByModule');
@@ -1010,7 +1025,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // KYC Management
-            Route::controller(\App\Http\Controllers\Api\Owner\KycController::class)->prefix('kyc')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\KycController::class)->prefix('kyc')->middleware('check.permission:finance.view,settings.view')->group(function () {
                 Route::get('', 'index');
                 Route::get('show/{guest}', 'show');
                 Route::get('download/{guest}/{type}', 'download');
@@ -1026,7 +1041,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Website Builder
-            Route::controller(\App\Http\Controllers\Api\Owner\WebsiteBuilderController::class)->prefix('website')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\WebsiteBuilderController::class)->prefix('website')->middleware('check.permission:website.manage')->group(function () {
                 Route::get('', 'index');
                 Route::get('/settings', 'settingsForm');
                 Route::post('/settings', 'updateSettings');
@@ -1061,7 +1076,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         });
 
         //payment
-        Route::controller('\App\Http\Controllers\Gateway\PaymentController')->prefix('payment')->group(function () {
+        Route::controller('\App\Http\Controllers\Gateway\PaymentController')->prefix('payment')->middleware('check.permission:finance.view')->group(function () {
             Route::any('/', 'deposit');
             Route::post('insert', 'depositInsert');
             Route::get('confirm', 'depositConfirm');
@@ -1070,20 +1085,20 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         });
 
         //razorpay payment
-        Route::controller('\App\Http\Controllers\Api\Owner\RazorpayController')->prefix('payment/razorpay')->group(function () {
+        Route::controller('\App\Http\Controllers\Api\Owner\RazorpayController')->prefix('payment/razorpay')->middleware('check.permission:finance.view')->group(function () {
             Route::get('confirm/{trx}', 'confirm');
             Route::post('callback', 'callback');
             Route::post('create-order', 'createOrder');
         });
         
-        Route::controller(\App\Http\Controllers\Api\Owner\OwnerFeatureController::class)->prefix('features')->group(function () {
+        Route::controller(\App\Http\Controllers\Api\Owner\OwnerFeatureController::class)->prefix('features')->middleware('check.permission:finance.view')->group(function () {
             Route::post('checkout', 'checkout');
             Route::get('razorpay/confirm/{trx}', 'razorpayConfirm');
             Route::post('razorpay/verify', 'verify');
             Route::get('success', 'success');
             // Event & Banquet Module
             Route::prefix('events')->group(function () {
-                Route::controller(\App\Http\Controllers\Api\Owner\EventVenueController::class)->prefix('venues')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\EventVenueController::class)->prefix('venues')->middleware('check.permission:settings.edit')->group(function () {
                     Route::get('', 'index');
                     Route::get('/create', 'create');
                     Route::post('/store', 'store');
@@ -1092,7 +1107,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('/destroy/{id}', 'destroy');
                 });
 
-                Route::controller(\App\Http\Controllers\Api\Owner\EventPackageController::class)->prefix('packages')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\EventPackageController::class)->prefix('packages')->middleware('check.permission:settings.edit')->group(function () {
                     Route::get('', 'index');
                     Route::get('/create', 'create');
                     Route::post('/store', 'store');
@@ -1101,7 +1116,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('/destroy/{id}', 'destroy');
                 });
 
-                Route::controller(\App\Http\Controllers\Api\Owner\EventBookingController::class)->prefix('bookings')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\EventBookingController::class)->prefix('bookings')->middleware('check.permission:bookings.create,bookings.view')->group(function () {
                     Route::get('', 'index');
                     Route::get('/create', 'create');
                     Route::post('/store', 'store');
@@ -1113,7 +1128,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
             // Bar Module
             Route::prefix('bar')->group(function () {
-                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarItemController::class)->prefix('items')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarItemController::class)->prefix('items')->middleware('check.permission:menu.manage,bar.view')->group(function () {
                     Route::get('', 'index');
                     Route::post('store', 'store');
                     Route::post('update/{id}', 'update');
@@ -1121,13 +1136,13 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('status/{id}', 'toggleStatus');
                 });
 
-                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarOrderController::class)->prefix('orders')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarOrderController::class)->prefix('orders')->middleware('check.permission:bar.sell,bar.view')->group(function () {
                     Route::get('', 'index');
                     Route::post('status/{id}', 'status');
                     Route::post('razorpay/verify/{id}', 'verifyRazorpay');
                 });
 
-                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarOrderController::class)->prefix('pos')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Bar\BarOrderController::class)->prefix('pos')->middleware('check.permission:bar.sell,bar.view')->group(function () {
                     Route::get('', 'pos');
                     Route::post('order', 'placeOrder');
                 });
@@ -1135,7 +1150,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
             // Resort Module
             Route::prefix('resort')->group(function () {
-                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortBookingApiController::class)->prefix('bookings')->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortBookingApiController::class)->prefix('bookings')->middleware('check.permission:bookings.create,bookings.view')->group(function () {
                     Route::get('', 'index');
                     Route::get('/stats/overview', 'stats');
                     Route::post('/store', 'store');
@@ -1149,7 +1164,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::get('/{id}', 'detail');
                 });
 
-                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortPackageApiController::class)->group(function () {
+                Route::controller(\App\Http\Controllers\Api\Owner\Resort\ResortPackageApiController::class)->middleware('check.permission:settings.edit')->group(function () {
                     Route::get('/packages', 'index');
                     Route::post('/packages/store', 'store');
                     Route::post('/packages/update/{id}', 'update');
@@ -1161,13 +1176,13 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Thermal Printing Routes
-            Route::get('print/bot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printBarBill']);
+            Route::get('print/bot/{id}', [\App\Http\Controllers\Api\Owner\ThermalPrinterController::class, 'printBarBill'])->middleware('check.permission:settings.view');
 
             // Business Outlets (vendor-scoped CRUD)
             // Sub-routes intentionally use no leading slash — `Route::get('/')`
             // inside a prefix group creates `business-outlets/` (trailing slash)
             // which 404s clients that hit `business-outlets` without one.
-            Route::controller(\App\Http\Controllers\Api\Owner\BusinessOutletController::class)->prefix('business-outlets')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\BusinessOutletController::class)->prefix('business-outlets')->middleware('check.permission:settings.edit')->group(function () {
                 Route::get('', 'index');
                 Route::post('store', 'store');
                 Route::post('{id}/update', 'update');
@@ -1177,7 +1192,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             });
 
             // Loyalty (Phase B2 — vendor manages rewards + fulfils redemptions)
-            Route::controller(\App\Http\Controllers\Api\Owner\LoyaltyController::class)->prefix('loyalty')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\LoyaltyController::class)->prefix('loyalty')->middleware('check.permission:pricing.edit,pricing.view')->group(function () {
                 Route::get('rewards', 'rewards');
                 Route::get('rewards/{id}', 'rewardShow');
                 Route::post('rewards/store', 'rewardStore');
@@ -1192,7 +1207,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
 
             // Group 7 (2026-11-12): owner review moderation queue (manual
             // approval). Only approved reviews are listed publicly.
-            Route::controller(\App\Http\Controllers\Api\Owner\ReviewController::class)->prefix('reviews')->group(function () {
+            Route::controller(\App\Http\Controllers\Api\Owner\ReviewController::class)->prefix('reviews')->middleware('check.permission:settings.edit')->group(function () {
                 Route::get('', 'index');
                 Route::post('{id}/approve', 'approve');
                 Route::post('{id}/reject', 'reject');
@@ -1209,7 +1224,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         });
     });
 });
-            Route::controller(ManageHotelController::class)->prefix('hotels')->group(function () {
+            Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict', 'check.permission:settings.edit'])->controller(ManageHotelController::class)->prefix('hotels')->group(function () {
                 Route::get('', 'index');
                 Route::post('store', 'store');
                 Route::get('{id}/edit', 'edit');
