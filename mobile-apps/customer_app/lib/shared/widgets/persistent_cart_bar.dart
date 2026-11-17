@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../../features/guest/providers/cart_provider.dart';
 
@@ -37,11 +38,11 @@ class PersistentCartBar extends StatelessWidget {
             margin: const EdgeInsets.all(16),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             decoration: BoxDecoration(
-              color: Colors.blue,
+              color: MistralColors.blue,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.blue.withOpacity(0.3),
+                  color: MistralColors.blue.withOpacity(0.3),
                   blurRadius: 10,
                   spreadRadius: 2,
                 ),
@@ -60,7 +61,7 @@ class PersistentCartBar extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(4),
                           decoration: const BoxDecoration(
-                            color: Colors.red,
+                            color: MistralColors.red,
                             shape: BoxShape.circle,
                           ),
                           child: Text(
@@ -96,7 +97,7 @@ class PersistentCartBar extends StatelessWidget {
                       Text(
                         '$itemCount item${itemCount != 1 ? 's' : ''} • ₹${totalAmount.toStringAsFixed(2)}',
                         style: const TextStyle(
-                          color: Colors.white70,
+                          color: MistralColors.muted,
                           fontSize: 14,
                         ),
                       ),
@@ -114,7 +115,7 @@ class PersistentCartBar extends StatelessWidget {
                   child: Text(
                     'View Cart',
                     style: TextStyle(
-                      color: Colors.blue.shade700,
+                      color: MistralColors.blue,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -228,7 +229,7 @@ class PersistentCartBar extends StatelessWidget {
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
+                    backgroundColor: MistralColors.blue,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

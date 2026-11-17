@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
@@ -308,7 +309,7 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
                             },
                           ),
                         IconButton(
-                          icon: const Icon(Icons.check_circle, color: Colors.green),
+                          icon: const Icon(Icons.check_circle, color: MistralColors.green),
                           onPressed: status == 'completed'
                               ? null
                               : () async {

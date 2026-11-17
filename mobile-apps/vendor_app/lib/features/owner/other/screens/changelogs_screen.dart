@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -67,7 +68,7 @@ class _ChangelogsScreenState extends State<ChangelogsScreen> {
       showModalBottomSheet(
         context: context,
         isScrollControlled: true,
-        backgroundColor: const Color(0xFF1A1F3B),
+        backgroundColor: MistralColors.surface,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
         builder: (ctx) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -82,18 +83,18 @@ class _ChangelogsScreenState extends State<ChangelogsScreen> {
                     Expanded(
                       child: Text(
                         'v${item['version'] ?? version} — ${item['title'] ?? ''}',
-                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                     ),
-                    IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(ctx)),
+                    IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(ctx)),
                   ],
                 ),
-                const Divider(color: Colors.white24),
+                const Divider(color: MistralColors.line),
                 Expanded(
                   child: SingleChildScrollView(
                     child: Text(
                       content.isEmpty ? 'No content available.' : content,
-                      style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
+                      style: const TextStyle(color: MistralColors.ink, fontSize: 14, height: 1.5),
                     ),
                   ),
                 ),
@@ -145,35 +146,35 @@ class _ChangelogsScreenState extends State<ChangelogsScreen> {
                       if (_stats.isNotEmpty)
                         Row(
                           children: [
-                            _statTile('Total', _stats['total']?.toString() ?? '0', Colors.lightBlueAccent),
+                            _statTile('Total', _stats['total']?.toString() ?? '0', MistralColors.orange),
                             const SizedBox(width: 8),
-                            _statTile('Unread', _stats['unread']?.toString() ?? '0', Colors.orangeAccent),
+                            _statTile('Unread', _stats['unread']?.toString() ?? '0', MistralColors.orange),
                             const SizedBox(width: 8),
-                            _statTile('Critical', _stats['critical']?.toString() ?? '0', Colors.redAccent),
+                            _statTile('Critical', _stats['critical']?.toString() ?? '0', MistralColors.red),
                             const SizedBox(width: 8),
-                            _statTile('This month', _stats['this_month']?.toString() ?? '0', Colors.lightGreenAccent),
+                            _statTile('This month', _stats['this_month']?.toString() ?? '0', MistralColors.green),
                           ],
                         ),
                       const SizedBox(height: 12),
                       if (_latest != null && _latest!.isNotEmpty)
                         Card(
-                          color: Colors.white.withOpacity(0.06),
+                          color: MistralColors.bgSoft,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(color: Colors.orange.withOpacity(0.3)),
+                            side: BorderSide(color: MistralColors.orange.withOpacity(0.3)),
                           ),
                           child: ListTile(
-                            leading: const Icon(Icons.new_releases, color: Colors.orangeAccent),
+                            leading: const Icon(Icons.new_releases, color: MistralColors.orange),
                             title: Text(
                               'Latest: v${_latest!['version'] ?? ''}',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold),
                             ),
                             subtitle: Text(
                               (_latest!['title'] ?? _latest!['summary'] ?? '').toString(),
-                              style: const TextStyle(color: Colors.white70),
+                              style: const TextStyle(color: MistralColors.muted),
                             ),
-                            trailing: const Icon(Icons.chevron_right, color: Colors.white54),
+                            trailing: const Icon(Icons.chevron_right, color: MistralColors.muted),
                             onTap: () => _showVersion(_latest!['version']?.toString() ?? ''),
                           ),
                         ),
@@ -181,12 +182,12 @@ class _ChangelogsScreenState extends State<ChangelogsScreen> {
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                         child: Text('All releases',
-                            style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                            style: TextStyle(color: MistralColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
                       ),
                       if (_logs.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
-                          child: Center(child: Text('No changelogs published yet.', style: TextStyle(color: Colors.white70))),
+                          child: Center(child: Text('No changelogs published yet.', style: TextStyle(color: MistralColors.muted))),
                         )
                       else
                         ..._logs.map(_buildLogTile),
@@ -208,7 +209,7 @@ class _ChangelogsScreenState extends State<ChangelogsScreen> {
         child: Column(
           children: [
             Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.bold)),
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text(label, style: const TextStyle(color: MistralColors.muted, fontSize: 11)),
           ],
         ),
       ),
@@ -219,29 +220,29 @@ class _ChangelogsScreenState extends State<ChangelogsScreen> {
     final ver = l['formatted_version']?.toString() ?? l['version']?.toString() ?? '';
     final isCritical = l['is_critical'] == true || l['is_critical'] == 1;
     return Card(
-      color: Colors.white.withOpacity(0.05),
+      color: MistralColors.bgSoft,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Colors.white.withOpacity(0.08)),
+        side: BorderSide(color: MistralColors.line),
       ),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: isCritical ? Colors.redAccent.withOpacity(0.25) : Colors.lightBlueAccent.withOpacity(0.2),
-          child: Icon(isCritical ? Icons.priority_high : Icons.tag, color: isCritical ? Colors.redAccent : Colors.lightBlueAccent),
+          backgroundColor: isCritical ? MistralColors.red.withOpacity(0.25) : MistralColors.orange.withOpacity(0.2),
+          child: Icon(isCritical ? Icons.priority_high : Icons.tag, color: isCritical ? MistralColors.red : MistralColors.orange),
         ),
         title: Text(
           'v$ver',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold),
         ),
         subtitle: Text(
           l['title']?.toString() ?? '',
-          style: const TextStyle(color: Colors.white70),
+          style: const TextStyle(color: MistralColors.muted),
         ),
         trailing: Text(
           (l['release_date'] ?? l['date'] ?? '').toString().split('T').first,
-          style: const TextStyle(color: Colors.white54, fontSize: 11),
+          style: const TextStyle(color: MistralColors.muted, fontSize: 11),
         ),
         onTap: () => _showVersion(l['version']?.toString() ?? ''),
       ),
@@ -262,12 +263,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load changelogs',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

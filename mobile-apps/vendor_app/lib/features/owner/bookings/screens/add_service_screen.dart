@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class AddServiceScreen extends StatefulWidget {
@@ -85,14 +86,14 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Premium service added successfully'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Premium service added successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.of(context).pop(true);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: $e'), backgroundColor: MistralColors.red),
         );
       }
     } finally {
@@ -166,13 +167,13 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                              Text('₹${cost.toStringAsFixed(2)} per unit', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                              Text('₹${cost.toStringAsFixed(2)} per unit', style: const TextStyle(color: MistralColors.muted, fontSize: 13)),
                             ],
                           ),
                         ),
                         if (currentQty > 0)
                           IconButton(
-                            icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                            icon: const Icon(Icons.remove_circle_outline, color: MistralColors.red),
                             onPressed: () => setState(() {
                               if (currentQty <= 1) {
                                 _selectedServices.remove(id);
@@ -183,7 +184,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                           ),
                         Text(currentQty > 0 ? '$currentQty' : '0', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                         IconButton(
-                          icon: const Icon(Icons.add_circle_outline, color: Colors.green),
+                          icon: const Icon(Icons.add_circle_outline, color: MistralColors.green),
                           onPressed: () => setState(() => _selectedServices[id] = currentQty + 1),
                         ),
                       ],

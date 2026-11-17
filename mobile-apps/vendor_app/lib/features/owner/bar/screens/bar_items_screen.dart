@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -46,16 +47,16 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
     return InputDecoration(
       isDense: true,
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
+      labelStyle: const TextStyle(color: MistralColors.muted, fontSize: 13),
       filled: true,
-      fillColor: Colors.white.withOpacity(0.06),
+      fillColor: MistralColors.bgSoft,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+        borderSide: BorderSide(color: MistralColors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+        borderSide: BorderSide(color: MistralColors.line),
       ),
     );
   }
@@ -83,7 +84,7 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (c) => StatefulBuilder(
         builder: (c, setSheet) => Padding(
@@ -103,23 +104,23 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                   children: [
                     Text(
                       item == null ? 'Add Bar Item' : 'Edit Bar Item',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                     ),
-                    IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                    IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
                   ],
                 ),
                 const SizedBox(height: 12),
-                TextField(controller: nameController, style: const TextStyle(color: Colors.white), decoration: _dark('Item name *')),
+                TextField(controller: nameController, style: const TextStyle(color: MistralColors.ink), decoration: _dark('Item name *')),
                 const SizedBox(height: 10),
                 TextField(
                   controller: categoryController,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   decoration: _dark('Category * (whiskey / vodka / beer / cocktail / mixer)'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: priceController,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: _dark('Price per pour *'),
                 ),
@@ -127,14 +128,14 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                 Row(children: [
                   Expanded(child: TextField(
                     controller: stockController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: MistralColors.ink),
                     keyboardType: TextInputType.number,
                     decoration: _dark('Stock (bottles / units)'),
                   )),
                   const SizedBox(width: 10),
                   Expanded(child: TextField(
                     controller: stockMlController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: MistralColors.ink),
                     keyboardType: TextInputType.number,
                     decoration: _dark('Stock (ml — for peg variance)'),
                   )),
@@ -143,14 +144,14 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                 Row(children: [
                   Expanded(child: TextField(
                     controller: volumeMlController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: MistralColors.ink),
                     keyboardType: TextInputType.number,
                     decoration: _dark('Bottle size (ml)'),
                   )),
                   const SizedBox(width: 10),
                   Expanded(child: TextField(
                     controller: abvController,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: MistralColors.ink),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: _dark('ABV %'),
                   )),
@@ -158,12 +159,12 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                 const SizedBox(height: 10),
                 TextField(
                   controller: pourSizesController,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   decoration: _dark('Pour sizes (ml, comma-separated) — e.g. 30, 60, 90'),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Active', style: TextStyle(color: Colors.white)),
+                  title: const Text('Active', style: TextStyle(color: MistralColors.ink)),
                   value: isActive,
                   onChanged: (val) => setSheet(() => isActive = val),
                 ),
@@ -174,7 +175,7 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                     icon: const Icon(Icons.save),
                     label: Text(item == null ? 'Add Item' : 'Save Changes'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6366F1),
+                      backgroundColor: MistralColors.steel950,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -244,7 +245,7 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: MistralColors.steel950,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Item'),
@@ -273,23 +274,23 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                                   itemCount: _items.length,
                                   padding: const EdgeInsets.only(bottom: 80),
                                   separatorBuilder: (context, index) =>
-                                      Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                      Divider(height: 1, color: MistralColors.line),
                                   itemBuilder: (context, index) {
                                     final item = _items[index];
                                     final isActive = item['status'] == 1;
                                     return ListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: (isActive ? Colors.purple : Colors.red).withOpacity(0.25),
+                                        backgroundColor: (isActive ? MistralColors.blue : MistralColors.red).withOpacity(0.25),
                                         child: Icon(Icons.local_bar,
-                                            color: isActive ? Colors.purpleAccent : Colors.redAccent),
+                                            color: isActive ? MistralColors.blue : MistralColors.red),
                                       ),
                                       title: Text(
                                         item['name']?.toString() ?? 'Unnamed Item',
-                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                                        style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600),
                                       ),
                                       subtitle: Text(
                                         'Price: ₹${_fmt(item['price'])} • Stock: ${item['stock_qty'] ?? item['stock'] ?? 0}',
-                                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                        style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                                       ),
                                       // Group 9 (sweep): wire the
                                       // destroy + toggle-status endpoints
@@ -301,7 +302,7 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                                           IconButton(
                                             icon: Icon(
                                               isActive ? Icons.toggle_on : Icons.toggle_off,
-                                              color: isActive ? Colors.greenAccent : Colors.grey,
+                                              color: isActive ? MistralColors.green : MistralColors.muted,
                                             ),
                                             tooltip: isActive ? 'Deactivate' : 'Activate',
                                             onPressed: () async {
@@ -311,11 +312,11 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                                             },
                                           ),
                                           IconButton(
-                                            icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                            icon: const Icon(Icons.edit, color: MistralColors.orange),
                                             onPressed: () => _showItemForm(item: item),
                                           ),
                                           IconButton(
-                                            icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                            icon: const Icon(Icons.delete, color: MistralColors.red),
                                             onPressed: () async {
                                               final ok = await showDialog<bool>(
                                                 context: context,
@@ -359,15 +360,15 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.liquor, color: Colors.white24, size: 64),
+            const Icon(Icons.liquor, color: MistralColors.line, size: 64),
             const SizedBox(height: 12),
             const Text('No bar items yet',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text(
               'Add drinks and consumables you sell at the bar.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -375,7 +376,7 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Add first item'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6366F1),
+                backgroundColor: MistralColors.steel950,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -399,12 +400,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load bar items',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

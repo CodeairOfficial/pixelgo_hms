@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/providers/auth_provider.dart';
@@ -115,7 +116,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
               const SizedBox(height: 12),
               Text(provider.error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -159,7 +160,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
               IconButton(
                 icon: Icon(
                   provider.isSaved(outletId: widget.outletId) ? Icons.bookmark : Icons.bookmark_border,
-                  color: provider.isSaved(outletId: widget.outletId) ? Colors.orange : Colors.white,
+                  color: provider.isSaved(outletId: widget.outletId) ? MistralColors.orange : Colors.white,
                 ),
                 tooltip: 'Save to Wishlist',
                 onPressed: () async {
@@ -193,7 +194,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Colors.black54],
+                              colors: [Colors.transparent, MistralColors.muted],
                             ),
                           ),
                         ),
@@ -281,9 +282,9 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isBar ? Colors.deepPurple.shade200 : Colors.orange.shade200),
+        side: BorderSide(color: isBar ? MistralColors.sky : MistralColors.bgSoft),
       ),
-      color: isBar ? Colors.deepPurple.shade50 : Colors.orange.shade50,
+      color: isBar ? MistralColors.sky : MistralColors.bgSoft,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -291,12 +292,12 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isBar ? Colors.deepPurple.shade100 : Colors.orange.shade100,
+                color: isBar ? MistralColors.sky : MistralColors.bgSoft,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 isBar ? Icons.local_bar : Icons.restaurant,
-                color: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                color: isBar ? MistralColors.blue : MistralColors.orangeDeep,
                 size: 24,
               ),
             ),
@@ -312,7 +313,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                   const SizedBox(height: 2),
                   Text(
                     'Instant confirmation with zero advance fee',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                    style: TextStyle(fontSize: 12, color: MistralColors.ink2),
                   ),
                 ],
               ),
@@ -320,7 +321,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
             ElevatedButton(
               onPressed: () => _openTableReservationSheet(isBar),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                backgroundColor: isBar ? MistralColors.blue : MistralColors.orangeDeep,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -436,9 +437,9 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     return ChoiceChip(
                       label: Text(s),
                       selected: sel,
-                      selectedColor: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                      selectedColor: isBar ? MistralColors.blue : MistralColors.orangeDeep,
                       labelStyle: TextStyle(
-                        color: sel ? Colors.white : Colors.black87,
+                        color: sel ? Colors.white : MistralColors.ink2,
                         fontWeight: sel ? FontWeight.bold : FontWeight.normal,
                       ),
                       onSelected: (selected) {
@@ -518,7 +519,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                      backgroundColor: isBar ? MistralColors.blue : MistralColors.orangeDeep,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -543,15 +544,15 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.check_circle, color: Colors.green, size: 54),
+            const Icon(Icons.check_circle, color: MistralColors.green, size: 54),
             const SizedBox(height: 12),
             const Text('Table Reserved!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
-            Text('Booking #$resNum', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+            Text('Booking #$resNum', style: const TextStyle(fontWeight: FontWeight.bold, color: MistralColors.muted)),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: MistralColors.bgSoft, borderRadius: BorderRadius.circular(8)),
               child: Column(
                 children: [
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -654,7 +655,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                           Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                           if (desc.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            Text(desc, style: TextStyle(fontSize: 12, color: Colors.grey.shade600), maxLines: 2),
+                            Text(desc, style: TextStyle(fontSize: 12, color: MistralColors.muted), maxLines: 2),
                           ],
                           const SizedBox(height: 6),
                           Text('₹$price', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
@@ -675,9 +676,9 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                           )
                         : Container(
                             decoration: BoxDecoration(
-                              color: Colors.green.shade50,
+                              color: MistralColors.mint,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.green.shade300),
+                              border: Border.all(color: MistralColors.mint),
                             ),
                             child: Row(
                               children: [
@@ -725,8 +726,8 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.black87,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, -2))],
+        color: MistralColors.ink2,
+        boxShadow: [BoxShadow(color: MistralColors.ink.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, -2))],
       ),
       child: SafeArea(
         child: Row(
@@ -738,15 +739,15 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
               children: [
                 Text(
                   '$totalItems ${totalItems == 1 ? 'item' : 'items'} · ₹${totalPrice.toStringAsFixed(0)}',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                  style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 15),
                 ),
-                const Text('Sent directly to kitchen', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                const Text('Sent directly to kitchen', style: TextStyle(color: MistralColors.muted, fontSize: 11)),
               ],
             ),
             ElevatedButton(
               onPressed: _openFoodCheckoutSheet,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
+                backgroundColor: MistralColors.green,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -873,7 +874,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text('Order placed successfully! Sent to kitchen display (KDS).'),
-                                  backgroundColor: Colors.green,
+                                  backgroundColor: MistralColors.green,
                                 ),
                               );
                             }
@@ -887,7 +888,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
+                    backgroundColor: MistralColors.green,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
@@ -926,7 +927,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.green.shade800,
+                  color: MistralColors.greenDeep,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
@@ -936,7 +937,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     const SizedBox(width: 4),
                     Text(
                       '$avg',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   ],
                 ),
@@ -953,7 +954,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Icon(Icons.rate_review_outlined, color: Colors.grey.shade500, size: 32),
+                  Icon(Icons.rate_review_outlined, color: MistralColors.bgSoft, size: 32),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -963,7 +964,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                         const SizedBox(height: 4),
                         Text(
                           'Verified reviews from completed stays will be published here.',
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                          style: TextStyle(color: MistralColors.muted, fontSize: 12),
                         ),
                       ],
                     ),
@@ -984,13 +985,13 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     children: [
                       Text(
                         '$avg',
-                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.green),
+                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: MistralColors.green),
                       ),
                       Row(
                         children: List.generate(5, (i) {
                           return Icon(
                             i < avg.round() ? Icons.star : Icons.star_border,
-                            color: Colors.amber.shade700,
+                            color: MistralColors.yellow,
                             size: 16,
                           );
                         }),
@@ -998,7 +999,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '$total ${total == 1 ? 'review' : 'reviews'}',
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                        style: TextStyle(fontSize: 11, color: MistralColors.muted),
                       ),
                     ],
                   ),
@@ -1016,21 +1017,21 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                             children: [
                               Text('$stars', style: const TextStyle(fontSize: 11)),
                               const SizedBox(width: 4),
-                              const Icon(Icons.star, size: 10, color: Colors.amber),
+                              const Icon(Icons.star, size: 10, color: MistralColors.yellow),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(4),
                                   child: LinearProgressIndicator(
                                     value: pct,
-                                    backgroundColor: Colors.grey.shade200,
-                                    color: Colors.amber.shade700,
+                                    backgroundColor: MistralColors.bgTert,
+                                    color: MistralColors.yellow,
                                     minHeight: 6,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text('$starCount', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                              Text('$starCount', style: TextStyle(fontSize: 11, color: MistralColors.muted)),
                             ],
                           ),
                         );
@@ -1080,12 +1081,12 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
-                                color: Colors.green.shade50,
+                                color: MistralColors.mint,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 'Verified Stay',
-                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.green.shade800),
+                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: MistralColors.greenDeep),
                               ),
                             ),
                           ],
@@ -1094,7 +1095,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                           children: List.generate(5, (i) {
                             return Icon(
                               i < ratingVal ? Icons.star : Icons.star_border,
-                              color: Colors.amber.shade700,
+                              color: MistralColors.yellow,
                               size: 14,
                             );
                           }),
@@ -1109,7 +1110,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                       const SizedBox(height: 6),
                       Text(
                         createdAt.split('T').first,
-                        style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                        style: TextStyle(fontSize: 10, color: MistralColors.bgSoft),
                       ),
                     ],
                     if (response != null && response.isNotEmpty) ...[
@@ -1117,9 +1118,9 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: MistralColors.bgSoft,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade300),
+                          border: Border.all(color: MistralColors.line),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1146,10 +1147,10 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
 
   Widget _coverPlaceholder(String moduleCode, ThemeData theme) {
     Color color = theme.colorScheme.primary;
-    if (moduleCode == 'restaurant') color = Colors.orange;
-    if (moduleCode == 'bar') color = Colors.deepPurple;
+    if (moduleCode == 'restaurant') color = MistralColors.orange;
+    if (moduleCode == 'bar') color = MistralColors.blue;
     if (moduleCode == 'banquet') color = Colors.pink;
-    if (moduleCode == 'resort') color = Colors.teal;
+    if (moduleCode == 'resort') color = MistralColors.green;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(

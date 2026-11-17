@@ -158,7 +158,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     [address, city].where((s) => s.isNotEmpty).join(', '),
-                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                    style: TextStyle(fontSize: 12, color: MistralColors.muted),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -175,14 +175,14 @@ class _SavedScreenState extends State<SavedScreen> {
                                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                                         ),
                                         if (startingPrice > 0)
-                                          Text('per night', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                                          Text('per night', style: TextStyle(fontSize: 11, color: MistralColors.muted)),
                                       ],
                                     ),
                                     if (reviewsCount > 0)
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                         decoration: BoxDecoration(
-                                          color: Colors.green.shade800,
+                                          color: MistralColors.greenDeep,
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Row(
@@ -192,7 +192,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                             const SizedBox(width: 3),
                                             Text(
                                               '$rating ($reviewsCount)',
-                                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                              style: const TextStyle(color: MistralColors.ink, fontSize: 11, fontWeight: FontWeight.bold),
                                             ),
                                           ],
                                         ),

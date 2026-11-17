@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/widgets/state_widgets.dart';
 
@@ -188,7 +189,7 @@ class _OverviewTab extends StatelessWidget {
               dense: true,
               leading: Icon(
                 isEarn ? Icons.add_circle : Icons.remove_circle,
-                color: isEarn ? Colors.green : Colors.orange,
+                color: isEarn ? MistralColors.green : MistralColors.orange,
               ),
               title: Text(desc),
               subtitle: Text((m['created_at'] ?? '').toString().split('T').first),
@@ -196,7 +197,7 @@ class _OverviewTab extends StatelessWidget {
                 '${isEarn ? '+' : '-'}$pts',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: isEarn ? Colors.green : Colors.orange,
+                  color: isEarn ? MistralColors.green : MistralColors.orange,
                 ),
               ),
             );
@@ -219,13 +220,13 @@ class _OverviewTab extends StatelessWidget {
   Color _tierColor(String tier) {
     switch (tier) {
       case 'platinum':
-        return Colors.blueGrey;
+        return MistralColors.muted;
       case 'gold':
-        return Colors.amber;
+        return MistralColors.yellow;
       case 'silver':
-        return Colors.grey;
+        return MistralColors.muted;
       default:
-        return Colors.brown;
+        return MistralColors.ink2;
     }
   }
 }
@@ -265,7 +266,7 @@ class _RewardsTab extends StatelessWidget {
             final m = r as Map<String, dynamic>;
             final reward = (m['reward'] is Map<String, dynamic>) ? m['reward'] as Map<String, dynamic> : <String, dynamic>{};
             return ListTile(
-              leading: const Icon(Icons.check_circle, color: Colors.green),
+              leading: const Icon(Icons.check_circle, color: MistralColors.green),
               title: Text((reward['name'] ?? 'Reward').toString()),
               subtitle: Text('Used ${m['points_used'] ?? 0} pts · ${(m['status'] ?? '').toString()}'),
               trailing: Text((m['redeemed_at'] ?? '').toString().split(' ').first),
@@ -384,11 +385,11 @@ class _HistoryTab extends StatelessWidget {
     switch (s) {
       case 'fulfilled':
       case 'completed':
-        return Colors.green;
+        return MistralColors.green;
       case 'cancelled':
-        return Colors.red;
+        return MistralColors.red;
       default:
-        return Colors.orange;
+        return MistralColors.orange;
     }
   }
 }

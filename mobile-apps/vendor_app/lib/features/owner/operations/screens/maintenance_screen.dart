@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class MaintenanceScreen extends StatefulWidget {
@@ -63,10 +64,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
 
   Color _getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
-      case 'pending': return Colors.orange;
-      case 'in_progress': return Colors.blue;
-      case 'resolved': return Colors.green;
-      default: return Colors.grey;
+      case 'pending': return MistralColors.orange;
+      case 'in_progress': return MistralColors.blue;
+      case 'resolved': return MistralColors.green;
+      default: return MistralColors.muted;
     }
   }
 
@@ -119,7 +120,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                               title: Text(req['issue'] ?? 'Unknown Issue'),
                               subtitle: Text('Asset: ${req['asset'] ?? 'N/A'}'),
                               trailing: Chip(
-                                label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                label: Text(status.toUpperCase(), style: const TextStyle(color: MistralColors.ink, fontSize: 10)),
                                 backgroundColor: _getStatusColor(status),
                               ),
                             );

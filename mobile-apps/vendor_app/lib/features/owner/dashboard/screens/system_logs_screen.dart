@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_core/core/widgets/glass_container.dart';
 import 'package:shared_core/core/services/log_service.dart';
@@ -55,7 +56,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load logs: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Failed to load logs: $e'), backgroundColor: MistralColors.red),
         );
       }
     }
@@ -81,7 +82,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('All logs copied to clipboard'),
-          backgroundColor: Color(0xFF6366F1),
+          backgroundColor: MistralColors.steel950,
         ),
       );
     }
@@ -91,21 +92,21 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E2E),
-        title: const Text('Clear All Logs?', style: TextStyle(color: Colors.white)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Clear All Logs?', style: TextStyle(color: MistralColors.ink)),
         content: const Text(
           'This will permanently delete all diagnostic logs from the device. This action cannot be undone.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: MistralColors.muted),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+            child: const Text('Cancel', style: TextStyle(color: MistralColors.muted)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Clear', style: TextStyle(color: Colors.white)),
+            child: const Text('Clear', style: TextStyle(color: MistralColors.ink)),
           ),
         ],
       ),
@@ -116,7 +117,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
       await _loadLogs();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Logs cleared successfully'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Logs cleared successfully'), backgroundColor: MistralColors.green),
         );
       }
     }
@@ -125,14 +126,14 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
   Color _getLevelColor(String level) {
     switch (level.toUpperCase()) {
       case 'ERROR':
-        return const Color(0xFFEF4444); // Neon red
+        return MistralColors.red; // Neon red
       case 'WARNING':
-        return const Color(0xFFF59E0B); // Orange
+        return MistralColors.yellow; // Orange
       case 'NAVIGATION':
-        return const Color(0xFF3B82F6); // Blue
+        return MistralColors.blue; // Blue
       case 'INFO':
       default:
-        return const Color(0xFF10B981); // Emerald Green
+        return MistralColors.green; // Emerald Green
     }
   }
 
@@ -149,17 +150,17 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF6366F1) : Colors.white.withOpacity(0.05),
+          color: isSelected ? MistralColors.steel950 : MistralColors.bgSoft,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF818CF8) : Colors.white.withOpacity(0.1),
+            color: isSelected ? MistralColors.sky : MistralColors.line,
             width: 1,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.white : Colors.white70,
+            color: isSelected ? Colors.white : MistralColors.muted,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
             fontSize: 12,
           ),
@@ -197,24 +198,24 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'Device diagnostic tracking system',
-                        style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 13),
+                        style: TextStyle(color: MistralColors.ink.withOpacity(0.5), fontSize: 13),
                       ),
                     ],
                   ),
                   Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+                        icon: const Icon(Icons.refresh_rounded, color: MistralColors.muted),
                         tooltip: 'Refresh Logs',
                         onPressed: _loadLogs,
                       ),
                       IconButton(
-                        icon: const Icon(Icons.copy_all_rounded, color: Colors.white70),
+                        icon: const Icon(Icons.copy_all_rounded, color: MistralColors.muted),
                         tooltip: 'Copy All Logs',
                         onPressed: _copyToClipboard,
                       ),
                       IconButton(
-                        icon: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+                        icon: const Icon(Icons.delete_forever_rounded, color: MistralColors.red),
                         tooltip: 'Clear Logs',
                         onPressed: _confirmClearLogs,
                       ),
@@ -229,15 +230,15 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: TextField(
                   controller: _searchController,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   decoration: InputDecoration(
                     hintText: 'Search logs (message, tag, screen)...',
-                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
+                    hintStyle: TextStyle(color: MistralColors.ink.withOpacity(0.3)),
                     prefixIcon: Icon(Icons.search, color: Colors.white.withOpacity(0.5)),
                     border: InputBorder.none,
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, color: Colors.white70),
+                            icon: const Icon(Icons.clear, color: MistralColors.muted),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {
@@ -279,7 +280,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                 children: [
                   Text(
                     'Showing ${_filteredLogs.length} of ${_logs.length} logs',
-                    style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 12),
+                    style: TextStyle(color: MistralColors.ink.withOpacity(0.4), fontSize: 12),
                   ),
                   if (_filteredLogs.isNotEmpty)
                     GestureDetector(
@@ -294,7 +295,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                       },
                       child: Text(
                         'Scroll to bottom',
-                        style: TextStyle(color: const Color(0xFF6366F1).withOpacity(0.8), fontSize: 12),
+                        style: TextStyle(color: MistralColors.steel950.withOpacity(0.8), fontSize: 12),
                       ),
                     ),
                 ],
@@ -304,17 +305,17 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
               // Logs List
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: Color(0xFF6366F1)))
+                    ? const Center(child: CircularProgressIndicator(color: MistralColors.steel950))
                     : _filteredLogs.isEmpty
                         ? Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.terminal_rounded, size: 64, color: Colors.white.withOpacity(0.1)),
+                                Icon(Icons.terminal_rounded, size: 64, color: MistralColors.line),
                                 const SizedBox(height: 16),
                                 Text(
                                   'No matching logs found',
-                                  style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 16),
+                                  style: TextStyle(color: MistralColors.ink.withOpacity(0.3), fontSize: 16),
                                 ),
                               ],
                             ),
@@ -349,7 +350,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
         child: ExpansionTile(
           collapsedShape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
-          backgroundColor: Colors.white.withOpacity(0.01),
+          backgroundColor: MistralColors.surface.withOpacity(0.01),
           leading: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -366,7 +367,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
             log.message.split('\n').first,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+            style: const TextStyle(color: MistralColors.ink, fontSize: 14, fontWeight: FontWeight.w500),
           ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 4.0),
@@ -376,14 +377,14 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                 const SizedBox(width: 4),
                 Text(
                   log.timestamp.length > 19 ? log.timestamp.substring(11, 19) : log.timestamp,
-                  style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 11),
+                  style: TextStyle(color: MistralColors.ink.withOpacity(0.3), fontSize: 11),
                 ),
                 const SizedBox(width: 12),
                 Icon(Icons.label_outline_rounded, size: 12, color: Colors.white.withOpacity(0.3)),
                 const SizedBox(width: 4),
                 Text(
                   log.tag,
-                  style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 11),
+                  style: TextStyle(color: MistralColors.ink.withOpacity(0.3), fontSize: 11),
                 ),
                 if (log.screen.isNotEmpty && log.screen != 'Unknown') ...[
                   const SizedBox(width: 12),
@@ -391,7 +392,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                   const SizedBox(width: 4),
                   Text(
                     log.screen,
-                    style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 11),
+                    style: TextStyle(color: MistralColors.ink.withOpacity(0.3), fontSize: 11),
                   ),
                 ],
               ],
@@ -402,7 +403,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.3),
+                color: MistralColors.ink.withOpacity(0.3),
                 borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(12), bottomRight: Radius.circular(12)),
               ),
               child: SelectableText(

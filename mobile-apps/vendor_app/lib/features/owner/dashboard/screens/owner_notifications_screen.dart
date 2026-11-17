@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_core/core/api/api_client.dart';
@@ -127,10 +128,10 @@ class _OwnerNotificationsScreenState extends State<OwnerNotificationsScreen> {
                       return Card(
                         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         elevation: isRead ? 0 : 2,
-                        color: isRead ? Colors.grey.shade50 : Colors.white,
+                        color: isRead ? MistralColors.bgSoft : Colors.white,
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: isRead ? Colors.grey : Colors.blue,
+                            backgroundColor: isRead ? MistralColors.muted : MistralColors.blue,
                             child: const Icon(Icons.notifications, color: Colors.white),
                           ),
                           title: Text(
@@ -147,7 +148,7 @@ class _OwnerNotificationsScreenState extends State<OwnerNotificationsScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 notif['created_at']?.toString().split('T').first ?? '',
-                                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                style: const TextStyle(fontSize: 12, color: MistralColors.muted),
                               ),
                             ],
                           ),

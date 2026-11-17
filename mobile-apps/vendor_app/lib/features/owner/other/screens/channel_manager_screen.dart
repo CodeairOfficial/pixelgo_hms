@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
@@ -107,7 +108,7 @@ class _ChannelManagerScreenState extends State<ChannelManagerScreen> {
         _lastResult = res is Map ? Map<String, dynamic>.from(res) : {};
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$label complete.'), backgroundColor: Colors.green),
+        SnackBar(content: Text('$label complete.'), backgroundColor: MistralColors.green),
       );
     } catch (e) {
       if (mounted) {
@@ -147,11 +148,11 @@ class _ChannelManagerScreenState extends State<ChannelManagerScreen> {
                 child: ListTile(
                   leading: CircleAvatar(
                     backgroundColor: configured
-                        ? Colors.green.withValues(alpha: 0.15)
-                        : Colors.orange.withValues(alpha: 0.15),
+                        ? MistralColors.green.withValues(alpha: 0.15)
+                        : MistralColors.orange.withValues(alpha: 0.15),
                     child: Icon(
                       configured ? Icons.check_circle : Icons.warning_amber,
-                      color: configured ? Colors.green : Colors.orange,
+                      color: configured ? MistralColors.green : MistralColors.orange,
                     ),
                   ),
                   title: Text(provider.toUpperCase()),
@@ -205,7 +206,7 @@ class _ChannelManagerScreenState extends State<ChannelManagerScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Card(
-                  color: Colors.grey.shade50,
+                  color: MistralColors.bgSoft,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
@@ -231,7 +232,7 @@ class _ChannelManagerScreenState extends State<ChannelManagerScreen> {
                 '  • availability → daily at 02:00 (--days=14)\n'
                 '  • rates        → daily at 02:30 (--days=30)\n'
                 '  • reservations → every 15 minutes (--since-minutes=15)',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: MistralColors.muted),
               ),
             ],
           ),

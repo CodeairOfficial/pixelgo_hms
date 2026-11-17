@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -143,9 +144,9 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
         actions: [IconButton(onPressed: _fetch, icon: const Icon(Icons.refresh))],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.lightBlueAccent,
+          indicatorColor: MistralColors.orange,
           labelColor: Colors.white,
-          unselectedLabelColor: Colors.white60,
+          unselectedLabelColor: MistralColors.muted,
           tabs: const [
             Tab(icon: Icon(Icons.tune), text: 'Configure'),
             Tab(icon: Icon(Icons.insights), text: 'Activity'),
@@ -188,18 +189,18 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
           final captured = (actRaw is Map) ? (actRaw['captured_amount']?.toString() ?? '0') : null;
 
           return Card(
-            color: Colors.white.withOpacity(0.06),
+            color: MistralColors.bgSoft,
             elevation: 0,
             margin: const EdgeInsets.only(bottom: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: Colors.white.withOpacity(0.1)),
+              side: BorderSide(color: MistralColors.line),
             ),
             child: Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
-                iconColor: Colors.white70,
-                collapsedIconColor: Colors.white54,
+                iconColor: MistralColors.muted,
+                collapsedIconColor: MistralColors.muted,
                 title: Row(
                   children: [
                     Expanded(
@@ -208,12 +209,12 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: isActive ? Colors.green.shade700 : Colors.white.withOpacity(0.1),
+                        color: isActive ? MistralColors.greenDeep : MistralColors.line,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         isActive ? 'Active' : 'Inactive',
-                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: MistralColors.ink, fontSize: 11, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
@@ -222,7 +223,7 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
                     // Group 10: this used to render the literal text
                     // "$captured" (escaped interpolation) instead of the
                     // actual captured amount from the activity rollup.
-                    ? Text('Captured at active outlet: ₹$captured', style: const TextStyle(color: Colors.white60, fontSize: 12))
+                    ? Text('Captured at active outlet: ₹$captured', style: const TextStyle(color: MistralColors.muted, fontSize: 12))
                     : null,
                 children: [
                   if (isVendorOwned && !_subscriptionActive)
@@ -282,54 +283,54 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
               padding: const EdgeInsets.all(12),
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.12),
+                color: MistralColors.orange.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                border: Border.all(color: MistralColors.orange.withOpacity(0.3)),
               ),
               child: const Text(
                 'No outlet selected — activity below covers ALL outlets for this owner. Select an outlet from the dashboard to scope.',
-                style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
+                style: TextStyle(color: MistralColors.orange, fontSize: 12),
               ),
             ),
-          const Text('Per-gateway capture', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+          const Text('Per-gateway capture', style: TextStyle(color: MistralColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           if (_activity.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('No payment activity yet for this scope.', style: TextStyle(color: Colors.white70)),
+              child: Text('No payment activity yet for this scope.', style: TextStyle(color: MistralColors.muted)),
             )
           else
             ..._activity.entries.map((entry) {
               final data = (entry.value is Map) ? Map<String, dynamic>.from(entry.value) : {};
               return Card(
-                color: Colors.white.withOpacity(0.06),
+                color: MistralColors.bgSoft,
                 elevation: 0,
                 margin: const EdgeInsets.only(bottom: 8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
-                  side: BorderSide(color: Colors.white.withOpacity(0.08)),
+                  side: BorderSide(color: MistralColors.line),
                 ),
                 child: ListTile(
                   title: Text(entry.key.toString().toUpperCase(),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
                   subtitle: Text(
                     'Captured: ₹${data['captured_amount'] ?? 0} • Pending: ${data['pending_count'] ?? 0} • Declined: ${data['declined_count'] ?? 0}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                   ),
                   trailing: Text(
                     '${data['total_count'] ?? 0} txn',
-                    style: const TextStyle(color: Colors.lightBlueAccent, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: MistralColors.orange, fontWeight: FontWeight.bold),
                   ),
                 ),
               );
             }),
           const SizedBox(height: 16),
-          const Text('Recent transactions', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+          const Text('Recent transactions', style: TextStyle(color: MistralColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           if (_recent.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text('No recent transactions.', style: TextStyle(color: Colors.white70)),
+              child: Text('No recent transactions.', style: TextStyle(color: MistralColors.muted)),
             )
           else
             ..._recent.map((tx) {
@@ -342,7 +343,7 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
                 margin: const EdgeInsets.only(bottom: 6),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
-                  side: BorderSide(color: Colors.white.withOpacity(0.06)),
+                  side: BorderSide(color: MistralColors.bgSoft),
                 ),
                 child: ListTile(
                   dense: true,
@@ -352,14 +353,14 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
                   ),
                   title: Text(
                     '${tx['gateway_name']?.toString().toUpperCase() ?? '—'} • ₹${tx['amount'] ?? 0}',
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(color: MistralColors.ink, fontSize: 14),
                   ),
                   subtitle: Text(
                     'Booking #${booking['booking_number'] ?? booking['id'] ?? tx['booking_id']} • ${tx['transaction_id'] ?? '—'}',
-                    style: const TextStyle(color: Colors.white60, fontSize: 11),
+                    style: const TextStyle(color: MistralColors.muted, fontSize: 11),
                   ),
                   trailing: Chip(
-                    label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
+                    label: Text(status.toUpperCase(), style: const TextStyle(color: MistralColors.ink, fontSize: 10)),
                     backgroundColor: color,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -375,14 +376,14 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
     switch (status.toLowerCase()) {
       case 'completed':
       case 'success':
-        return Colors.green;
+        return MistralColors.green;
       case 'pending':
-        return Colors.orange;
+        return MistralColors.orange;
       case 'declined':
       case 'failed':
-        return Colors.redAccent;
+        return MistralColors.red;
       default:
-        return Colors.grey;
+        return MistralColors.muted;
     }
   }
 }
@@ -447,27 +448,27 @@ class _GatewayFormState extends State<_GatewayForm> {
             child: TextField(
               controller: _controllers[field],
               obscureText: isSecret,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: MistralColors.ink),
               decoration: InputDecoration(
                 isDense: true,
                 labelText: field.toString().replaceAll('_', ' ').toUpperCase(),
-                labelStyle: const TextStyle(color: Colors.white70, fontSize: 12),
+                labelStyle: const TextStyle(color: MistralColors.muted, fontSize: 12),
                 filled: true,
-                fillColor: Colors.white.withOpacity(0.06),
+                fillColor: MistralColors.bgSoft,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                  borderSide: BorderSide(color: MistralColors.line),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                  borderSide: BorderSide(color: MistralColors.line),
                 ),
               ),
             ),
           );
         }),
         SwitchListTile(
-          title: const Text('Enable gateway', style: TextStyle(color: Colors.white)),
+          title: const Text('Enable gateway', style: TextStyle(color: MistralColors.ink)),
           value: _isActive,
           contentPadding: EdgeInsets.zero,
           onChanged: (v) => setState(() => _isActive = v),
@@ -479,7 +480,7 @@ class _GatewayFormState extends State<_GatewayForm> {
             icon: const Icon(Icons.save),
             label: const Text('Save configuration'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFF8204),
+              backgroundColor: MistralColors.steel950,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
@@ -535,12 +536,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load gateways',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

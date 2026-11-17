@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -115,14 +116,14 @@ class _KdsScreenState extends State<KdsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F17),
+      backgroundColor: MistralColors.steel950,
       appBar: AppBar(
         title: const Text('Kitchen Display System (KDS)'),
-        backgroundColor: const Color(0xFF0B0F17),
+        backgroundColor: MistralColors.steel950,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFFD4AF37)),
+            icon: const Icon(Icons.refresh_rounded, color: MistralColors.yellow),
             tooltip: 'Refresh',
             onPressed: () => _fetch(),
           ),
@@ -135,7 +136,7 @@ class _KdsScreenState extends State<KdsScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error!, style: const TextStyle(color: Colors.white70)),
+                      Text(_error!, style: const TextStyle(color: MistralColors.muted)),
                       const SizedBox(height: 12),
                       ElevatedButton(onPressed: () => _fetch(), child: const Text('Retry')),
                     ],
@@ -144,7 +145,7 @@ class _KdsScreenState extends State<KdsScreen> {
               : _tickets.isEmpty
                   ? const Center(
                       child: Text('No orders in the kitchen.',
-                          style: TextStyle(color: Colors.white54)),
+                          style: TextStyle(color: MistralColors.muted)),
                     )
                   : Container(
                       padding: const EdgeInsets.all(12),
@@ -161,10 +162,10 @@ class _KdsScreenState extends State<KdsScreen> {
                           final status = _stageOf(ticket);
 
                           Color headerColor = status == 1
-                              ? Colors.redAccent
+                              ? MistralColors.red
                               : status == 2
-                                  ? const Color(0xFFD4AF37)
-                                  : Colors.green;
+                                  ? MistralColors.yellow
+                                  : MistralColors.green;
 
                           String statusLabel = status == 1
                               ? 'RECEIVED'
@@ -177,11 +178,11 @@ class _KdsScreenState extends State<KdsScreen> {
 
                           return Container(
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1E293B),
+                              color: MistralColors.surface,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(color: headerColor.withOpacity(0.4), width: 1.5),
                               boxShadow: [
-                                BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 4)),
+                                BoxShadow(color: MistralColors.ink.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 4)),
                               ],
                             ),
                             child: Column(
@@ -207,7 +208,7 @@ class _KdsScreenState extends State<KdsScreen> {
                                       ),
                                       Text(
                                         _ago(ticket),
-                                        style: const TextStyle(color: Colors.white70, fontSize: 10),
+                                        style: const TextStyle(color: MistralColors.muted, fontSize: 10),
                                       ),
                                     ],
                                   ),
@@ -215,9 +216,9 @@ class _KdsScreenState extends State<KdsScreen> {
                                 if (guest != null && guest.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    child: Text('Guest: $guest', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                                    child: Text('Guest: $guest', style: const TextStyle(color: MistralColors.muted, fontSize: 11)),
                                   ),
-                                const Divider(color: Colors.white12),
+                                const Divider(color: MistralColors.line),
                                 Expanded(
                                   child: ListView.builder(
                                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -237,7 +238,7 @@ class _KdsScreenState extends State<KdsScreen> {
                                         padding: const EdgeInsets.symmetric(vertical: 4),
                                         child: Text(
                                           '${item['qty'] ?? 1}x $name${variant != null ? ' ($variant)' : ''}',
-                                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 13),
                                         ),
                                       );
                                     },
@@ -257,7 +258,7 @@ class _KdsScreenState extends State<KdsScreen> {
                                           : status == 2
                                               ? 'MARK AS READY'
                                               : 'DISPATCH / SERVE',
-                                      style: TextStyle(color: status == 2 ? Colors.black : Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                                      style: TextStyle(color: status == 2 ? MistralColors.ink : Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
                                     ),
                                   ),
                                 ),

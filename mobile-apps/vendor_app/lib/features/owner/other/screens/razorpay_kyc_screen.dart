@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Screen the vendor uses to provision a Razorpay Route linked sub-merchant
@@ -154,7 +155,7 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
               : _razorpayAccountId != null
                   ? 'Razorpay account linked. Awaiting verification.'
                   : 'KYC details saved.'),
-          backgroundColor: warnings.isNotEmpty ? Colors.orange : Colors.green,
+          backgroundColor: warnings.isNotEmpty ? MistralColors.orange : MistralColors.green,
         ),
       );
     } catch (e) {
@@ -171,15 +172,15 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
       case 'verified':
       case 'activated':
       case 'live':
-        return Colors.green;
+        return MistralColors.green;
       case 'rejected':
       case 'failed':
-        return Colors.red;
+        return MistralColors.red;
       case 'pending':
       case 'under_review':
-        return Colors.orange;
+        return MistralColors.orange;
       default:
-        return Colors.grey;
+        return MistralColors.muted;
     }
   }
 
@@ -219,19 +220,19 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
                   'All bookings are paid through the platform\'s Razorpay account. '
                   'Linking your business below lets Razorpay auto-split your share '
                   'into your bank account after every payment, minus the platform commission.',
-                  style: TextStyle(color: Colors.grey[700], fontSize: 13),
+                  style: TextStyle(color: MistralColors.ink2, fontSize: 13),
                 ),
                 if (!_platformConfigured) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.08),
+                      color: MistralColors.red.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.error_outline, color: Colors.red),
+                        Icon(Icons.error_outline, color: MistralColors.red),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -268,7 +269,7 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
                               if (isLinked) ...[
                                 const SizedBox(height: 4),
                                 Text(_razorpayAccountId!,
-                                    style: TextStyle(color: Colors.grey[700], fontSize: 12)),
+                                    style: TextStyle(color: MistralColors.ink2, fontSize: 12)),
                                 const SizedBox(height: 4),
                                 Text(
                                   'Status: ${_kycStatus.toUpperCase()}',
@@ -281,7 +282,7 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
                               ] else
                                 Text(
                                   'Submit the form below to create your linked account.',
-                                  style: TextStyle(color: Colors.grey[700], fontSize: 12),
+                                  style: TextStyle(color: MistralColors.ink2, fontSize: 12),
                                 ),
                             ],
                           ),
@@ -439,7 +440,7 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo,
+                      backgroundColor: MistralColors.steel950,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -466,7 +467,7 @@ class _RazorpayKycScreenState extends State<RazorpayKycScreen> {
                 if (_loadError != null) ...[
                   const SizedBox(height: 12),
                   Text('Failed to load: $_loadError',
-                      style: const TextStyle(color: Colors.red, fontSize: 12)),
+                      style: const TextStyle(color: MistralColors.red, fontSize: 12)),
                 ],
                 const SizedBox(height: 24),
               ],

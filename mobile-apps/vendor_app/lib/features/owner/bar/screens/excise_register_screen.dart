@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -70,7 +71,7 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
         'date': _fmtDate(DateTime.now()),
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Snapshot generated for today.'), backgroundColor: Colors.green),
+        const SnackBar(content: Text('Snapshot generated for today.'), backgroundColor: MistralColors.green),
       );
       _fetch();
     } catch (e) {
@@ -87,7 +88,7 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Marked ready for excise filing. Export the register file to file it with the excise department.'),
-            backgroundColor: Colors.amber,
+            backgroundColor: MistralColors.yellow,
           ),
         );
       }
@@ -151,7 +152,7 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
               ),
               const SizedBox(height: 4),
               Text(row['register_date']?.toString() ?? '',
-                  style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                  style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(child: TextField(
@@ -280,11 +281,11 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
             ]),
             Text(
               '${_fmtDate(_range.start)} → ${_fmtDate(_range.end)}',
-              style: TextStyle(color: Colors.grey[700], fontSize: 12),
+              style: TextStyle(color: MistralColors.ink2, fontSize: 12),
             ),
             const SizedBox(height: 8),
             if (_error != null)
-              Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -304,13 +305,13 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
                               dense: true,
                               leading: CircleAvatar(
                                 backgroundColor: submitted
-                                    ? Colors.amber.withValues(alpha: 0.15)
-                                    : Colors.indigo.withValues(alpha: 0.12),
+                                    ? MistralColors.yellow.withValues(alpha: 0.15)
+                                    : MistralColors.steel950.withValues(alpha: 0.12),
                                 child: Icon(
                                   // Group 1 (BAR-EXC-04): ready-to-file is
                                   // amber, never a green verified filing.
                                   submitted ? Icons.assignment_turned_in : Icons.local_bar,
-                                  color: submitted ? Colors.amber.shade800 : Colors.indigo,
+                                  color: submitted ? MistralColors.yellow : MistralColors.steel950,
                                   size: 18,
                                 ),
                               ),
@@ -326,7 +327,7 @@ class _ExciseRegisterScreenState extends State<ExciseRegisterScreen> {
                                 '${submitted ? '  •  Ready to file' : ''}',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: hasVariance ? Colors.red : Colors.black54,
+                                  color: hasVariance ? MistralColors.red : MistralColors.muted,
                                 ),
                               ),
                               trailing: PopupMenuButton<String>(

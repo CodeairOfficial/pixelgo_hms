@@ -232,7 +232,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                     style: MistralType.bodyStrong.copyWith(color: Colors.white),
                   ),
                 ),
-                const Icon(Icons.tune_outlined, color: Colors.white70, size: 20),
+                const Icon(Icons.tune_outlined, color: MistralColors.muted, size: 20),
               ],
             ),
           ),

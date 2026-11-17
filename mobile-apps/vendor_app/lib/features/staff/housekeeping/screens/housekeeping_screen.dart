@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -122,7 +123,7 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Housekeeping & Room Cleaning'),
-        backgroundColor: Colors.teal.shade900,
+        backgroundColor: MistralColors.greenDeep,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -138,7 +139,7 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error!, style: const TextStyle(color: Colors.black54)),
+                      Text(_error!, style: const TextStyle(color: MistralColors.muted)),
                       const SizedBox(height: 12),
                       ElevatedButton(onPressed: () => _fetch(), child: const Text('Retry')),
                     ],
@@ -155,10 +156,10 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
                         final taskId = task['id'] as int?;
 
                         Color statusColor = status == 'pending'
-                            ? Colors.red
+                            ? MistralColors.red
                             : status == 'in_progress'
-                                ? Colors.amber.shade800
-                                : Colors.green;
+                                ? MistralColors.yellow
+                                : MistralColors.green;
 
                         String statusLabel = status == 'pending'
                             ? 'DIRTY'
@@ -250,7 +251,7 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
                                         child: const Text('Mark Clean'),
                                       ),
                                     if (status == 'completed')
-                                      const Text('Done', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                                      const Text('Done', style: TextStyle(color: MistralColors.green, fontWeight: FontWeight.bold)),
                                   ],
                                 ),
                               ),

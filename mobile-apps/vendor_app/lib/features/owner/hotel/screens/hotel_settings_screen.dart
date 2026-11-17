@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
@@ -342,7 +343,7 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                             const SizedBox(width: 8),
                             Text(
                               '(${_keepCoverPhotoIds.length} kept + ${_newCoverPhotos.length} new)',
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                              style: const TextStyle(fontSize: 12, color: MistralColors.muted),
                             ),
                           ],
                         ),
@@ -365,10 +366,10 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                                           width: 140,
                                           height: 110,
                                           decoration: BoxDecoration(
-                                            color: Colors.grey.withValues(alpha: 0.15),
+                                            color: MistralColors.muted.withValues(alpha: 0.15),
                                             borderRadius: BorderRadius.circular(8),
                                             border: Border.all(
-                                              color: keep ? Colors.green : Colors.red,
+                                              color: keep ? MistralColors.green : MistralColors.red,
                                               width: 2,
                                             ),
                                             image: src != null && src.startsWith('http')
@@ -377,7 +378,7 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                                           ),
                                           child: src != null && src.startsWith('http')
                                               ? null
-                                              : const Center(child: Icon(Icons.image, color: Colors.grey)),
+                                              : const Center(child: Icon(Icons.image, color: MistralColors.muted)),
                                         ),
                                         Positioned(
                                           top: 4,
@@ -394,7 +395,7 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                                                     }),
                                             child: CircleAvatar(
                                               radius: 12,
-                                              backgroundColor: keep ? Colors.red : Colors.green,
+                                              backgroundColor: keep ? MistralColors.red : MistralColors.green,
                                               child: Icon(
                                                 keep ? Icons.close : Icons.refresh,
                                                 size: 14,
@@ -419,7 +420,7 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                                           height: 110,
                                           decoration: BoxDecoration(
                                             borderRadius: BorderRadius.circular(8),
-                                            border: Border.all(color: Colors.blue, width: 2),
+                                            border: Border.all(color: MistralColors.blue, width: 2),
                                             image: DecorationImage(image: FileImage(file), fit: BoxFit.cover),
                                           ),
                                         ),
@@ -427,8 +428,8 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                                           bottom: 4,
                                           left: 4,
                                           child: Chip(
-                                            label: Text('NEW', style: TextStyle(color: Colors.white, fontSize: 9)),
-                                            backgroundColor: Colors.blue,
+                                            label: Text('NEW', style: TextStyle(color: MistralColors.ink, fontSize: 9)),
+                                            backgroundColor: MistralColors.blue,
                                             padding: EdgeInsets.zero,
                                             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                           ),
@@ -440,7 +441,7 @@ class _HotelSettingsScreenState extends State<HotelSettingsScreen> {
                                             onTap: () => setState(() => _newCoverPhotos.removeAt(i)),
                                             child: const CircleAvatar(
                                               radius: 12,
-                                              backgroundColor: Colors.red,
+                                              backgroundColor: MistralColors.red,
                                               child: Icon(Icons.close, size: 14, color: Colors.white),
                                             ),
                                           ),

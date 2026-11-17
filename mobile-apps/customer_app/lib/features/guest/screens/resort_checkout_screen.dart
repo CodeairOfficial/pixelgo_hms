@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
@@ -69,7 +70,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(primary: Colors.teal),
+            colorScheme: const ColorScheme.light(primary: MistralColors.green),
           ),
           child: child!,
         );
@@ -91,7 +92,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(primary: Colors.teal),
+            colorScheme: const ColorScheme.light(primary: MistralColors.green),
           ),
           child: child!,
         );
@@ -202,7 +203,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Payment successful — booking confirmed.'),
-                backgroundColor: Colors.green,
+                backgroundColor: MistralColors.green,
               ),
             );
             // A1/A2: land on the dedicated confirmation screen with the
@@ -229,7 +230,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Payment failed: ${result.errorMessage ?? "cancelled"}'),
-              backgroundColor: Colors.red,
+              backgroundColor: MistralColors.red,
             ),
           );
           break;
@@ -273,9 +274,9 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Checkout', style: TextStyle(color: Colors.black87)),
-        backgroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.black87),
+        title: const Text('Checkout', style: TextStyle(color: MistralColors.ink2)),
+        backgroundColor: MistralColors.surface,
+        iconTheme: const IconThemeData(color: MistralColors.ink2),
         elevation: 0,
       ),
       body: SafeArea(
@@ -287,12 +288,12 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                 children: [
                   Text(widget.package['name'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
-                  Text('Price: ₹${widget.package['price']} per adult', style: const TextStyle(fontSize: 16, color: Colors.teal)),
+                  Text('Price: ₹${widget.package['price']} per adult', style: const TextStyle(fontSize: 16, color: MistralColors.green)),
                   if (_capacity != null)
                     Text('Capacity: $_capacity guests per day',
-                        style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                        style: const TextStyle(fontSize: 13, color: MistralColors.muted)),
                   const Text('Kids stay free (package default)',
-                      style: TextStyle(fontSize: 13, color: Colors.black54)),
+                      style: TextStyle(fontSize: 13, color: MistralColors.muted)),
                   const Divider(height: 40),
 
                   // Date Selection
@@ -303,14 +304,14 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
+                        border: Border.all(color: MistralColors.line),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(_selectedDate == null ? 'Choose a Date' : _selectedDate!.toIso8601String().split('T')[0], style: const TextStyle(fontSize: 16)),
-                          const Icon(Icons.calendar_today, color: Colors.teal),
+                          const Icon(Icons.calendar_today, color: MistralColors.green),
                         ],
                       ),
                     ),
@@ -320,7 +321,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                     const Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text('Checking availability…',
-                          style: TextStyle(fontSize: 13, color: Colors.black54)),
+                          style: TextStyle(fontSize: 13, color: MistralColors.muted)),
                     ),
                   if (!_checkingAvailability && _remainingPlaces != null) ...[
                     const SizedBox(height: 8),
@@ -333,8 +334,8 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: _remainingPlaces! > 0
-                              ? Colors.green.shade50
-                              : Colors.red.shade50,
+                              ? MistralColors.mint
+                              : MistralColors.errorTint,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -345,8 +346,8 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: _remainingPlaces! > 0
-                                  ? Colors.green.shade800
-                                  : Colors.red.shade800),
+                                  ? MistralColors.greenDeep
+                                  : MistralColors.redDark),
                         ),
                       ),
                     ),
@@ -361,14 +362,14 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.shade300),
+                          border: Border.all(color: MistralColors.line),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(_checkoutDate == null ? 'Choose checkout date' : _dateStr(_checkoutDate!), style: const TextStyle(fontSize: 16)),
-                            const Icon(Icons.calendar_today, color: Colors.teal),
+                            const Icon(Icons.calendar_today, color: MistralColors.green),
                           ],
                         ),
                       ),
@@ -427,7 +428,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(act['name'], style: const TextStyle(fontSize: 16)),
-                                  Text(priceStr, style: TextStyle(fontSize: 14, color: isPaid ? Colors.teal : Colors.green)),
+                                  Text(priceStr, style: TextStyle(fontSize: 14, color: isPaid ? MistralColors.green : MistralColors.green)),
                                 ],
                               ),
                             ),
@@ -464,7 +465,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
+                boxShadow: [BoxShadow(color: MistralColors.ink.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -472,14 +473,14 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Total', style: TextStyle(color: Colors.grey, fontSize: 14)),
+                      const Text('Total', style: TextStyle(color: MistralColors.muted, fontSize: 14)),
                       Text('₹${_calculateTotal().toStringAsFixed(2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                     ],
                   ),
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : _submitBooking,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.teal,
+                      backgroundColor: MistralColors.green,
                       padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 15),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),

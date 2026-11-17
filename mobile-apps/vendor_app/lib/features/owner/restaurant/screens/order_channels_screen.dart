@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
@@ -78,7 +79,7 @@ class _OrderChannelsScreenState extends State<OrderChannelsScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Remove'),
           ),
@@ -242,12 +243,12 @@ class _OrderChannelsScreenState extends State<OrderChannelsScreen> {
             const Text(
               'Per-channel commission % drives the Aggregator Reconciliation report. '
               'Webhook secret signs incoming order webhooks (HMAC-SHA256 of the raw body).',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: MistralColors.muted),
             ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                child: Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
               ),
             const SizedBox(height: 8),
             Expanded(
@@ -267,12 +268,12 @@ class _OrderChannelsScreenState extends State<OrderChannelsScreen> {
                             return ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: isActive
-                                    ? Colors.green.withValues(alpha: 0.15)
-                                    : Colors.grey.withValues(alpha: 0.15),
+                                    ? MistralColors.green.withValues(alpha: 0.15)
+                                    : MistralColors.muted.withValues(alpha: 0.15),
                                 child: Text(
                                   channel.isNotEmpty ? channel[0].toUpperCase() : '?',
                                   style: TextStyle(
-                                    color: isActive ? Colors.green : Colors.grey,
+                                    color: isActive ? MistralColors.green : MistralColors.muted,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

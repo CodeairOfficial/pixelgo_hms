@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class HousekeepingScreen extends StatefulWidget {
@@ -273,10 +274,10 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
 
   Color _getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
-      case 'pending': return Colors.orange;
-      case 'in_progress': return Colors.blue;
-      case 'completed': return Colors.green;
-      default: return Colors.grey;
+      case 'pending': return MistralColors.orange;
+      case 'in_progress': return MistralColors.blue;
+      case 'completed': return MistralColors.green;
+      default: return MistralColors.muted;
     }
   }
 
@@ -384,7 +385,7 @@ class _HousekeepingScreenState extends State<HousekeepingScreen> {
                               title: Text('Room ${task['room']?['room_number'] ?? 'N/A'}'),
                               subtitle: Text('Assigned: ${task['staff']?['firstname'] ?? 'Unassigned'}'),
                               trailing: Chip(
-                                label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                label: Text(status.toUpperCase(), style: const TextStyle(color: MistralColors.ink, fontSize: 10)),
                                 backgroundColor: _getStatusColor(status),
                               ),
                               onTap: () => _showTaskDetails(task),

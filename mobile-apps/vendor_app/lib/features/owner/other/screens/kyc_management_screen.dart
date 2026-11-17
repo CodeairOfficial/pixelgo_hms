@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -141,7 +142,7 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => _GuestKycSheet(
         guest: g,
@@ -194,12 +195,12 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
                 : _loadError != null
                     ? _ErrorView(message: _loadError!, onRetry: _fetch)
                     : _guests.isEmpty
-                        ? const Center(child: Text('No KYC records found.', style: TextStyle(color: Colors.white70)))
+                        ? const Center(child: Text('No KYC records found.', style: TextStyle(color: MistralColors.muted)))
                         : RefreshIndicator(
                             onRefresh: _fetch,
                             child: ListView.separated(
                               itemCount: _guests.length,
-                              separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                              separatorBuilder: (_, __) => Divider(height: 1, color: MistralColors.line),
                               itemBuilder: (ctx, i) {
                                 final g = _guests[i];
                                 final hasFront = g['id_proof_front_image'] != null && g['id_proof_front_image'].toString().isNotEmpty;
@@ -207,15 +208,15 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
                                 final complete = (hasFront || hasBack) && (g['id_proof_type'] != null);
                                 return ListTile(
                                   leading: CircleAvatar(
-                                    backgroundColor: complete ? Colors.green.shade700 : Colors.orange.shade700,
+                                    backgroundColor: complete ? MistralColors.greenDeep : MistralColors.orangeDeep,
                                     child: Icon(complete ? Icons.verified_user : Icons.pending, color: Colors.white),
                                   ),
-                                  title: Text(g['name']?.toString() ?? 'Guest', style: const TextStyle(color: Colors.white)),
+                                  title: Text(g['name']?.toString() ?? 'Guest', style: const TextStyle(color: MistralColors.ink)),
                                   subtitle: Text(
                                     '${g['mobile'] ?? ''} • ${g['id_proof_type'] ?? 'No ID'} ${g['id_proof_number'] != null ? '• ${g['id_proof_number']}' : ''}',
-                                    style: const TextStyle(color: Colors.white70),
+                                    style: const TextStyle(color: MistralColors.muted),
                                   ),
-                                  trailing: const Icon(Icons.chevron_right, color: Colors.white54),
+                                  trailing: const Icon(Icons.chevron_right, color: MistralColors.muted),
                                   onTap: () => _showGuest(g),
                                 );
                               },
@@ -234,24 +235,24 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
         children: [
           TextField(
             controller: _searchCtrl,
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: MistralColors.ink),
             decoration: InputDecoration(
               isDense: true,
               hintText: 'Search name / email / mobile / ID',
-              hintStyle: const TextStyle(color: Colors.white54),
-              prefixIcon: const Icon(Icons.search, color: Colors.white54),
+              hintStyle: const TextStyle(color: MistralColors.muted),
+              prefixIcon: const Icon(Icons.search, color: MistralColors.muted),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
+              fillColor: MistralColors.bgSoft,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                borderSide: BorderSide(color: MistralColors.line),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                borderSide: BorderSide(color: MistralColors.line),
               ),
               suffixIcon: IconButton(
-                icon: const Icon(Icons.tune, color: Colors.white70),
+                icon: const Icon(Icons.tune, color: MistralColors.muted),
                 onPressed: _fetch,
               ),
             ),
@@ -280,10 +281,10 @@ class _KycManagementScreenState extends State<KycManagementScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
-        label: Text(label, style: TextStyle(color: selected ? Colors.white : Colors.white70, fontSize: 12)),
+        label: Text(label, style: TextStyle(color: selected ? Colors.white : MistralColors.muted, fontSize: 12)),
         selected: selected,
-        selectedColor: const Color(0xFF6366F1),
-        backgroundColor: Colors.white.withOpacity(0.06),
+        selectedColor: MistralColors.steel950,
+        backgroundColor: MistralColors.bgSoft,
         onSelected: (_) {
           onTap();
           _fetch();
@@ -328,14 +329,14 @@ class _GuestKycSheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     guest['name']?.toString() ?? 'Guest',
-                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: MistralColors.ink, fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(context)),
+                IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(context)),
               ],
             ),
             const SizedBox(height: 4),
-            Text('${guest['email'] ?? ''} • ${guest['mobile'] ?? ''}', style: const TextStyle(color: Colors.white70)),
+            Text('${guest['email'] ?? ''} • ${guest['mobile'] ?? ''}', style: const TextStyle(color: MistralColors.muted)),
             const SizedBox(height: 8),
             // Group 10 (K5): the vendor's verification decision. The
             // old sheet showed only document completeness — never
@@ -344,12 +345,12 @@ class _GuestKycSheet extends StatelessWidget {
             if ((guest['kyc_verification_status']?.toString() ?? '') == 'rejected' &&
                 (guest['kyc_rejection_reason']?.toString().isNotEmpty == true))
               _kv('Reject reason', guest['kyc_rejection_reason'].toString()),
-            const Divider(color: Colors.white24, height: 24),
+            const Divider(color: MistralColors.line, height: 24),
             _kv('ID Type', guest['id_proof_type']?.toString() ?? '—'),
             _kv('ID Number', guest['id_proof_number']?.toString() ?? '—'),
             _kv('Address', guest['address']?.toString() ?? '—'),
             const SizedBox(height: 12),
-            const Text('Documents', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+            const Text('Documents', style: TextStyle(color: MistralColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -358,7 +359,7 @@ class _GuestKycSheet extends StatelessWidget {
                     icon: const Icon(Icons.badge_outlined),
                     label: const Text('Front'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: hasFront ? const Color(0xFF6366F1) : Colors.grey,
+                      backgroundColor: hasFront ? MistralColors.steel950 : MistralColors.muted,
                       foregroundColor: Colors.white,
                     ),
                     onPressed: hasFront && id is int ? () => onDownload(id, 'front') : null,
@@ -370,7 +371,7 @@ class _GuestKycSheet extends StatelessWidget {
                     icon: const Icon(Icons.badge_outlined),
                     label: const Text('Back'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: hasBack ? const Color(0xFF6366F1) : Colors.grey,
+                      backgroundColor: hasBack ? MistralColors.steel950 : MistralColors.muted,
                       foregroundColor: Colors.white,
                     ),
                     onPressed: hasBack && id is int ? () => onDownload(id, 'back') : null,
@@ -389,7 +390,7 @@ class _GuestKycSheet extends StatelessWidget {
                       icon: const Icon(Icons.verified),
                       label: const Text('Verify KYC'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green.shade700,
+                        backgroundColor: MistralColors.greenDeep,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () => onVerify(id),
@@ -401,7 +402,7 @@ class _GuestKycSheet extends StatelessWidget {
                       icon: const Icon(Icons.cancel_outlined),
                       label: const Text('Reject'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.shade700,
+                        backgroundColor: MistralColors.redDark,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () => _askRejectReason(context, id),
@@ -412,19 +413,19 @@ class _GuestKycSheet extends StatelessWidget {
               const SizedBox(height: 16),
             ],
             if (bookings.isNotEmpty) ...[
-              const Text('Recent bookings', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+              const Text('Recent bookings', style: TextStyle(color: MistralColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
               ...bookings.take(5).map((b) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
-                    title: Text('#${b['booking_number'] ?? b['id']}', style: const TextStyle(color: Colors.white)),
+                    title: Text('#${b['booking_number'] ?? b['id']}', style: const TextStyle(color: MistralColors.ink)),
                     subtitle: Text(
                       '${b['check_in'] ?? ''} → ${b['check_out'] ?? ''}',
-                      style: const TextStyle(color: Colors.white70),
+                      style: const TextStyle(color: MistralColors.muted),
                     ),
                     trailing: Text(
                       '${b['total_amount'] ?? 0}',
-                      style: const TextStyle(color: Colors.lightGreenAccent),
+                      style: const TextStyle(color: MistralColors.green),
                     ),
                   )),
             ],
@@ -472,8 +473,8 @@ class _GuestKycSheet extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          SizedBox(width: 110, child: Text(label, style: const TextStyle(color: Colors.white60))),
-          Expanded(child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500))),
+          SizedBox(width: 110, child: Text(label, style: const TextStyle(color: MistralColors.muted))),
+          Expanded(child: Text(value, style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w500))),
         ],
       ),
     );
@@ -493,12 +494,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load KYC',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

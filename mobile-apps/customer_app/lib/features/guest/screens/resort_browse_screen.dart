@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
@@ -52,7 +53,7 @@ class _ResortBrowseScreenState extends State<ResortBrowseScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Resorts'),
-        backgroundColor: Colors.teal.shade500,
+        backgroundColor: MistralColors.mint,
         foregroundColor: Colors.white,
       ),
       body: RefreshIndicator(
@@ -66,7 +67,7 @@ class _ResortBrowseScreenState extends State<ResortBrowseScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                          const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
                           const SizedBox(height: 12),
                           Text('Failed to load resorts: $_error', textAlign: TextAlign.center),
                           const SizedBox(height: 12),
@@ -85,7 +86,7 @@ class _ResortBrowseScreenState extends State<ResortBrowseScreen> {
                         padding: const EdgeInsets.all(24),
                         children: const [
                           SizedBox(height: 80),
-                          Icon(Icons.pool, size: 64, color: Colors.grey),
+                          Icon(Icons.pool, size: 64, color: MistralColors.muted),
                           SizedBox(height: 12),
                           Center(child: Text('No resorts listed yet.')),
                         ],
@@ -122,8 +123,8 @@ class _ResortBrowseScreenState extends State<ResortBrowseScreen> {
                                   children: [
                                     CircleAvatar(
                                       radius: 28,
-                                      backgroundColor: Colors.teal.shade50,
-                                      child: Icon(Icons.pool, color: Colors.teal.shade400, size: 28),
+                                      backgroundColor: MistralColors.mint,
+                                      child: Icon(Icons.pool, color: MistralColors.green, size: 28),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
@@ -138,19 +139,19 @@ class _ResortBrowseScreenState extends State<ResortBrowseScreen> {
                                               padding: const EdgeInsets.only(top: 4),
                                               child: Text(email,
                                                   style: TextStyle(
-                                                      color: Colors.grey[700], fontSize: 12)),
+                                                      color: MistralColors.ink2, fontSize: 12)),
                                             ),
                                           if (mobile != null && mobile.isNotEmpty)
                                             Padding(
                                               padding: const EdgeInsets.only(top: 2),
                                               child: Text(mobile,
                                                   style: TextStyle(
-                                                      color: Colors.grey[700], fontSize: 12)),
+                                                      color: MistralColors.ink2, fontSize: 12)),
                                             ),
                                         ],
                                       ),
                                     ),
-                                    const Icon(Icons.chevron_right, color: Colors.grey),
+                                    const Icon(Icons.chevron_right, color: MistralColors.muted),
                                   ],
                                 ),
                               ),

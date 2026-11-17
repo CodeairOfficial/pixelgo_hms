@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/widgets/state_widgets.dart';
 
@@ -128,10 +129,10 @@ class _OrderOptionsScreenState extends State<OrderOptionsScreen> {
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(12),
-                            color: Colors.green.shade50,
+                            color: MistralColors.mint,
                             child: Text(
                               'Charging to room — Booking #${_booking['booking_number']}',
-                              style: TextStyle(color: Colors.green.shade900, fontWeight: FontWeight.w500),
+                              style: TextStyle(color: MistralColors.greenDeep, fontWeight: FontWeight.w500),
                             ),
                           ),
                         Expanded(child: _buildMenu()),

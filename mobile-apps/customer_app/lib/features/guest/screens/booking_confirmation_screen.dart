@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/services/deep_link_service.dart';
@@ -76,7 +77,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     const Text(
                       'Show this number at check-in',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                      style: TextStyle(color: MistralColors.muted, fontSize: 13),
                     ),
                   ],
                 ),
@@ -139,7 +140,7 @@ class BookingConfirmationScreen extends StatelessWidget {
         children: [
           Text(label,
               style: TextStyle(
-                  color: Colors.grey.shade700, fontSize: isTotal ? 16 : 14)),
+                  color: MistralColors.ink2, fontSize: isTotal ? 16 : 14)),
           Flexible(
             child: Text(value,
                 textAlign: TextAlign.right,

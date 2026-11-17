@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
 
@@ -104,17 +105,17 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF1A1F3B),
+          backgroundColor: MistralColors.surface,
           title: Text(
             'Pour size for ${item['name'] ?? 'item'}',
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: MistralColors.ink),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: sizes
                 .map((s) => ListTile(
                       title: Text('$s ml',
-                          style: const TextStyle(color: Colors.white)),
+                          style: const TextStyle(color: MistralColors.ink)),
                       onTap: () => Navigator.pop(ctx, s),
                     ))
                 .toList(),
@@ -314,7 +315,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Payment verified — order paid'),
-              backgroundColor: Colors.green,
+              backgroundColor: MistralColors.green,
             ),
           );
         } catch (e) {
@@ -328,7 +329,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Payment failed: ${result.errorMessage ?? "cancelled"}'),
-            backgroundColor: Colors.red,
+            backgroundColor: MistralColors.red,
           ),
         );
         break;
@@ -358,29 +359,29 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
 
   Widget _buildItemsPane() {
     return Container(
-      color: const Color(0xFF0F1226),
+      color: MistralColors.surface,
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(12.0),
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.06),
+                color: MistralColors.bgSoft,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white.withOpacity(0.15)),
+                border: Border.all(color: MistralColors.line),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String?>(
                   isExpanded: true,
                   value: _selectedTable,
-                  hint: const Text('Select Table / Walk-in', style: TextStyle(color: Colors.white70)),
-                  dropdownColor: const Color(0xFF0A0F24),
-                  iconEnabledColor: Colors.white70,
+                  hint: const Text('Select Table / Walk-in', style: TextStyle(color: MistralColors.muted)),
+                  dropdownColor: MistralColors.surface,
+                  iconEnabledColor: MistralColors.muted,
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Walk-in', style: TextStyle(color: Colors.white)),
+                      child: Text('Walk-in', style: TextStyle(color: MistralColors.ink)),
                     ),
                     ..._tables.map((t) {
                       final name = t['name']?.toString() ?? '';
@@ -388,7 +389,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                         value: name,
                         child: Text(
                           '$name ${t['is_occupied'] == 1 ? "(Occupied)" : ""}',
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(color: MistralColors.ink),
                         ),
                       );
                     }),
@@ -406,7 +407,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                       child: Text(
                         'No bar items yet.\nAdd items from Bar Operations → Inventory.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white70),
+                        style: TextStyle(color: MistralColors.muted),
                       ),
                     ),
                   )
@@ -422,7 +423,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                     itemBuilder: (context, index) {
                       final item = _items[index];
                       return Material(
-                        color: Colors.white.withOpacity(0.08),
+                        color: MistralColors.line,
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
@@ -432,7 +433,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.local_bar, size: 36, color: Colors.lightBlueAccent),
+                                const Icon(Icons.local_bar, size: 36, color: MistralColors.orange),
                                 const SizedBox(height: 6),
                                 Text(
                                   item['name']?.toString() ?? '',
@@ -441,11 +442,11 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
                                 ),
-                                Text('₹${item['price'] ?? 0}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                Text('₹${item['price'] ?? 0}', style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
                                 if (item['stock_qty'] ?? item['stock'] != null)
                                   Text(
                                     'Stock: ${item['stock_qty'] ?? item['stock']}',
-                                    style: const TextStyle(fontSize: 10, color: Colors.white54),
+                                    style: const TextStyle(fontSize: 10, color: MistralColors.muted),
                                   ),
                               ],
                             ),
@@ -462,17 +463,17 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
 
   Widget _buildCartPane() {
     return Container(
-      color: const Color(0xFF12162E),
+      color: MistralColors.surface,
       child: Column(
         children: [
           const Padding(
             padding: EdgeInsets.all(12.0),
             child: Text('Bar Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
           ),
-          Divider(height: 1, color: Colors.white.withOpacity(0.15)),
+          Divider(height: 1, color: MistralColors.line),
           Expanded(
             child: _cart.isEmpty
-                ? const Center(child: Text('Cart is empty', style: TextStyle(color: Colors.white60)))
+                ? const Center(child: Text('Cart is empty', style: TextStyle(color: MistralColors.muted)))
                 : ListView.builder(
                     itemCount: _cart.length,
                     itemBuilder: (context, index) {
@@ -485,22 +486,22 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                       final pour = _pourByItem[itemId];
                       return ListTile(
                         dense: true,
-                        title: Text(item['name']?.toString() ?? 'Unknown', style: const TextStyle(color: Colors.white)),
+                        title: Text(item['name']?.toString() ?? 'Unknown', style: const TextStyle(color: MistralColors.ink)),
                         subtitle: Text(
                           '₹${item['price'] ?? 0} × $qty'
                           '${pour != null ? '  •  ${pour}ml peg' : ''}',
-                          style: const TextStyle(color: Colors.white70),
+                          style: const TextStyle(color: MistralColors.muted),
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.remove_circle_outline, color: Colors.white70),
+                              icon: const Icon(Icons.remove_circle_outline, color: MistralColors.muted),
                               onPressed: () => _removeFromCart(itemId),
                             ),
-                            Text(qty.toString(), style: const TextStyle(color: Colors.white)),
+                            Text(qty.toString(), style: const TextStyle(color: MistralColors.ink)),
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline, color: Colors.white70),
+                              icon: const Icon(Icons.add_circle_outline, color: MistralColors.muted),
                               onPressed: () => _addToCart(itemId),
                             ),
                           ],
@@ -519,7 +520,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                     const Text('Total:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                     Text(
                       '₹${_totalAmount.toStringAsFixed(2)}',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.lightGreenAccent),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: MistralColors.green),
                     ),
                   ],
                 ),
@@ -527,7 +528,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 48),
-                    backgroundColor: _cart.isEmpty ? Colors.grey : Colors.green,
+                    backgroundColor: _cart.isEmpty ? MistralColors.muted : MistralColors.green,
                     foregroundColor: Colors.white,
                   ),
                   onPressed: _cart.isEmpty ? null : _checkout,
@@ -538,7 +539,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                     padding: EdgeInsets.only(top: 8.0),
                     child: Text(
                       'No table selected — will be marked as walk-in',
-                      style: TextStyle(fontSize: 11, color: Colors.orangeAccent),
+                      style: TextStyle(fontSize: 11, color: MistralColors.orange),
                     ),
                   ),
               ],
@@ -559,14 +560,14 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+              const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
               const SizedBox(height: 12),
               const Text(
                 'Failed to load Bar POS',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () {
@@ -597,12 +598,12 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
     return Column(
       children: [
         Container(
-          color: const Color(0xFF0A0F24),
+          color: MistralColors.surface,
           child: TabBar(
             controller: _tabController,
-            indicatorColor: Colors.lightBlueAccent,
+            indicatorColor: MistralColors.orange,
             labelColor: Colors.white,
-            unselectedLabelColor: Colors.white60,
+            unselectedLabelColor: MistralColors.muted,
             tabs: [
               const Tab(icon: Icon(Icons.local_bar), text: 'Items'),
               Tab(
@@ -617,12 +618,12 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
-                            color: Colors.redAccent,
+                            color: MistralColors.red,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '$_cartCount',
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: MistralColors.ink, fontSize: 10, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),

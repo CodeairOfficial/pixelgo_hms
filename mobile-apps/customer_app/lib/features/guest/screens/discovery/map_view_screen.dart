@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/marketplace_analytics.dart';
@@ -221,7 +222,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
                     if (withoutCoords.isNotEmpty)
                       Container(
                         width: double.infinity,
-                        color: Colors.amber.shade50,
+                        color: MistralColors.bgSoft,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 10),
                         child: Text(
@@ -286,7 +287,7 @@ class _TileGrid extends StatelessWidget {
             'https://tile.openstreetmap.org/$zoom/$tx/$ty.png',
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) =>
-                Container(color: Colors.grey.shade200),
+                Container(color: MistralColors.bgTert),
           ),
         ));
       }

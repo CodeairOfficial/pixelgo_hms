@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class BookingRequestsScreen extends StatefulWidget {
@@ -124,7 +125,7 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
                       onChanged: (v) => setModalState(() => selectedPaymentSystemId = v),
                     ),
                   const SizedBox(height: 12),
-                  const Text('Rooms will be auto-assigned based on availability.', style: TextStyle(color: Colors.grey)),
+                  const Text('Rooms will be auto-assigned based on availability.', style: TextStyle(color: MistralColors.muted)),
                 ],
               ),
             ),
@@ -280,7 +281,7 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
                               children: [
                                 TextButton(
                                   onPressed: () => _cancel(r['id']),
-                                  child: const Text('Reject', style: TextStyle(color: Colors.red)),
+                                  child: const Text('Reject', style: TextStyle(color: MistralColors.red)),
                                 ),
                                 ElevatedButton(
                                   onPressed: () => _approve(r['id']),

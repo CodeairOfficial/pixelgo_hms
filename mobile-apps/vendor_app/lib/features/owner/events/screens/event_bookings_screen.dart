@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
 
@@ -351,7 +352,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text('Event booking created.'),
-                                  backgroundColor: Colors.green,
+                                  backgroundColor: MistralColors.green,
                                 ),
                               );
                               final bookingId = res is Map
@@ -474,7 +475,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Payment verified — booking confirmed'),
-              backgroundColor: Colors.green,
+              backgroundColor: MistralColors.green,
             ),
           );
         } catch (e) {
@@ -489,7 +490,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Payment failed: ${result.errorMessage ?? "cancelled"}'),
-            backgroundColor: Colors.red,
+            backgroundColor: MistralColors.red,
           ),
         );
         break;
@@ -562,7 +563,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
               _kv('Total', '₹${booking['total_amount'] ?? 0}'),
               _kv('Paid', '₹${booking['paid_amount'] ?? 0}'),
               _kv('Due', '₹${due.toStringAsFixed(2)}',
-                  valueColor: due > 0 ? Colors.red : Colors.green),
+                  valueColor: due > 0 ? MistralColors.red : MistralColors.green),
               _kv('Status', (booking['status'] ?? 'pending').toString().toUpperCase()),
               const SizedBox(height: 16),
               if (due > 0 && bookingId > 0)
@@ -570,7 +571,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo,
+                      backgroundColor: MistralColors.steel950,
                       foregroundColor: Colors.white,
                     ),
                     icon: const Icon(Icons.payment),
@@ -592,7 +593,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            SizedBox(width: 100, child: Text(k, style: const TextStyle(color: Colors.black54))),
+            SizedBox(width: 100, child: Text(k, style: const TextStyle(color: MistralColors.muted))),
             Expanded(
               child: Text(v,
                   style: TextStyle(fontWeight: FontWeight.w600, color: valueColor)),
@@ -643,7 +644,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
                           final status = (b['status'] ?? 'pending').toString();
                           return ListTile(
                             leading: const CircleAvatar(
-                              backgroundColor: Colors.indigo,
+                              backgroundColor: MistralColors.steel950,
                               child: Icon(Icons.event, color: Colors.white),
                             ),
                             title: Text(b['event_name']?.toString() ??
@@ -657,11 +658,11 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
                             trailing: Chip(
                               label: Text(
                                 status.toUpperCase(),
-                                style: const TextStyle(color: Colors.white, fontSize: 10),
+                                style: const TextStyle(color: MistralColors.ink, fontSize: 10),
                               ),
                               backgroundColor: status == 'confirmed'
-                                  ? Colors.green
-                                  : (status == 'cancelled' ? Colors.red : Colors.orange),
+                                  ? MistralColors.green
+                                  : (status == 'cancelled' ? MistralColors.red : MistralColors.orange),
                               padding: EdgeInsets.zero,
                               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),

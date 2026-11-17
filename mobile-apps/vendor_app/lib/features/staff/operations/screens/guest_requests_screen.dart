@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -78,7 +79,7 @@ class _GuestRequestsScreenState extends State<GuestRequestsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Guest Operations & Requests Queue'),
-        backgroundColor: Colors.blueGrey.shade900,
+        backgroundColor: MistralColors.ink2,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
@@ -94,7 +95,7 @@ class _GuestRequestsScreenState extends State<GuestRequestsScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error!, style: const TextStyle(color: Colors.black54)),
+                      Text(_error!, style: const TextStyle(color: MistralColors.muted)),
                       const SizedBox(height: 12),
                       ElevatedButton(onPressed: () => _fetch(), child: const Text('Retry')),
                     ],
@@ -110,12 +111,12 @@ class _GuestRequestsScreenState extends State<GuestRequestsScreen> {
                         final status = req['status']?.toString() ?? 'pending';
 
                         Color statusColor = switch (status) {
-                          'pending' => Colors.red,
-                          'assigned' => Colors.orange,
-                          'in_progress' => Colors.blue,
-                          'completed' => Colors.green,
-                          'cancelled' => Colors.grey,
-                          _ => Colors.grey,
+                          'pending' => MistralColors.red,
+                          'assigned' => MistralColors.orange,
+                          'in_progress' => MistralColors.blue,
+                          'completed' => MistralColors.green,
+                          'cancelled' => MistralColors.muted,
+                          _ => MistralColors.muted,
                         };
 
                         String statusText = switch (status) {
@@ -171,12 +172,12 @@ class _GuestRequestsScreenState extends State<GuestRequestsScreen> {
                                   Padding(
                                     padding: const EdgeInsets.only(top: 4),
                                     child: Text(req['notes'].toString(),
-                                        style: const TextStyle(color: Colors.black54, fontStyle: FontStyle.italic)),
+                                        style: const TextStyle(color: MistralColors.muted, fontStyle: FontStyle.italic)),
                                   ),
                                 const SizedBox(height: 4),
                                 Text(
                                   '${_ago(req)} • Assigned: ${assignedTo.isNotEmpty ? assignedTo : 'Unassigned'}',
-                                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                                  style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                                 ),
                                 const SizedBox(height: 10),
                                 Wrap(
@@ -200,7 +201,7 @@ class _GuestRequestsScreenState extends State<GuestRequestsScreen> {
                                     if (status != 'completed' && status != 'cancelled')
                                       TextButton(
                                         onPressed: () => _setStatus(req, 4),
-                                        child: const Text('Cancel', style: TextStyle(color: Colors.red)),
+                                        child: const Text('Cancel', style: TextStyle(color: MistralColors.red)),
                                       ),
                                   ],
                                 ),

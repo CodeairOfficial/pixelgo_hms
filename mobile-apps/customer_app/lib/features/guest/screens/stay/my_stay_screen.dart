@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../providers/booking_lookup_provider.dart';
@@ -160,7 +161,7 @@ class MyStayScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.08),
+              color: MistralColors.green.withOpacity(0.08),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(16)),
             ),
@@ -169,12 +170,12 @@ class MyStayScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.15),
+                    color: MistralColors.green.withOpacity(0.15),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.meeting_room,
-                    color: Colors.green,
+                    color: MistralColors.green,
                     size: 28,
                   ),
                 ),
@@ -186,7 +187,7 @@ class MyStayScreen extends StatelessWidget {
                       Text(
                         'Checked In',
                         style: TextStyle(
-                          color: Colors.green.shade700,
+                          color: MistralColors.greenDeep,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
@@ -285,15 +286,15 @@ class MyStayScreen extends StatelessWidget {
       String hotelPhone, String hotelEmail) {
     final actions = [
       _ActionItem(
-          'Room Service', Icons.room_service, Colors.orange),
+          'Room Service', Icons.room_service, MistralColors.orange),
       _ActionItem(
-          'Restaurant Menu', Icons.restaurant_menu, Colors.red),
-      _ActionItem('Digital Key', Icons.key, Colors.blue),
+          'Restaurant Menu', Icons.restaurant_menu, MistralColors.red),
+      _ActionItem('Digital Key', Icons.key, MistralColors.blue),
       _ActionItem(
-          'Call Reception', Icons.call, Colors.green,
+          'Call Reception', Icons.call, MistralColors.green,
           phone: hotelPhone),
-      _ActionItem('Loyalty Points', Icons.stars, Colors.amber),
-      _ActionItem('Hotel Info', Icons.info_outline, Colors.indigo),
+      _ActionItem('Loyalty Points', Icons.stars, MistralColors.yellow),
+      _ActionItem('Hotel Info', Icons.info_outline, MistralColors.steel950),
     ];
 
     return GridView.builder(

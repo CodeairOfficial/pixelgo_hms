@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class WeatherIntegrationScreen extends StatefulWidget {
@@ -49,7 +50,7 @@ class _WeatherIntegrationScreenState extends State<WeatherIntegrationScreen> {
                     Text('Hotel Location: ${_setting?['hotel_address'] ?? 'N/A'} (${_setting?['latitude'] ?? 'N/A'}, ${_setting?['longitude'] ?? 'N/A'})'),
                   const SizedBox(height: 12),
                   if (_weather == null)
-                    const Text('Weather unavailable (missing API key or coordinates)', style: TextStyle(color: Colors.grey))
+                    const Text('Weather unavailable (missing API key or coordinates)', style: TextStyle(color: MistralColors.muted))
                   else
                     Card(
                       child: ListTile(

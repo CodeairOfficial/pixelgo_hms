@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../../providers/discovery_provider.dart';
 
@@ -144,10 +145,10 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.location_city, size: 48, color: Colors.grey),
+              Icon(Icons.location_city, size: 48, color: MistralColors.muted),
               SizedBox(height: 12),
               Text('No cities found',
-                  style: TextStyle(color: Colors.grey)),
+                  style: TextStyle(color: MistralColors.muted)),
             ],
           ),
         ),
@@ -196,7 +197,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
               const SizedBox(height: 12),
               Text(provider.error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -213,7 +214,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       return const SliverFillRemaining(
         child: Center(
           child: Text('No cities available',
-              style: TextStyle(color: Colors.grey)),
+              style: TextStyle(color: MistralColors.muted)),
         ),
       );
     }

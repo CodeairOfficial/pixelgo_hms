@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Muhurat calendar admin screen. Auspicious dates (panchang) carry a 1.5×–2×
@@ -56,7 +57,7 @@ class _MuhuratCalendarScreenState extends State<MuhuratCalendarScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -295,7 +296,7 @@ class _MuhuratCalendarScreenState extends State<MuhuratCalendarScreen> {
               'Auspicious dates that auto-apply a tariff multiplier on top of any '
               'matching seasonal / demand rule. Admin-uploaded global rows show as '
               '"platform" — these cannot be deleted here.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: MistralColors.muted),
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -313,8 +314,8 @@ class _MuhuratCalendarScreenState extends State<MuhuratCalendarScreen> {
                               : <String>[];
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: Colors.purple.withValues(alpha: 0.12),
-                              child: const Icon(Icons.calendar_today, color: Colors.purple),
+                              backgroundColor: MistralColors.blue.withValues(alpha: 0.12),
+                              child: const Icon(Icons.calendar_today, color: MistralColors.blue),
                             ),
                             title: Row(
                               children: [
@@ -322,7 +323,7 @@ class _MuhuratCalendarScreenState extends State<MuhuratCalendarScreen> {
                                 if (isGlobal)
                                   const Chip(
                                     label: Text('platform', style: TextStyle(fontSize: 10, color: Colors.white)),
-                                    backgroundColor: Colors.indigo,
+                                    backgroundColor: MistralColors.steel950,
                                     padding: EdgeInsets.zero,
                                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                   ),
@@ -338,11 +339,11 @@ class _MuhuratCalendarScreenState extends State<MuhuratCalendarScreen> {
                                 ? null
                                 : Row(mainAxisSize: MainAxisSize.min, children: [
                                     IconButton(
-                                      icon: const Icon(Icons.edit, color: Colors.blue),
+                                      icon: const Icon(Icons.edit, color: MistralColors.blue),
                                       onPressed: () => _showForm(row: d),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                      icon: const Icon(Icons.delete_outline, color: MistralColors.red),
                                       onPressed: () => _delete(d['id'] as int),
                                     ),
                                   ]),

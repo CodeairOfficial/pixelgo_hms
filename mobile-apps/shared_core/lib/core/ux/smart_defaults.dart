@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 class SmartDefaults {
   static const int maxVisibleOptions = 6;
@@ -22,7 +23,7 @@ class SmartDefaults {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (hint != null) Text(hint, style: const TextStyle(color: Colors.black54, fontSize: 13)),
+        if (hint != null) Text(hint, style: const TextStyle(color: MistralColors.muted, fontSize: 13)),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
@@ -34,10 +35,10 @@ class SmartDefaults {
               label: Text(label),
               selected: selected,
               onSelected: (_) => onChanged(item),
-              selectedColor: Colors.blue.shade100,
+              selectedColor: MistralColors.sky,
               labelStyle: TextStyle(
                 fontSize: 12,
-                color: selected ? Colors.blue.shade800 : Colors.black87,
+                color: selected ? MistralColors.blue : MistralColors.ink2,
               ),
             );
           }).toList(),
@@ -45,13 +46,13 @@ class SmartDefaults {
         if (hidden.isNotEmpty)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
-            title: Text(seeMoreLabel, style: const TextStyle(fontSize: 12, color: Colors.blue)),
+            title: Text(seeMoreLabel, style: const TextStyle(fontSize: 12, color: MistralColors.blue)),
             children: hidden.map((item) {
               final label = labelBuilder(item);
               return ListTile(
                 dense: true,
                 title: Text(label, style: const TextStyle(fontSize: 13)),
-                trailing: value == item ? const Icon(Icons.check, size: 18, color: Colors.blue) : null,
+                trailing: value == item ? const Icon(Icons.check, size: 18, color: MistralColors.blue) : null,
                 onTap: () => onChanged(item),
               );
             }).toList(),

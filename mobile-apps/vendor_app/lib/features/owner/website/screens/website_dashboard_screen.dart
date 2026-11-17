@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'website_pages_screen.dart';
 import 'website_settings_screen.dart';
@@ -50,7 +51,7 @@ class _WebsiteDashboardScreenState extends State<WebsiteDashboardScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.public_off, size: 64, color: Colors.grey),
+            const Icon(Icons.public_off, size: 64, color: MistralColors.muted),
             const SizedBox(height: 16),
             const Text('Website Not Configured', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
@@ -87,10 +88,10 @@ class _WebsiteDashboardScreenState extends State<WebsiteDashboardScreen> {
             mainAxisSpacing: 16,
             childAspectRatio: 2,
             children: [
-              _StatCard(title: 'Total Pages', value: _stats?['pages']?.toString() ?? '0', icon: Icons.pages, color: Colors.blue),
-              _StatCard(title: 'Pending Testimonials', value: _stats?['testimonials_pending']?.toString() ?? '0', icon: Icons.comment, color: Colors.orange),
-              _StatCard(title: 'Active Features', value: _stats?['features']?.toString() ?? '0', icon: Icons.star, color: Colors.green),
-              _StatCard(title: 'Total Visitors', value: _stats?['total_visitors']?.toString() ?? '0', icon: Icons.people, color: Colors.purple),
+              _StatCard(title: 'Total Pages', value: _stats?['pages']?.toString() ?? '0', icon: Icons.pages, color: MistralColors.blue),
+              _StatCard(title: 'Pending Testimonials', value: _stats?['testimonials_pending']?.toString() ?? '0', icon: Icons.comment, color: MistralColors.orange),
+              _StatCard(title: 'Active Features', value: _stats?['features']?.toString() ?? '0', icon: Icons.star, color: MistralColors.green),
+              _StatCard(title: 'Total Visitors', value: _stats?['total_visitors']?.toString() ?? '0', icon: Icons.people, color: MistralColors.blue),
             ],
           ),
           const SizedBox(height: 32),
@@ -170,7 +171,7 @@ class _StatCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                  Text(title, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
                   const SizedBox(height: 4),
                   Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 ],

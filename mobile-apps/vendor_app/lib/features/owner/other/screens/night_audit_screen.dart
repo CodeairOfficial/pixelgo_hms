@@ -75,7 +75,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: MistralColors.surfaceDark,
+      backgroundColor: MistralColors.bg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -95,10 +95,10 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: MistralColors.terracotta.withValues(alpha: 0.15),
+                    color: MistralColors.orangeDeep.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.nightlight_round, color: MistralColors.terracotta, size: 24),
+                  child: const Icon(Icons.nightlight_round, color: MistralColors.orangeDeep, size: 24),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -115,7 +115,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                       const SizedBox(height: 2),
                       Text(
                         'Daily Close & Revenue Reconciliation',
-                        style: TextStyle(color: MistralColors.steel400, fontSize: 13),
+                        style: TextStyle(color: MistralColors.muted, fontSize: 13),
                       ),
                     ],
                   ),
@@ -128,7 +128,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white10),
+                border: Border.all(color: MistralColors.line),
               ),
               child: Column(
                 children: [
@@ -145,21 +145,21 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
             const SizedBox(height: 18),
             Text(
               'Audit Notes (Optional)',
-              style: TextStyle(color: MistralColors.steel300, fontSize: 13, fontWeight: FontWeight.w600),
+              style: TextStyle(color: MistralColors.line, fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: notesController,
               maxLines: 2,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: const TextStyle(color: MistralColors.ink, fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'e.g. End of day audit by Night Manager...',
-                hintStyle: TextStyle(color: MistralColors.steel500),
+                hintStyle: TextStyle(color: MistralColors.muted),
                 filled: true,
                 fillColor: Colors.white.withValues(alpha: 0.05),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Colors.white12),
+                  borderSide: const BorderSide(color: MistralColors.line),
                 ),
               ),
             ),
@@ -171,10 +171,10 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                     onPressed: () => Navigator.pop(ctx, false),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
-                      side: const BorderSide(color: Colors.white24),
+                      side: const BorderSide(color: MistralColors.line),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+                    child: const Text('Cancel', style: TextStyle(color: MistralColors.muted)),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -182,11 +182,11 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(ctx, true),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: MistralColors.terracotta,
+                      backgroundColor: MistralColors.orangeDeep,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Execute Audit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    child: const Text('Execute Audit', style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],
@@ -205,12 +205,12 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.check_circle_outline, color: MistralColors.sage, size: 18),
+        const Icon(Icons.check_circle_outline, color: MistralColors.green, size: 18),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(color: MistralColors.steel300, fontSize: 12.5, height: 1.3),
+            style: TextStyle(color: MistralColors.line, fontSize: 12.5, height: 1.3),
           ),
         ),
       ],
@@ -240,7 +240,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
               Expanded(child: Text(msg.toString())),
             ],
           ),
-          backgroundColor: MistralColors.sage,
+          backgroundColor: MistralColors.green,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -251,7 +251,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to run audit: $e'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: MistralColors.red,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -265,10 +265,10 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MistralColors.surfaceDark,
+      backgroundColor: MistralColors.bg,
       appBar: AppBar(
         title: const Text('Night Audit (Daily Close)'),
-        backgroundColor: MistralColors.surfaceDark,
+        backgroundColor: MistralColors.bg,
         elevation: 0,
         actions: [
           IconButton(
@@ -279,7 +279,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: MistralColors.terracotta))
+          ? const Center(child: CircularProgressIndicator(color: MistralColors.orangeDeep))
           : _errorMessage != null
               ? Center(
                   child: Padding(
@@ -287,31 +287,31 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+                        const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
                         const SizedBox(height: 12),
                         Text(
                           'Error loading audit data',
-                          style: TextStyle(color: MistralColors.steel200, fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: MistralColors.bgTert, fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _errorMessage!,
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: MistralColors.steel400, fontSize: 13),
+                          style: TextStyle(color: MistralColors.muted, fontSize: 13),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           onPressed: _fetchAuditData,
                           icon: const Icon(Icons.refresh, size: 18),
                           label: const Text('Try Again'),
-                          style: ElevatedButton.styleFrom(backgroundColor: MistralColors.terracotta),
+                          style: ElevatedButton.styleFrom(backgroundColor: MistralColors.orangeDeep),
                         ),
                       ],
                     ),
                   ),
                 )
               : RefreshIndicator(
-                  color: MistralColors.terracotta,
+                  color: MistralColors.orangeDeep,
                   onRefresh: _fetchAuditData,
                   child: ListView(
                     padding: const EdgeInsets.all(16),
@@ -338,16 +338,16 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isAudited
-              ? [MistralColors.sage.withValues(alpha: 0.15), Colors.transparent]
-              : [MistralColors.terracotta.withValues(alpha: 0.15), Colors.transparent],
+              ? [MistralColors.green.withValues(alpha: 0.15), Colors.transparent]
+              : [MistralColors.orangeDeep.withValues(alpha: 0.15), Colors.transparent],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isAudited
-              ? MistralColors.sage.withValues(alpha: 0.3)
-              : MistralColors.terracotta.withValues(alpha: 0.3),
+              ? MistralColors.green.withValues(alpha: 0.3)
+              : MistralColors.orangeDeep.withValues(alpha: 0.3),
         ),
       ),
       child: Row(
@@ -356,13 +356,13 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: isAudited
-                  ? MistralColors.sage.withValues(alpha: 0.2)
-                  : MistralColors.terracotta.withValues(alpha: 0.2),
+                  ? MistralColors.green.withValues(alpha: 0.2)
+                  : MistralColors.orangeDeep.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(
               isAudited ? Icons.verified : Icons.access_time_filled,
-              color: isAudited ? MistralColors.sage : MistralColors.terracotta,
+              color: isAudited ? MistralColors.green : MistralColors.orangeDeep,
               size: 26,
             ),
           ),
@@ -375,20 +375,20 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                   children: [
                     Text(
                       'Daily Status: ',
-                      style: TextStyle(color: MistralColors.steel400, fontSize: 13),
+                      style: TextStyle(color: MistralColors.muted, fontSize: 13),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: isAudited
-                            ? MistralColors.sage.withValues(alpha: 0.2)
-                            : Colors.orangeAccent.withValues(alpha: 0.2),
+                            ? MistralColors.green.withValues(alpha: 0.2)
+                            : MistralColors.orange.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         isAudited ? 'AUDITED' : 'PENDING CLOSE',
                         style: TextStyle(
-                          color: isAudited ? MistralColors.sage : Colors.orangeAccent,
+                          color: isAudited ? MistralColors.green : MistralColors.orange,
                           fontWeight: FontWeight.bold,
                           fontSize: 11,
                         ),
@@ -399,7 +399,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Date: $auditDate',
-                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: MistralColors.ink, fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -424,7 +424,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
         Text(
           'TODAY\'S RECONCILIATION PREVIEW',
           style: TextStyle(
-            color: MistralColors.steel400,
+            color: MistralColors.muted,
             fontSize: 12,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
@@ -439,7 +439,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 value: '$occupancyRate%',
                 subtitle: '$occupiedRooms of $totalRooms rooms',
                 icon: Icons.hotel,
-                color: Colors.blueAccent,
+                color: MistralColors.blue,
               ),
             ),
             const SizedBox(width: 12),
@@ -449,7 +449,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 value: '$pendingCheckouts',
                 subtitle: 'Awaiting checkout',
                 icon: Icons.logout,
-                color: pendingCheckouts > 0 ? Colors.orangeAccent : MistralColors.sage,
+                color: pendingCheckouts > 0 ? MistralColors.orange : MistralColors.green,
               ),
             ),
           ],
@@ -463,7 +463,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 value: '₹$roomRev',
                 subtitle: 'Active charges',
                 icon: Icons.meeting_room,
-                color: Colors.amber,
+                color: MistralColors.yellow,
               ),
             ),
             const SizedBox(width: 12),
@@ -473,7 +473,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 value: '₹$fnbRev',
                 subtitle: 'Restaurant & Bar',
                 icon: Icons.restaurant,
-                color: Colors.tealAccent,
+                color: MistralColors.green,
               ),
             ),
           ],
@@ -484,7 +484,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
           value: '₹$payments',
           subtitle: 'Deposits, UPI, Cards, and Cash registered today',
           icon: Icons.account_balance_wallet,
-          color: MistralColors.sage,
+          color: MistralColors.green,
           isFullWidth: true,
         ),
       ],
@@ -504,7 +504,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: MistralColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -518,7 +518,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: MistralColors.steel300, fontSize: 12.5),
+                  style: TextStyle(color: MistralColors.line, fontSize: 12.5),
                 ),
               ),
             ],
@@ -526,14 +526,14 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
           const SizedBox(height: 10),
           Text(
             value,
-            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: MistralColors.steel500, fontSize: 11),
+            style: TextStyle(color: MistralColors.muted, fontSize: 11),
           ),
         ],
       ),
@@ -544,7 +544,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
     return ElevatedButton(
       onPressed: _isRunning ? null : _showRunAuditDialog,
       style: ElevatedButton.styleFrom(
-        backgroundColor: MistralColors.terracotta,
+        backgroundColor: MistralColors.orangeDeep,
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 4,
@@ -562,7 +562,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 SizedBox(width: 10),
                 Text(
                   'Run Night Audit (Daily Close)',
-                  style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: MistralColors.ink, fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -579,7 +579,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
             Text(
               'AUDIT HISTORY',
               style: TextStyle(
-                color: MistralColors.steel400,
+                color: MistralColors.muted,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.8,
@@ -587,7 +587,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
             ),
             Text(
               '${_history.length} records',
-              style: TextStyle(color: MistralColors.steel500, fontSize: 12),
+              style: TextStyle(color: MistralColors.muted, fontSize: 12),
             ),
           ],
         ),
@@ -598,12 +598,12 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.02),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white10),
+              border: Border.all(color: MistralColors.line),
             ),
             child: Center(
               child: Text(
                 'No previous audits recorded yet.',
-                style: TextStyle(color: MistralColors.steel400, fontSize: 13),
+                style: TextStyle(color: MistralColors.muted, fontSize: 13),
               ),
             ),
           )
@@ -621,7 +621,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.03),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white10),
+                border: Border.all(color: MistralColors.line),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,23 +631,23 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.event_available, color: MistralColors.terracotta, size: 18),
+                          const Icon(Icons.event_available, color: MistralColors.orangeDeep, size: 18),
                           const SizedBox(width: 8),
                           Text(
                             date,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                            style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                         ],
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: MistralColors.sage.withValues(alpha: 0.15),
+                          color: MistralColors.green.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           status.toString().toUpperCase(),
-                          style: const TextStyle(color: MistralColors.sage, fontSize: 10.5, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: MistralColors.green, fontSize: 10.5, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -664,7 +664,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Notes: $notes',
-                      style: TextStyle(color: MistralColors.steel400, fontSize: 12, fontStyle: FontStyle.italic),
+                      style: TextStyle(color: MistralColors.muted, fontSize: 12, fontStyle: FontStyle.italic),
                     ),
                   ],
                 ],
@@ -685,11 +685,11 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: MistralColors.steel300, size: 13),
+          Icon(icon, color: MistralColors.line, size: 13),
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(color: MistralColors.steel200, fontSize: 11.5, fontWeight: FontWeight.w500),
+            style: TextStyle(color: MistralColors.bgTert, fontSize: 11.5, fontWeight: FontWeight.w500),
           ),
         ],
       ),

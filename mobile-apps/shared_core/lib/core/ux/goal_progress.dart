@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 class GoalProgress extends StatelessWidget {
   final List<GoalStep> steps;
@@ -73,24 +74,24 @@ class GoalProgress extends StatelessWidget {
         Row(
           children: [
             if (index > 0)
-              Expanded(child: Container(height: 2, color: done ? color.primary : Colors.grey.shade300)),
+              Expanded(child: Container(height: 2, color: done ? color.primary : MistralColors.line)),
             Container(
               width: 28, height: 28,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: done ? color.primary : active ? color.primary.withAlpha(40) : Colors.grey.shade200,
-                border: Border.all(color: done || active ? color.primary : Colors.grey.shade400, width: 2),
+                color: done ? color.primary : active ? color.primary.withAlpha(40) : MistralColors.bgTert,
+                border: Border.all(color: done || active ? color.primary : MistralColors.muted, width: 2),
               ),
               child: done
                   ? Icon(Icons.check, size: 16, color: color.onPrimary)
                   : (active ? Icon(Icons.play_arrow, size: 14, color: color.primary) : null),
             ),
             if (index < steps.length - 1)
-              Expanded(child: Container(height: 2, color: done ? color.primary : Colors.grey.shade300)),
+              Expanded(child: Container(height: 2, color: done ? color.primary : MistralColors.line)),
           ],
         ),
         const SizedBox(height: 4),
-        Text(step.label, style: TextStyle(fontSize: 10, color: active ? color.primary : Colors.black54, fontWeight: active ? FontWeight.w600 : FontWeight.normal)),
+        Text(step.label, style: TextStyle(fontSize: 10, color: active ? color.primary : MistralColors.muted, fontWeight: active ? FontWeight.w600 : FontWeight.normal)),
       ],
     );
   }
@@ -102,12 +103,12 @@ class GoalProgress extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
       children: [
-        Container(width: 2, height: 28, color: done ? color.primary : Colors.grey.shade300),
+        Container(width: 2, height: 28, color: done ? color.primary : MistralColors.line),
         const SizedBox(width: 12),
         Icon(
           done ? Icons.check_circle : (active ? Icons.play_circle_outline : step.icon),
           size: 20,
-          color: done ? Color(0xFF4CAF50) : active ? color.primary : Colors.grey,
+          color: done ? MistralColors.green : active ? color.primary : MistralColors.muted,
         ),
         const SizedBox(width: 8),
         Text(step.label, style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.w600 : FontWeight.normal)),

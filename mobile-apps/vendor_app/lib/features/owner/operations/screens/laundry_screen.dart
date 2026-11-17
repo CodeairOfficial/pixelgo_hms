@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class LaundryScreen extends StatefulWidget {
@@ -52,13 +53,13 @@ class _LaundryScreenState extends State<LaundryScreen> {
       _fetchLaundry();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Status updated'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Status updated'), backgroundColor: MistralColors.green),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Failed: $e'), backgroundColor: MistralColors.red),
         );
       }
     }
@@ -66,11 +67,11 @@ class _LaundryScreenState extends State<LaundryScreen> {
 
   Color _statusColor(String status) {
     switch (status) {
-      case 'Pending':    return Colors.orange;
-      case 'Processing': return Colors.blue;
-      case 'Ready':      return Colors.green;
-      case 'Delivered':  return Colors.grey;
-      default:           return Colors.grey;
+      case 'Pending':    return MistralColors.orange;
+      case 'Processing': return MistralColors.blue;
+      case 'Ready':      return MistralColors.green;
+      case 'Delivered':  return MistralColors.muted;
+      default:           return MistralColors.muted;
     }
   }
 

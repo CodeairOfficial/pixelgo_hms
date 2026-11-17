@@ -427,7 +427,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (branchName.isNotEmpty && branchName != name)
-                              Text(branchName, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                              Text(branchName, style: TextStyle(fontSize: 12, color: MistralColors.muted)),
                           ],
                         ),
                       ),
@@ -436,7 +436,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: reviewsCount > 0 ? Colors.green.shade800 : MistralColors.ink2,
+                          color: reviewsCount > 0 ? MistralColors.greenDeep : MistralColors.ink2,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
@@ -446,7 +446,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                             const SizedBox(width: 3),
                             Text(
                               reviewsCount > 0 ? '$rating' : 'New',
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              style: const TextStyle(color: MistralColors.ink, fontSize: 11, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -457,12 +457,12 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Icon(Icons.location_on_outlined, size: 14, color: Colors.grey.shade600),
+                        Icon(Icons.location_on_outlined, size: 14, color: MistralColors.muted),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             address,
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                            style: TextStyle(fontSize: 12, color: MistralColors.muted),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -483,7 +483,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                           ),
                           Text(
                             startingPrice > 0 ? 'per night + taxes' : 'view options',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            style: TextStyle(fontSize: 11, color: MistralColors.muted),
                           ),
                         ],
                       ),
@@ -542,7 +542,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
             const SizedBox(height: 16),
             const Text('Pick a city first', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text('Marketplace properties are filtered by city.', style: TextStyle(fontSize: 13, color: Colors.grey)),
+            const Text('Marketplace properties are filtered by city.', style: TextStyle(fontSize: 13, color: MistralColors.muted)),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () async {
@@ -574,7 +574,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            const Text('Try adjusting your dates or vertical filter.', style: TextStyle(fontSize: 13, color: Colors.grey)),
+            const Text('Try adjusting your dates or vertical filter.', style: TextStyle(fontSize: 13, color: MistralColors.muted)),
           ],
         ),
       ),
@@ -618,7 +618,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
             ListTile(
               leading: const Icon(Icons.recommend),
               title: const Text('Recommended'),
-              trailing: _sortBy.isEmpty ? const Icon(Icons.check, color: Colors.green) : null,
+              trailing: _sortBy.isEmpty ? const Icon(Icons.check, color: MistralColors.green) : null,
               onTap: () {
                 setState(() => _sortBy = '');
                 Navigator.pop(ctx);
@@ -628,7 +628,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
             ListTile(
               leading: const Icon(Icons.arrow_upward),
               title: const Text('Price: Low to High'),
-              trailing: _sortBy == 'price_low' ? const Icon(Icons.check, color: Colors.green) : null,
+              trailing: _sortBy == 'price_low' ? const Icon(Icons.check, color: MistralColors.green) : null,
               onTap: () {
                 setState(() => _sortBy = 'price_low');
                 Navigator.pop(ctx);
@@ -638,7 +638,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
             ListTile(
               leading: const Icon(Icons.arrow_downward),
               title: const Text('Price: High to Low'),
-              trailing: _sortBy == 'price_high' ? const Icon(Icons.check, color: Colors.green) : null,
+              trailing: _sortBy == 'price_high' ? const Icon(Icons.check, color: MistralColors.green) : null,
               onTap: () {
                 setState(() => _sortBy = 'price_high');
                 Navigator.pop(ctx);
@@ -648,7 +648,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
             ListTile(
               leading: const Icon(Icons.star),
               title: const Text('Guest Rating'),
-              trailing: _sortBy == 'rating' ? const Icon(Icons.check, color: Colors.green) : null,
+              trailing: _sortBy == 'rating' ? const Icon(Icons.check, color: MistralColors.green) : null,
               onTap: () {
                 setState(() => _sortBy = 'rating');
                 Navigator.pop(ctx);

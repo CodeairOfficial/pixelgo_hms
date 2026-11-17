@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class ResortPackagesScreen extends StatefulWidget {
@@ -194,10 +195,10 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> {
                           final isActive = pkg['status'] == 1;
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: pkg['type'] == 'overnight' ? Colors.indigo.withOpacity(0.15) : Colors.amber.withOpacity(0.15),
+                              backgroundColor: pkg['type'] == 'overnight' ? MistralColors.steel950.withOpacity(0.15) : MistralColors.yellow.withOpacity(0.15),
                               child: Icon(
                                 pkg['type'] == 'overnight' ? Icons.nights_stay : Icons.wb_sunny,
-                                color: pkg['type'] == 'overnight' ? Colors.indigo : Colors.amber.shade700,
+                                color: pkg['type'] == 'overnight' ? MistralColors.steel950 : MistralColors.yellow,
                               ),
                             ),
                             title: Text(pkg['name'] ?? 'Package'),

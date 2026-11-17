@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/utils/marketplace_accessibility.dart';
@@ -37,7 +38,7 @@ class OfferScreen extends StatelessWidget {
             const Text(
               'Use this code at checkout to apply the offer to your booking.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.black54),
+              style: TextStyle(color: MistralColors.muted),
             ),
             const SizedBox(height: 24),
             Semantics(

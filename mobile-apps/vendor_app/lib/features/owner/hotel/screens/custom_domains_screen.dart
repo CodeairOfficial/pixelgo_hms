@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class CustomDomainsScreen extends StatefulWidget {
@@ -188,7 +189,7 @@ class _CustomDomainsScreenState extends State<CustomDomainsScreen> {
                               await _delete(d['id']);
                             }
                           },
-                          icon: const Icon(Icons.delete, color: Colors.redAccent),
+                          icon: const Icon(Icons.delete, color: MistralColors.red),
                         ),
                       ],
                     ),

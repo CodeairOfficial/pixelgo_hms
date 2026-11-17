@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Sprint 5.2 — Petpooja-style aggregator reconciliation.
@@ -145,15 +146,15 @@ class _AggregatorReconciliationScreenState
             ]),
             Text(
               '${_fmtDate(_range.start)} → ${_fmtDate(_range.end)}',
-              style: TextStyle(color: Colors.grey[700], fontSize: 12),
+              style: TextStyle(color: MistralColors.ink2, fontSize: 12),
             ),
             const Text(
               'Compares contracted commission % with what aggregators actually '
               'deducted. Variance > ±0.5% suggests leakage worth chasing.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: MistralColors.muted),
             ),
             const SizedBox(height: 8),
-            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red)),
+            if (_error != null) Text(_error!, style: const TextStyle(color: MistralColors.red)),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -192,8 +193,8 @@ class _AggregatorReconciliationScreenState
                                     '${variance >= 0 ? '+' : ''}₹${variance.toStringAsFixed(0)}',
                                     style: TextStyle(
                                       color: highlight
-                                          ? (isOverDeducted ? Colors.red : Colors.orange)
-                                          : Colors.green,
+                                          ? (isOverDeducted ? MistralColors.red : MistralColors.orange)
+                                          : MistralColors.green,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   )),

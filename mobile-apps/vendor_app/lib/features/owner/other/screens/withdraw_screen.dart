@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -61,7 +62,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         return StatefulBuilder(
@@ -100,9 +101,9 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text('New withdraw request',
-                            style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                            style: TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold)),
                         IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white70),
+                          icon: const Icon(Icons.close, color: MistralColors.muted),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
@@ -110,15 +111,15 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<int>(
                       initialValue: method['id'] is int ? method['id'] as int : null,
-                      dropdownColor: const Color(0xFF1A1F3B),
-                      style: const TextStyle(color: Colors.white),
+                      dropdownColor: MistralColors.surface,
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: _inputDecoration('Method'),
                       items: _methods
                           .where((m) => m['id'] is int)
                           .map((m) => DropdownMenuItem<int>(
                                 value: m['id'] as int,
                                 child: Text(m['name']?.toString() ?? 'Method',
-                                    style: const TextStyle(color: Colors.white)),
+                                    style: const TextStyle(color: MistralColors.ink)),
                               ))
                           .toList(),
                       onChanged: (v) {
@@ -132,20 +133,20 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Limits: ${method['min_limit'] ?? 0} – ${method['max_limit'] ?? 0} ${method['currency'] ?? ''}',
-                      style: const TextStyle(color: Colors.white60, fontSize: 12),
+                      style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: amountCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: _inputDecoration('Amount'),
                       onChanged: (_) => setSheet(() {}),
                     ),
                     const SizedBox(height: 12),
                     if (formData.isNotEmpty)
                       const Text('Payout details',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
                     ...formData.map((f) {
                       final name = f['name']?.toString() ?? '';
@@ -154,7 +155,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                         padding: const EdgeInsets.only(bottom: 10),
                         child: TextField(
                           controller: fieldControllers[name],
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(color: MistralColors.ink),
                           decoration: _inputDecoration(label),
                         ),
                       );
@@ -162,10 +163,10 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                     if (formData.isNotEmpty) const SizedBox(height: 4),
                     TextField(
                       controller: twoFaCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: _inputDecoration('2FA code (if enabled)'),
                     ),
-                    const Divider(color: Colors.white24, height: 24),
+                    const Divider(color: MistralColors.line, height: 24),
                     _row('Amount', '${amount.toStringAsFixed(2)}'),
                     _row('Charge', '${charge.toStringAsFixed(2)}'),
                     _row('Final payout', '${finalAmt.toStringAsFixed(2)} ${method['currency'] ?? ''}', emphasized: true),
@@ -174,7 +175,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF6366F1),
+                          backgroundColor: MistralColors.steel950,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
@@ -242,16 +243,16 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     return InputDecoration(
       isDense: true,
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
+      labelStyle: const TextStyle(color: MistralColors.muted, fontSize: 13),
       filled: true,
-      fillColor: Colors.white.withOpacity(0.06),
+      fillColor: MistralColors.bgSoft,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+        borderSide: BorderSide(color: MistralColors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+        borderSide: BorderSide(color: MistralColors.line),
       ),
     );
   }
@@ -262,11 +263,11 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white70)),
+          Text(label, style: const TextStyle(color: MistralColors.muted)),
           Text(
             value,
             style: TextStyle(
-              color: emphasized ? Colors.lightGreenAccent : Colors.white,
+              color: emphasized ? MistralColors.green : Colors.white,
               fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
               fontSize: emphasized ? 16 : 14,
             ),
@@ -287,7 +288,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
         actions: [IconButton(onPressed: _fetch, icon: const Icon(Icons.refresh))],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: MistralColors.steel950,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.send),
         label: const Text('Request withdraw'),
@@ -302,12 +303,12 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
-                      const Text('History', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      const Text('History', style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
                       if (_history.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text('No withdraw history yet.', style: TextStyle(color: Colors.white70)),
+                          child: Text('No withdraw history yet.', style: TextStyle(color: MistralColors.muted)),
                         )
                       else
                         ..._history.map(_buildHistoryTile),
@@ -323,25 +324,25 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
         : (h['method_name']?.toString() ?? '');
     final status = h['status']?.toString() ?? '';
     return Card(
-      color: Colors.white.withOpacity(0.05),
+      color: MistralColors.bgSoft,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Colors.white.withOpacity(0.08)),
+        side: BorderSide(color: MistralColors.line),
       ),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: Colors.white.withOpacity(0.1),
-          child: const Icon(Icons.account_balance_wallet, color: Colors.lightBlueAccent),
+          backgroundColor: MistralColors.line,
+          child: const Icon(Icons.account_balance_wallet, color: MistralColors.orange),
         ),
         title: Text(
           '${h['amount'] ?? 0} ${h['currency'] ?? ''} • $methodName',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           '${h['trx'] ?? ''} • ${h['created_at']?.toString().split('T').first ?? ''}',
-          style: const TextStyle(color: Colors.white60, fontSize: 12),
+          style: const TextStyle(color: MistralColors.muted, fontSize: 12),
         ),
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -351,7 +352,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
           ),
           child: Text(
             (h['status_text']?.toString() ?? status).toUpperCase(),
-            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+            style: const TextStyle(color: MistralColors.ink, fontSize: 10, fontWeight: FontWeight.bold),
           ),
         ),
       ),
@@ -362,13 +363,13 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
     // Withdrawal status constants: 0 initiate, 1 success, 2 pending, 3 reject.
     switch (status) {
       case '1':
-        return Colors.green;
+        return MistralColors.green;
       case '2':
-        return Colors.orange;
+        return MistralColors.orange;
       case '3':
-        return Colors.redAccent;
+        return MistralColors.red;
       default:
-        return Colors.grey;
+        return MistralColors.muted;
     }
   }
 }
@@ -386,12 +387,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load withdraw',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

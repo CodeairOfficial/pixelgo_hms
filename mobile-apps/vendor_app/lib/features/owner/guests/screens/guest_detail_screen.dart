@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../providers/guest_provider.dart';
 
@@ -21,23 +22,23 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
 
   Color _moduleColor(String? module) {
     switch (module?.toString().toLowerCase()) {
-      case 'hotel': return Colors.blue;
-      case 'restaurant': return Colors.orange;
-      case 'bar': return Colors.purple;
-      case 'banquet': return Colors.teal;
-      case 'resort': return Colors.green;
-      default: return Colors.blue;
+      case 'hotel': return MistralColors.blue;
+      case 'restaurant': return MistralColors.orange;
+      case 'bar': return MistralColors.blue;
+      case 'banquet': return MistralColors.green;
+      case 'resort': return MistralColors.green;
+      default: return MistralColors.blue;
     }
   }
 
   Color _bookingStatusColor(String? status) {
     switch (status?.toString().toLowerCase()) {
-      case 'confirmed': return Colors.green;
-      case 'checked_in': return Colors.blue;
-      case 'checked_out': return Colors.teal;
-      case 'cancelled': return Colors.red;
-      case 'pending': return Colors.orange;
-      default: return Colors.grey;
+      case 'confirmed': return MistralColors.green;
+      case 'checked_in': return MistralColors.blue;
+      case 'checked_out': return MistralColors.green;
+      case 'cancelled': return MistralColors.red;
+      case 'pending': return MistralColors.orange;
+      default: return MistralColors.muted;
     }
   }
 
@@ -71,17 +72,17 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+                    const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
                     const SizedBox(height: 12),
                     const Text(
                       'Could not load guest details',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       provider.guestDetailError ?? '',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
@@ -179,18 +180,18 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
           children: [
             CircleAvatar(
               radius: 36,
-              backgroundColor: Colors.blue.withOpacity(0.2),
+              backgroundColor: MistralColors.blue.withOpacity(0.2),
               child: Text(
                 name.isNotEmpty ? name[0].toUpperCase() : '?',
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.blue),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: MistralColors.blue),
               ),
             ),
             const SizedBox(height: 12),
             Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
             if (email.isNotEmpty)
-              Text(email, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+              Text(email, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
             if (phone.isNotEmpty)
-              Text(phone, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+              Text(phone, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -198,7 +199,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                 Text(
                   active ? 'Active' : 'Inactive',
                   style: TextStyle(
-                    color: active ? Colors.greenAccent : Colors.redAccent,
+                    color: active ? MistralColors.green : MistralColors.red,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -255,9 +256,9 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                 _badge('Module', moduleType.isNotEmpty ? _capitalize(moduleType) : 'N/A', _moduleColor(moduleType)),
                 if (business != null) ...[
                   if (business['business_model'] != null)
-                    _badge('Model', business['business_model'].toString(), Colors.teal),
+                    _badge('Model', business['business_model'].toString(), MistralColors.green),
                   if (business['outlet_name'] != null)
-                    _badge('Outlet', business['outlet_name'].toString(), Colors.indigo),
+                    _badge('Outlet', business['outlet_name'].toString(), MistralColors.steel950),
                 ],
               ],
             ),
@@ -270,7 +271,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                   Flexible(
                     child: Text(
                       '${business['vendor_name']} > ${moduleType.isNotEmpty ? _capitalize(moduleType) : 'N/A'} > ${business['outlet_name'] ?? 'N/A'}',
-                      style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                      style: TextStyle(color: MistralColors.ink.withOpacity(0.6), fontSize: 12),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 2,
                     ),
@@ -386,7 +387,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                             const SizedBox(height: 2),
                             Text(
                               '${checkIn ?? '--'}  \u2192  ${checkOut ?? '--'}',
-                              style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                             ),
                           ],
                         ),
@@ -472,12 +473,12 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                       Row(
                         children: [
                           if (rating != null && (double.tryParse(rating) ?? 0) > 0) ...[
-                            const Icon(Icons.star, size: 16, color: Colors.amber),
+                            const Icon(Icons.star, size: 16, color: MistralColors.yellow),
                             const SizedBox(width: 4),
                             Text(
                               rating,
                               style: const TextStyle(
-                                color: Colors.amber,
+                                color: MistralColors.yellow,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -486,7 +487,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                           if (date != null)
                             Text(
                               _formatDate(date),
-                              style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 12),
+                              style: TextStyle(color: MistralColors.ink.withOpacity(0.5), fontSize: 12),
                             ),
                         ],
                       ),
@@ -494,7 +495,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                         const SizedBox(height: 4),
                         Text(
                           comment,
-                          style: const TextStyle(color: Colors.white70, fontSize: 14),
+                          style: const TextStyle(color: MistralColors.muted, fontSize: 14),
                         ),
                       ],
                     ],
@@ -517,14 +518,14 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
             flex: 3,
             child: Text(
               label,
-              style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 13),
+              style: TextStyle(color: MistralColors.ink.withOpacity(0.6), fontSize: 13),
             ),
           ),
           Expanded(
             flex: 5,
             child: Text(
               value,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(color: MistralColors.ink, fontSize: 13),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -546,7 +547,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
         children: [
           Text(
             '$label: ',
-            style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 11),
+            style: TextStyle(color: MistralColors.ink.withOpacity(0.6), fontSize: 11),
           ),
           Text(
             value,

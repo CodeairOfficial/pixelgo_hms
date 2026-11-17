@@ -270,10 +270,10 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.green.shade50,
+                color: MistralColors.mint,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check_circle, color: Colors.green, size: 54),
+              child: const Icon(Icons.check_circle, color: MistralColors.green, size: 54),
             ),
             const SizedBox(height: 16),
             const Text(
@@ -298,7 +298,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Room Type', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      const Text('Room Type', style: TextStyle(fontSize: 13, color: MistralColors.muted)),
                       Flexible(
                         child: Text(
                           widget.roomTypeName,
@@ -312,7 +312,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Dates', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      const Text('Dates', style: TextStyle(fontSize: 13, color: MistralColors.muted)),
                       Text(
                         '${DateFormat('dd MMM').format(_checkIn!)} - ${DateFormat('dd MMM').format(_checkOut!)} ($_nights N)',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -323,7 +323,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Rooms & Guests', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      const Text('Rooms & Guests', style: TextStyle(fontSize: 13, color: MistralColors.muted)),
                       Text(
                         '$_totalRooms Room · $_adults Adults' + (_children > 0 ? ' · $_children Children' : ''),
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
@@ -337,7 +337,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                       const Text('Payable at Property', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                       Text(
                         '₹$totalPaid',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.green),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: MistralColors.green),
                       ),
                     ],
                   ),
@@ -438,22 +438,22 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.blue.shade50,
+          color: MistralColors.sky,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.blue.shade200),
+          border: Border.all(color: MistralColors.sky),
         ),
         child: const Row(
           children: [
             SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.blue),
+              child: CircularProgressIndicator(strokeWidth: 2, color: MistralColors.blue),
             ),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Holding inventory for 10 minutes...',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: MistralColors.blue),
               ),
             ),
           ],
@@ -465,9 +465,9 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
       return Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.red.shade50,
+          color: MistralColors.errorTint,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.red.shade200),
+          border: Border.all(color: MistralColors.errorTint),
         ),
         child: Row(
           children: [
@@ -492,13 +492,13 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: Colors.amber.shade50,
+          color: MistralColors.bgSoft,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.amber.shade300),
+          border: Border.all(color: MistralColors.yellow),
         ),
         child: Row(
           children: [
-            const Icon(Icons.timer_outlined, color: Colors.amber, size: 20),
+            const Icon(Icons.timer_outlined, color: MistralColors.yellow, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -506,7 +506,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: Colors.amber.shade900,
+                  color: MistralColors.orangeDeep,
                 ),
               ),
             ),
@@ -546,12 +546,12 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.green.shade50,
+                    color: MistralColors.mint,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text(
                     'Instant Confirmation',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: MistralColors.green),
                   ),
                 ),
               ],
@@ -564,7 +564,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
             const SizedBox(height: 4),
             Text(
               'Max ${widget.maxAdult} Adults, ${widget.maxChild} Children per room',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 12, color: MistralColors.muted),
             ),
           ],
         ),
@@ -601,7 +601,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Check-In', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      const Text('Check-In', style: TextStyle(fontSize: 11, color: MistralColors.muted)),
                       Text(
                         _displayDateFmt.format(_checkIn!),
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -609,12 +609,12 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward, size: 16, color: Colors.grey),
+                const Icon(Icons.arrow_forward, size: 16, color: MistralColors.muted),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text('Check-Out', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      const Text('Check-Out', style: TextStyle(fontSize: 11, color: MistralColors.muted)),
                       Text(
                         _displayDateFmt.format(_checkOut!),
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -706,7 +706,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
             const SizedBox(height: 6),
             const Text(
               'No advance payment required. Pay at property on check-in.',
-              style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 11, color: MistralColors.green, fontWeight: FontWeight.w600),
             ),
           ],
         ),

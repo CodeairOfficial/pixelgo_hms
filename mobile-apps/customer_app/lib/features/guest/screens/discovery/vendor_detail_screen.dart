@@ -78,7 +78,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
               const SizedBox(height: 12),
               Text(provider.error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -123,7 +123,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
             backgroundColor: MistralColors.steel950,
             title: Text(
               name,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: MistralColors.ink),
             ),
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
@@ -138,7 +138,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black54],
+                        colors: [Colors.transparent, MistralColors.muted],
                       ),
                     ),
                   ),
@@ -156,7 +156,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                     // when collapsed. The old dark onSurface labels sat
                     // on the dark photo: unreadable.
                     labelColor: Colors.white,
-                    unselectedLabelColor: Colors.white70,
+                    unselectedLabelColor: MistralColors.muted,
                     indicatorColor: Colors.white,
                   )
                 : null,
@@ -240,7 +240,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                         ...List.generate(5, (i) => Icon(
                           i < rating ? Icons.star : Icons.star_border,
                           size: 18,
-                          color: Colors.amber,
+                          color: MistralColors.yellow,
                         )),
                         const SizedBox(width: 8),
                         Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 /// A6: accessibility helpers for the marketplace.
 ///
@@ -19,8 +20,8 @@ import 'package:flutter/material.dart';
 class MarketplaceAccessibility {
   MarketplaceAccessibility._();
 
-  static const Color ink = Color(0xFF101013);
-  static const Color mistralOrange = Color(0xFFFF8204);
+  static const Color ink = MistralColors.steel950;
+  static const Color mistralOrange = MistralColors.orange;
 
   /// Relative luminance per WCAG 2.1.
   static double _luminance(Color color) {

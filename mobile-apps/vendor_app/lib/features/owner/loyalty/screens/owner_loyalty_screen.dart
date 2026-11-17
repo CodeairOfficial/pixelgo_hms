@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class OwnerLoyaltyHubScreen extends StatelessWidget {
@@ -112,7 +113,7 @@ class _OwnerLoyaltyRewardsTabState extends State<OwnerLoyaltyRewardsTab> {
     if (_error != null) {
       return Center(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          const Icon(Icons.error_outline, color: Colors.red, size: 48),
+          const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
           const SizedBox(height: 12),
           Text(_error!, textAlign: TextAlign.center),
           const SizedBox(height: 12),
@@ -139,7 +140,7 @@ class _OwnerLoyaltyRewardsTabState extends State<OwnerLoyaltyRewardsTab> {
                   return Card(
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: isActive ? Colors.green.shade100 : Colors.grey.shade200,
+                        backgroundColor: isActive ? MistralColors.mint : MistralColors.bgTert,
                         child: Text('${r['points_required'] ?? 0}', style: const TextStyle(fontSize: 12)),
                       ),
                       title: Text(r['name']?.toString() ?? 'Unnamed'),
@@ -409,7 +410,7 @@ class _OwnerLoyaltyRedemptionsTabState extends State<OwnerLoyaltyRedemptionsTab>
             : _error != null
                 ? Center(
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                      const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
                       const SizedBox(height: 12),
                       Text(_error!, textAlign: TextAlign.center),
                       const SizedBox(height: 12),
@@ -449,12 +450,12 @@ class _OwnerLoyaltyRedemptionsTabState extends State<OwnerLoyaltyRedemptionsTab>
                                       ? Row(mainAxisSize: MainAxisSize.min, children: [
                                           IconButton(
                                             tooltip: 'Fulfill',
-                                            icon: const Icon(Icons.check_circle, color: Colors.green),
+                                            icon: const Icon(Icons.check_circle, color: MistralColors.green),
                                             onPressed: () => _act(r, 'fulfill'),
                                           ),
                                           IconButton(
                                             tooltip: 'Cancel',
-                                            icon: const Icon(Icons.cancel, color: Colors.red),
+                                            icon: const Icon(Icons.cancel, color: MistralColors.red),
                                             onPressed: () => _act(r, 'cancel'),
                                           ),
                                         ])

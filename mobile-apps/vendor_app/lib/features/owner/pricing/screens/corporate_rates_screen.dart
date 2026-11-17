@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class CorporateRatesScreen extends StatefulWidget {
@@ -63,7 +64,7 @@ class _CorporateRatesScreenState extends State<CorporateRatesScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -336,8 +337,8 @@ class _CorporateRatesScreenState extends State<CorporateRatesScreen> {
                                       : '₹${r['daily_rate'] ?? 0} fixed';
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: active ? Colors.teal.withValues(alpha: 0.12) : Colors.grey.withValues(alpha: 0.12),
-                              child: Icon(Icons.business, color: active ? Colors.teal : Colors.grey),
+                              backgroundColor: active ? MistralColors.green.withValues(alpha: 0.12) : MistralColors.muted.withValues(alpha: 0.12),
+                              child: Icon(Icons.business, color: active ? MistralColors.green : MistralColors.muted),
                             ),
                             title: Text(r['company_name']?.toString() ?? '—'),
                             subtitle: Text(
@@ -346,8 +347,8 @@ class _CorporateRatesScreenState extends State<CorporateRatesScreen> {
                             ),
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                               Switch(value: active, onChanged: (_) => _toggle(r['id'] as int)),
-                              IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _showForm(rate: r)),
-                              IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _delete(r['id'] as int)),
+                              IconButton(icon: const Icon(Icons.edit, color: MistralColors.blue), onPressed: () => _showForm(rate: r)),
+                              IconButton(icon: const Icon(Icons.delete_outline, color: MistralColors.red), onPressed: () => _delete(r['id'] as int)),
                             ]),
                           );
                         },

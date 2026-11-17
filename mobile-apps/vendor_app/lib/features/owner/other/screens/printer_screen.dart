@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Network printer detection + setup. Backend exposes /printer/detect.
@@ -54,13 +55,13 @@ class _PrinterScreenState extends State<PrinterScreen> {
     switch ((s ?? '').toLowerCase()) {
       case 'ready':
       case 'online':
-        return Colors.green;
+        return MistralColors.green;
       case 'offline':
-        return Colors.red;
+        return MistralColors.red;
       case 'unknown':
-        return Colors.grey;
+        return MistralColors.muted;
       default:
-        return Colors.orange;
+        return MistralColors.orange;
     }
   }
 
@@ -85,11 +86,11 @@ class _PrinterScreenState extends State<PrinterScreen> {
             Text(
               'Detect thermal/receipt printers on this network. Print jobs (KOT/BOT/receipts) '
               'use the printer endpoint stored in your hotel settings.',
-              style: TextStyle(color: Colors.grey[700], fontSize: 13),
+              style: TextStyle(color: MistralColors.ink2, fontSize: 13),
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
             ],
             const SizedBox(height: 12),
             Expanded(
@@ -101,11 +102,11 @@ class _PrinterScreenState extends State<PrinterScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.print_disabled, size: 48, color: Colors.grey[400]),
+                                Icon(Icons.print_disabled, size: 48, color: MistralColors.muted),
                                 const SizedBox(height: 8),
                                 const Text('No printers detected yet.'),
                                 const SizedBox(height: 4),
-                                Text('Tap "Scan Network" to search.', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                Text('Tap "Scan Network" to search.', style: TextStyle(color: MistralColors.muted, fontSize: 12)),
                               ],
                             ),
                           )
@@ -134,14 +135,14 @@ class _PrinterScreenState extends State<PrinterScreen> {
                                     Chip(
                                       label: Text(
                                         (status ?? 'unknown').toUpperCase(),
-                                        style: const TextStyle(color: Colors.white, fontSize: 10),
+                                        style: const TextStyle(color: MistralColors.ink, fontSize: 10),
                                       ),
                                       backgroundColor: _statusColor(status),
                                       padding: EdgeInsets.zero,
                                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.send, color: Colors.indigo),
+                                      icon: const Icon(Icons.send, color: MistralColors.steel950),
                                       tooltip: 'Test print',
                                       onPressed: () => _testPrint(p),
                                     ),

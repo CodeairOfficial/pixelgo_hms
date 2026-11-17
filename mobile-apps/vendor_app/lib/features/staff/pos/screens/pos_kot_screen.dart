@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -99,7 +100,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('$kotNumber fired to Kitchen Display System (KDS).'),
-          backgroundColor: Colors.green,
+          backgroundColor: MistralColors.green,
         ),
       );
       setState(() {
@@ -119,14 +120,14 @@ class _PosKotScreenState extends State<PosKotScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F17),
+      backgroundColor: MistralColors.steel950,
       appBar: AppBar(
         title: const Text('POS & KOT Table Operations'),
-        backgroundColor: const Color(0xFF0B0F17),
+        backgroundColor: MistralColors.steel950,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFFD4AF37)),
+            icon: const Icon(Icons.refresh_rounded, color: MistralColors.yellow),
             tooltip: 'Refresh',
             onPressed: () => _fetch(),
           ),
@@ -139,7 +140,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error!, style: const TextStyle(color: Colors.white70)),
+                      Text(_error!, style: const TextStyle(color: MistralColors.muted)),
                       const SizedBox(height: 12),
                       ElevatedButton(onPressed: () => _fetch(), child: const Text('Retry')),
                     ],
@@ -155,7 +156,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
                         children: [
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
-                            child: Text('SELECT DINING TABLE:', style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.0)),
+                            child: Text('SELECT DINING TABLE:', style: TextStyle(color: MistralColors.yellow, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.0)),
                           ),
                           SizedBox(
                             height: 90,
@@ -172,10 +173,10 @@ class _PosKotScreenState extends State<PosKotScreen> {
                                 final orderVal = (table['open_order_total'] as num?) ?? 0;
 
                                 Color borderColor = isSelected
-                                    ? const Color(0xFFD4AF37)
+                                    ? MistralColors.yellow
                                     : occupied
-                                        ? Colors.redAccent
-                                        : const Color(0xFF0A6C3A);
+                                        ? MistralColors.red
+                                        : MistralColors.green;
 
                                 return GestureDetector(
                                   onTap: () => setState(() => _selectedTableId = table['id'] as int?),
@@ -184,7 +185,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
                                     margin: const EdgeInsets.only(right: 10),
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: isSelected ? const Color(0xFF1E293B) : const Color(0xFF151D2A),
+                                      color: isSelected ? MistralColors.surface : MistralColors.surface,
                                       border: Border.all(color: borderColor, width: isSelected ? 2.0 : 1.0),
                                       borderRadius: BorderRadius.circular(14),
                                     ),
@@ -192,12 +193,12 @@ class _PosKotScreenState extends State<PosKotScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Text(table['name']?.toString() ?? 'Table', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12), maxLines: 1),
+                                        Text(table['name']?.toString() ?? 'Table', style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 12), maxLines: 1),
                                         const SizedBox(height: 4),
                                         Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
-                                            Text('${table['capacity'] ?? ''} Seats', style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                            Text('${table['capacity'] ?? ''} Seats', style: const TextStyle(color: MistralColors.muted, fontSize: 10)),
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(
@@ -209,7 +210,7 @@ class _PosKotScreenState extends State<PosKotScreen> {
                                           ],
                                         ),
                                         if (orderVal > 0)
-                                          Text('₹${orderVal.toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFD4AF37), fontSize: 10)),
+                                          Text('₹${orderVal.toStringAsFixed(0)}', style: const TextStyle(color: MistralColors.yellow, fontSize: 10)),
                                       ],
                                     ),
                                   ),
@@ -217,10 +218,10 @@ class _PosKotScreenState extends State<PosKotScreen> {
                               },
                             ),
                           ),
-                          const Divider(color: Colors.white12),
+                          const Divider(color: MistralColors.line),
                           const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 14.0, vertical: 4.0),
-                            child: Text('RESTAURANT MENU:', style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.0)),
+                            child: Text('RESTAURANT MENU:', style: TextStyle(color: MistralColors.yellow, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.0)),
                           ),
                           Expanded(
                             child: GridView.builder(
@@ -248,22 +249,22 @@ class _PosKotScreenState extends State<PosKotScreen> {
                                   child: Container(
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF1E293B),
-                                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                                      color: MistralColors.surface,
+                                      border: Border.all(color: MistralColors.line),
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Text(item['name']?.toString() ?? '', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12), maxLines: 1),
+                                        Text(item['name']?.toString() ?? '', style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 12), maxLines: 1),
                                         const SizedBox(height: 4),
                                         Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
-                                            Text('₹${item['price'] ?? 0}', style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 13)),
-                                            Text(cat, style: const TextStyle(color: Colors.white54, fontSize: 10)),
-                                            const Icon(Icons.add_circle_rounded, size: 22, color: Color(0xFFD4AF37)),
+                                            Text('₹${item['price'] ?? 0}', style: const TextStyle(color: MistralColors.yellow, fontWeight: FontWeight.bold, fontSize: 13)),
+                                            Text(cat, style: const TextStyle(color: MistralColors.muted, fontSize: 10)),
+                                            const Icon(Icons.add_circle_rounded, size: 22, color: MistralColors.yellow),
                                           ],
                                         ),
                                       ],
@@ -281,19 +282,19 @@ class _PosKotScreenState extends State<PosKotScreen> {
                     Expanded(
                       flex: 4,
                       child: Container(
-                        color: const Color(0xFF151D2A),
+                        color: MistralColors.surface,
                         padding: const EdgeInsets.all(14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Active KOT Cart (${_selectedTableId != null ? 'Table ${_tables.firstWhere((t) => t['id'] == _selectedTableId, orElse: () => <String, dynamic>{})['name'] ?? ''}' : 'No Table Selected'})',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                              style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 14),
                             ),
-                            const Divider(color: Colors.white12),
+                            const Divider(color: MistralColors.line),
                             Expanded(
                               child: _cart.isEmpty
-                                  ? const Center(child: Text('No items in KOT cart.', style: TextStyle(color: Colors.white38)))
+                                  ? const Center(child: Text('No items in KOT cart.', style: TextStyle(color: MistralColors.muted)))
                                   : ListView.builder(
                                       itemCount: _cart.length,
                                       itemBuilder: (context, idx) {
@@ -302,26 +303,26 @@ class _PosKotScreenState extends State<PosKotScreen> {
                                         final item = _menuItem(id);
                                         return ListTile(
                                           dense: true,
-                                          title: Text('${qty}x ${item?['name'] ?? 'Item'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                                          subtitle: Text('₹${item?['price'] ?? 0} each', style: const TextStyle(color: Color(0xFFD4AF37))),
+                                          title: Text('${qty}x ${item?['name'] ?? 'Item'}', style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600)),
+                                          subtitle: Text('₹${item?['price'] ?? 0} each', style: const TextStyle(color: MistralColors.yellow)),
                                           trailing: IconButton(
-                                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent, size: 18),
+                                            icon: const Icon(Icons.delete_outline_rounded, color: MistralColors.red, size: 18),
                                             onPressed: () => setState(() => _cart.remove(id)),
                                           ),
                                         );
                                       },
                                     ),
                             ),
-                            const Divider(color: Colors.white12),
-                            Text('Total: ₹${_cartTotal().toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            const Divider(color: MistralColors.line),
+                            Text('Total: ₹${_cartTotal().toStringAsFixed(2)}', style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 8),
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFD4AF37),
+                                backgroundColor: MistralColors.yellow,
                                 minimumSize: const Size(double.infinity, 48),
                               ),
-                              icon: const Icon(Icons.local_fire_department_rounded, color: Colors.black),
-                              label: Text(_firing ? 'FIRING...' : 'FIRE KOT TO KITCHEN KDS', style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12)),
+                              icon: const Icon(Icons.local_fire_department_rounded, color: MistralColors.ink),
+                              label: Text(_firing ? 'FIRING...' : 'FIRE KOT TO KITCHEN KDS', style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 12)),
                               onPressed: (_cart.isEmpty || _selectedTableId == null || _firing) ? null : _fireKot,
                             ),
                           ],

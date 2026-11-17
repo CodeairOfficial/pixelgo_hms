@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class WebsiteTestimonialsScreen extends StatefulWidget {
@@ -221,8 +222,8 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
                       final isApproved = t['is_approved'] == 1 || t['is_approved'] == true;
                       return ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: isApproved ? Colors.green.shade100 : Colors.orange.shade100,
-                          child: Icon(Icons.comment, color: isApproved ? Colors.green : Colors.orange),
+                          backgroundColor: isApproved ? MistralColors.mint : MistralColors.bgSoft,
+                          child: Icon(Icons.comment, color: isApproved ? MistralColors.green : MistralColors.orange),
                         ),
                         title: Text(t['title'] ?? 'No Title'),
                         subtitle: Text("${t['guest_name'] ?? 'Anonymous'} • ${t['rating']} Stars₹n${t['review_text']}"),
@@ -231,16 +232,16 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: Icon(isApproved ? Icons.check_circle : Icons.check_circle_outline, color: isApproved ? Colors.green : Colors.grey),
+                              icon: Icon(isApproved ? Icons.check_circle : Icons.check_circle_outline, color: isApproved ? MistralColors.green : MistralColors.muted),
                               tooltip: isApproved ? 'Unapprove' : 'Approve',
                               onPressed: () => _toggleApproval(t['id']),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.edit, color: Colors.blue),
+                              icon: const Icon(Icons.edit, color: MistralColors.blue),
                               onPressed: () => _showTestimonialForm(testimonial: t),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
+                              icon: const Icon(Icons.delete, color: MistralColors.red),
                               onPressed: () {
                                 showDialog(
                                   context: context,
@@ -254,7 +255,7 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
                                           Navigator.pop(context);
                                           _deleteTestimonial(t['id']);
                                         },
-                                        child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                        child: const Text('Delete', style: TextStyle(color: MistralColors.red)),
                                       ),
                                     ],
                                   ),

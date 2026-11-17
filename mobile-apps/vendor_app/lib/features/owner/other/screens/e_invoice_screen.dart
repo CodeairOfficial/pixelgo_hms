@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
@@ -108,7 +109,7 @@ class _EInvoiceScreenState extends State<EInvoiceScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Cancel IRN'),
             ),
@@ -133,13 +134,13 @@ class _EInvoiceScreenState extends State<EInvoiceScreen> {
   Color _statusColor(String? s) {
     switch ((s ?? '').toLowerCase()) {
       case 'success':
-        return Colors.green;
+        return MistralColors.green;
       case 'failed':
-        return Colors.red;
+        return MistralColors.red;
       case 'cancelled':
-        return Colors.orange;
+        return MistralColors.orange;
       default:
-        return Colors.grey;
+        return MistralColors.muted;
     }
   }
 
@@ -181,7 +182,7 @@ class _EInvoiceScreenState extends State<EInvoiceScreen> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
             ],
             const SizedBox(height: 8),
             Expanded(
@@ -235,13 +236,13 @@ class _EInvoiceScreenState extends State<EInvoiceScreen> {
                                           );
                                         },
                                         child: const Icon(Icons.copy,
-                                            size: 14, color: Colors.indigo),
+                                            size: 14, color: MistralColors.steel950),
                                       ),
                                     ]),
                                   if (log['error_message'] != null)
                                     Text(
                                       log['error_message'].toString(),
-                                      style: const TextStyle(color: Colors.red, fontSize: 11),
+                                      style: const TextStyle(color: MistralColors.red, fontSize: 11),
                                     ),
                                 ],
                               ),

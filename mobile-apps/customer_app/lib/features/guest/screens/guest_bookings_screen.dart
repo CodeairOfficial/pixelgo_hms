@@ -50,9 +50,9 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
 
   Color _statusColor(String status) {
     final s = status.toLowerCase();
-    if (s.contains('cancel')) return Colors.red;
-    if (s.contains('complete') || s.contains('checked_out') || s.contains('checkedout')) return Colors.blueGrey;
-    return Colors.green;
+    if (s.contains('cancel')) return MistralColors.red;
+    if (s.contains('complete') || s.contains('checked_out') || s.contains('checkedout')) return MistralColors.muted;
+    return MistralColors.green;
   }
 
   Future<void> _openDetails(dynamic booking) async {
@@ -99,7 +99,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
           actions: [
             if (canCancel)
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                style: TextButton.styleFrom(foregroundColor: MistralColors.red),
                 onPressed: () {
                   Navigator.pop(ctx);
                   _cancelBooking(id);
@@ -144,7 +144,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(AppStrings.t(context, 'booking.keep_booking'))),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(AppStrings.t(context, 'booking.cancel_booking')),
           ),
@@ -161,7 +161,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(AppStrings.t(context, 'booking.cancelled_snack')),
-            backgroundColor: Colors.green),
+            backgroundColor: MistralColors.green),
       );
       _fetch();
     } catch (e) {
@@ -323,7 +323,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                     iconSize: 36,
                     icon: Icon(
                       starNum <= rating ? Icons.star : Icons.star_border,
-                      color: Colors.amber.shade700,
+                      color: MistralColors.yellow,
                     ),
                     onPressed: () => setModalState(() => rating = starNum),
                   );
@@ -362,7 +362,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text('Thank you! Your verified review has been submitted for moderation.'),
-                                  backgroundColor: Colors.green,
+                                  backgroundColor: MistralColors.green,
                                 ),
                               );
                             }
@@ -449,7 +449,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
+                      const Icon(Icons.calendar_today, size: 16, color: MistralColors.muted),
                       const SizedBox(width: 8),
                       Expanded(child: Text([checkIn, checkOut].where((s) => s.isNotEmpty).join(' → '))),
                     ],
@@ -468,7 +468,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                               icon: const Icon(Icons.star_outline, size: 14),
                               label: const Text('Review', style: TextStyle(fontSize: 12)),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.amber.shade700,
+                                backgroundColor: MistralColors.yellow,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 minimumSize: Size.zero,

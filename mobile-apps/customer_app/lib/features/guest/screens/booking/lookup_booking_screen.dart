@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../../providers/booking_lookup_provider.dart';
 
@@ -36,7 +37,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Booking added to My Bookings'),
-        backgroundColor: Colors.green,
+        backgroundColor: MistralColors.green,
       ),
     );
   }
@@ -47,7 +48,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Booking set as active. Check the Bookings tab for your stay dashboard.'),
-        backgroundColor: Colors.green,
+        backgroundColor: MistralColors.green,
       ),
     );
   }
@@ -157,17 +158,17 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.08),
+                color: MistralColors.red.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, color: Colors.red, size: 20),
+                  const Icon(Icons.error_outline, color: MistralColors.red, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       provider.error!,
-                      style: const TextStyle(color: Colors.red, fontSize: 13),
+                      style: const TextStyle(color: MistralColors.red, fontSize: 13),
                     ),
                   ),
                 ],
@@ -230,7 +231,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
               Icon(
                 Icons.check_circle,
                 size: 48,
-                color: Colors.green.shade500,
+                color: MistralColors.mint,
               ),
               const SizedBox(height: 12),
               Text(
@@ -320,8 +321,8 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
             label: const Text('Remove from My Bookings'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 50),
-              foregroundColor: Colors.red,
-              side: const BorderSide(color: Colors.red),
+              foregroundColor: MistralColors.red,
+              side: const BorderSide(color: MistralColors.red),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -375,10 +376,10 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
 
   Color _statusColor(String status) {
     final s = status.toLowerCase();
-    if (s.contains('cancel')) return Colors.red;
-    if (s.contains('complete') || s.contains('checked_out')) return Colors.blueGrey;
-    if (s.contains('active') || s.contains('confirmed')) return Colors.green;
-    return Colors.orange;
+    if (s.contains('cancel')) return MistralColors.red;
+    if (s.contains('complete') || s.contains('checked_out')) return MistralColors.muted;
+    if (s.contains('active') || s.contains('confirmed')) return MistralColors.green;
+    return MistralColors.orange;
   }
 
   String _extractHotelName(Map<String, dynamic> booking) {

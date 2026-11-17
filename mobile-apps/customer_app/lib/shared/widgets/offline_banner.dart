@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 /// A6: honest offline banner. Shown only when the screen is displaying
 /// cached data because the network failed. It names the state plainly
@@ -18,7 +19,7 @@ class OfflineBanner extends StatelessWidget {
       label: 'You are offline. Showing saved results. $when.',
       child: Container(
         width: double.infinity,
-        color: Colors.amber.shade700,
+        color: MistralColors.yellow,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
@@ -27,7 +28,7 @@ class OfflineBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 'You are offline — showing saved results ($when). Prices may have changed.',
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: const TextStyle(color: MistralColors.ink, fontSize: 13),
               ),
             ),
           ],

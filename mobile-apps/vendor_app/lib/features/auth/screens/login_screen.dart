@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import '../providers/auth_provider.dart';
@@ -29,7 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.hotel, size: 80, color: Colors.blue),
+              const Icon(Icons.hotel, size: 80, color: MistralColors.blue),
               const SizedBox(height: 24),
               const Text(
                 'PixelGo HMS',
@@ -40,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const Text(
                 'Vendor & Staff Portal',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: MistralColors.muted),
               ),
               const SizedBox(height: 24),
               SegmentedButton<UserRole>(
@@ -59,8 +60,8 @@ class _LoginScreenState extends State<LoginScreen> {
               if (auth.error != null)
                 Container(
                   padding: const EdgeInsets.all(12),
-                  color: Colors.red.shade100,
-                  child: Text(auth.error!, style: const TextStyle(color: Colors.red)),
+                  color: MistralColors.errorTint,
+                  child: Text(auth.error!, style: const TextStyle(color: MistralColors.red)),
                 ),
               const SizedBox(height: 16),
               TextField(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 
@@ -100,7 +101,7 @@ class _GuestNotificationsScreenState extends State<GuestNotificationsScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                          const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
                           const SizedBox(height: 12),
                           Text('${AppStrings.t(context, 'notif.failed_to_load')}: $_error',
                               textAlign: TextAlign.center),
@@ -119,7 +120,7 @@ class _GuestNotificationsScreenState extends State<GuestNotificationsScreen> {
                         physics: const AlwaysScrollableScrollPhysics(),
                         children: [
                           const SizedBox(height: 80),
-                          const Icon(Icons.notifications_off_outlined, size: 64, color: Colors.grey),
+                          const Icon(Icons.notifications_off_outlined, size: 64, color: MistralColors.muted),
                           const SizedBox(height: 12),
                           Center(child: Text(AppStrings.t(context, 'notif.empty'))),
                         ],
@@ -134,14 +135,14 @@ class _GuestNotificationsScreenState extends State<GuestNotificationsScreen> {
                               ? n['id'] as int
                               : int.tryParse(n['id']?.toString() ?? '') ?? 0;
                           return ListTile(
-                            tileColor: isRead ? null : Colors.blue.withValues(alpha: 0.04),
+                            tileColor: isRead ? null : MistralColors.blue.withValues(alpha: 0.04),
                             leading: CircleAvatar(
                               backgroundColor: isRead
-                                  ? Colors.grey.shade300
-                                  : Colors.blue.withValues(alpha: 0.18),
+                                  ? MistralColors.line
+                                  : MistralColors.blue.withValues(alpha: 0.18),
                               child: Icon(
                                 isRead ? Icons.notifications_none : Icons.notifications_active,
-                                color: isRead ? Colors.grey.shade700 : Colors.blue,
+                                color: isRead ? MistralColors.ink2 : MistralColors.blue,
                               ),
                             ),
                             title: Text(
@@ -158,7 +159,7 @@ class _GuestNotificationsScreenState extends State<GuestNotificationsScreen> {
                                       maxLines: 2, overflow: TextOverflow.ellipsis),
                                 Text(
                                   _formatDate(n['created_at']?.toString()),
-                                  style: TextStyle(color: Colors.grey[600], fontSize: 11),
+                                  style: TextStyle(color: MistralColors.muted, fontSize: 11),
                                 ),
                               ],
                             ),

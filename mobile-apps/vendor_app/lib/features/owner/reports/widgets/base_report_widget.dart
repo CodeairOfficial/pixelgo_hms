@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_core/core/api/api_client.dart';
@@ -300,12 +301,12 @@ class _BaseReportWidgetState extends State<BaseReportWidget> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
               const SizedBox(height: 12),
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.red),
+                style: const TextStyle(color: MistralColors.red),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -324,11 +325,11 @@ class _BaseReportWidgetState extends State<BaseReportWidget> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.inbox_outlined, size: 48, color: Colors.grey),
+            Icon(Icons.inbox_outlined, size: 48, color: MistralColors.muted),
             SizedBox(height: 12),
             Text(
               'No records found for the selected date range.',
-              style: TextStyle(color: Colors.grey, fontSize: 16),
+              style: TextStyle(color: MistralColors.muted, fontSize: 16),
             ),
           ],
         ),

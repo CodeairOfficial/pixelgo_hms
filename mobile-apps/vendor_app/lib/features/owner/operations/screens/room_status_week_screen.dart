@@ -164,9 +164,9 @@ class _RoomStatusWeekScreenState extends State<RoomStatusWeekScreen> {
               child: Container(
                 margin: const EdgeInsets.all(2),
                 decoration: BoxDecoration(
-                  color: status == null ? Colors.grey.shade100 : _cellColor(status),
+                  color: status == null ? MistralColors.bgSoft : _cellColor(status),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: MistralColors.line),
                 ),
                 alignment: Alignment.center,
                 child: Text('$day', style: const TextStyle(fontSize: 13)),

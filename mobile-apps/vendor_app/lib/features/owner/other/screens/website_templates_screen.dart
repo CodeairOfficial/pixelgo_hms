@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/config/app_config.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -57,7 +58,7 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
       _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Theme applied'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Theme applied'), backgroundColor: MistralColors.green),
         );
       }
     } catch (e) {
@@ -99,7 +100,7 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                     child: Image.network(
                       thumbUrl,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.web, size: 48, color: Colors.grey),
+                      errorBuilder: (_, __, ___) => const Icon(Icons.web, size: 48, color: MistralColors.muted),
                     ),
                   ),
                 if ((t['category']?.toString().isNotEmpty == true)) ...[
@@ -163,7 +164,7 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                         return Card(
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(color: applied ? Colors.indigo : Colors.transparent, width: 2),
+                            side: BorderSide(color: applied ? MistralColors.steel950 : Colors.transparent, width: 2),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
@@ -188,12 +189,12 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                                         if (thumbUrl == null) {
                                           return Container(
                                             width: double.infinity,
-                                            color: Colors.indigo.withValues(alpha: 0.08),
+                                            color: MistralColors.steel950.withValues(alpha: 0.08),
                                             child: Center(
                                               child: Icon(
                                                 Icons.web,
                                                 size: 48,
-                                                color: applied ? Colors.indigo : Colors.grey,
+                                                color: applied ? MistralColors.steel950 : MistralColors.muted,
                                               ),
                                             ),
                                           );
@@ -203,12 +204,12 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                                           width: double.infinity,
                                           fit: BoxFit.cover,
                                           errorBuilder: (_, __, ___) => Container(
-                                            color: Colors.indigo.withValues(alpha: 0.08),
+                                            color: MistralColors.steel950.withValues(alpha: 0.08),
                                             child: Center(
                                               child: Icon(
                                                 Icons.web,
                                                 size: 48,
-                                                color: applied ? Colors.indigo : Colors.grey,
+                                                color: applied ? MistralColors.steel950 : MistralColors.muted,
                                               ),
                                             ),
                                           ),
@@ -234,8 +235,8 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                                     ),
                                     if (applied)
                                       const Chip(
-                                        label: Text('Applied', style: TextStyle(color: Colors.white, fontSize: 10)),
-                                        backgroundColor: Colors.green,
+                                        label: Text('Applied', style: TextStyle(color: MistralColors.ink, fontSize: 10)),
+                                        backgroundColor: MistralColors.green,
                                         padding: EdgeInsets.zero,
                                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       )

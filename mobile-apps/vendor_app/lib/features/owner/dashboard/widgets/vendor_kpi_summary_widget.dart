@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Phase B3 — cross-outlet vendor analytics rollup.
@@ -61,7 +62,7 @@ class _VendorKpiSummaryWidgetState extends State<VendorKpiSummaryWidget> {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+        Text(label, style: const TextStyle(fontSize: 11, color: MistralColors.muted)),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
       ]),
@@ -80,7 +81,7 @@ class _VendorKpiSummaryWidgetState extends State<VendorKpiSummaryWidget> {
       return Card(
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: ListTile(
-          leading: const Icon(Icons.error_outline, color: Colors.red),
+          leading: const Icon(Icons.error_outline, color: MistralColors.red),
           title: const Text('Vendor summary unavailable'),
           subtitle: Text(_error!, maxLines: 2, overflow: TextOverflow.ellipsis),
           trailing: IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
@@ -106,13 +107,13 @@ class _VendorKpiSummaryWidgetState extends State<VendorKpiSummaryWidget> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _kpiWithTrend('Bookings', '${k['bookings'] ?? 0}', k['bookings_yesterday'], Colors.blue, Icons.calendar_today),
-              _kpiWithTrend('Revenue', '\u{20B9}${_money(k['combined_revenue'] as num?)}', k['revenue_yesterday'], Colors.green, Icons.attach_money),
-              _kpiWithTrend('Paid', '\u{20B9}${_money(k['booking_paid'] as num?)}', k['paid_yesterday'], Colors.teal, Icons.check_circle),
-              _kpiWithTrend('Due', '\u{20B9}${_money(k['booking_due'] as num?)}', k['due_yesterday'], Colors.orange, Icons.pending),
-              _kpiWithTrend('Restaurant', '\u{20B9}${_money(k['restaurant_revenue'] as num?)}', k['restaurant_yesterday'], Colors.purple, Icons.restaurant),
-              _kpiWithTrend('Loyalty Given', '${k['loyalty_earned'] ?? 0}', null, Colors.indigo, Icons.card_giftcard),
-              _kpiWithTrend('Loyalty Used', '${k['loyalty_redeemed'] ?? 0}', null, Colors.brown, Icons.redeem),
+              _kpiWithTrend('Bookings', '${k['bookings'] ?? 0}', k['bookings_yesterday'], MistralColors.blue, Icons.calendar_today),
+              _kpiWithTrend('Revenue', '\u{20B9}${_money(k['combined_revenue'] as num?)}', k['revenue_yesterday'], MistralColors.green, Icons.attach_money),
+              _kpiWithTrend('Paid', '\u{20B9}${_money(k['booking_paid'] as num?)}', k['paid_yesterday'], MistralColors.green, Icons.check_circle),
+              _kpiWithTrend('Due', '\u{20B9}${_money(k['booking_due'] as num?)}', k['due_yesterday'], MistralColors.orange, Icons.pending),
+              _kpiWithTrend('Restaurant', '\u{20B9}${_money(k['restaurant_revenue'] as num?)}', k['restaurant_yesterday'], MistralColors.blue, Icons.restaurant),
+              _kpiWithTrend('Loyalty Given', '${k['loyalty_earned'] ?? 0}', null, MistralColors.steel950, Icons.card_giftcard),
+              _kpiWithTrend('Loyalty Used', '${k['loyalty_redeemed'] ?? 0}', null, MistralColors.ink2, Icons.redeem),
             ],
           ),
           if (_outletMetrics.isNotEmpty) ...[
@@ -129,15 +130,15 @@ class _VendorKpiSummaryWidgetState extends State<VendorKpiSummaryWidget> {
                   Row(children: [
                     Expanded(child: Text(outlet['name']?.toString() ?? 'Unnamed', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
                     Text('${row['bookings']} bk \u{2022} \u{20B9}${_money(row['combined_revenue'] as num?)}',
-                      style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                      style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
                   ]),
                   const SizedBox(height: 2),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(2),
                     child: LinearProgressIndicator(
                       value: outletMax > 0 ? rev / outletMax : 0,
-                      backgroundColor: Colors.grey.shade200,
-                      color: Colors.green.shade300,
+                      backgroundColor: MistralColors.bgTert,
+                      color: MistralColors.mint,
                       minHeight: 3,
                     ),
                   ),
@@ -147,7 +148,7 @@ class _VendorKpiSummaryWidgetState extends State<VendorKpiSummaryWidget> {
             if (_outletMetrics.length > 5)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('+ ${_outletMetrics.length - 5} more outlets', style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                child: Text('+ ${_outletMetrics.length - 5} more outlets', style: const TextStyle(fontSize: 11, color: MistralColors.muted)),
               ),
           ],
         ]),
@@ -166,9 +167,9 @@ class _VendorKpiSummaryWidgetState extends State<VendorKpiSummaryWidget> {
         final pct = ((cur - yest) / yest * 100).round();
         final up = pct >= 0;
         trendWidget = Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(up ? Icons.arrow_upward : Icons.arrow_downward, size: 12, color: up ? Colors.green : Colors.red),
+          Icon(up ? Icons.arrow_upward : Icons.arrow_downward, size: 12, color: up ? MistralColors.green : MistralColors.red),
           const SizedBox(width: 2),
-          Text('${pct.abs()}% vs yesterday', style: TextStyle(fontSize: 10, color: up ? Colors.green.shade700 : Colors.red.shade700)),
+          Text('${pct.abs()}% vs yesterday', style: TextStyle(fontSize: 10, color: up ? MistralColors.greenDeep : MistralColors.redDark)),
         ]);
       }
     }
@@ -184,7 +185,7 @@ class _VendorKpiSummaryWidgetState extends State<VendorKpiSummaryWidget> {
         Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          Text(label, style: const TextStyle(fontSize: 11, color: MistralColors.muted)),
         ]),
         const SizedBox(height: 4),
         Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),

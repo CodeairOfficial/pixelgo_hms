@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class WebsiteFaqsScreen extends StatefulWidget {
@@ -146,8 +147,8 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
                     final faq = _faqs[index];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: faq['is_active'] == 1 ? Colors.blue.shade100 : Colors.grey.shade300,
-                        child: Icon(Icons.help_outline, color: faq['is_active'] == 1 ? Colors.blue : Colors.grey),
+                        backgroundColor: faq['is_active'] == 1 ? MistralColors.sky : MistralColors.line,
+                        child: Icon(Icons.help_outline, color: faq['is_active'] == 1 ? MistralColors.blue : MistralColors.muted),
                       ),
                       title: Text(faq['question'] ?? 'No Question'),
                       subtitle: Text(faq['answer'] ?? 'No Answer', maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -155,11 +156,11 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.edit, color: Colors.blue),
+                            icon: const Icon(Icons.edit, color: MistralColors.blue),
                             onPressed: () => _showFaqForm(faq: faq),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
+                            icon: const Icon(Icons.delete, color: MistralColors.red),
                             onPressed: () {
                               showDialog(
                                 context: context,
@@ -173,7 +174,7 @@ class _WebsiteFaqsScreenState extends State<WebsiteFaqsScreen> {
                                         Navigator.pop(context);
                                         _deleteFaq(faq['id']);
                                       },
-                                      child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                      child: const Text('Delete', style: TextStyle(color: MistralColors.red)),
                                     ),
                                   ],
                                 ),

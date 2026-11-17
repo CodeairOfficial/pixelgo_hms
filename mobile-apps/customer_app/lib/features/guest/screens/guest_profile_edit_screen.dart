@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 
@@ -68,7 +69,7 @@ class _GuestProfileEditScreenState extends State<GuestProfileEditScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppStrings.t(context, 'profile.updated_snack')),
-          backgroundColor: Colors.green,
+          backgroundColor: MistralColors.green,
         ),
       );
       Navigator.pop(context, true);
@@ -94,8 +95,8 @@ class _GuestProfileEditScreenState extends State<GuestProfileEditScreen> {
               if (_error != null)
                 Container(
                   padding: const EdgeInsets.all(12),
-                  color: Colors.red.shade50,
-                  child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                  color: MistralColors.errorTint,
+                  child: Text(_error!, style: const TextStyle(color: MistralColors.red)),
                 ),
               if (_error != null) const SizedBox(height: 12),
               Row(

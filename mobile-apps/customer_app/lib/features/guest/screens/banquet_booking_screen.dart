@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
@@ -188,7 +189,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
             const SizedBox(height: 8),
             Text(
               widget.venue['description'] ?? '',
-              style: TextStyle(color: Colors.grey.shade600),
+              style: TextStyle(color: MistralColors.muted),
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -215,12 +216,12 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: MistralColors.line),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.calendar_today, color: Colors.blue),
+                    const Icon(Icons.calendar_today, color: MistralColors.blue),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -243,7 +244,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
               const Padding(
                 padding: EdgeInsets.only(bottom: 12),
                 child: Text('Checking availability…',
-                    style: TextStyle(color: Colors.grey)),
+                    style: TextStyle(color: MistralColors.muted)),
               ),
             if (!_checkingAvailability && _availabilityMessage != null) ...[
               Semantics(
@@ -253,8 +254,8 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: _availabilityMessage == 'Available'
-                        ? Colors.green.shade50
-                        : Colors.red.shade50,
+                        ? MistralColors.mint
+                        : MistralColors.errorTint,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
@@ -265,8 +266,8 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                         style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: _availabilityMessage == 'Available'
-                                ? Colors.green.shade800
-                                : Colors.red.shade800),
+                                ? MistralColors.greenDeep
+                                : MistralColors.redDark),
                       ),
                       if (_alternativeDate != null &&
                           _availabilityMessage != 'Available') ...[
@@ -302,12 +303,12 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: MistralColors.line),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.calendar_today, color: Colors.blue),
+                    const Icon(Icons.calendar_today, color: MistralColors.blue),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
@@ -332,7 +333,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
             const SizedBox(height: 8),
             const Text(
               'Select how long you need the venue',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: MistralColors.muted),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -407,7 +408,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                     const SizedBox(height: 8),
                     const Text(
                       'Minimum: 10 guests • Adjust in increments of 5',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(fontSize: 12, color: MistralColors.muted),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -424,14 +425,14 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
             const SizedBox(height: 8),
             const Text(
               'Add-on services for your event',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: MistralColors.muted),
             ),
             const SizedBox(height: 12),
             if (_loadingPackages)
               const Padding(
                 padding: EdgeInsets.only(bottom: 12),
                 child: Text('Loading packages…',
-                    style: TextStyle(color: Colors.grey)),
+                    style: TextStyle(color: MistralColors.muted)),
               ),
             ...(_packages.isNotEmpty
                     ? _packages
@@ -440,7 +441,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
-                  leading: const Icon(Icons.celebration, color: Colors.blue),
+                  leading: const Icon(Icons.celebration, color: MistralColors.blue),
                   title: Text(package['name'] ?? 'Package'),
                   subtitle: Text(package['description'] ?? ''),
                   trailing: Text('₹${package['price'] ?? '0'}'),
@@ -458,7 +459,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
 
             // Live Price Update (Improved UX - shows price changes in real-time)
             Card(
-              color: Colors.blue.shade50,
+              color: MistralColors.sky,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -491,14 +492,14 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                         ),
                         Text(
                           '₹${_totalPrice.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: MistralColors.blue),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Price updates live as you change duration or guest count',
-                      style: TextStyle(fontSize: 12, color: Colors.blue.shade700),
+                      style: TextStyle(fontSize: 12, color: MistralColors.blue),
                     ),
                   ],
                 ),
@@ -530,7 +531,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                   );
                 } : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
+                  backgroundColor: MistralColors.blue,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: const Text(
@@ -550,7 +551,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
     return Chip(
       avatar: Icon(icon, size: 16),
       label: Text(label),
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: MistralColors.bgSoft,
     );
   }
 
@@ -560,7 +561,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Colors.grey.shade700)),
+          Text(label, style: TextStyle(color: MistralColors.ink2)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ),
@@ -763,7 +764,7 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 16)),
+          Text(label, style: const TextStyle(color: MistralColors.muted, fontSize: 16)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ],
       ),

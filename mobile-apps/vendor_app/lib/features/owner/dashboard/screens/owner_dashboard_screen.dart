@@ -1048,7 +1048,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Expanded(
         child: Material(
-          color: Colors.blue.shade50,
+          color: MistralColors.sky,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -1056,10 +1056,10 @@ class _DashboardHomeState extends State<_DashboardHome> {
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(children: [
-                Icon(Icons.people, size: 20, color: Colors.blue),
+                Icon(Icons.people, size: 20, color: MistralColors.blue),
                 SizedBox(width: 10),
                 Expanded(child: Text('Registered Guests', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14))),
-                Icon(Icons.chevron_right, size: 20, color: Colors.blue),
+                Icon(Icons.chevron_right, size: 20, color: MistralColors.blue),
               ]),
             ),
           ),
@@ -1068,7 +1068,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
       const SizedBox(width: 8),
       Expanded(
         child: Material(
-          color: Colors.orange.shade50,
+          color: MistralColors.bgSoft,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -1076,10 +1076,10 @@ class _DashboardHomeState extends State<_DashboardHome> {
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(children: [
-                Icon(Icons.meeting_room, size: 20, color: Colors.orange),
+                Icon(Icons.meeting_room, size: 20, color: MistralColors.orange),
                 SizedBox(width: 10),
                 Expanded(child: Text('In-House Guests', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14))),
-                Icon(Icons.chevron_right, size: 20, color: Colors.orange),
+                Icon(Icons.chevron_right, size: 20, color: MistralColors.orange),
               ]),
             ),
           ),
@@ -1114,14 +1114,14 @@ class _DashboardHomeState extends State<_DashboardHome> {
             const SizedBox(height: 24),
             if (_error != null)
               Card(
-                color: Colors.red.shade50,
+                color: MistralColors.errorTint,
                 child: Padding(
                   padding: const EdgeInsets.all(12.0),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline, color: Colors.red),
+                      const Icon(Icons.error_outline, color: MistralColors.red),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(_error!, style: const TextStyle(color: Colors.red))),
+                      Expanded(child: Text(_error!, style: const TextStyle(color: MistralColors.red))),
                       TextButton(onPressed: _load, child: const Text('Retry')),
                     ],
                   ),
@@ -1136,18 +1136,18 @@ class _DashboardHomeState extends State<_DashboardHome> {
               mainAxisSpacing: 16,
               childAspectRatio: 2,
               children: [
-                _StatCard(title: 'Active Bookings', value: _v(_widget['active']), icon: Icons.book_online, color: Colors.blue),
-                _StatCard(title: 'Available Today', value: _v(_widget['today_available']), icon: Icons.hotel, color: Colors.green),
-                _StatCard(title: 'Booked Today', value: _v(_widget['today_booked']), icon: Icons.event_available, color: Colors.teal),
-                _StatCard(title: 'Pending Check-ins', value: _v(_widget['pending_checkin']), icon: Icons.pending_actions, color: Colors.orange),
-                _StatCard(title: 'Delayed Checkouts', value: _v(_widget['delayed_checkout']), icon: Icons.warning_amber, color: Colors.deepOrange),
-                _StatCard(title: 'Upcoming Check-ins', value: _v(_widget['upcoming_checkin']), icon: Icons.login, color: Colors.indigo),
-                _StatCard(title: 'Upcoming Checkouts', value: _v(_widget['upcoming_checkout']), icon: Icons.logout, color: Colors.purple),
-                _StatCard(title: 'Total Bookings', value: _v(_widget['total']), icon: Icons.list_alt, color: Colors.blueGrey),
-                _StatCard(title: 'Today Restaurant Orders', value: _v(_widget['today_restaurant_orders']), icon: Icons.restaurant, color: Colors.amber),
-                _StatCard(title: 'Today Bar Orders', value: _v(_widget['today_bar_orders']), icon: Icons.local_bar, color: Colors.brown),
+                _StatCard(title: 'Active Bookings', value: _v(_widget['active']), icon: Icons.book_online, color: MistralColors.blue),
+                _StatCard(title: 'Available Today', value: _v(_widget['today_available']), icon: Icons.hotel, color: MistralColors.green),
+                _StatCard(title: 'Booked Today', value: _v(_widget['today_booked']), icon: Icons.event_available, color: MistralColors.green),
+                _StatCard(title: 'Pending Check-ins', value: _v(_widget['pending_checkin']), icon: Icons.pending_actions, color: MistralColors.orange),
+                _StatCard(title: 'Delayed Checkouts', value: _v(_widget['delayed_checkout']), icon: Icons.warning_amber, color: MistralColors.orangeDeep),
+                _StatCard(title: 'Upcoming Check-ins', value: _v(_widget['upcoming_checkin']), icon: Icons.login, color: MistralColors.steel950),
+                _StatCard(title: 'Upcoming Checkouts', value: _v(_widget['upcoming_checkout']), icon: Icons.logout, color: MistralColors.blue),
+                _StatCard(title: 'Total Bookings', value: _v(_widget['total']), icon: Icons.list_alt, color: MistralColors.muted),
+                _StatCard(title: 'Today Restaurant Orders', value: _v(_widget['today_restaurant_orders']), icon: Icons.restaurant, color: MistralColors.yellow),
+                _StatCard(title: 'Today Bar Orders', value: _v(_widget['today_bar_orders']), icon: Icons.local_bar, color: MistralColors.ink2),
                 _StatCard(title: 'Upcoming Events', value: _v(_widget['upcoming_events']), icon: Icons.event, color: Colors.pink),
-                _StatCard(title: 'Low Stock Items', value: _v(_widget['low_stock']), icon: Icons.inventory_2, color: Colors.red),
+                _StatCard(title: 'Low Stock Items', value: _v(_widget['low_stock']), icon: Icons.inventory_2, color: MistralColors.red),
               ],
             ),
             const SizedBox(height: 32),
@@ -1157,7 +1157,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(24),
-                  child: Center(child: Text('No recent room-charge payments', style: TextStyle(color: Colors.grey))),
+                  child: Center(child: Text('No recent room-charge payments', style: TextStyle(color: MistralColors.muted))),
                 ),
               )
             else
@@ -1174,8 +1174,8 @@ class _DashboardHomeState extends State<_DashboardHome> {
                     final createdAt = pay['created_at']?.toString() ?? '';
                     return ListTile(
                       leading: const CircleAvatar(
-                        backgroundColor: Color(0xFFFFE0B2),
-                        child: Icon(Icons.restaurant, color: Colors.orange),
+                        backgroundColor: MistralColors.bgSoft,
+                        child: Icon(Icons.restaurant, color: MistralColors.orange),
                       ),
                       title: Text('Order #$orderId'),
                       subtitle: Text(createdAt),
@@ -1218,7 +1218,7 @@ class _StatCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                  Text(title, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
                   const SizedBox(height: 4),
                   Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 ],
