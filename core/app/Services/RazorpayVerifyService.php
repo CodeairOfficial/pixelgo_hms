@@ -521,8 +521,10 @@ class RazorpayVerifyService
      * Per-outlet payment setup (no agreement): an outlet with a
      * linked payment owner settles in a single transfer to that
      * owner only (role outlet_owner), with no brand share and no
-     * brand transfer. An outlet with no link keeps the existing
-     * single-owner vendor behaviour below.
+     * brand transfer. With no link, the outlet's own owner is its
+     * payment owner when that owner differs from the booking
+     * vendor; otherwise the single-owner vendor behaviour below
+     * applies unchanged.
      */
     public function buildSplitTransfers(float $payable, ?Owner $vendor, ?int $outletId, int $entityId, array $notes = []): array
     {
@@ -600,9 +602,19 @@ class RazorpayVerifyService
             // outlet settles only to its own linked payment owner —
             // one transfer, no brand share, no brand transfer. An
             // active agreement above always wins over this link.
+            // Shared-owner variant: with no explicit link, the
+            // outlet's own owner is its payment owner — the same
+            // owner the UPI payee already switches to — when it
+            // differs from the booking vendor. Otherwise the vendor
+            // default below applies unchanged.
             $outlet = BusinessOutlet::find($outletId);
-            if ($outlet && !empty($outlet->payment_owner_id)) {
-                $paymentOwner = Owner::find((int) $outlet->payment_owner_id);
+            $paymentOwnerId = $outlet ? (int) ($outlet->payment_owner_id ?: 0) : 0;
+            if (!$paymentOwnerId && $outlet && (int) ($outlet->owner_id ?? 0) > 0
+                && ($vendor === null || (int) $outlet->owner_id !== (int) $vendor->id)) {
+                $paymentOwnerId = (int) $outlet->owner_id;
+            }
+            if ($outlet && $paymentOwnerId > 0) {
+                $paymentOwner = Owner::find($paymentOwnerId);
                 if (!$paymentOwner || (int) ($paymentOwner->parent_id ?? 0) !== 0) {
                     $result['blocked'] = 'The payment setup for this outlet is incomplete. Razorpay checkout is unavailable; please pay by UPI.';
                     return $result;

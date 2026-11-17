@@ -865,4 +865,179 @@ class RazorpayRouteServiceTest extends TestCase
 
         $this->dropOutletPaymentSetup($setup);
     }
+
+    /** Shared-owner variant: the outlet row itself is owned by a different top-level owner than the booking vendor, with no explicit link. */
+    private function makeSharedOwnerOutletSetup(int $suffix, string $operatorKyc = 'activated'): array
+    {
+        // Idempotent: a previous interrupted run may have left rows behind.
+        $stale = Owner::where('username', 'like', 'so_%_' . $suffix)->get();
+        foreach ($stale as $owner) {
+            BusinessOutlet::where('owner_id', $owner->id)->delete();
+            BusinessOutlet::where('payment_owner_id', $owner->id)->update(['payment_owner_id' => null]);
+            $owner->delete();
+        }
+        $vendor = new Owner();
+        $vendor->forceFill([
+            'username' => 'so_vendor_' . $suffix, 'email' => 'so_vendor_' . $suffix . '@test.local',
+            'password' => bcrypt('test'), 'parent_id' => 0,
+            'razorpay_account_id' => 'acc_shared_' . $suffix, 'kyc_status' => 'activated',
+        ]);
+        $vendor->save();
+
+        $operator = new Owner();
+        $operator->forceFill([
+            'username' => 'so_op_' . $suffix, 'email' => 'so_op_' . $suffix . '@test.local',
+            'password' => bcrypt('test'), 'parent_id' => 0,
+            'razorpay_account_id' => 'acc_op_' . $suffix, 'kyc_status' => $operatorKyc,
+        ]);
+        $operator->save();
+
+        $outlet = new BusinessOutlet();
+        $outlet->forceFill([
+            'owner_id' => $operator->id, 'payment_owner_id' => null,
+            'name' => 'Outlet ' . $suffix, 'slug' => 'so-outlet-' . $suffix, 'is_active' => 1,
+        ]);
+        $outlet->save();
+
+        return [$vendor, $operator, $outlet];
+    }
+
+    private function dropSharedOwnerOutletSetup(array $setup): void
+    {
+        [$vendor, $operator, $outlet] = $setup;
+        RazorpayTransfer::where('outlet_id', $outlet->id)->delete();
+        $outlet->delete();
+        $operator->delete();
+        $vendor->delete();
+    }
+
+    public function test_outlet_owner_id_settles_single_transfer_without_link(): void
+    {
+        // Rs 1000 payable, no agreement, no explicit link: platform
+        // fee 10% = 100, vendor amount 900 — one transfer of Rs 900
+        // to the outlet's own owner only, role outlet_owner, no
+        // brand transfer. This is the shared-owner variant: the
+        // booking vendor is the shared owner, the outlet row is
+        // owned by its own operator.
+        $setup = $this->makeSharedOwnerOutletSetup(9201);
+        [$vendor, $operator, $outlet] = $setup;
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->once())
+            ->method('create')
+            ->with($this->callback(function ($params) use ($operator) {
+                return isset($params['transfers']) && count($params['transfers']) === 1
+                    && $params['transfers'][0]['account'] === $operator->razorpay_account_id
+                    && $params['transfers'][0]['amount'] === 90000
+                    && $params['transfers'][0]['notes']['transfer_role'] === 'outlet_owner';
+            }))
+            ->willReturn(['id' => 'order_so_9201', 'amount' => 100000, 'currency' => 'INR']);
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $result = $this->service->createOrderWithSplit([
+            'receipt' => 'booking_9201_test',
+            'amount' => 100000,
+            'currency' => 'INR',
+        ], $vendor, 1000.0, 9201, $mockApi, (int) $outlet->id);
+
+        $this->assertTrue($result['split_attached']);
+        $this->assertEquals(900.0, $result['vendor_amount']);
+        $this->assertEquals(0.0, $result['brand_amount']);
+        $this->assertNull($result['agreement_id']);
+        $this->assertEquals($operator->id, $result['payment_owner_id']);
+
+        $rows = RazorpayTransfer::where('outlet_id', $outlet->id)->orderBy('id')->get();
+        $this->assertCount(1, $rows);
+        $this->assertEquals('outlet_owner', $rows[0]->transfer_role);
+        $this->assertEquals(900.0, (float) $rows[0]->amount);
+        $this->assertEquals($operator->id, (int) $rows[0]->owner_id);
+        $this->assertEquals($operator->razorpay_account_id, $rows[0]->razorpay_account_id);
+        $this->assertNull($rows[0]->franchise_agreement_id);
+
+        $this->dropSharedOwnerOutletSetup($setup);
+    }
+
+    public function test_outlet_owner_id_blocked_when_kyc_pending(): void
+    {
+        // The outlet's own owner is KYC-pending: that outlet alone
+        // blocks Razorpay checkout; no order is created, no money
+        // moves, and nothing falls back to the shared vendor. The
+        // guest is offered UPI instead.
+        $setup = $this->makeSharedOwnerOutletSetup(9202, 'pending');
+        [$vendor, $operator, $outlet] = $setup;
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->never())->method('create');
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $this->expectException(RazorpayVerifyException::class);
+        $this->expectExceptionMessage('not activated for Razorpay');
+
+        try {
+            $this->service->createOrderWithSplit([
+                'receipt' => 'booking_9202_test',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $vendor, 1000.0, 9202, $mockApi, (int) $outlet->id);
+        } finally {
+            $this->assertNull(RazorpayTransfer::where('outlet_id', $outlet->id)->first());
+            $this->dropSharedOwnerOutletSetup($setup);
+        }
+    }
+
+    public function test_explicit_payment_owner_link_wins_over_outlet_owner_id(): void
+    {
+        // Precedence: an explicit link beats the outlet's own owner.
+        // The outlet row is owned by one operator, the link points
+        // at a third owner — the single transfer goes to the linked
+        // owner, nothing goes to the outlet owner.
+        $setup = $this->makeSharedOwnerOutletSetup(9203);
+        [$vendor, $operator, $outlet] = $setup;
+
+        $third = new Owner();
+        Owner::where('email', 'so_third_9203@test.local')->delete();
+        $third->forceFill([
+            'username' => 'so_third_9203', 'email' => 'so_third_9203@test.local',
+            'password' => bcrypt('test'), 'parent_id' => 0,
+            'razorpay_account_id' => 'acc_third_9203', 'kyc_status' => 'activated',
+        ]);
+        $third->save();
+        $outlet->payment_owner_id = $third->id;
+        $outlet->save();
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->once())
+            ->method('create')
+            ->with($this->callback(function ($params) use ($third) {
+                return isset($params['transfers']) && count($params['transfers']) === 1
+                    && $params['transfers'][0]['account'] === $third->razorpay_account_id
+                    && $params['transfers'][0]['amount'] === 90000;
+            }))
+            ->willReturn(['id' => 'order_so_9203', 'amount' => 100000, 'currency' => 'INR']);
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        try {
+            $result = $this->service->createOrderWithSplit([
+                'receipt' => 'booking_9203_test',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $vendor, 1000.0, 9203, $mockApi, (int) $outlet->id);
+
+            $this->assertTrue($result['split_attached']);
+            $this->assertEquals($third->id, $result['payment_owner_id']);
+            $this->assertNull(RazorpayTransfer::where('owner_id', $operator->id)->where('outlet_id', $outlet->id)->first());
+        } finally {
+            RazorpayTransfer::where('outlet_id', $outlet->id)->delete();
+            $outlet->payment_owner_id = null;
+            $outlet->save();
+            $third->delete();
+            $this->dropSharedOwnerOutletSetup($setup);
+        }
+    }
 }
