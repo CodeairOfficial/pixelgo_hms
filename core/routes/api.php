@@ -67,6 +67,16 @@ Route::name('api.')->group(function () {
     // an account. Lands in the same demo_requests table + admin inbox.
     Route::post('demo-request', [\App\Http\Controllers\Api\DemoRequestController::class, 'submit']);
 
+    // ── Phase 8 (A5): vendor self onboarding (public) ──
+    // JSON application + status check; approval stays a one-click
+    // admin step in the existing review queue.
+    Route::controller(\App\Http\Controllers\Api\Public\VendorOnboardingController::class)
+        ->prefix('public/vendor-onboarding')
+        ->group(function () {
+            Route::post('apply', 'apply');
+            Route::get('status', 'status');
+        });
+
     // ── Booking Lookup & Creation API (no auth required for guest checkout) ──
     Route::post('bookings/lookup', [\App\Http\Controllers\Api\BookingLookupController::class, 'lookup']);
     // Group 5: stateless app availability API (daily/hourly/monthly). The

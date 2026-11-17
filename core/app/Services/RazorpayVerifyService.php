@@ -6,6 +6,7 @@ use App\Constants\Status;
 use App\Models\AdminNotification;
 use App\Models\Booking;
 use App\Models\BusinessOutlet;
+use App\Models\CommissionOverride;
 use App\Models\Deposit;
 use App\Models\FranchiseAgreement;
 use App\Models\Owner;
@@ -493,12 +494,20 @@ class RazorpayVerifyService
      * commission. The service defaulted to percentage 10 when the
      * setting was missing while every inline builder read gs() with no
      * default and cut zero. All split callers must use this.
+     * Phase 8 (A5): an active per-vendor / per-outlet override replaces
+     * the global rate — outlet override beats vendor override beats
+     * global. Pass the owner the money settles to, plus the outlet.
      * Returns [platform_fee, vendor_amount] in rupees.
      */
-    public static function commissionFor(float $payable): array
+    public static function commissionFor(float $payable, ?int $ownerId = null, ?int $outletId = null): array
     {
         $commissionType = function_exists('gs') ? (gs('platform_commission_type') ?: 'percentage') : 'percentage';
         $commissionValue = function_exists('gs') ? (float) (gs('platform_commission_value') ?? 10) : 10.0;
+        $override = $ownerId ? CommissionOverride::activeFor($ownerId, $outletId) : null;
+        if ($override) {
+            $commissionType = $override->commission_type;
+            $commissionValue = (float) $override->commission_value;
+        }
         if ($commissionType === 'percentage') {
             $platformFee = round(($payable * $commissionValue) / 100, 2);
         } else {
@@ -565,7 +574,9 @@ class RazorpayVerifyService
                     $result['blocked'] = 'This outlet is not activated for Razorpay payments yet. Please pay by UPI.';
                     return $result;
                 }
-                [$platformFee, $vendorAmount] = self::commissionFor($payable);
+                // Phase 8: the franchisee is the vendor here, so a
+                // franchisee override (not the brand's) sets the fee.
+                [$platformFee, $vendorAmount] = self::commissionFor($payable, $franchisee->id, $outletId);
                 $brandShare = $agreement->commission_type === 'percentage'
                     ? round(($vendorAmount * (float) $agreement->commission_value) / 100, 2)
                     : round((float) $agreement->commission_value, 2);
@@ -629,7 +640,8 @@ class RazorpayVerifyService
                     $result['blocked'] = 'This outlet is not activated for Razorpay payments yet. Please pay by UPI.';
                     return $result;
                 }
-                [$platformFee, $vendorAmount] = self::commissionFor($payable);
+                // Phase 8: the outlet payment owner is the vendor here.
+                [$platformFee, $vendorAmount] = self::commissionFor($payable, $paymentOwner->id, $outletId);
                 if ($vendorAmount > 0) {
                     $result['platform_fee'] = $platformFee;
                     $result['vendor_amount'] = $vendorAmount;
@@ -655,7 +667,8 @@ class RazorpayVerifyService
         // Razorpay checkout (the guest is offered UPI instead) and the
         // vendor share is recorded as a payable row by the caller —
         // never a silent non-split order holding the full amount.
-        [$platformFee, $vendorAmount] = self::commissionFor($payable);
+        // Phase 8: per-vendor / per-outlet override for this vendor.
+        [$platformFee, $vendorAmount] = self::commissionFor($payable, $vendor?->id, $outletId);
         if (!$vendor || empty($vendor->razorpay_account_id)) {
             $result['platform_fee'] = $platformFee;
             $result['vendor_amount'] = $vendorAmount;

@@ -42,11 +42,10 @@ class VendorRequestController extends Controller
     public function approveRequest($id)
     {
         $owner = Owner::ownerRequest()->findOrFail($id);
-        $password = generateStrongPassword();
-
-        $owner->password = Hash::make($password);
-        $owner->status = Status::USER_ACTIVE;
-        $owner->save();
+        // Phase 8: approval provisions the hotel + default outlet, so the
+        // vendor is live in marketplace search once it adds a room type.
+        $provisioned = \App\Services\VendorOnboardingService::approve($owner);
+        $password = $provisioned['password'];
 
         notify($owner, 'OWNER_REQUEST_APPROVED', [
             'email'  => $owner->email,

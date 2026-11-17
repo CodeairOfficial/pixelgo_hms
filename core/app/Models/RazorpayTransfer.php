@@ -15,4 +15,10 @@ class RazorpayTransfer extends Model
     {
         return $this->belongsTo(Owner::class);
     }
+
+    /** Phase 8: the booking this transfer settles (entity id). */
+    public function booking()
+    {
+        return $this->belongsTo(Booking::class);
+    }
 }

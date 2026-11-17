@@ -278,6 +278,22 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::post('{logId}/cancel', 'cancel');
     });
 
+    // Phase 8 (A5): marketplace orders inbox — confirmed bookings
+    // flagged by channel, plus pending booking requests with their
+    // accept / reject actions. Read-only list; accept/reject stay on
+    // the existing booking-request endpoints.
+    Route::controller(\App\Http\Controllers\Api\Owner\MarketplaceInboxController::class)->prefix('marketplace-inbox')->middleware('check.permission:bookings.view')->group(function () {
+        Route::get('', 'index');
+    });
+
+    // Phase 8 (A5): marketplace earnings + payout schedule, read from
+    // the real RazorpayTransfer settlement rows. Withdraw itself stays
+    // on the existing /withdraw flow.
+    Route::controller(\App\Http\Controllers\Api\Owner\EarningsController::class)->middleware('check.permission:finance.view')->group(function () {
+        Route::get('earnings', 'index');
+        Route::get('payout-schedule', 'payoutSchedule');
+    });
+
     // Sprint 8.3 — OTA channel manager triggers (push availability + rates,
     // pull reservations). Backed by ChannelManagerSyncService which uses
     // the active ChannelManagerProvider binding (Null by default).
@@ -286,6 +302,8 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::post('push-availability', 'pushAvailability');
         Route::post('push-rates', 'pushRates');
         Route::post('pull-reservations', 'pullReservations');
+        // Phase 8 (A5): re-run the booking-change sync for one booking.
+        Route::post('sync-booking/{booking}', 'syncBooking');
     });
 
     // Transactions

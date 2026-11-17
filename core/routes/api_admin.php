@@ -108,6 +108,15 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('request/approve/{id}', 'approveRequest');
     });
 
+    // Phase 8 (A5): per-vendor / per-outlet commission overrides.
+    // Admin only (the controller 403s non-admin tokens); every change
+    // writes an audit_logs row.
+    Route::controller('CommissionOverrideController')->prefix('commission-overrides')->group(function () {
+        Route::get('', 'index');
+        Route::post('', 'store');
+        Route::post('{id}/deactivate', 'deactivate');
+    });
+
     // Owner Manager
     Route::controller('ManageOwnersController')->prefix('hotels')->group(function () {
         Route::get('all', 'allOwners');

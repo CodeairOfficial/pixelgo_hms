@@ -430,6 +430,9 @@ class InstantBookingController extends Controller
             $booking->loyalty_discount            = $loyaltyDiscount;
             $booking->idempotency_key             = $key;
             $booking->paid_amount                 = 0;
+            // Phase 8 (A5): flag the channel so the vendor marketplace
+            // inbox picks this booking up.
+            $booking->source_channel              = 'pixelgo_marketplace';
             $booking->status                      = Status::BOOKING_ACTIVE; // 1
             $booking->hold_token                  = $lockedHold->hold_token;
             $booking->price_breakup               = $priceBreakup;

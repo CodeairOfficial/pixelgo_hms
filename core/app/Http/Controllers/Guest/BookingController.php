@@ -271,6 +271,9 @@ class BookingController extends Controller
         $booking->tax_charge = $tax;
         $booking->booking_daily_price = $subtotal;
         $booking->paid_amount = $booking->paid_amount ?? 0;
+        // Phase 8 (A5): flag the channel so the vendor marketplace
+        // inbox picks this booking up.
+        $booking->source_channel = 'pixelgo_website';
         $booking->status = Status::BOOKING_PENDING;
         $booking->booking_type = $bookingType;
         $booking->duration_hours = $durationHours;

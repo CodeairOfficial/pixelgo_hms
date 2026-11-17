@@ -34,10 +34,28 @@ class ChannelManagerController extends Controller
     public function status()
     {
         $provider = $this->sync->provider();
+        $ownerId = getOwnerParentId();
+        $lastSync = \App\Models\ChannelSyncLog::where('owner_id', $ownerId)->latest()->first();
         return responseSuccess('success', ['Channel manager status'], [
             'provider'        => $provider->name(),
             'is_configured'   => $provider->isConfigured(),
+            'last_sync'       => $lastSync ? [
+                'event' => $lastSync->event,
+                'status' => $lastSync->status,
+                'detail' => $lastSync->detail,
+                'at' => $lastSync->created_at,
+            ] : null,
+            'ical_note'       => 'No channel manager configured: availability is served by the public iCal export (2-6 hour OTA lag). No paid provider is signed up by this app.',
         ]);
+    }
+
+    /** Phase 8 (A5): re-run the booking-change sync for one booking. */
+    public function syncBooking(Request $request, $bookingId)
+    {
+        $ownerId = getOwnerParentId();
+        $booking = \App\Models\Booking::where('owner_id', $ownerId)->findOrFail($bookingId);
+        $result = $this->sync->syncForBooking($booking, 'booking.manual_sync');
+        return responseSuccess('success', ['Booking sync complete'], $result);
     }
 
     public function pushAvailability(Request $request)

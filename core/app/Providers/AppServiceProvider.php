@@ -54,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Phase 8 (A5): marketplace bookings change inventory, so the
+        // channel manager sync runs on create and on cancel.
+        Booking::observe(\App\Observers\BookingObserver::class);
         // Map short type aliases used by the polymorphic pricing engine
         // ("room_type", "resort_package", "event_venue") to their model
         // classes. Without this, Laravel stores the FQCN in pricable_type
