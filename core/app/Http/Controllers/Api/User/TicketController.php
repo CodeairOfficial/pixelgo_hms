@@ -154,8 +154,11 @@ class TicketController extends Controller
             return responseError('not_found', 'Ticket not found');
         }
 
+        // whereIn, not where: the subquery returns one id per message on
+        // the ticket, and '=' on a multi-row subquery 500d (1242) on any
+        // ticket with more than one message, i.e. any replied-to ticket.
         $attachment = \App\Models\SupportAttachment::where('id', $attachmentId)
-            ->where('support_message_id', function($query) use ($ticket) {
+            ->whereIn('support_message_id', function($query) use ($ticket) {
                 $query->select('id')
                     ->from('support_messages')
                     ->where('support_ticket_id', $ticket->id);

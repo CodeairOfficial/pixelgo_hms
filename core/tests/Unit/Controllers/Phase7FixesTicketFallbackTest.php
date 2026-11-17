@@ -200,6 +200,12 @@ class Phase7FixesTicketFallbackTest extends TestCase
             ->assertOk()->assertJsonPath('message.error.0', 'File not found');
 
         // Own ticket with a real file on disk: the download succeeds.
+        // Add a second message first: the attachment lookup subquery
+        // returns one id per message, and '=' on a multi-row subquery
+        // 500d (1242) on any replied-to ticket.
+        DB::table('support_messages')->insert([
+            'support_ticket_id' => $this->ticket1Id, 'message' => 'second message',
+        ]);
         $path = getFilePath('ticket');
         $createdDirs = [];
         if (!is_dir($path)) {
