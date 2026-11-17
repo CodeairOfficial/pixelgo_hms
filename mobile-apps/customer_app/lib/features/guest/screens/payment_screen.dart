@@ -227,6 +227,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
             '')
         .toString();
 
+    // Phase 5: when the booking charges through the vendor's OWN
+    // gateway, the vendor is the merchant of record — show the vendor
+    // business name on the checkout sheet, not the guest name.
+    final merchantName = rp['merchant_name']?.toString() ?? '';
     final result = await RazorpayService.launchOnce(
       key: rp['key']?.toString() ?? '',
       orderId: rp['order_id']?.toString() ?? '',
@@ -235,7 +239,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
           : int.tryParse(rp['amount_paise']?.toString() ?? '') ??
               ((amount * 100).toInt()),
       currency: rp['currency']?.toString() ?? 'INR',
-      name: guestName.isNotEmpty ? guestName : 'Hotel Booking',
+      name: merchantName.isNotEmpty
+          ? merchantName
+          : (guestName.isNotEmpty ? guestName : 'Hotel Booking'),
       description: rp['description']?.toString() ?? 'Booking payment',
       contact: guestPhone,
       email: guestEmail,

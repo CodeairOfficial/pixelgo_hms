@@ -17,20 +17,27 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
   Map<String, dynamic> _activity = {};
   List<Map<String, dynamic>> _recent = [];
   String? _outletId;
+  bool _subscriptionActive = true;
   late TabController _tabController;
 
   // Gateway catalog — matches the backend `in:` validation list.
-  // Group 10 (G3): only UPI and bank transfer are real
-  // vendor-configured gateways. The other seven (Razorpay, PayU,
-  // Cashfree, PhonePe, Paytm, CCAvenue, GoKwik) had no backend support
-  // — Razorpay runs on the platform admin keys, and the rest were
-  // never wired to any payment flow — so offering their credential
-  // fields only faked a "gateway configured" state. Razorpay vendor
-  // payouts are configured on the separate Razorpay KYC screen.
+  // UPI and bank transfer are manual rails. Phase 5 adds the
+  // vendor-owned gateways: the vendor links their OWN account and
+  // bookings charge through it. An owned gateway activates only
+  // while the owner holds an active subscription (the commission
+  // model for money that never touches the platform account).
+  // Paytm is not offered: its live aggregator status is unverified.
   final List<Map<String, dynamic>> _availableGateways = const [
     {'key': 'upi', 'title': 'UPI (Intent & QR)', 'fields': ['upi_id', 'merchant_name']},
     {'key': 'bank_transfer', 'title': 'Direct Bank Transfer', 'fields': ['account_name', 'account_number', 'ifsc_code', 'bank_name', 'branch_name']},
+    {'key': 'razorpay', 'title': 'Razorpay (Own Account)', 'fields': ['key_id', 'key_secret', 'webhook_secret'], 'vendor_owned': true},
+    {'key': 'cashfree', 'title': 'Cashfree (Own Account)', 'fields': ['client_id', 'client_secret', 'environment'], 'vendor_owned': true},
+    {'key': 'stripe', 'title': 'Stripe (Own Account)', 'fields': ['publishable_key', 'secret_key', 'webhook_secret'], 'vendor_owned': true},
+    {'key': 'phonepe', 'title': 'PhonePe (Own Account)', 'fields': ['merchant_id', 'salt_key', 'salt_index', 'environment'], 'vendor_owned': true},
+    {'key': 'payu', 'title': 'PayU (Own Account)', 'fields': ['merchant_key', 'merchant_salt', 'environment'], 'vendor_owned': true},
   ];
+
+  static const _vendorOwnedKeys = {'razorpay', 'cashfree', 'stripe', 'phonepe', 'payu'};
 
   @override
   void initState() {
@@ -62,6 +69,7 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
             : {};
         _recent = asMapList(res is Map ? res['recent_activity'] : null);
         _outletId = res is Map ? res['outlet_id']?.toString() : null;
+        _subscriptionActive = res is Map ? res['subscription_active'] == true : true;
         _loading = false;
       });
     } catch (e) {
@@ -88,6 +96,38 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _testConnection(String gatewayKey) async {
+    setState(() => _loading = true);
+    try {
+      final res = await _api.post('/payment-gateways/$gatewayKey/test', {});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(res is Map && res['message'] is List && (res['message'] as List).isNotEmpty
+              ? res['message'].first.toString()
+              : 'Connection test done'),
+        ));
+      }
+      await _fetch();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _unlink(String gatewayKey) async {
+    try {
+      await _api.post('/payment-gateways/$gatewayKey/unlink', {});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gateway unlinked')));
+      }
+      await _fetch();
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
@@ -139,6 +179,9 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
               ? Map<String, dynamic>.from(credsRaw).map((k, v) => MapEntry(k, v?.toString() ?? ''))
               : <String, String>{};
           final isActive = gwData['is_active'] == 1 || gwData['is_active'] == true;
+          final isVendorOwned = _vendorOwnedKeys.contains(gw['key']);
+          final testStatus = gwData['test_status']?.toString();
+          final webhookUrl = gwData['webhook_url']?.toString();
 
           // Activity hint per gateway
           final actRaw = _activity[gw['key']];
@@ -182,13 +225,41 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
                     ? Text('Captured at active outlet: ₹$captured', style: const TextStyle(color: Colors.white60, fontSize: 12))
                     : null,
                 children: [
+                  if (isVendorOwned && !_subscriptionActive)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Text(
+                        'Subscription required to enable this gateway.',
+                        style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
+                      ),
+                    ),
+                  if (isVendorOwned && testStatus != null && testStatus.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Text(
+                        'Connection test: $testStatus',
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ),
+                  if (isVendorOwned && webhookUrl != null && webhookUrl.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Text(
+                        'Webhook URL: $webhookUrl',
+                        style: const TextStyle(color: Colors.white60, fontSize: 11),
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: _GatewayForm(
                       gateway: gw,
                       initialCredentials: credentials,
                       initialActive: isActive,
+                      isVendorOwned: isVendorOwned,
+                      hasSavedRow: gwData.isNotEmpty,
                       onSave: (creds, active) => _update(gw['key'], creds, active),
+                      onTest: isVendorOwned ? () => _testConnection(gw['key']) : null,
+                      onUnlink: isVendorOwned ? () => _unlink(gw['key']) : null,
                     ),
                   )
                 ],
@@ -320,13 +391,21 @@ class _GatewayForm extends StatefulWidget {
   final Map<String, dynamic> gateway;
   final Map<String, String> initialCredentials;
   final bool initialActive;
+  final bool isVendorOwned;
+  final bool hasSavedRow;
   final void Function(Map<String, String>, bool) onSave;
+  final VoidCallback? onTest;
+  final VoidCallback? onUnlink;
 
   const _GatewayForm({
     required this.gateway,
     required this.initialCredentials,
     required this.initialActive,
     required this.onSave,
+    this.isVendorOwned = false,
+    this.hasSavedRow = false,
+    this.onTest,
+    this.onUnlink,
   });
 
   @override
@@ -400,7 +479,7 @@ class _GatewayFormState extends State<_GatewayForm> {
             icon: const Icon(Icons.save),
             label: const Text('Save configuration'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6366F1),
+              backgroundColor: const Color(0xFFFF8204),
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 12),
             ),
@@ -411,6 +490,33 @@ class _GatewayFormState extends State<_GatewayForm> {
             },
           ),
         ),
+        if (widget.isVendorOwned) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (widget.onTest != null)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.cable, size: 18),
+                    label: const Text('Test connection'),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+                    onPressed: widget.onTest,
+                  ),
+                ),
+              if (widget.onTest != null && widget.onUnlink != null && widget.hasSavedRow)
+                const SizedBox(width: 8),
+              if (widget.onUnlink != null && widget.hasSavedRow)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.link_off, size: 18),
+                    label: const Text('Unlink gateway'),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent),
+                    onPressed: widget.onUnlink,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
