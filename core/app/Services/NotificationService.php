@@ -36,6 +36,35 @@ class NotificationService
     }
 
     /**
+     * C8: booking notification with the room number in it. Every booking
+     * notification and confirmation goes through here so a guest or owner
+     * never gets a booking message without a room number. $event is
+     * 'checked_in', 'checked_out', 'confirmed' or 'updated'.
+     */
+    public function notifyBooking(\App\Models\Booking $booking, string $event): bool
+    {
+        $rooms = $booking->roomNumbersText();
+        $roomPart = $rooms !== '' ? ' — Room ' . $rooms : ' — room not assigned yet';
+        $labels = [
+            'checked_in' => 'checked in',
+            'checked_out' => 'checked out',
+            'confirmed' => 'confirmed',
+            'updated' => 'updated',
+        ];
+        $verb = $labels[$event] ?? $event;
+        $title = 'Booking ' . $booking->booking_number . $roomPart;
+        $message = 'Booking ' . $booking->booking_number . ' (' . $verb . ')' . $roomPart
+            . ' — ' . $booking->check_in . ' to ' . $booking->check_out . '.';
+
+        $ok = $this->notifyUser($booking->owner_id, $title, $message);
+        if ($booking->user_id) {
+            $this->notifyGuestUser($booking->user_id, $title, $message);
+        }
+
+        return $ok;
+    }
+
+    /**
      * Send notification to a guest/customer user
      */
     public function notifyGuestUser($userId, $title, $message, $clickUrl = null)

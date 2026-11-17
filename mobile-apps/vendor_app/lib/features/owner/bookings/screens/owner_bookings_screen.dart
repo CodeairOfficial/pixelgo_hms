@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/services/offline_outbox_service.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/widgets/offline_sync_badge.dart';
 import 'booked_rooms_screen.dart';
 import 'extra_services_screen.dart';
 
@@ -198,8 +200,16 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
             return;
           }
           try {
-            await _api.post('/booking/bill-payment/$bookingId', {'amount': amount});
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment saved')));
+            final outcome = await OfflineOutboxService().postOrEnqueue(
+              type: 'billing',
+              endpoint: '/booking/bill-payment/$bookingId',
+              payload: {'amount': amount},
+            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(outcome.queued ? 'No internet - payment queued, will sync when back online' : 'Payment saved'),
+              ));
+            }
             if (mounted) Navigator.pop(context);
             await _fetchBookings();
           } catch (e) {
@@ -221,8 +231,16 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
           );
           if (ok != true) return;
           try {
-            await _api.post('/booking/booking-checkout/$bookingId', {});
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checked out successfully')));
+            final outcome = await OfflineOutboxService().postOrEnqueue(
+              type: 'check_out',
+              endpoint: '/booking/booking-checkout/$bookingId',
+              payload: {},
+            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(outcome.queued ? 'No internet - check-out queued, will sync when back online' : 'Checked out successfully'),
+              ));
+            }
             if (mounted) Navigator.pop(context);
             await _fetchBookings();
           } catch (e) {
@@ -281,6 +299,31 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     ],
                     const SizedBox(height: 8),
                     _buildDetailRow('Booking No.', '#${bookingData['booking_number'] ?? booking['booking_number']}'),
+                    if ((bookingData['reservation_notes'] ?? booking['reservation_notes']) != null &&
+                        (bookingData['reservation_notes'] ?? booking['reservation_notes']).toString().isNotEmpty)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.withOpacity(0.15),
+                          border: Border.all(color: Colors.amber),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.note_alt, color: Colors.amber),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Reservation notes: ${(bookingData['reservation_notes'] ?? booking['reservation_notes']).toString()}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     _buildDetailRow('Total Rooms', '${(bookedRooms is List ? bookedRooms.length : 0)}'),
                     if (bookingData['booking_type'] != null)
                       _buildDetailRow('Booking Type', bookingData['booking_type'].toString().substring(0, 1).toUpperCase() + bookingData['booking_type'].toString().substring(1)),
@@ -383,6 +426,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       appBar: AppBar(
         title: Text('${widget.status.toUpperCase()} Bookings'),
         actions: [
+          const OfflineSyncBadge(),
           IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
         ],
       ),
@@ -776,10 +820,10 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     // If only one room, handover directly
     if (activeRooms.length == 1) {
       try {
-        final res = await _api.post('/booking/key/handover/$bookingId', {});
+        final message = await _handoverKeyOnce(bookingId);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(res['message']?.first ?? 'Key handover successful'), backgroundColor: Colors.green),
+            SnackBar(content: Text(message), backgroundColor: Colors.green),
           );
           Navigator.pop(context);
           _refresh();
@@ -851,10 +895,10 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     if (selected != true) return;
 
     try {
-      final res = await _api.post('/booking/key/handover/$bookingId', {});
+      final message = await _handoverKeyOnce(bookingId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Key handover successful'), backgroundColor: Colors.green),
+          SnackBar(content: Text(message), backgroundColor: Colors.green),
         );
         Navigator.pop(context);
         _refresh();
@@ -866,6 +910,24 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
         );
       }
     }
+  }
+
+  /// C1: check-in goes through the offline outbox. Online it posts
+  /// normally; offline it queues with an idempotency key and syncs later.
+  Future<String> _handoverKeyOnce(int bookingId) async {
+    final outcome = await OfflineOutboxService().postOrEnqueue(
+      type: 'check_in',
+      endpoint: '/booking/key/handover/$bookingId',
+      payload: {},
+    );
+    if (outcome.queued) {
+      return 'No internet - check-in queued, will sync when back online';
+    }
+    final res = outcome.result;
+    if (res is Map && res['message'] is List && (res['message'] as List).isNotEmpty) {
+      return (res['message'] as List).first.toString();
+    }
+    return 'Key handover successful';
   }
 
   Future<void> _addExtraCharge(int bookingId) async {

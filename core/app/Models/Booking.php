@@ -17,7 +17,8 @@ class Booking extends Model
         'booking_type', 'duration_hours', 'duration_days', 'duration_months',
         'grace_period_minutes', 'late_checkout_type', 'waived_off_amount', 'loyalty_notes',
         'cgst_amount', 'sgst_amount', 'igst_amount', 'customer_gstin', 'place_of_supply', 'gst_invoice_number',
-        'hold_token', 'price_breakup', 'cancellation_policy_snapshot'
+        'hold_token', 'price_breakup', 'cancellation_policy_snapshot',
+        'reservation_notes', 'source_channel', 'ota_balance_cleared_at'
     ];
 
     protected $casts = [
@@ -97,6 +98,26 @@ class Booking extends Model
     public function activeBookedRooms()
     {
         return $this->hasMany(BookedRoom::class, 'booking_id')->where('status', Status::ROOM_ACTIVE);
+    }
+
+    /**
+     * C8: room numbers for every booking notification / confirmation.
+     * Returns e.g. "101, 102" from the active booked rooms, or '' when
+     * no room is assigned yet. Notification text must call this so a
+     * guest or owner never gets a booking message without a room number.
+     */
+    public function roomNumbersText(): string
+    {
+        $rooms = $this->activeBookedRooms()->with('room:id,room_number')->get();
+        $numbers = $rooms->map(fn ($br) => $br->room?->room_number)->filter()->unique()->values();
+
+        return $numbers->implode(', ');
+    }
+
+    /** C8: one line the front desk can show above everything else. */
+    public function reservationNotesText(): string
+    {
+        return (string) ($this->reservation_notes ?? '');
     }
 
     public function restaurantOrders()

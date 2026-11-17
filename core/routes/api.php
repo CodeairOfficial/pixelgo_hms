@@ -225,3 +225,15 @@ Route::prefix('v1/mobile')->middleware('auth:sanctum')->group(function () {
     Route::post('/sync-offline-kot', [\App\Http\Controllers\Api\MobileStaffSyncController::class, 'syncOfflineKot']);
     Route::post('/housekeeping-status', [\App\Http\Controllers\Api\MobileStaffSyncController::class, 'updateHousekeepingStatus']);
 });
+
+// Competitor stream C5/C6/C14 public halves (2026-11-17).
+// C5 iCal availability export — the URL a hotel pastes into an OTA extranet.
+Route::get('ical/export/{ownerId}/{roomTypeId?}', [\App\Http\Controllers\Api\Owner\IcalController::class, 'export']);
+// C6 published support SLA for a hotel.
+Route::get('support-sla/{ownerId}', [\App\Http\Controllers\Api\Owner\SupportSlaController::class, 'publicSla']);
+// C14 public feature-request board: file, list, vote.
+Route::controller(\App\Http\Controllers\Api\Owner\FeatureRequestController::class)->prefix('feature-requests')->group(function () {
+    Route::get('', 'board');
+    Route::post('', 'store');
+    Route::post('{id}/vote', 'vote');
+});

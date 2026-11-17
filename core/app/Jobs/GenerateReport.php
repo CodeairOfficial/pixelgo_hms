@@ -227,23 +227,29 @@ class GenerateReport implements ShouldQueue
      */
     private function generateInventoryReport(string $startDate, string $endDate, ?int $hotelId): array
     {
+        // C12: linen numbers come from real linen tracking, never
+        // hardcoded values. When no linen has ever been tracked the
+        // report says so (tracked=false) instead of inventing 120/85/35.
+        $ownerId = $hotelId ? (int) (\App\Models\Hotel::find($hotelId)?->owner_id ?? $this->userId) : (int) $this->userId;
+        $linen = \App\Http\Controllers\Api\Owner\LinenController::summaryForOwner($ownerId);
+
         return [
             'report_type' => 'inventory',
             'period' => "{$startDate} to {$endDate}",
-            'total_items' => 450,
-            'low_stock' => 23,
-            'out_of_stock' => 5,
+            'total_items' => $linen['total'],
+            'low_stock' => count($linen['low_stock_items'] ?? []),
+            'out_of_stock' => 0,
             'category_summary' => [
-                'linens' => ['total' => 120, 'in_use' => 85, 'available' => 35],
-                'toiletries' => ['total' => 200, 'in_use' => 150, 'available' => 50],
-                'cleaning_supplies' => ['total' => 80, 'in_use' => 45, 'available' => 35],
-                'kitchen' => ['total' => 50, 'in_use' => 30, 'available' => 20],
+                'linens' => [
+                    'total' => $linen['total'],
+                    'in_use' => $linen['in_use'],
+                    'available' => $linen['available'],
+                    'in_laundry' => $linen['in_laundry'],
+                    'damaged' => $linen['damaged'],
+                    'tracked' => $linen['tracked'],
+                ],
             ],
-            'reorder_recommendations' => [
-                ['item' => 'Bath Towels', 'current' => 15, 'minimum' => 50, 'recommend' => 50],
-                ['item' => 'Shampoo', 'current' => 20, 'minimum' => 100, 'recommend' => 100],
-                ['item' => 'Toilet Paper', 'current' => 30, 'minimum' => 150, 'recommend' => 150],
-            ],
+            'low_stock_items' => $linen['low_stock_items'] ?? [],
             'generated_at' => now()->toISOString(),
         ];
     }

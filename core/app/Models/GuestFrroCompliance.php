@@ -27,6 +27,18 @@ class GuestFrroCompliance extends Model
         'date_of_arrival_in_india',
         'address_in_home_country',
         'status',
+        'submission_status',
+        'deadline_12h_at',
+        'deadline_24h_at',
+        'submitted_at',
+        'frro_exported_at',
+    ];
+
+    protected $casts = [
+        'deadline_12h_at' => 'datetime',
+        'deadline_24h_at' => 'datetime',
+        'submitted_at' => 'datetime',
+        'frro_exported_at' => 'datetime',
     ];
 
     public function booking()

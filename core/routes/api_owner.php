@@ -21,6 +21,97 @@ Route::middleware(['auth:sanctum'])->prefix('night-audit')->controller(\App\Http
     Route::get('status', 'status');
     Route::post('run', 'run');
     Route::get('history', 'history');
+    Route::get('folio', 'folio');
+});
+
+// Competitor stream C1-C14 (2026-11-17). Main-owner tokens only
+// (owner.api): staff tokens cannot file corrections, run audits, or
+// touch the ledger. Public halves (feature board, iCal export, public
+// support SLA) live in routes/api.php, not here.
+Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
+
+    // C1 offline outbox: batch sync + sync log.
+    Route::controller(\App\Http\Controllers\Api\Owner\OfflineSyncController::class)->prefix('offline-sync')->group(function () {
+        Route::post('', 'sync');
+        Route::get('log', 'log');
+    });
+
+    // C4 group bookings + permissioned corrections.
+    Route::controller(\App\Http\Controllers\Api\Owner\GroupBookingController::class)->prefix('group-bookings')->group(function () {
+        Route::get('', 'index');
+        Route::post('', 'store');
+        Route::get('{id}', 'show');
+        Route::post('{id}/attach-booking', 'attachBooking');
+        Route::delete('{id}/rooms/{roomId}', 'removeRoom');
+        Route::post('{id}/cancel', 'cancel');
+    });
+    Route::controller(\App\Http\Controllers\Api\Owner\BookingCorrectionController::class)->prefix('bookings')->group(function () {
+        Route::post('{id}/change-dates', 'changeDates');
+        Route::post('{id}/correct', 'correct');
+        Route::get('{id}/corrections', 'history');
+    });
+
+    // C9 Form C submission half.
+    Route::controller(\App\Http\Controllers\Api\Owner\FormCController::class)->prefix('form-c')->group(function () {
+        Route::get('', 'index');
+        Route::get('export', 'export');
+        Route::get('{id}', 'show');
+        Route::post('{id}/submit', 'submit');
+        Route::get('{id}/pdf', 'pdf');
+    });
+
+    // C12 linen tracking + blocked-room release + reminders.
+    Route::controller(\App\Http\Controllers\Api\Owner\LinenController::class)->prefix('linen')->group(function () {
+        Route::get('', 'index');
+        Route::post('', 'store');
+        Route::post('{id}/move', 'move');
+        Route::get('{id}/movements', 'movements');
+    });
+    Route::post('blocked-rooms/release', function () {
+        return responseSuccess('blocked_released', ['Expired blocked rooms released'], \App\Services\BlockedRoomService::releaseExpired());
+    });
+    Route::post('reminders/outstanding', function () {
+        return responseSuccess('reminders_sent', ['Outstanding-payment reminders sent'], ['owners' => \App\Services\OutstandingReminderService::run()]);
+    });
+
+    // C8 one-page daily report. C7 7-day room status.
+    Route::get('daily-report', [\App\Http\Controllers\Api\Owner\DailyReportController::class, 'show']);
+    Route::get('room-status/week', [\App\Http\Controllers\Api\Owner\RoomStatusController::class, 'week']);
+
+    // C6 support SLA settings.
+    Route::controller(\App\Http\Controllers\Api\Owner\SupportSlaController::class)->prefix('support-settings')->group(function () {
+        Route::get('', 'show');
+        Route::post('', 'update');
+    });
+
+    // C5 iCal feeds (import/sync management; public export is in api.php).
+    Route::controller(\App\Http\Controllers\Api\Owner\IcalController::class)->prefix('ical')->group(function () {
+        Route::get('feeds', 'index');
+        Route::post('feeds', 'store');
+        Route::post('feeds/{id}/sync', 'sync');
+        Route::delete('feeds/{id}', 'destroy');
+    });
+
+    // C11 one-click full export + booking-history import.
+    Route::controller(\App\Http\Controllers\Api\Owner\DataExportController::class)->prefix('data-export')->group(function () {
+        Route::get('full', 'fullExport');
+        Route::post('import-history', 'importHistory');
+        Route::get('import-history', 'importHistoryList');
+    });
+
+    // C13 light general ledger.
+    Route::controller(\App\Http\Controllers\Api\Owner\LedgerController::class)->prefix('ledger')->group(function () {
+        Route::get('accounts', 'accounts');
+        Route::post('accounts', 'storeAccount');
+        Route::get('entries', 'entries');
+        Route::post('entries', 'storeEntry');
+        Route::get('trial-balance', 'trialBalance');
+        Route::get('profit-loss', 'profitLoss');
+        Route::get('export', 'export');
+    });
+
+    // C14 feature board (filing/voting are public in api.php; status is staff-side).
+    Route::post('feature-requests/{id}/status', [\App\Http\Controllers\Api\Owner\FeatureRequestController::class, 'updateStatus']);
 });
 
 // Changelog & System Updates — accessible by all authenticated users

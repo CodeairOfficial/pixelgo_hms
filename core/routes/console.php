@@ -20,3 +20,6 @@ Schedule::command('price-alerts:evaluate')->hourly();
 Schedule::command('notifications:checkin-reminders')->dailyAt('08:00');
 Schedule::command('domain:verify')->everyFiveMinutes();
 Schedule::command('owner:daily-digest')->dailyAt('07:00');
+Schedule::command('rooms:release-blocked')->hourly();
+Schedule::command('reminders:outstanding')->dailyAt('09:00');
+Schedule::command('ical:sync')->everyTwoHours();

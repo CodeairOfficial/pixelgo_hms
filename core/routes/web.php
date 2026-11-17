@@ -248,6 +248,15 @@ Route::controller(\App\Http\Controllers\SitemapController::class)
         Route::get('/robots.txt',           'robots')->name('robots');
     });
 
+// Competitor stream C3/C10/C11/C14 public pages (2026-11-17).
+Route::controller(\App\Http\Controllers\PublicInfoController::class)->group(function () {
+    Route::get('/pricing', 'pricing')->name('public.pricing');
+    Route::get('/cancel-anytime', 'cancelAnytime')->name('public.cancel_anytime');
+    Route::get('/meta-search', 'metaSearch')->name('public.meta_search');
+    Route::get('/feature-requests', 'featureBoard')->name('public.feature_board');
+    Route::post('/feature-requests', 'fileFeatureRequest')->name('public.feature_request_file');
+});
+
 Route::get('/{key}', [\App\Http\Controllers\MarketingController::class, 'show'])
     ->whereIn('key', [
         'hotel-management',

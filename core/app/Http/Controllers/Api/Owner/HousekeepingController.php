@@ -12,6 +12,7 @@ use App\Models\HousekeepingTaskConsumable;
 use App\Models\HousekeepingTaskChecklist;
 use App\Models\LaundryOrder;
 use App\Models\LaundryOrderItem;
+use App\Services\OfflineSyncService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -179,8 +180,18 @@ class HousekeepingController extends Controller
         $status = $request->status;
         if (!in_array($status, ['pending','in_progress','completed'])) { abort(422); }
         $task = HousekeepingTask::currentOwner()->findOrFail($id);
+        // C1/C7: room-status / housekeeping is last-write-wins. A replayed
+        // offline update under the same key is a duplicate, not a re-apply.
+        $idempotencyKey = (string) $request->input('idempotency_key', '');
+        $ownerId = (int) (auth('sanctum')->user()->id ?? getOwnerParentId());
+        if ($idempotencyKey !== '' && OfflineSyncService::priorResult($ownerId, $idempotencyKey)) {
+            return responseSuccess('duplicate', ['Status already applied under this key'], ['duplicate' => true]);
+        }
         $task->status = $status;
         $task->save();
+        if ($idempotencyKey !== '') {
+            OfflineSyncService::record($ownerId, $idempotencyKey, 'housekeeping', '/housekeeping/status/' . $id, ['status' => $status], 'applied');
+        }
         return responseSuccess('success', ['Status updated']);
     }
 

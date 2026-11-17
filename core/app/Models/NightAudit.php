@@ -26,6 +26,9 @@ class NightAudit extends Model
         'total_revenue',
         'total_tax',
         'total_payments_collected',
+        'folio_posted_total',
+        'variance_amount',
+        'ota_cleared_total',
         'pending_checkouts_count',
         'no_shows_count',
         'performed_by',
@@ -43,6 +46,9 @@ class NightAudit extends Model
         'total_revenue' => 'float',
         'total_tax' => 'float',
         'total_payments_collected' => 'float',
+        'folio_posted_total' => 'float',
+        'variance_amount' => 'float',
+        'ota_cleared_total' => 'float',
         'audit_summary' => 'array',
     ];
 

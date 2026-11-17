@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/services/offline_outbox_service.dart';
+import '../../../../core/widgets/offline_sync_badge.dart';
 
 class HousekeepingTasksScreen extends StatefulWidget {
   const HousekeepingTasksScreen({super.key});
@@ -257,7 +260,15 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Housekeeping Tasks'),
-        actions: _canCreate ? [IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add))] : null,
+        actions: [
+          const OfflineSyncBadge(),
+          IconButton(
+            icon: const Icon(Icons.calendar_view_week),
+            tooltip: '7-day room status',
+            onPressed: () => context.push('/owner/room-status-week'),
+          ),
+          if (_canCreate) IconButton(onPressed: () => _openForm(), icon: const Icon(Icons.add)),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -282,7 +293,14 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
                             icon: const Icon(Icons.play_arrow),
                             onPressed: () async {
                               try {
-                                await _api.post('/housekeeping/requests/${t['id']}/status', {'status': 'in_progress'});
+                                final outcome = await OfflineOutboxService().postOrEnqueue(
+                                  type: 'housekeeping',
+                                  endpoint: '/housekeeping/requests/${t['id']}/status',
+                                  payload: {'status': 'in_progress'},
+                                );
+                                if (outcome.queued && mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No internet - status queued, will sync when back online')));
+                                }
                                 await _fetch();
                               } catch (e) {
                                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -295,7 +313,14 @@ class _HousekeepingTasksScreenState extends State<HousekeepingTasksScreen> {
                               ? null
                               : () async {
                                   try {
-                                    await _api.post('/housekeeping/requests/${t['id']}/status', {'status': 'completed'});
+                                    final outcome = await OfflineOutboxService().postOrEnqueue(
+                                      type: 'housekeeping',
+                                      endpoint: '/housekeeping/requests/${t['id']}/status',
+                                      payload: {'status': 'completed'},
+                                    );
+                                    if (outcome.queued && mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No internet - status queued, will sync when back online')));
+                                    }
                                     await _fetch();
                                   } catch (e) {
                                     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));

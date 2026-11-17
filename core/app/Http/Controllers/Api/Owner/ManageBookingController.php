@@ -10,14 +10,33 @@ use App\Models\BookingActionHistory;
 use App\Models\Deposit;
 use App\Models\PaymentLog;
 use App\Models\UsedExtraService;
+use App\Services\OfflineSyncService;
 use Illuminate\Support\Carbon;
 use PDF;
 
 class ManageBookingController extends Controller
 {
-    public function handoverKey($id)
+    public function handoverKey(Request $request, $id)
     {
         $booking = Booking::currentOwner()->active()->findOrFail($id);
+
+        // C1: offline replay guard — a replayed check-in is a 409 conflict
+        // with the server state, never a second check-in.
+        $idempotencyKey = (string) $request->input('idempotency_key', '');
+        $ownerId = (int) (auth('sanctum')->user()->id ?? getOwnerParentId());
+        if ($idempotencyKey !== '') {
+            $prior = OfflineSyncService::priorResult($ownerId, $idempotencyKey);
+            if ($prior) {
+                return responseSuccess('duplicate', ['Check-in already applied under this key'], ['duplicate' => true]);
+            }
+        }
+        if ($conflict = OfflineSyncService::checkinConflict($booking)) {
+            return response()->json(OfflineSyncService::conflictResponse($conflict, [
+                'booking_id' => $booking->id,
+                'status' => $booking->status,
+                'key_status' => $booking->key_status,
+            ]), 409);
+        }
 
         if ($booking->key_status == Status::ENABLE) {
             return responseError('validation_error', ['Keys have already been given to the guest']);
@@ -36,6 +55,13 @@ class ManageBookingController extends Controller
         $booking->save();
 
         $booking->createActionHistory('key_handover');
+
+        // C8: check-in notification carries the room number.
+        app(\App\Services\NotificationService::class)->notifyBooking($booking->fresh(), 'checked_in');
+
+        if ($idempotencyKey !== '') {
+            OfflineSyncService::record($ownerId, $idempotencyKey, 'check_in', '/booking/key/handover/' . $id, [], 'applied');
+        }
 
         return responseSuccess('success', ['Key handover successfully']);
     }
@@ -118,6 +144,16 @@ class ManageBookingController extends Controller
             'amount' => 'required|numeric|gt:0'
         ]);
 
+        // C1: billing replay guard — same key twice never charges twice.
+        $idempotencyKey = (string) $request->input('idempotency_key', '');
+        $ownerId = (int) (auth('sanctum')->user()->id ?? getOwnerParentId());
+        if ($idempotencyKey !== '') {
+            $prior = OfflineSyncService::priorResult($ownerId, $idempotencyKey);
+            if ($prior) {
+                return responseSuccess('duplicate', ['Payment already applied under this key'], ['duplicate' => true]);
+            }
+        }
+
         $booking = Booking::currentOwner()->findOrFail($id);
         $due     = $booking->total_amount - $booking->paid_amount;
 
@@ -127,10 +163,16 @@ class ManageBookingController extends Controller
         }
 
         if ($due > 0) {
-            return $this->receivePayment($booking, $request->amount);
+            $result = $this->receivePayment($booking, $request->amount);
+        } else {
+            $result = $this->returnPayment($booking, $request->amount);
         }
 
-        return $this->returnPayment($booking, $request->amount);
+        if ($idempotencyKey !== '') {
+            OfflineSyncService::record($ownerId, $idempotencyKey, 'billing', '/booking/payment/' . $id, ['amount' => $request->amount], 'applied');
+        }
+
+        return $result;
     }
 
     public function addExtraCharge(Request $request, $id)
@@ -208,9 +250,29 @@ class ManageBookingController extends Controller
         return responseSuccess('success', ['Data fetched successfully'], ['booking' => $booking, 'totalFare' => $totalFare, 'totalTaxCharge' => $totalTaxCharge, 'canceledFare' => $canceledFare, 'canceledTaxCharge' => $canceledTaxCharge, 'returnedPayments' => $returnedPayments, 'receivedPayments' => $receivedPayments]);
     }
 
-    public function checkOut($id)
+    public function checkOut(Request $request, $id)
     {
-        $booking = Booking::currentOwner()->active()->with('payments')->withSum('usedExtraService', 'total_amount')->findOrFail($id);
+        // NOTE: fetched WITHOUT the active() scope on purpose — a replayed
+        // offline check-out of an already checked-out booking must answer
+        // 409 (conflict, server state wins), not 404.
+        $booking = Booking::currentOwner()->with('payments')->withSum('usedExtraService', 'total_amount')->findOrFail($id);
+
+        // C1: offline replay guard — an already checked-out booking is a
+        // 409 conflict with the server state, never a second check-out.
+        $idempotencyKey = (string) $request->input('idempotency_key', '');
+        $ownerId = (int) (auth('sanctum')->user()->id ?? getOwnerParentId());
+        if ($idempotencyKey !== '') {
+            $prior = OfflineSyncService::priorResult($ownerId, $idempotencyKey);
+            if ($prior) {
+                return responseSuccess('duplicate', ['Check-out already applied under this key'], ['duplicate' => true]);
+            }
+        }
+        if ($conflict = OfflineSyncService::checkoutConflict($booking)) {
+            return response()->json(OfflineSyncService::conflictResponse($conflict, [
+                'booking_id' => $booking->id,
+                'status' => $booking->status,
+            ]), 409);
+        }
 
         if ($booking->check_out > now()->toDateString()) {
             return responseError('validation_error', ['Checkout date for this booking is greater than now']);
@@ -234,6 +296,13 @@ class ManageBookingController extends Controller
         $booking->checked_out_at = now();
 
         $booking->save();
+
+        // C8: check-out notification carries the room number.
+        app(\App\Services\NotificationService::class)->notifyBooking($booking->fresh(), 'checked_out');
+
+        if ($idempotencyKey !== '') {
+            OfflineSyncService::record($ownerId, $idempotencyKey, 'check_out', '/booking/booking-checkout/' . $id, [], 'applied');
+        }
 
         return responseSuccess('success', ['Booking checked out successfully']);
         return redirect()->route('owner.booking.all')->withNotify($notify);
