@@ -12,6 +12,10 @@ Artisan::command('inspire', function () {
 Schedule::command('subscription:auto-renew')->dailyAt('02:00');
 // Group 7 (FA-260): loyalty points expire 12 months after earning.
 Schedule::command('loyalty:expire-points')->dailyAt('03:00');
+// Marketplace (A4): award loyalty for completed stays, daily.
+Schedule::command('loyalty:award-completed-stays')->dailyAt('03:30');
+// Marketplace (A4): evaluate guest price alerts, hourly.
+Schedule::command('price-alerts:evaluate')->hourly();
 // Group 6: check-in reminder (no reminder existed before).
 Schedule::command('notifications:checkin-reminders')->dailyAt('08:00');
 Schedule::command('domain:verify')->everyFiveMinutes();

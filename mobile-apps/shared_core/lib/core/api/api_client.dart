@@ -140,11 +140,33 @@ class ApiClient {
     return _processResponse(response);
   }
 
-  Future<dynamic> postRaw(String path, Map<String, dynamic> data) async {
+  Future<dynamic> postRaw(String path, Map<String, dynamic> data,
+      {Map<String, String>? extraHeaders}) async {
+    final headers = await _getHeaders();
+    if (extraHeaders != null) headers.addAll(extraHeaders);
     final response = await _withTimeout(http.post(
+      Uri.parse('$baseDomain$path'),
+      headers: headers,
+      body: jsonEncode(data),
+    ));
+    return _processResponse(response);
+  }
+
+  /// PATCH with an absolute path (marketplace modify-booking endpoint).
+  Future<dynamic> patchRaw(String path, Map<String, dynamic> data) async {
+    final response = await _withTimeout(http.patch(
       Uri.parse('$baseDomain$path'),
       headers: await _getHeaders(),
       body: jsonEncode(data),
+    ));
+    return _processResponse(response);
+  }
+
+  /// DELETE with an absolute path (marketplace price-alert removal).
+  Future<dynamic> deleteRaw(String path) async {
+    final response = await _withTimeout(http.delete(
+      Uri.parse('$baseDomain$path'),
+      headers: await _getHeaders(),
     ));
     return _processResponse(response);
   }

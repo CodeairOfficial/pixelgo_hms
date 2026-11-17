@@ -7,6 +7,8 @@ use App\Models\Bar\BarCategory;
 use App\Models\Bar\BarTable;
 use App\Models\BarItem;
 use App\Models\BusinessOutlet;
+use App\Models\DiningTableReservation;
+use App\Models\OutletSlot;
 use App\Models\Restaurant\RestaurantCategory;
 use App\Models\Restaurant\RestaurantItem;
 use App\Models\Restaurant\RestaurantTable;
@@ -110,6 +112,52 @@ class DiningApiController extends Controller
 
         return responseSuccess('tables', ['Tables retrieved'], [
             'tables' => $tables,
+        ]);
+    }
+
+    /**
+     * GET /api/public/restaurants/{outletId}/slots?date=YYYY-MM-DD&type=restaurant|bar
+     * A3: outlet time slots with remaining seats for the given date.
+     */
+    public function outletSlots(Request $request, $outletId)
+    {
+        $outlet = BusinessOutlet::find($outletId);
+        if (!$outlet) {
+            return responseError('not_found', ['Outlet not found'], 404);
+        }
+
+        $type = $request->get('type', $outlet->module === 'bar' ? 'bar' : 'restaurant');
+        $date = $request->get('date', now()->toDateString());
+
+        $slots = OutletSlot::where('outlet_id', $outlet->id)
+            ->where('reservation_type', $type)
+            ->active()
+            ->orderBy('slot_start')
+            ->get()
+            ->map(function ($slot) use ($outlet, $date) {
+                $bookedSeats = (int) DiningTableReservation::where('outlet_slot_id', $slot->id)
+                    ->where('reservation_date', $date)
+                    ->whereIn('status', ['pending', 'confirmed', 'seated'])
+                    ->sum('guests_count');
+                $remaining = $slot->seats > 0 ? max(0, $slot->seats - $bookedSeats) : null;
+
+                return [
+                    'id' => $slot->id,
+                    'label' => $slot->label,
+                    'slot_start' => $slot->slot_start,
+                    'slot_end' => $slot->slot_end,
+                    'seats' => (int) $slot->seats,
+                    'seats_booked' => $bookedSeats,
+                    'seats_remaining' => $remaining,
+                    'is_full' => $remaining === 0,
+                ];
+            });
+
+        return responseSuccess('outlet_slots', ['Slots retrieved'], [
+            'outlet_id' => $outlet->id,
+            'date' => $date,
+            'type' => $type,
+            'slots' => $slots,
         ]);
     }
 

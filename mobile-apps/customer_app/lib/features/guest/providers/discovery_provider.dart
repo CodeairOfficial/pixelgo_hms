@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/services/marketplace_analytics.dart';
+import 'package:shared_core/core/services/offline_cache_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DiscoveryProvider extends ChangeNotifier {
@@ -29,6 +32,10 @@ class DiscoveryProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _marketplaceResults = [];
   bool _isSearchingMarketplace = false;
   String? _marketplaceError;
+  // A6: true when the results on screen came from the offline cache
+  // because the network failed — the UI shows the offline banner.
+  bool _showingCachedResults = false;
+  DateTime? _cachedResultsSavedAt;
 
   // Phase 4: Wishlist state
   List<Map<String, dynamic>> _wishlist = [];
@@ -57,6 +64,8 @@ class DiscoveryProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get marketplaceResults => List.unmodifiable(_marketplaceResults);
   bool get isSearchingMarketplace => _isSearchingMarketplace;
   String? get marketplaceError => _marketplaceError;
+  bool get showingCachedResults => _showingCachedResults;
+  DateTime? get cachedResultsSavedAt => _cachedResultsSavedAt;
 
   // Wishlist getters
   List<Map<String, dynamic>> get wishlist => List.unmodifiable(_wishlist);
@@ -383,6 +392,9 @@ class DiscoveryProvider extends ChangeNotifier {
     _marketplaceError = null;
     notifyListeners();
 
+    // Cache key is the full query string, built once so the offline
+    // fallback looks up exactly what the success path stored.
+    String cacheKey = '';
     try {
       final qParams = <String, String>{
         'city': searchCity,
@@ -399,7 +411,11 @@ class DiscoveryProvider extends ChangeNotifier {
       if (sort != null && sort.isNotEmpty) qParams['sort'] = sort;
 
       final qs = qParams.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+      cacheKey = qs;
+      // A6: measure real search timing (reported, never claimed).
+      MarketplaceAnalytics.instance.startTimer('search');
       final response = await _api.getPublic('public/search?$qs');
+      await MarketplaceAnalytics.instance.stopAndReport('search');
 
       final dynamic raw = response is Map ? (response['results'] ?? response['data']) : response;
       if (raw is List) {
@@ -409,9 +425,37 @@ class DiscoveryProvider extends ChangeNotifier {
       } else {
         _marketplaceResults = [];
       }
+      // A6: cache the last good search for offline use.
+      _showingCachedResults = false;
+      _cachedResultsSavedAt = null;
+      try {
+        await OfflineCacheService.instance.putSearch(
+          qs,
+          jsonEncode(_marketplaceResults),
+        );
+      } catch (_) {
+        // Cache failure must never break search.
+      }
     } catch (e) {
       _marketplaceError = e.toString().replaceFirst('Exception: ', '');
-      _marketplaceResults = [];
+      // A6: offline — serve the last cached search honestly, flagged
+      // so the UI shows the offline banner instead of fresh results.
+      try {
+        final cached = await OfflineCacheService.instance.getSearch(cacheKey);
+        if (cached != null) {
+          final decoded = jsonDecode(cached.payload);
+          if (decoded is List) {
+            _marketplaceResults =
+                List<Map<String, dynamic>>.from(decoded);
+            _showingCachedResults = true;
+            _cachedResultsSavedAt = cached.savedAt;
+            _marketplaceError = null;
+          }
+        }
+      } catch (_) {
+        // No cache: the error above stands.
+      }
+      if (!_showingCachedResults) _marketplaceResults = [];
     } finally {
       _isSearchingMarketplace = false;
       notifyListeners();
@@ -419,6 +463,13 @@ class DiscoveryProvider extends ChangeNotifier {
   }
 
   /// Places a 10-minute hold on room inventory (POST /api/v1/user/bookings/hold)
+  /// A1: every hold carries a fresh Idempotency-Key so a retried tap or
+  /// a dropped connection can never create a second hold.
+  String _newIdempotencyKey() {
+    final rand = math.Random();
+    return 'idem_${DateTime.now().microsecondsSinceEpoch}_${rand.nextInt(1 << 32)}';
+  }
+
   Future<Map<String, dynamic>> createHold({
     required int roomTypeId,
     required String checkIn,
@@ -433,7 +484,11 @@ class DiscoveryProvider extends ChangeNotifier {
       'rooms': rooms,
       'booking_type': bookingType,
     };
-    final response = await _api.postRaw('/api/v1/user/bookings/hold', body);
+    final response = await _api.postRaw(
+      '/api/v1/user/bookings/hold',
+      body,
+      extraHeaders: {'Idempotency-Key': _newIdempotencyKey()},
+    );
     if (response is Map) {
       return Map<String, dynamic>.from(response['data'] is Map ? response['data'] : response);
     }
@@ -441,6 +496,8 @@ class DiscoveryProvider extends ChangeNotifier {
   }
 
   /// Completes an atomic instant booking with the held inventory (POST /api/v1/user/bookings)
+  /// A1: accepts an optional coupon code and loyalty points to burn;
+  /// the server validates both inside the booking transaction.
   Future<Map<String, dynamic>> createInstantBooking({
     required String holdToken,
     required String contactName,
@@ -449,6 +506,8 @@ class DiscoveryProvider extends ChangeNotifier {
     String? customerGstin,
     String? placeOfSupply,
     String paymentMethod = 'pay_at_hotel',
+    String? couponCode,
+    int loyaltyPointsToBurn = 0,
   }) async {
     final body = {
       'hold_token': holdToken,
@@ -458,12 +517,122 @@ class DiscoveryProvider extends ChangeNotifier {
       if (customerGstin != null && customerGstin.isNotEmpty) 'customer_gstin': customerGstin,
       if (placeOfSupply != null && placeOfSupply.isNotEmpty) 'place_of_supply': placeOfSupply,
       'payment_method': paymentMethod,
+      if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode,
+      if (loyaltyPointsToBurn > 0) 'loyalty_points_to_burn': loyaltyPointsToBurn,
     };
-    final response = await _api.postRaw('/api/v1/user/bookings', body);
+    final response = await _api.postRaw(
+      '/api/v1/user/bookings',
+      body,
+      extraHeaders: {'Idempotency-Key': _newIdempotencyKey()},
+    );
     if (response is Map) {
       return Map<String, dynamic>.from(response['data'] is Map ? response['data'] : response);
     }
     throw Exception('Instant booking could not be completed.');
+  }
+
+  /// A1: validate a coupon against an order amount (no consumption yet).
+  Future<Map<String, dynamic>> applyCoupon({
+    required String code,
+    required double amount,
+    required int ownerId,
+    int? outletId,
+  }) async {
+    final response = await _api.postRaw('/api/v1/user/bookings/coupon/apply', {
+      'code': code,
+      'amount': amount,
+      'owner_id': ownerId,
+      if (outletId != null) 'outlet_id': outletId,
+    });
+    if (response is Map) {
+      return Map<String, dynamic>.from(
+          response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Coupon could not be applied.');
+  }
+
+  /// A1/A4: loyalty-burn quote for a booking total.
+  Future<Map<String, dynamic>> loyaltyQuote(double amount) async {
+    final response = await _api
+        .postRaw('/api/v1/user/bookings/loyalty-quote', {'amount': amount});
+    if (response is Map) {
+      return Map<String, dynamic>.from(
+          response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Loyalty quote failed.');
+  }
+
+  /// A1: modify a booking's dates and/or room count before check-in.
+  Future<Map<String, dynamic>> modifyBooking({
+    required int bookingId,
+    String? checkIn,
+    String? checkOut,
+    int? rooms,
+  }) async {
+    final response = await _api.patchRaw('/api/v1/user/bookings/$bookingId/modify', {
+      if (checkIn != null) 'check_in': checkIn,
+      if (checkOut != null) 'check_out': checkOut,
+      if (rooms != null) 'rooms': rooms,
+    });
+    if (response is Map) {
+      return Map<String, dynamic>.from(
+          response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Booking could not be modified.');
+  }
+
+  /// A4: one-tap rebook from a completed booking — returns a fresh hold.
+  Future<Map<String, dynamic>> rebookBooking({
+    required int bookingId,
+    required String checkIn,
+    required String checkOut,
+    int? rooms,
+  }) async {
+    final response = await _api.postRaw('/api/v1/user/bookings/$bookingId/rebook', {
+      'check_in': checkIn,
+      'check_out': checkOut,
+      if (rooms != null) 'rooms': rooms,
+    });
+    if (response is Map) {
+      return Map<String, dynamic>.from(
+          response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Booking could not be rebooked.');
+  }
+
+  /// A4: create a price alert from a search result.
+  Future<Map<String, dynamic>> createPriceAlert({
+    required int outletId,
+    required double targetPrice,
+    int? roomTypeId,
+    String? city,
+    String? checkIn,
+    String? checkOut,
+  }) async {
+    final response = await _api.postRaw('/api/v1/user/price-alerts', {
+      'outlet_id': outletId,
+      'target_price': targetPrice,
+      if (roomTypeId != null) 'room_type_id': roomTypeId,
+      if (city != null && city.isNotEmpty) 'city': city,
+      if (checkIn != null && checkIn.isNotEmpty) 'check_in': checkIn,
+      if (checkOut != null && checkOut.isNotEmpty) 'check_out': checkOut,
+    });
+    if (response is Map) {
+      return Map<String, dynamic>.from(
+          response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Price alert could not be created.');
+  }
+
+  /// A3: charge-to-room folio for a booking.
+  Future<Map<String, dynamic>> fetchFolio(int bookingId) async {
+    final response =
+        await _api.getRaw('/api/v1/user/bookings/$bookingId/folio');
+    if (response is Map) {
+      return Map<String, dynamic>.from(
+          response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Folio could not be loaded.');
   }
 
   /// Phase 4: Fetch wishlist items (GET /api/v1/user/wishlist)

@@ -13,16 +13,75 @@ class BanquetBookingScreen extends StatefulWidget {
 }
 
 class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
+  final ApiClient _api = ApiClient();
   DateTime? _selectedDate;
+  DateTime? _endDate;
   String _selectedDuration = 'full_day'; // 'half_day', 'full_day', 'custom'
   int _guestCount = 50;
   double _totalPrice = 0;
   Map<String, dynamic>? _selectedPackage;
+  // A2: packages + live availability from the server.
+  List<dynamic> _packages = [];
+  bool _loadingPackages = false;
+  String? _availabilityMessage;
+  String? _alternativeDate;
+  bool _checkingAvailability = false;
 
   @override
   void initState() {
     super.initState();
     _calculateTotal();
+    _loadPackages();
+  }
+
+  String _dateStr(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _loadPackages() async {
+    final venueId = widget.venue['id'];
+    if (venueId == null) return;
+    setState(() => _loadingPackages = true);
+    try {
+      final res = await _api
+          .getRaw('/api/user/banquets/venues/$venueId/packages');
+      final data = res is Map ? res['data'] : null;
+      if (!mounted) return;
+      setState(() {
+        _packages = data is Map && data['packages'] is List
+            ? List<dynamic>.from(data['packages'])
+            : [];
+        _loadingPackages = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingPackages = false);
+    }
+  }
+
+  Future<void> _checkAvailability(DateTime date) async {
+    final venueId = widget.venue['id'];
+    if (venueId == null) return;
+    setState(() => _checkingAvailability = true);
+    try {
+      final res = await _api.postRaw('/api/user/banquets/check-availability', {
+        'venue_id': venueId,
+        'event_date': _dateStr(date),
+      });
+      final data = res is Map ? res['data'] : null;
+      if (!mounted) return;
+      setState(() {
+        _availabilityMessage = data?['message']?.toString();
+        _alternativeDate = data?['alternative_date']?.toString();
+        _checkingAvailability = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _availabilityMessage = null;
+          _alternativeDate = null;
+          _checkingAvailability = false;
+        });
+      }
+    }
   }
 
   void _calculateTotal() {
@@ -57,7 +116,22 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
     if (picked != null) {
       setState(() {
         _selectedDate = picked;
+        _endDate = null;
       });
+      await _checkAvailability(picked);
+    }
+  }
+
+  Future<void> _selectEndDate(BuildContext context) async {
+    if (_selectedDate == null) return;
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate!.add(const Duration(days: 1)),
+      firstDate: _selectedDate!,
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() => _endDate = picked);
     }
   }
 
@@ -153,6 +227,93 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                         _selectedDate != null
                             ? _selectedDate!.toLocal().toString().split(' ')[0]
                             : 'Select event date',
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // A2: live availability for the picked date, with the next
+            // free date offered when the venue is booked.
+            if (_checkingAvailability)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text('Checking availability…',
+                    style: TextStyle(color: Colors.grey)),
+              ),
+            if (!_checkingAvailability && _availabilityMessage != null) ...[
+              Semantics(
+                label: 'Availability: $_availabilityMessage',
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: _availabilityMessage == 'Available'
+                        ? Colors.green.shade50
+                        : Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _availabilityMessage!,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: _availabilityMessage == 'Available'
+                                ? Colors.green.shade800
+                                : Colors.red.shade800),
+                      ),
+                      if (_alternativeDate != null &&
+                          _availabilityMessage != 'Available') ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: () async {
+                            final alt = DateTime.tryParse(_alternativeDate!);
+                            if (alt == null) return;
+                            setState(() {
+                              _selectedDate = alt;
+                              _endDate = null;
+                            });
+                            await _checkAvailability(alt);
+                          },
+                          child: Text('Use $_alternativeDate instead'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // A2: multi-day end date (optional).
+            const Text(
+              'End Date (multi-day, optional)',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () => _selectEndDate(context),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.calendar_today, color: Colors.blue),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _endDate != null
+                            ? _dateStr(_endDate!)
+                            : 'Same day (single-day event)',
                         style: const TextStyle(fontSize: 16),
                       ),
                     ),
@@ -266,7 +427,16 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 12),
-            ...(widget.venue['packages'] as List? ?? []).map((package) {
+            if (_loadingPackages)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text('Loading packages…',
+                    style: TextStyle(color: Colors.grey)),
+              ),
+            ...(_packages.isNotEmpty
+                    ? _packages
+                    : (widget.venue['packages'] as List? ?? []))
+                .map((package) {
               return Card(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
@@ -346,6 +516,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                   final bookingData = {
                     'venue': widget.venue,
                     'date': _selectedDate,
+                    'endDate': _endDate,
                     'duration': _selectedDuration,
                     'guestCount': _guestCount,
                     'package': _selectedPackage,
@@ -445,28 +616,55 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
         final eventDateStr = eventDate != null
             ? '${eventDate.year}-${eventDate.month.toString().padLeft(2, '0')}-${eventDate.day.toString().padLeft(2, '0')}'
             : null;
+        final endDate = widget.bookingData['endDate'] as DateTime?;
+        final endDateStr = endDate != null
+            ? '${endDate.year}-${endDate.month.toString().padLeft(2, '0')}-${endDate.day.toString().padLeft(2, '0')}'
+            : null;
 
         final requestData = {
           'event_name': widget.bookingData['eventName'] ?? 'Banquet Event',
           'event_type': widget.bookingData['eventType'] ?? 'general',
           'event_date': eventDateStr,
+          if (endDateStr != null) 'end_date': endDateStr,
           'start_time': times.start,
           'end_time': times.end,
           'guest_count': int.tryParse(widget.bookingData['guestCount'].toString()) ?? 50,
           'contact_person': widget.bookingData['contactPerson'] ?? 'Guest',
           'contact_phone': _contactPhoneController.text,
           'venue_id': widget.bookingData['venue']?['id'],
+          if (widget.bookingData['package']?['id'] != null)
+            'package_id': widget.bookingData['package']['id'],
         };
 
-        await _api.postRaw('/api/user/banquets/quick-book', requestData);
+        final response =
+            await _api.postRaw('/api/user/banquets/quick-book', requestData);
 
         if (!mounted) return;
-        // Backend (Api/User/BanquetController::quickBook) creates the
-        // EventBooking in 'pending' state and notifies the vendor — there's
-        // no immediate Razorpay order to launch yet because pricing depends
-        // on the vendor's quotation. So the right hand-off is to take the
-        // guest to their bookings list with a clear "awaiting quotation"
-        // message instead of just popping with a generic snackbar.
+        // A2: the server now returns the real booking number, price
+        // breakup and deep link — land on the dedicated confirmation
+        // screen instead of a generic dialog.
+        final data = response is Map ? response['data'] : null;
+        final bookingNumber =
+            data is Map ? data['booking_number']?.toString() : null;
+        if (bookingNumber != null && bookingNumber.isNotEmpty) {
+          final packageName =
+              data is Map ? data['package_name']?.toString() : null;
+          dynamic totalAmount;
+          if (data is Map) {
+            final breakup = data['price_breakup'];
+            if (breakup is Map) totalAmount = breakup['total_amount'];
+          }
+          context.go('/guest/booking/$bookingNumber', extra: <String, dynamic>{
+            'hotel_name': widget.bookingData['venue']?['name'],
+            'room_type_name': packageName,
+            'check_in': eventDateStr,
+            if (endDateStr != null) 'check_out': endDateStr,
+            'total_amount': totalAmount,
+          });
+          return;
+        }
+        // Fallback: no booking number came back — keep the old
+        // "awaiting quotation" hand-off.
         showDialog(
           context: context,
           barrierDismissible: false,

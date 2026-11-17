@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../providers/discovery_provider.dart';
+import '../../../shared/widgets/offline_banner.dart';
 import 'discovery/location_picker_screen.dart';
 
 /// Instant multi-vendor marketplace search screen backed by GET /api/public/search.
@@ -136,6 +137,36 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
     context.push('/discover/outlet/$outletId');
   }
 
+  /// A4: create a price alert from this search result. The target is
+  /// 10% below the current starting price; the guest is notified when
+  /// the price drops to or below it.
+  Future<void> _createPriceAlert(int outletId, double currentPrice) async {
+    final target = (currentPrice * 0.9).roundToDouble();
+    try {
+      final provider = context.read<DiscoveryProvider>();
+      await provider.createPriceAlert(
+        outletId: outletId,
+        targetPrice: target,
+        city: provider.selectedCity,
+        checkIn: _checkIn != null ? _dateFmt.format(_checkIn!) : null,
+        checkOut: _checkOut != null ? _dateFmt.format(_checkOut!) : null,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(
+                'Price alert set — we will notify you if it drops to ₹${target.toStringAsFixed(0)} or below.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(
+                'Could not set the price alert: ${e.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DiscoveryProvider>();
@@ -168,6 +199,23 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
           ),
         ),
         actions: [
+          // A6: map view with prices on pins.
+          Semantics(
+            button: true,
+            label: 'Show results on a map',
+            child: IconButton(
+              icon: const Icon(Icons.map),
+              tooltip: 'Map view',
+              onPressed: () {
+                final inStr =
+                    _checkIn != null ? _dateFmt.format(_checkIn!) : '';
+                final outStr =
+                    _checkOut != null ? _dateFmt.format(_checkOut!) : '';
+                context.push(
+                    '/discover/map?city=${Uri.encodeComponent(provider.selectedCity)}&check_in=$inStr&check_out=$outStr&guests=$_guests');
+              },
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.tune),
             tooltip: 'Sort options',
@@ -183,6 +231,9 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                 _buildSearchBar(),
                 _buildFilterBar(),
                 _buildVerticalChips(),
+                // A6: honest offline banner when showing cached results.
+                if (provider.showingCachedResults)
+                  OfflineBanner(savedAt: provider.cachedResultsSavedAt),
                 if (provider.isSearchingMarketplace)
                   const LinearProgressIndicator(
                     color: MistralColors.steel950,
@@ -436,18 +487,38 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                           ),
                         ],
                       ),
-                      ElevatedButton(
-                        onPressed: () => _openOutlet(outletId),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: MistralColors.steel950,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        ),
-                        child: Text(
-                          availableRooms > 0 ? 'Book ($availableRooms left)' : 'View Details',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // A4: price alert, created from this search.
+                          Semantics(
+                            button: true,
+                            label: 'Alert me when the price drops for $name',
+                            child: IconButton(
+                              icon: const Icon(Icons.notifications_none, size: 20),
+                              tooltip: 'Price alert',
+                              constraints: const BoxConstraints(
+                                  minWidth: 48, minHeight: 48),
+                              onPressed: startingPrice > 0
+                                  ? () => _createPriceAlert(
+                                      outletId, (startingPrice as num).toDouble())
+                                  : null,
+                            ),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => _openOutlet(outletId),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: MistralColors.steel950,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            child: Text(
+                              availableRooms > 0 ? 'Book ($availableRooms left)' : 'View Details',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

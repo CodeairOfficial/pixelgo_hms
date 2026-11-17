@@ -14,6 +14,87 @@ use Razorpay\Api\Api;
 
 class ResortBookingController extends Controller
 {
+    /**
+     * GET /api/public/resorts/{ownerId}
+     * A2: resort detail for the app — packages with capacity and kids
+     * pricing, plus the resort settings the date picker needs.
+     */
+    public function detail($ownerId)
+    {
+        $owner = Owner::where('status', 1)->findOrFail($ownerId);
+        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
+        if (!in_array('resort', array_map('strtolower', $modes))) {
+            return response()->json(['status' => 'error', 'message' => 'Resort not found'], 404);
+        }
+
+        $packages = ResortPackage::where('owner_id', $ownerId)->where('status', 1)->get()
+            ->map(function ($p) {
+                $p->capacity_effective = $p->capacity > 0 ? (int) $p->capacity : (int) config('marketplace.resort.default_capacity', 10);
+                $p->kids_price_factor_effective = $p->kids_price_factor !== null
+                    ? (float) $p->kids_price_factor
+                    : (float) config('marketplace.resort.kids_price_factor', 0);
+                return $p;
+            });
+        $activities = ResortActivity::where('owner_id', $ownerId)->where('status', 1)->get();
+        $setting = \App\Models\ResortSetting::where('owner_id', $ownerId)->first();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'resort' => $owner,
+                'packages' => $packages,
+                'activities' => $activities,
+                'setting' => $setting,
+                'kids_price_factor_default' => (float) config('marketplace.resort.kids_price_factor', 0),
+            ],
+        ]);
+    }
+
+    /**
+     * GET /api/public/resorts/{ownerId}/availability?package_id=&date=
+     * A2: capacity-aware availability for one package on one date —
+     * remaining guest places after confirmed bookings, plus the
+     * per-night resolved price the date picker shows.
+     */
+    public function availability(Request $request, $ownerId)
+    {
+        $request->validate([
+            'package_id' => 'required|integer|exists:resort_packages,id',
+            'date' => 'required|date|after_or_equal:today',
+        ]);
+
+        $package = ResortPackage::where('owner_id', $ownerId)->where('id', $request->package_id)->where('status', 1)->firstOrFail();
+        $date = \Carbon\Carbon::parse($request->date);
+
+        $capacity = $package->capacity > 0 ? (int) $package->capacity : (int) config('marketplace.resort.default_capacity', 10);
+        $bookedGuests = (int) ResortBooking::where('resort_package_id', $package->id)
+            ->where('date', $date->toDateString())
+            ->whereIn('status', [ResortBooking::CONFIRMED, ResortBooking::CHECKED_IN])
+            ->sum(\Illuminate\Support\Facades\DB::raw('total_adults + total_kids'));
+
+        $resolver = app(\App\Services\PricingResolver::class);
+        $resolved = $resolver->resolveRate((float) $package->price, 'resort_package', (int) $package->id, (int) $ownerId, $date);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'package_id' => $package->id,
+                'package_name' => $package->name,
+                'package_type' => $package->type,
+                'date' => $date->toDateString(),
+                'capacity' => $capacity,
+                'booked_guests' => $bookedGuests,
+                'remaining_places' => max(0, $capacity - $bookedGuests),
+                'is_full' => $bookedGuests >= $capacity,
+                'price_per_adult' => $resolved->finalRate,
+                'price_breakdown' => $resolved->toArray(),
+                'kids_price_factor' => $package->kids_price_factor !== null
+                    ? (float) $package->kids_price_factor
+                    : (float) config('marketplace.resort.kids_price_factor', 0),
+            ],
+        ]);
+    }
+
     public function getResorts()
     {
         $owners = Owner::where('status', 1)->get()->filter(function($owner) {
@@ -31,7 +112,14 @@ class ResortBookingController extends Controller
 
     public function getPackages($ownerId)
     {
-        $packages = ResortPackage::where('owner_id', $ownerId)->where('status', 1)->get();
+        $packages = ResortPackage::where('owner_id', $ownerId)->where('status', 1)->get()
+            ->map(function ($p) {
+                $p->capacity_effective = $p->capacity > 0 ? (int) $p->capacity : (int) config('marketplace.resort.default_capacity', 10);
+                $p->kids_price_factor_effective = $p->kids_price_factor !== null
+                    ? (float) $p->kids_price_factor
+                    : (float) config('marketplace.resort.kids_price_factor', 0);
+                return $p;
+            });
         $activities = ResortActivity::where('owner_id', $ownerId)->where('status', 1)->get();
 
         return response()->json([
@@ -49,6 +137,7 @@ class ResortBookingController extends Controller
             'owner_id' => 'required|integer',
             'resort_package_id' => 'required|integer|exists:resort_packages,id',
             'date' => 'required|date|after_or_equal:today',
+            'checkout_date' => 'nullable|date|after:date',
             'total_adults' => 'required|integer|min:1',
             'total_kids' => 'nullable|integer|min:0',
             'activities' => 'nullable|array',
@@ -61,10 +150,66 @@ class ResortBookingController extends Controller
                                 ->where('status', 1)
                                 ->firstOrFail();
 
-        $totalAmount = $package->price * $request->total_adults;
-        
-        // Kids logic: maybe half price or free? Assume free for now or fixed price. 
-        // We'll keep it simple: package price is per adult.
+        // ── A2: capacity + date validation ────────────────────────
+        $capacity = $package->capacity > 0 ? (int) $package->capacity : (int) config('marketplace.resort.default_capacity', 10);
+        $totalGuests = (int) $request->total_adults + (int) ($request->total_kids ?? 0);
+        if ($totalGuests > $capacity) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "This package takes at most {$capacity} guests; you asked for {$totalGuests}. Please pick a larger package or fewer guests.",
+                'data' => ['capacity' => $capacity, 'requested_guests' => $totalGuests],
+            ], 422);
+        }
+
+        $date = \Carbon\Carbon::parse($request->date);
+        $isOvernight = $package->type === 'overnight';
+        if ($isOvernight && !$request->checkout_date) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Overnight packages need a checkout date.',
+            ], 422);
+        }
+        $checkoutDate = $request->checkout_date ? \Carbon\Carbon::parse($request->checkout_date) : null;
+        $nights = $isOvernight ? max(1, $date->diffInDays($checkoutDate)) : 1;
+
+        // Date capacity: guests already booked (confirmed/checked-in) on
+        // this date must leave room for this party.
+        $bookedGuests = (int) ResortBooking::where('resort_package_id', $package->id)
+            ->where('date', $date->toDateString())
+            ->whereIn('status', [ResortBooking::CONFIRMED, ResortBooking::CHECKED_IN])
+            ->sum(\Illuminate\Support\Facades\DB::raw('total_adults + total_kids'));
+        if ($bookedGuests + $totalGuests > $capacity) {
+            return response()->json([
+                'status' => 'error',
+                'message' => "Only " . max(0, $capacity - $bookedGuests) . " places are left for {$date->toDateString()}. Please pick another date.",
+                'data' => ['capacity' => $capacity, 'remaining_places' => max(0, $capacity - $bookedGuests)],
+            ], 422);
+        }
+
+        // ── A2: per-night pricing through the resolver ────────────
+        // The package price is the per-adult nightly rate; each night is
+        // resolved separately (seasonal / muhurat / demand / discounts)
+        // and summed, so a weekend night prices differently from a
+        // weekday night instead of a flat multiply.
+        $resolver = app(\App\Services\PricingResolver::class);
+        $nightlyRates = [];
+        $perAdultTotal = 0.0;
+        for ($i = 0; $i < $nights; $i++) {
+            $night = $date->copy()->addDays($i);
+            $resolved = $resolver->resolveRate((float) $package->price, 'resort_package', (int) $package->id, (int) $request->owner_id, $night);
+            $nightlyRates[] = ['date' => $night->toDateString(), 'rate' => $resolved->finalRate];
+            $perAdultTotal += $resolved->finalRate;
+        }
+
+        // ── A2: kids pricing ──────────────────────────────────────
+        // Config-driven factor (default 0.0 = free, roadmap §7.20).
+        // A package may override it per package.
+        $kidsFactor = $package->kids_price_factor !== null
+            ? (float) $package->kids_price_factor
+            : (float) config('marketplace.resort.kids_price_factor', 0);
+        $kidsTotal = round((int) ($request->total_kids ?? 0) * $perAdultTotal * $kidsFactor, 2);
+
+        $totalAmount = round((int) $request->total_adults * $perAdultTotal + $kidsTotal, 2);
         
         $activitiesTotal = 0;
         $activitiesData = [];
@@ -96,6 +241,7 @@ class ResortBookingController extends Controller
         $booking->user_id = auth()->id();
         $booking->resort_package_id = $package->id;
         $booking->date = $request->date;
+        $booking->checkout_date = $checkoutDate?->toDateString();
         $booking->total_adults = $request->total_adults;
         $booking->total_kids = $request->total_kids ?? 0;
         $booking->total_amount = $totalAmount;
@@ -193,7 +339,13 @@ class ResortBookingController extends Controller
                 'rzp_order_id' => $rzpOrder->id,
                 'amount' => $totalAmount,
                 'currency' => 'INR',
-                'razorpay_key' => $key
+                'razorpay_key' => $key,
+                'nights' => $nights,
+                'checkout_date' => $checkoutDate?->toDateString(),
+                'nightly_rates' => $nightlyRates,
+                'kids_price_factor' => $kidsFactor,
+                'kids_total' => $kidsTotal,
+                'deep_link' => 'pixelgo://booking/' . $booking->booking_number,
             ]
         ]);
     }

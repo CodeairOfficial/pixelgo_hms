@@ -243,7 +243,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
       final bookingNumber = result['booking_number']?.toString() ?? 'CONFIRMED';
       final totalPaid = result['total_amount'] ?? _priceBreakup?['total_amount'] ?? (widget.fare * _totalRooms * _nights);
 
-      _showSuccessVoucherDialog(bookingNumber, totalPaid);
+      _showSuccessVoucherDialog(bookingNumber, totalPaid, result);
     } catch (e) {
       if (!mounted) return;
       setState(() => _submittingBooking = false);
@@ -256,7 +256,8 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
     }
   }
 
-  void _showSuccessVoucherDialog(String bookingNumber, dynamic totalPaid) {
+  void _showSuccessVoucherDialog(
+      String bookingNumber, dynamic totalPaid, Map<String, dynamic> result) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -352,6 +353,28 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
               context.go('/guest/dashboard');
             },
             child: const Text('Back to Home'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              // A1: dedicated confirmation screen with the real number.
+              context.go(
+                '/guest/booking/$bookingNumber',
+                extra: <String, dynamic>{
+                  'hotel_name': result['hotel_name'],
+                  'room_type_name': result['room_type_name'],
+                  'check_in': result['check_in'],
+                  'check_out': result['check_out'],
+                  'nights': result['nights'],
+                  'total_amount': result['total_amount'] ?? totalPaid,
+                },
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MistralColors.steel950,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('View confirmation'),
           ),
           ElevatedButton(
             onPressed: () {

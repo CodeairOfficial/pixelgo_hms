@@ -160,6 +160,22 @@ class MarketplaceSearchController extends Controller
             usort($results, fn($a, $b) => ($b['rating'] ?? 0) <=> ($a['rating'] ?? 0));
         }
 
+        // A6: analytics — every search is a funnel event; an empty result
+        // set is a no-result search (the feed for the summary endpoint).
+        $analytics = app(\App\Services\MarketplaceAnalyticsService::class);
+        $analytics->record(
+            \App\Models\MarketplaceAnalyticsEvent::EVENT_SEARCH,
+            auth('sanctum')->id(),
+            ['city' => $city, 'vertical' => $module, 'results' => count($results), 'guests' => $guests]
+        );
+        if (empty($results)) {
+            $analytics->record(
+                \App\Models\MarketplaceAnalyticsEvent::EVENT_SEARCH_NO_RESULT,
+                auth('sanctum')->id(),
+                ['city' => $city, 'vertical' => $module]
+            );
+        }
+
         // Pagination
         $total = count($results);
         $page = max(1, (int) $request->get('page', 1));

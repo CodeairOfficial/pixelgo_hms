@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
@@ -166,6 +167,107 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Cancel failed: $e')));
+      }
+    }
+  }
+
+  /// A4: one-tap rebook from a completed booking. Picks new dates
+  /// (default: the same stay one week later), creates a fresh hold
+  /// through POST /api/v1/user/bookings/{id}/rebook, then confirms it
+  /// with the original contact details and lands on the confirmation
+  /// screen with the new real booking number.
+  Future<void> _rebookBooking(dynamic booking) async {
+    final bookingId = (booking['id'] as num?)?.toInt() ?? 0;
+    if (bookingId <= 0) return;
+    final oldIn = DateTime.tryParse((booking['check_in'] ?? '').toString());
+    final oldOut = DateTime.tryParse((booking['check_out'] ?? '').toString());
+    final now = DateTime.now();
+    final initialRange = (oldIn != null && oldOut != null)
+        ? DateTimeRange(
+            start: oldIn.add(const Duration(days: 7)),
+            end: oldOut.add(const Duration(days: 7)))
+        : DateTimeRange(start: now.add(const Duration(days: 7)), end: now.add(const Duration(days: 8)));
+
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      initialDateRange: initialRange,
+    );
+    if (picked == null || !mounted) return;
+
+    final fmt = (DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    try {
+      final provider = context.read<DiscoveryProvider>();
+      final hold = await provider.rebookBooking(
+        bookingId: bookingId,
+        checkIn: fmt(picked.start),
+        checkOut: fmt(picked.end),
+      );
+      final holdToken = hold['hold_token']?.toString();
+      if (holdToken == null || holdToken.isEmpty) {
+        throw Exception('No hold was created for the new dates.');
+      }
+      final total = hold['price_breakup']?['total_amount']?.toString() ?? '';
+      if (!mounted) return;
+
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Room held for 10 minutes'),
+          content: Text(
+              'Your room is held for ${fmt(picked.start)} to ${fmt(picked.end)}${total.isNotEmpty ? ' — total ₹$total' : ''}. Confirm to book it.'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Confirm booking')),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+
+      // Original contact details from the booking detail endpoint.
+      final detailRes = await _api.get('/booking/detail/$bookingId');
+      final detail = detailRes is Map ? (detailRes['booking'] ?? {}) : {};
+      final contact = detail is Map ? (detail['contact_info'] ?? {}) : {};
+      final name = (contact is Map ? contact['name']?.toString() : null) ?? '';
+      final email = (contact is Map ? contact['email']?.toString() : null) ?? '';
+      final mobile = (contact is Map ? contact['mobile']?.toString() : null) ?? '';
+      if (name.isEmpty || mobile.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text(
+                  'Your original contact details are missing — please rebook from the property page.')));
+        }
+        return;
+      }
+
+      final result = await provider.createInstantBooking(
+        holdToken: holdToken,
+        contactName: name,
+        contactNumber: mobile,
+        contactEmail: email.isEmpty ? null : email,
+      );
+      if (!mounted) return;
+      final number = result['booking_number']?.toString() ?? '';
+      context.go('/guest/booking/$number', extra: <String, dynamic>{
+        'hotel_name': result['hotel_name'],
+        'room_type_name': result['room_type_name'],
+        'check_in': result['check_in'],
+        'check_out': result['check_out'],
+        'nights': result['nights'],
+        'total_amount': result['total_amount'],
+      });
+      _fetch();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Rebook failed: ${e.toString().replaceFirst('Exception: ', '')}')));
       }
     }
   }
@@ -371,6 +473,24 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            // A4: one-tap rebook from a completed booking.
+                            Semantics(
+                              button: true,
+                              label: 'Book this stay again for new dates',
+                              child: OutlinedButton.icon(
+                                onPressed: () => _rebookBooking(b),
+                                icon: const Icon(Icons.replay, size: 16),
+                                label: const Text('Rebook',
+                                    style: TextStyle(fontSize: 12)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                  minimumSize:
+                                      const Size(0, 48),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),

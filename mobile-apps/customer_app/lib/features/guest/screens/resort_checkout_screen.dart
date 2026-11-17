@@ -17,10 +17,48 @@ class ResortCheckoutScreen extends StatefulWidget {
 class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
   final ApiClient _api = ApiClient();
   DateTime? _selectedDate;
+  DateTime? _checkoutDate;
   int _adults = 1;
   int _kids = 0;
   final Map<int, int> _selectedActivities = {}; // activity_id -> qty
   bool _isSubmitting = false;
+  // A2: capacity-aware availability for the picked date.
+  int? _remainingPlaces;
+  int? _capacity;
+  double? _pricePerAdult;
+  bool _checkingAvailability = false;
+
+  bool get _isOvernight => widget.package['type']?.toString() == 'overnight';
+  int get _totalGuests => _adults + _kids;
+
+  String _dateStr(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _checkAvailability() async {
+    if (_selectedDate == null) return;
+    setState(() => _checkingAvailability = true);
+    try {
+      final res = await _api.getPublic(
+          'public/resorts/${widget.ownerId}/availability?package_id=${widget.package['id']}&date=${_dateStr(_selectedDate!)}');
+      final data = res is Map ? res['data'] : null;
+      if (!mounted) return;
+      setState(() {
+        _remainingPlaces = (data?['remaining_places'] as num?)?.toInt();
+        _capacity = (data?['capacity'] as num?)?.toInt();
+        _pricePerAdult = (data?['price_per_adult'] as num?)?.toDouble();
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _remainingPlaces = null;
+          _capacity = null;
+          _pricePerAdult = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _checkingAvailability = false);
+    }
+  }
 
   void _selectDate(BuildContext context) async {
     final picked = await showDatePicker(
@@ -39,12 +77,59 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
+      await _checkAvailability();
+    }
+  }
+
+  void _selectCheckoutDate(BuildContext context) async {
+    if (_selectedDate == null) return;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate!.add(const Duration(days: 1)),
+      firstDate: _selectedDate!.add(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(primary: Colors.teal),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() => _checkoutDate = picked);
     }
   }
 
   void _submitBooking() async {
     if (_selectedDate == null) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a date')));
+      return;
+    }
+    if (_isOvernight && _checkoutDate == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Overnight packages need a checkout date')));
+      }
+      return;
+    }
+    // A2: capacity-aware guard — the server re-checks, this stops a
+    // doomed submit early with a clear message.
+    if (_capacity != null && _totalGuests > _capacity!) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                'This package takes at most $_capacity guests; you have $_totalGuests.')));
+      }
+      return;
+    }
+    if (_remainingPlaces != null && _totalGuests > _remainingPlaces!) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(
+                'Only $_remainingPlaces places are left on ${_dateStr(_selectedDate!)}. Please pick another date.')));
+      }
       return;
     }
 
@@ -60,6 +145,8 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
         'owner_id': widget.ownerId,
         'resort_package_id': widget.package['id'],
         'date': _selectedDate!.toIso8601String().split('T')[0],
+        if (_isOvernight && _checkoutDate != null)
+          'checkout_date': _checkoutDate!.toIso8601String().split('T')[0],
         'total_adults': _adults,
         'total_kids': _kids,
         'activities': activitiesList,
@@ -118,7 +205,19 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                 backgroundColor: Colors.green,
               ),
             );
-            context.go('/guest/bookings');
+            // A1/A2: land on the dedicated confirmation screen with the
+            // real resort booking number.
+            final bookingNumber = booking['booking_number']?.toString() ?? '';
+            if (bookingNumber.isNotEmpty) {
+              context.go('/guest/booking/$bookingNumber', extra: <String, dynamic>{
+                'hotel_name': widget.package['name'],
+                'check_in': _dateStr(_selectedDate!),
+                if (_checkoutDate != null) 'check_out': _dateStr(_checkoutDate!),
+                'total_amount': amount,
+              });
+            } else {
+              context.go('/guest/bookings');
+            }
           } catch (e) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
@@ -152,7 +251,15 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
   }
 
   double _calculateTotal() {
-    double total = (double.tryParse(widget.package['price'].toString()) ?? 0) * _adults;
+    // A2: per-night resolved price when the availability check returned
+    // one; otherwise the package list price. Kids are free by default
+    // (config marketplace.resort.kids_price_factor = 0).
+    final perAdult = _pricePerAdult ??
+        (double.tryParse(widget.package['price'].toString()) ?? 0);
+    final nights = _isOvernight && _checkoutDate != null && _selectedDate != null
+        ? _checkoutDate!.difference(_selectedDate!).inDays.clamp(1, 365)
+        : 1;
+    double total = perAdult * _adults * nights;
     _selectedActivities.forEach((id, qty) {
       if (qty > 0) {
         final act = widget.activities.firstWhere((a) => a['id'] == id);
@@ -181,6 +288,11 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                   Text(widget.package['name'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
                   Text('Price: ₹${widget.package['price']} per adult', style: const TextStyle(fontSize: 16, color: Colors.teal)),
+                  if (_capacity != null)
+                    Text('Capacity: $_capacity guests per day',
+                        style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                  const Text('Kids stay free (package default)',
+                      style: TextStyle(fontSize: 13, color: Colors.black54)),
                   const Divider(height: 40),
 
                   // Date Selection
@@ -203,6 +315,65 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
                       ),
                     ),
                   ),
+                  // A2: capacity-aware availability for the picked date.
+                  if (_checkingAvailability)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text('Checking availability…',
+                          style: TextStyle(fontSize: 13, color: Colors.black54)),
+                    ),
+                  if (!_checkingAvailability && _remainingPlaces != null) ...[
+                    const SizedBox(height: 8),
+                    Semantics(
+                      label: _remainingPlaces! > 0
+                          ? '$_remainingPlaces places left on this date'
+                          : 'Fully booked on this date',
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _remainingPlaces! > 0
+                              ? Colors.green.shade50
+                              : Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          _remainingPlaces! > 0
+                              ? '$_remainingPlaces of $_capacity places left on ${_dateStr(_selectedDate!)}'
+                              : 'Fully booked on ${_dateStr(_selectedDate!)} — please pick another date.',
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: _remainingPlaces! > 0
+                                  ? Colors.green.shade800
+                                  : Colors.red.shade800),
+                        ),
+                      ),
+                    ),
+                  ],
+                  // A2: checkout date for overnight packages.
+                  if (_isOvernight) ...[
+                    const SizedBox(height: 20),
+                    const Text('Checkout Date', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    InkWell(
+                      onTap: () => _selectCheckoutDate(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(_checkoutDate == null ? 'Choose checkout date' : _dateStr(_checkoutDate!), style: const TextStyle(fontSize: 16)),
+                            const Icon(Icons.calendar_today, color: Colors.teal),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
 
                   // Guests Selection

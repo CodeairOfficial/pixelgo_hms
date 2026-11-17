@@ -30,6 +30,7 @@ class DiningTableReservation extends Model
         'time_slot',
         'special_requests',
         'status',
+        'outlet_slot_id', 'age_confirmed', 'date_of_birth',
     ];
 
     protected $casts = [

@@ -54,6 +54,12 @@ Route::name('api.')->group(function () {
             Route::get('bars/{outletId}/menu', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barMenu']);
             Route::get('restaurants/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'restaurantTables']);
             Route::get('bars/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barTables']);
+            // Marketplace phase 2 (A3): outlet time slots with remaining seats.
+            Route::get('restaurants/{outletId}/slots', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'outletSlots']);
+            Route::get('bars/{outletId}/slots', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'outletSlots']);
+            // Marketplace phase 2 (A2): resort detail + capacity-aware availability.
+            Route::get('resorts/{ownerId}', [\App\Http\Controllers\Api\ResortBookingController::class, 'detail']);
+            Route::get('resorts/{ownerId}/availability', [\App\Http\Controllers\Api\ResortBookingController::class, 'availability']);
         });
 
     // ── Demo request (public; mirrors POST /demo-request web) ──

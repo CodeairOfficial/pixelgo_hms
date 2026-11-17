@@ -5,6 +5,9 @@ import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
 import '../../features/auth/screens/forgot_password_screen.dart';
 import '../../features/auth/screens/verification_screen.dart';
+import '../../features/guest/screens/booking_confirmation_screen.dart';
+import '../../features/guest/screens/discovery/map_view_screen.dart';
+import '../../features/guest/screens/offer_screen.dart';
 import '../../features/guest/screens/guest_main_navigation.dart';
 import '../../features/guest/screens/guest_search_screen.dart';
 import '../../features/guest/screens/booking_request_screen.dart';
@@ -32,7 +35,9 @@ final router = GoRouter(
     final loc = state.matchedLocation;
 
     final isAuthPage = loc == '/login' || loc == '/register' || loc == '/forgot-password';
-    final isGuestOk = loc.startsWith('/discover') || loc.startsWith('/guest');
+    final isGuestOk = loc.startsWith('/discover') ||
+        loc.startsWith('/guest') ||
+        loc.startsWith('/offer');
     final isVerifyPage = loc == '/verify';
 
     // Verification flow: a signed-in guest who still needs profile/email/
@@ -82,6 +87,28 @@ final router = GoRouter(
       builder: (context, state) {
         final id = int.tryParse(state.pathParameters['id'] ?? '0') ?? 0;
         return OutletDetailScreen(outletId: id);
+      },
+    ),
+    // A6: map view with prices on pins (pixelgo://property deep links
+    // land on /discover/outlet/:id; the map is the visual companion).
+    GoRoute(
+      path: '/discover/map',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return MapViewScreen(
+          city: q['city'] ?? '',
+          checkIn: q['check_in'] ?? '',
+          checkOut: q['check_out'] ?? '',
+          guests: int.tryParse(q['guests'] ?? '1') ?? 1,
+        );
+      },
+    ),
+    // A6: offer deep link — pixelgo://offer/<code>.
+    GoRoute(
+      path: '/offer/:code',
+      builder: (context, state) {
+        final code = state.pathParameters['code'] ?? '';
+        return OfferScreen(code: code);
       },
     ),
 
@@ -155,6 +182,19 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/bookings',
       builder: (context, state) => const GuestBookingsScreen(),
+    ),
+    // A1: dedicated confirmation screen with the real booking number.
+    // Deep link: pixelgo://booking/<number>.
+    GoRoute(
+      path: '/guest/booking/:number',
+      builder: (context, state) {
+        final number = state.pathParameters['number'] ?? '';
+        final extra = state.extra as Map<String, dynamic>?;
+        return BookingConfirmationScreen(
+          bookingNumber: number,
+          summary: extra ?? {},
+        );
+      },
     ),
     GoRoute(
       path: '/guest/my-stay',

@@ -13,8 +13,127 @@ use Illuminate\Support\Str;
 
 class LoyaltyService
 {
+    // Roadmap §7.22 recommended defaults, now config-driven
+    // (config/marketplace.php `loyalty`): 1 point per Rs 100 on completed
+    // stays, burn capped at 10% of the booking total, points expire
+    // after 12 months. Constants remain as fallbacks only.
     const EARN_RATE = 100;
     const POINTS_VALIDITY_MONTHS = 12;
+    const BURN_CAP_PERCENT = 10;
+    const POINT_VALUE_RS = 1;
+
+    public static function earnRate(): int
+    {
+        return (int) config('marketplace.loyalty.earn_per_rupees', self::EARN_RATE);
+    }
+
+    public static function validityMonths(): int
+    {
+        return (int) config('marketplace.loyalty.expiry_months', self::POINTS_VALIDITY_MONTHS);
+    }
+
+    public static function burnCapPercent(): float
+    {
+        return (float) config('marketplace.loyalty.burn_cap_percent', self::BURN_CAP_PERCENT);
+    }
+
+    public static function pointValueRs(): float
+    {
+        return (float) config('marketplace.loyalty.point_value_rs', self::POINT_VALUE_RS);
+    }
+
+    /**
+     * A4: quote a loyalty burn at checkout. Returns the points the guest
+     * may burn (limited by balance AND by the burn cap on the total) and
+     * the rupee discount that burn is worth. 1 point = point_value_rs.
+     */
+    public static function quoteBurn(?User $user, float $totalAmount): array
+    {
+        $available = (int) ($user?->available_loyalty_points ?? 0);
+        $capValue = round(max(0, $totalAmount) * self::burnCapPercent() / 100, 2);
+        $pointValue = self::pointValueRs();
+        $maxByCap = $pointValue > 0 ? (int) floor($capValue / $pointValue) : 0;
+        $burnable = max(0, min($available, $maxByCap));
+
+        return [
+            'available_points' => $available,
+            'max_burnable_points' => $burnable,
+            'burn_cap_percent' => self::burnCapPercent(),
+            'burn_cap_value' => $capValue,
+            'point_value_rs' => $pointValue,
+            'discount_for_max_burn' => round($burnable * $pointValue, 2),
+        ];
+    }
+
+    /**
+     * A4: burn points at checkout, inside the caller's transaction.
+     * Throws when the request exceeds the balance or the burn cap.
+     * Returns the rupee discount applied.
+     */
+    public function burnAtCheckout(
+        User $user,
+        int $points,
+        float $totalAmount,
+        string $description,
+        ?int $ownerId = null,
+        ?int $hotelId = null,
+        ?int $outletId = null
+    ): float {
+        $quote = self::quoteBurn($user, $totalAmount);
+        if ($points <= 0) {
+            return 0.0;
+        }
+        if ($points > $quote['available_points']) {
+            throw new \InvalidArgumentException('Not enough loyalty points available.');
+        }
+        if ($points > $quote['max_burnable_points']) {
+            throw new \InvalidArgumentException(
+                'Loyalty burn is capped at ' . self::burnCapPercent() . '% of the booking total (max ' . $quote['max_burnable_points'] . ' points).'
+            );
+        }
+
+        $this->redeemPoints($user, $points, $description, $ownerId, $hotelId, $outletId);
+
+        return round($points * self::pointValueRs(), 2);
+    }
+
+    /**
+     * A4: earn on a completed stay. Awards 1 point per earn-rate rupees
+     * of the amount actually paid, once per booking (loyalty_awarded_at
+     * stamp). Called by the `loyalty:award-completed-stays` command for
+     * bookings that reached CHECKOUT; there is no front-desk hook in
+     * marketplace scope, so the command is the award path.
+     */
+    public function awardForCompletedBooking(\App\Models\Booking $booking): ?LoyaltyPointHistory
+    {
+        if ((int) $booking->status !== \App\Constants\Status::BOOKING_CHECKOUT) {
+            return null;
+        }
+        if ($booking->loyalty_awarded_at) {
+            return null;
+        }
+        $user = $booking->user_id ? User::find($booking->user_id) : null;
+        $paid = (float) ($booking->paid_amount ?: 0);
+        if (!$user || $paid <= 0) {
+            return null;
+        }
+
+        $history = $this->award(
+            $user,
+            $paid,
+            'Stay completed — booking ' . ($booking->booking_number ?? ('#' . $booking->id)),
+            null,
+            $booking->owner_id ?: null,
+            $booking->hotel_id ?: null,
+            $booking->outlet_id ?: null
+        );
+
+        if ($history) {
+            $booking->update(['loyalty_awarded_at' => now()]);
+        }
+
+        return $history;
+    }
 
     // Group 7: the ONE tier scale for the whole app. userInfo (FA-173) and
     // the loyalty screen (FA-449) both read it from here; no second scale
@@ -160,7 +279,7 @@ class LoyaltyService
             return null;
         }
 
-        $points = (int) floor($amount / self::EARN_RATE);
+        $points = (int) floor($amount / self::earnRate());
         if ($points <= 0) {
             return null;
         }
@@ -175,7 +294,7 @@ class LoyaltyService
                 'points' => $points,
                 'type' => 'earned',
                 'description' => $description,
-                'expires_at' => $expiresAt ?: now()->addMonths(self::POINTS_VALIDITY_MONTHS),
+                'expires_at' => $expiresAt ?: now()->addMonths(self::validityMonths()),
             ];
             if ($ownerId && Schema::hasColumn('loyalty_point_histories', 'owner_id')) {
                 $payload['owner_id'] = $ownerId;

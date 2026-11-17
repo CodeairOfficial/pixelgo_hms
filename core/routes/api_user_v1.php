@@ -86,6 +86,29 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::post('bars/{outletId}/orders', 'placeBarOrder');
     });
 
+    // Marketplace phase 2 (A1/A4): modify + rebook a hotel booking,
+    // coupon apply, loyalty-burn quote, charge-to-room folio.
+    Route::controller(\App\Http\Controllers\Api\User\InstantBookingController::class)->prefix('bookings')->group(function () {
+        Route::post('coupon/apply', 'applyCoupon');
+        Route::post('loyalty-quote', 'loyaltyQuote');
+        Route::patch('{id}/modify', 'modify');
+        Route::post('{id}/rebook', 'rebook');
+    });
+    Route::get('bookings/{id}/folio', [\App\Http\Controllers\Api\User\MarketplaceController::class, 'folio']);
+
+    // Marketplace phase 2 (A4): guest price alerts.
+    Route::controller(\App\Http\Controllers\Api\User\PriceAlertController::class)->prefix('price-alerts')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::delete('/{id}', 'destroy');
+    });
+
+    // Marketplace phase 2 (A6): funnel analytics (client events + summary).
+    Route::controller(\App\Http\Controllers\Api\User\MarketplaceAnalyticsController::class)->prefix('marketplace/analytics')->group(function () {
+        Route::post('events', 'recordEvent');
+        Route::get('summary', 'summary');
+    });
+
     // Payments — REMOVED (gate 2026-11-12): Api\User\PaymentController used
     // App\Models\Payment, which does not exist (no model, no payments table),
     // so every route under /payments 500d. No caller in either app.
