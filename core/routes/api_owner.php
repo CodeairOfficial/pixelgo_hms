@@ -41,12 +41,29 @@ Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
 
     // C4 group bookings + permissioned corrections.
     Route::controller(\App\Http\Controllers\Api\Owner\GroupBookingController::class)->prefix('group-bookings')->group(function () {
+        Route::get('report', 'report');
         Route::get('', 'index');
         Route::post('', 'store');
         Route::get('{id}', 'show');
+        Route::put('{id}', 'update');
         Route::post('{id}/attach-booking', 'attachBooking');
         Route::delete('{id}/rooms/{roomId}', 'removeRoom');
         Route::post('{id}/cancel', 'cancel');
+        Route::post('{id}/rooms/{roomId}/change-dates', 'changeRoomDates');
+        Route::post('{id}/rooms/{roomId}/guest-name', 'updateGuestName');
+        Route::post('{id}/sync-to-bookings', 'syncToBookings');
+        Route::post('{id}/folio-charge', 'folioCharge');
+        Route::post('{id}/payments', 'recordPayment');
+        Route::get('{id}/folio', 'folio');
+        Route::get('{id}/invoice', 'invoice');
+    });
+    Route::controller(\App\Http\Controllers\Api\Owner\GroupQuotationController::class)->prefix('group-bookings/{groupId}/quotations')->group(function () {
+        Route::get('', 'index');
+        Route::post('', 'store');
+        Route::get('{quoteId}', 'show');
+        Route::post('{quoteId}/send', 'send');
+        Route::post('{quoteId}/accept', 'accept');
+        Route::post('{quoteId}/sign', 'sign');
     });
     Route::controller(\App\Http\Controllers\Api\Owner\BookingCorrectionController::class)->prefix('bookings')->group(function () {
         Route::post('{id}/change-dates', 'changeDates');

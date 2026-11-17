@@ -87,6 +87,8 @@ return [
     'group_booking' => [
         'min_rooms' => 2,
         'allow_split_dates' => true,
+        // A quotation stays open this many days before it expires.
+        'quotation_valid_days' => 14,
     ],
 
     // C1 offline outbox conflict rules.

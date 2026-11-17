@@ -11,8 +11,8 @@ class FolioEntry extends Model
     use CurrentOwner;
 
     protected $fillable = [
-        'owner_id', 'booking_id', 'audit_date', 'entry_type',
-        'description', 'amount', 'tax_amount', 'night_audit_id',
+        'owner_id', 'booking_id', 'group_booking_id', 'audit_date', 'entry_type',
+        'description', 'payer_name', 'amount', 'tax_amount', 'night_audit_id',
     ];
 
     protected $casts = [
