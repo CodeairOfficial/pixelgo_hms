@@ -35,6 +35,22 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Laravel Mistral tokens: --font-d Inter Tight (headings),
+  # --font-b Inter (body), --font-m Space Mono (data/tags/numbers).
+  # Variable fonts (Inter, Inter Tight) cover the full weight range.
+  # Source: google/fonts (OFL).
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Inter Tight
+      fonts:
+        - asset: assets/fonts/InterTight.ttf
+    - family: Space Mono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
+          weight: 700
 
   # To add assets to your package, add an assets section, like this:
   # assets:

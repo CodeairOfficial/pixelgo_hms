@@ -61,32 +61,40 @@ class MistralRadius {
 /// tight step 4; page padding 20, card padding 12, section gaps 24/16).
 /// see [MistralTheme] elevated/outlined themes (48 tall, radius 6, label
 /// 15/600, full-width primary CTAs).
+/// Font families are namespaced `packages/shared_core/...` because the
+/// font files are declared in shared_core's pubspec: Flutter registers
+/// package fonts under that prefix, and the plain names would fall back
+/// to the system font on device (and to blocks in widget tests).
 class MistralType {
   /// Auth hero titles ("Welcome back", "Join PixelGo HMS").
   static const display = TextStyle(
-      fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -0.7, color: MistralColors.ink, height: 1.25);
+      fontFamily: 'packages/shared_core/Inter Tight', fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -0.7, color: MistralColors.ink, height: 1.25);
   /// AppBar titles + in-page screen titles.
   static const screen = TextStyle(
-      fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink, height: 1.3);
+      fontFamily: 'packages/shared_core/Inter Tight', fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink, height: 1.3);
   /// Section headings ("Places in Mumbai", "Book by occasion").
   static const section = TextStyle(
-      fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.45, color: MistralColors.ink, height: 1.35);
+      fontFamily: 'packages/shared_core/Inter Tight', fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.45, color: MistralColors.ink, height: 1.35);
   /// Card / row titles (vendor name, outlet name, trip name).
   static const card = TextStyle(
-      fontSize: 15, fontWeight: FontWeight.w700, color: MistralColors.ink, height: 1.35);
+      fontFamily: 'packages/shared_core/Inter Tight', fontSize: 15, fontWeight: FontWeight.w700, color: MistralColors.ink, height: 1.35);
   /// Descriptions, subtitles.
-  static const body = TextStyle(fontSize: 14, color: MistralColors.ink2, height: 1.5);
+  static const body = TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 14, color: MistralColors.ink2, height: 1.5);
   /// List titles, labels, emphasized body.
   static const bodyStrong = TextStyle(
-      fontSize: 14, fontWeight: FontWeight.w600, color: MistralColors.ink, height: 1.5);
+      fontFamily: 'packages/shared_core/Inter', fontSize: 14, fontWeight: FontWeight.w600, color: MistralColors.ink, height: 1.5);
   /// Meta lines, helper text.
-  static const caption = TextStyle(fontSize: 12, color: MistralColors.muted, height: 1.4);
+  static const caption = TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 12, color: MistralColors.muted, height: 1.4);
   /// Module chips.
   static const chip = TextStyle(
-      fontSize: 11, fontWeight: FontWeight.w500, color: MistralColors.ink2, height: 1.4);
+      fontFamily: 'packages/shared_core/Inter', fontSize: 11, fontWeight: FontWeight.w500, color: MistralColors.ink2, height: 1.4);
+  /// Data, tags and numbers (Laravel --font-m: Space Mono).
+  static const mono = TextStyle(
+      fontFamily: 'packages/shared_core/Space Mono', fontSize: 13, color: MistralColors.ink2, height: 1.4);
+
   /// Coloured inline actions ("Manage").
   static const action = TextStyle(
-      fontSize: 12, fontWeight: FontWeight.w700, color: MistralColors.orange, height: 1.4);
+      fontFamily: 'packages/shared_core/Inter', fontSize: 12, fontWeight: FontWeight.w700, color: MistralColors.orange, height: 1.4);
 }
 
 /// The pixel hotel-building mark from the homepage logo, as data.
@@ -192,6 +200,7 @@ class PixelGoWordmark extends StatelessWidget {
             Text(
               'PixelGo',
               style: TextStyle(
+                fontFamily: 'packages/shared_core/Inter Tight',
                 fontSize: fontSize,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.02 * fontSize,
@@ -203,6 +212,7 @@ class PixelGoWordmark extends StatelessWidget {
             const Text(
               'HMS',
               style: TextStyle(
+                fontFamily: 'packages/shared_core/Inter',
                 fontSize: 9,
                 letterSpacing: 0.3 * 9,
                 color: MistralColors.muted,
@@ -223,29 +233,30 @@ class MistralTheme {
   static ThemeData get light {
     const textTheme = TextTheme(
       displayLarge: TextStyle(
-          fontSize: 40, fontWeight: FontWeight.w600, letterSpacing: -1.0, color: MistralColors.ink, height: 1.2),
+          fontFamily: 'packages/shared_core/Inter Tight', fontSize: 40, fontWeight: FontWeight.w600, letterSpacing: -1.0, color: MistralColors.ink, height: 1.2),
       displayMedium: TextStyle(
-          fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -0.7, color: MistralColors.ink, height: 1.25),
+          fontFamily: 'packages/shared_core/Inter Tight', fontSize: 28, fontWeight: FontWeight.w600, letterSpacing: -0.7, color: MistralColors.ink, height: 1.25),
       headlineLarge: TextStyle(
-          fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -0.6, color: MistralColors.ink, height: 1.3),
+          fontFamily: 'packages/shared_core/Inter Tight', fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -0.6, color: MistralColors.ink, height: 1.3),
       headlineMedium: TextStyle(
-          fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink, height: 1.3),
+          fontFamily: 'packages/shared_core/Inter Tight', fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink, height: 1.3),
       titleLarge: TextStyle(
-          fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.45, color: MistralColors.ink, height: 1.35),
+          fontFamily: 'packages/shared_core/Inter Tight', fontSize: 18, fontWeight: FontWeight.w600, letterSpacing: -0.45, color: MistralColors.ink, height: 1.35),
       titleMedium: TextStyle(
-          fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.4, color: MistralColors.ink, height: 1.4),
+          fontFamily: 'packages/shared_core/Inter Tight', fontSize: 16, fontWeight: FontWeight.w600, letterSpacing: -0.4, color: MistralColors.ink, height: 1.4),
       titleSmall: TextStyle(
-          fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: -0.35, color: MistralColors.ink, height: 1.4),
-      bodyLarge: TextStyle(fontSize: 16, color: MistralColors.ink2, height: 1.5),
-      bodyMedium: TextStyle(fontSize: 14, color: MistralColors.ink2, height: 1.5),
-      bodySmall: TextStyle(fontSize: 12, color: MistralColors.muted, height: 1.5),
-      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: MistralColors.ink),
-      labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink),
-      labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.14 * 11, color: MistralColors.muted),
+          fontFamily: 'packages/shared_core/Inter Tight', fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: -0.35, color: MistralColors.ink, height: 1.4),
+      bodyLarge: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 16, color: MistralColors.ink2, height: 1.5),
+      bodyMedium: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 14, color: MistralColors.ink2, height: 1.5),
+      bodySmall: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 12, color: MistralColors.muted, height: 1.5),
+      labelLarge: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 14, fontWeight: FontWeight.w600, color: MistralColors.ink),
+      labelMedium: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink),
+      labelSmall: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.14 * 11, color: MistralColors.muted),
     );
 
     return ThemeData(
       brightness: Brightness.light,
+      fontFamily: 'packages/shared_core/Inter',
       scaffoldBackgroundColor: MistralColors.bg,
       primaryColor: MistralColors.steel950,
       colorScheme: const ColorScheme.light(
@@ -274,6 +285,7 @@ class MistralTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
+            fontFamily: 'packages/shared_core/Inter Tight',
             fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: MistralColors.ink),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
@@ -317,8 +329,8 @@ class MistralTheme {
           borderRadius: BorderRadius.circular(6),
           borderSide: const BorderSide(color: MistralColors.red, width: 1.5),
         ),
-        hintStyle: const TextStyle(color: MistralColors.muted),
-        labelStyle: const TextStyle(color: MistralColors.ink2),
+        hintStyle: const TextStyle(fontFamily: 'packages/shared_core/Inter', color: MistralColors.muted),
+        labelStyle: const TextStyle(fontFamily: 'packages/shared_core/Inter', color: MistralColors.ink2),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -327,7 +339,7 @@ class MistralTheme {
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+          textStyle: const TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.5),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -337,27 +349,27 @@ class MistralTheme {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           side: const BorderSide(color: MistralColors.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.5),
+          textStyle: const TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.5),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: MistralColors.ink,
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: MistralColors.surface,
         selectedColor: MistralColors.steel950,
-        labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink),
-        secondaryLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+        labelStyle: const TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink),
+        secondaryLabelStyle: const TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
         side: const BorderSide(color: MistralColors.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: MistralColors.steel950,
-        contentTextStyle: TextStyle(color: Colors.white, fontSize: 14),
+        contentTextStyle: TextStyle(fontFamily: 'packages/shared_core/Inter', color: Colors.white, fontSize: 14),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(6))),
@@ -367,7 +379,7 @@ class MistralTheme {
         backgroundColor: MistralColors.surface,
         indicatorColor: MistralColors.bgSoft,
         labelTextStyle: WidgetStatePropertyAll(
-            TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink)),
+            TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 12, fontWeight: FontWeight.w600, color: MistralColors.ink)),
         iconTheme: WidgetStatePropertyAll(IconThemeData(color: MistralColors.ink)),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -384,8 +396,9 @@ class MistralTheme {
           side: BorderSide(color: MistralColors.line),
         ),
         titleTextStyle: TextStyle(
+            fontFamily: 'packages/shared_core/Inter Tight',
             fontSize: 18, fontWeight: FontWeight.w600, color: MistralColors.ink),
-        contentTextStyle: TextStyle(fontSize: 14, color: MistralColors.ink2),
+        contentTextStyle: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 14, color: MistralColors.ink2),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: MistralColors.orange,
@@ -396,7 +409,7 @@ class MistralTheme {
         labelColor: MistralColors.ink,
         unselectedLabelColor: MistralColors.muted,
         indicatorColor: MistralColors.orange,
-        labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        labelStyle: TextStyle(fontFamily: 'packages/shared_core/Inter', fontSize: 14, fontWeight: FontWeight.w600),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(

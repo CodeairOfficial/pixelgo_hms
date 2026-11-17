@@ -18,6 +18,18 @@ void main() {
       expect(MistralColors.line.toARGB32(), 0xFFE4E3DE);
     });
 
+    test('font families are the Laravel tokens (Inter Tight/Inter/Space Mono)',
+        () {
+      final theme = MistralTheme.light;
+      expect(theme.textTheme.headlineMedium?.fontFamily, 'packages/shared_core/Inter Tight');
+      expect(theme.textTheme.displayLarge?.fontFamily, 'packages/shared_core/Inter Tight');
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'packages/shared_core/Inter');
+      expect(MistralType.display.fontFamily, 'packages/shared_core/Inter Tight');
+      expect(MistralType.section.fontFamily, 'packages/shared_core/Inter Tight');
+      expect(MistralType.body.fontFamily, 'packages/shared_core/Inter');
+      expect(MistralType.mono.fontFamily, 'packages/shared_core/Space Mono');
+    });
+
     test('spacing, radii and button metrics follow the Laravel tokens', () {
       expect(MistralSpacing.page, 20);
       expect(MistralSpacing.card, 12);
