@@ -41,6 +41,8 @@ class RoomType extends Model
         'slug',
         'total_room',
         'daily_price',
+        'single_occupancy_price',
+        'double_occupancy_price',
         'channex_room_type_id',
         'channex_rate_plan_id',
         'hourly_price',

@@ -54,6 +54,8 @@ Route::name('api.')->group(function () {
             Route::get('bars/{outletId}/menu', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barMenu']);
             Route::get('restaurants/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'restaurantTables']);
             Route::get('bars/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barTables']);
+            // Phase 10 G4 — resolve a booking short link (row 830).
+            Route::get('b/{code}', [\App\Http\Controllers\Api\Owner\ReportsController::class, 'resolveShortLink']);
             // Marketplace phase 2 (A3): outlet time slots with remaining seats.
             Route::get('restaurants/{outletId}/slots', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'outletSlots']);
             Route::get('bars/{outletId}/slots', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'outletSlots']);

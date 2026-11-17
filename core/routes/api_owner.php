@@ -25,6 +25,10 @@ Route::middleware(['auth:sanctum'])->prefix('night-audit')->controller(\App\Http
     Route::post('run', 'run');
     Route::get('history', 'history');
     Route::get('folio', 'folio');
+    // Phase 10 G4 — audit lock (row 394) and the canonical report (row 784).
+    Route::get('locks', 'locks');
+    Route::post('{date}/unlock', 'unlock');
+    Route::get('{date}/report', 'report');
 });
 
 // Competitor stream C1-C14 (2026-11-17). Main-owner tokens only
@@ -97,6 +101,18 @@ Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
         Route::delete('guests/{guestId}/documents/{docId}', 'destroyDocument');
         Route::get('bookings/{id}/registration-card', 'registrationCard');
         Route::get('bookings/{id}/emails', 'emails');
+    });
+    // Phase 10 G4 — reports, budgets, price calendar, short links.
+    Route::controller(\App\Http\Controllers\Api\Owner\ReportsController::class)->group(function () {
+        Route::get('reports/city-tax', 'cityTax');
+        Route::get('reports/expected-revenue', 'expectedRevenue');
+        Route::get('reports/breakfast', 'breakfast');
+        Route::get('reports/guest-origins', 'guestOrigins');
+        Route::get('room-types/{id}/price-calendar', 'priceCalendar');
+        Route::get('budgets', 'budgets');
+        Route::post('budgets', 'storeBudget');
+        Route::post('budgets/copy-prior-year', 'copyPriorYear');
+        Route::post('bookings/{id}/short-link', 'storeShortLink');
     });
 
     // C9 Form C submission half.

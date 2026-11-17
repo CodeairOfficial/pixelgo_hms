@@ -42,6 +42,12 @@ class BookingCorrectionController extends Controller
             return responseError('validation_error', ['Cancelled bookings cannot change dates']);
         }
 
+        // Phase 10 G4 (row 394): a locked night-audit date refuses changes.
+        if (\App\Models\NightAuditLock::isLocked($booking->owner_id, $booking->hotel_id, (string) $booking->check_in, (string) $booking->check_out)) {
+            $dates = \App\Models\NightAuditLock::lockedDates($booking->owner_id, $booking->hotel_id, (string) $booking->check_in, (string) $booking->check_out);
+            return responseError('validation_error', ['Night audit is locked for ' . implode(', ', $dates) . '. Unlock the audit date before changing these dates.']);
+        }
+
         return DB::transaction(function () use ($request, $booking) {
             $old = ['check_in' => $booking->check_in, 'check_out' => $booking->check_out];
             $oldIn = \Carbon\Carbon::parse($booking->check_in);
@@ -95,6 +101,14 @@ class BookingCorrectionController extends Controller
         ]);
 
         $booking = Booking::currentOwner()->findOrFail($id);
+
+        // Phase 10 G4 (row 394): a locked night-audit date refuses corrections.
+        $lockFrom = (string) $booking->check_in;
+        $lockTo = $request->filled('check_out') ? (string) $request->check_out : (string) $booking->check_out;
+        if (\App\Models\NightAuditLock::isLocked($booking->owner_id, $booking->hotel_id, $lockFrom, $lockTo)) {
+            $dates = \App\Models\NightAuditLock::lockedDates($booking->owner_id, $booking->hotel_id, $lockFrom, $lockTo);
+            return responseError('validation_error', ['Night audit is locked for ' . implode(', ', $dates) . '. Unlock the audit date before correcting this booking.']);
+        }
 
         return DB::transaction(function () use ($request, $booking) {
             $old = [

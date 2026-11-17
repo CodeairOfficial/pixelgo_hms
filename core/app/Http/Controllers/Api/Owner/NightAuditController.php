@@ -447,6 +447,14 @@ class NightAuditController extends Controller
             $audit->audit_summary = $summaryData;
             $audit->save();
 
+            // Phase 10 G4 (competitor row 394): a completed audit LOCKS
+            // its date. Locked dates refuse back-date corrections until
+            // an owner unlocks them (unlock keeps the row for the trail).
+            \App\Models\NightAuditLock::updateOrCreate(
+                ['owner_id' => $owner->id, 'hotel_id' => $hotelId, 'audit_date' => $auditDate],
+                ['night_audit_id' => $audit->id, 'locked_by' => $owner->id, 'locked_at' => now(), 'unlocked_by' => null, 'unlocked_at' => null]
+            );
+
             return responseSuccess('night_audit_completed', ['Night audit completed successfully!'], [
                 'audit' => $audit,
                 'summary' => $summaryData,
@@ -470,6 +478,81 @@ class NightAuditController extends Controller
 
         return responseSuccess('audit_history', ['Night audit history fetched'], [
             'audits' => $audits,
+        ]);
+    }
+
+    /**
+     * GET /api/owner/night-audit/locks — locked audit dates.
+     */
+    public function locks(Request $request)
+    {
+        $owner = auth('sanctum')->user();
+        $hotelId = $this->resolveHotelId($request, $owner->id);
+
+        $locks = \App\Models\NightAuditLock::where('owner_id', $owner->id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->orderByDesc('audit_date')
+            ->paginate(getPaginate());
+
+        return responseSuccess('night_audit_locks', ['Night audit locks fetched'], ['locks' => $locks]);
+    }
+
+    /**
+     * POST /api/owner/night-audit/{date}/unlock — owner-only override.
+     * The lock row stays with unlocked_at so the override is auditable.
+     */
+    public function unlock(Request $request, $date)
+    {
+        $owner = auth('sanctum')->user();
+        $hotelId = $this->resolveHotelId($request, $owner->id);
+
+        $lock = \App\Models\NightAuditLock::where('owner_id', $owner->id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->whereDate('audit_date', $date)
+            ->whereNull('unlocked_at')
+            ->firstOrFail();
+
+        $lock->unlocked_by = $owner->id;
+        $lock->unlocked_at = now();
+        $lock->save();
+
+        return responseSuccess('success', ["Night audit for {$date} unlocked"], ['lock' => $lock]);
+    }
+
+    /**
+     * GET /api/owner/night-audit/{date}/report — THE night audit report
+     * for a date (competitor row 784: no clear way to work out which
+     * report to use). One endpoint: the audit, its folio entries, its
+     * lock state.
+     */
+    public function report(Request $request, $date)
+    {
+        $owner = auth('sanctum')->user();
+        $hotelId = $this->resolveHotelId($request, $owner->id);
+
+        $audit = \App\Models\NightAudit::where('owner_id', $owner->id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->whereDate('audit_date', $date)
+            ->first();
+
+        $entries = FolioEntry::where('owner_id', $owner->id)
+            ->where('audit_date', $date)
+            ->with('booking:id,booking_number')
+            ->orderBy('entry_type')
+            ->get();
+
+        $locked = \App\Models\NightAuditLock::where('owner_id', $owner->id)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->whereDate('audit_date', $date)
+            ->whereNull('unlocked_at')
+            ->exists();
+
+        return responseSuccess('night_audit_report', ['Night audit report fetched'], [
+            'audit_date' => $date,
+            'audit' => $audit,
+            'folio_entries' => $entries,
+            'folio_total' => round((float) $entries->sum('amount'), 2),
+            'locked' => $locked,
         ]);
     }
 

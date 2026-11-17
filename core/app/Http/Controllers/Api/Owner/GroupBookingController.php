@@ -213,6 +213,11 @@ class GroupBookingController extends Controller
         $room = $group->rooms()->findOrFail($roomId);
         $owner = auth('sanctum')->user();
 
+        // Phase 10 G4 (row 394): a locked night-audit date refuses changes.
+        if (\App\Models\NightAuditLock::isLocked($group->owner_id, $group->hotel_id, (string) $room->check_in, (string) $room->check_out)) {
+            return responseError('validation_error', ['Night audit is locked for these dates. Unlock the audit date before changing them.']);
+        }
+
         if ($error = $this->availabilityError($owner, [[
             'room_type_id' => $room->room_type_id,
             'check_in' => $request->check_in,
