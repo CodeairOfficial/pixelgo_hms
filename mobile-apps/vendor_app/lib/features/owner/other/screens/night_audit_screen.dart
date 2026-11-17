@@ -108,7 +108,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                       Text(
                         'Run Night Audit',
                         style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
+                              color: MistralColors.ink,
                               fontWeight: FontWeight.bold,
                             ),
                       ),
@@ -126,7 +126,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.04),
+                color: MistralColors.bgSoft,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: MistralColors.line),
               ),
@@ -145,7 +145,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
             const SizedBox(height: 18),
             Text(
               'Audit Notes (Optional)',
-              style: TextStyle(color: MistralColors.line, fontSize: 13, fontWeight: FontWeight.w600),
+              style: TextStyle(color: MistralColors.muted, fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -156,7 +156,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 hintText: 'e.g. End of day audit by Night Manager...',
                 hintStyle: TextStyle(color: MistralColors.muted),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.05),
+                fillColor: MistralColors.surface,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                   borderSide: const BorderSide(color: MistralColors.line),
@@ -502,7 +502,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: MistralColors.bgSoft,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: MistralColors.line),
       ),
@@ -562,7 +562,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 SizedBox(width: 10),
                 Text(
                   'Run Night Audit (Daily Close)',
-                  style: TextStyle(color: MistralColors.ink, fontSize: 15, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -596,7 +596,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.02),
+              color: MistralColors.bgSoft,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: MistralColors.line),
             ),
@@ -619,7 +619,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.03),
+                color: MistralColors.bgSoft,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: MistralColors.line),
               ),
@@ -679,7 +679,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: MistralColors.bgSoft,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(

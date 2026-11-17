@@ -937,7 +937,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     const SizedBox(width: 4),
                     Text(
                       '$avg',
-                      style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                   ],
                 ),

@@ -464,7 +464,7 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: MistralColors.surface,
                 boxShadow: [BoxShadow(color: MistralColors.ink.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
               ),
               child: Row(

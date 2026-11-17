@@ -192,7 +192,7 @@ class _SavedScreenState extends State<SavedScreen> {
                                             const SizedBox(width: 3),
                                             Text(
                                               '$rating ($reviewsCount)',
-                                              style: const TextStyle(color: MistralColors.ink, fontSize: 11, fontWeight: FontWeight.bold),
+                                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                             ),
                                           ],
                                         ),

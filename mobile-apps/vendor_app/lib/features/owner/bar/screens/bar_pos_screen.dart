@@ -440,7 +440,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                                   textAlign: TextAlign.center,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: MistralColors.ink),
                                 ),
                                 Text('₹${item['price'] ?? 0}', style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
                                 if (item['stock_qty'] ?? item['stock'] != null)
@@ -468,7 +468,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
         children: [
           const Padding(
             padding: EdgeInsets.all(12.0),
-            child: Text('Bar Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            child: Text('Bar Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: MistralColors.ink)),
           ),
           Divider(height: 1, color: MistralColors.line),
           Expanded(
@@ -517,7 +517,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                    const Text('Total:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: MistralColors.ink)),
                     Text(
                       '₹${_totalAmount.toStringAsFixed(2)}',
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: MistralColors.green),
@@ -602,7 +602,7 @@ class _BarPosScreenState extends State<BarPosScreen> with SingleTickerProviderSt
           child: TabBar(
             controller: _tabController,
             indicatorColor: MistralColors.orange,
-            labelColor: Colors.white,
+            labelColor: MistralColors.ink,
             unselectedLabelColor: MistralColors.muted,
             tabs: [
               const Tab(icon: Icon(Icons.local_bar), text: 'Items'),

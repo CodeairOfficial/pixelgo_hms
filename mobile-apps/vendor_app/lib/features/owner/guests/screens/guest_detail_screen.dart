@@ -187,7 +187,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+            Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: MistralColors.ink)),
             if (email.isNotEmpty)
               Text(email, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
             if (phone.isNotEmpty)
@@ -236,12 +236,12 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.business, size: 18, color: Colors.white.withOpacity(0.7)),
+                Icon(Icons.business, size: 18, color: MistralColors.muted),
                 const SizedBox(width: 8),
                 const Text(
                   'Business Binding',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: MistralColors.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -266,7 +266,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(Icons.storefront, size: 16, color: Colors.white.withOpacity(0.5)),
+                  Icon(Icons.storefront, size: 16, color: MistralColors.muted),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -299,12 +299,12 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.account_circle, size: 18, color: Colors.white.withOpacity(0.7)),
+                Icon(Icons.account_circle, size: 18, color: MistralColors.muted),
                 const SizedBox(width: 8),
                 const Text(
                   'Account Info',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: MistralColors.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -334,12 +334,12 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.book_online, size: 18, color: Colors.white.withOpacity(0.7)),
+                Icon(Icons.book_online, size: 18, color: MistralColors.muted),
                 const SizedBox(width: 8),
                 const Text(
                   'Bookings',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: MistralColors.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -380,7 +380,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                             Text(
                               'Booking #$bookingNo',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: MistralColors.ink,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -399,7 +399,7 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
                             Text(
                               '\u20B9$amount',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: MistralColors.ink,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -441,12 +441,12 @@ class _GuestDetailScreenState extends State<GuestDetailScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.reviews, size: 18, color: Colors.white.withOpacity(0.7)),
+                Icon(Icons.reviews, size: 18, color: MistralColors.muted),
                 const SizedBox(width: 8),
                 const Text(
                   'Reviews',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: MistralColors.ink,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),

@@ -267,7 +267,7 @@ class _WithdrawScreenState extends State<WithdrawScreen> {
           Text(
             value,
             style: TextStyle(
-              color: emphasized ? MistralColors.green : Colors.white,
+              color: emphasized ? MistralColors.green : MistralColors.ink,
               fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
               fontSize: emphasized ? 16 : 14,
             ),

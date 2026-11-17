@@ -128,7 +128,7 @@ class _OwnerNotificationsScreenState extends State<OwnerNotificationsScreen> {
                       return Card(
                         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         elevation: isRead ? 0 : 2,
-                        color: isRead ? MistralColors.bgSoft : Colors.white,
+                        color: isRead ? MistralColors.bgSoft : MistralColors.surface,
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: isRead ? MistralColors.muted : MistralColors.blue,

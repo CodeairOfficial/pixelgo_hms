@@ -262,7 +262,7 @@ class _BarItemsScreenState extends State<BarItemsScreen> {
                     children: [
                       const Text(
                         'Bar Inventory Items',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: MistralColors.ink),
                       ),
                       const SizedBox(height: 12),
                       Expanded(

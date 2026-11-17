@@ -96,8 +96,8 @@ class PersistentCartBar extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '$itemCount item${itemCount != 1 ? 's' : ''} • ₹${totalAmount.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          color: MistralColors.muted,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
                           fontSize: 14,
                         ),
                       ),

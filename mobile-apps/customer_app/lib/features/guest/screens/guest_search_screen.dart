@@ -114,7 +114,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
             colorScheme: const ColorScheme.light(
               primary: MistralColors.steel950,
               onPrimary: Colors.white,
-              surface: Colors.white,
+              surface: MistralColors.surface,
               onSurface: MistralColors.steel950,
             ),
           ),
@@ -446,7 +446,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                             const SizedBox(width: 3),
                             Text(
                               reviewsCount > 0 ? '$rating' : 'New',
-                              style: const TextStyle(color: MistralColors.ink, fontSize: 11, fontWeight: FontWeight.bold),
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),

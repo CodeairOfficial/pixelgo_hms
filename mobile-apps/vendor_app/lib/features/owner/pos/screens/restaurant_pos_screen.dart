@@ -252,7 +252,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withOpacity(0.12)),
+                            border: Border.all(color: MistralColors.line),
                           ),
                           child: Row(
                             children: [
@@ -502,7 +502,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Checkout', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                  const Text('Checkout', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: MistralColors.ink)),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _mode,
@@ -647,7 +647,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16)),
+                      const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink, fontSize: 16)),
                       Text('₹' + _cartTotal.toStringAsFixed(2),
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, color: MistralColors.green, fontSize: 18)),
@@ -665,7 +665,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                       ),
                       onPressed: placeOrder,
                       label: const Text('Place Order',
-                          style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold, fontSize: 16)),
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
                   ),
                 ],
@@ -794,7 +794,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                                   textAlign: TextAlign.center,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: MistralColors.ink),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -825,7 +825,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
         children: [
           const Padding(
             padding: EdgeInsets.all(12.0),
-            child: Text('Current Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            child: Text('Current Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: MistralColors.ink)),
           ),
           Divider(height: 1, color: MistralColors.line),
           Expanded(
@@ -875,8 +875,8 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                Text('₹' + _cartTotal.toStringAsFixed(2), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink)),
+                Text('₹' + _cartTotal.toStringAsFixed(2), style: const TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink)),
               ],
             ),
           ),
@@ -956,7 +956,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
           child: TabBar(
             controller: _tabController,
             indicatorColor: MistralColors.orange,
-            labelColor: Colors.white,
+            labelColor: MistralColors.ink,
             unselectedLabelColor: MistralColors.muted,
             tabs: [
               const Tab(icon: Icon(Icons.restaurant_menu), text: 'Items'),

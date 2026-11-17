@@ -145,7 +145,7 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: MistralColors.orange,
-          labelColor: Colors.white,
+          labelColor: MistralColors.ink,
           unselectedLabelColor: MistralColors.muted,
           tabs: const [
             Tab(icon: Icon(Icons.tune), text: 'Configure'),
@@ -204,7 +204,7 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
                 title: Row(
                   children: [
                     Expanded(
-                      child: Text(gw['title'], style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                      child: Text(gw['title'], style: const TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink)),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -338,7 +338,7 @@ class _PaymentGatewayScreenState extends State<PaymentGatewayScreen> with Single
               final status = tx['status']?.toString() ?? '';
               final color = _statusColor(status);
               return Card(
-                color: Colors.white.withOpacity(0.04),
+                color: MistralColors.surface,
                 elevation: 0,
                 margin: const EdgeInsets.only(bottom: 6),
                 shape: RoundedRectangleBorder(

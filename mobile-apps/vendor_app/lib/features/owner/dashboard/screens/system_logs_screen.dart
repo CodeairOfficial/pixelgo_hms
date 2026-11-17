@@ -189,7 +189,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                       const Text(
                         'System Diagnostic Logs',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: MistralColors.ink,
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.5,
@@ -234,7 +234,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                   decoration: InputDecoration(
                     hintText: 'Search logs (message, tag, screen)...',
                     hintStyle: TextStyle(color: MistralColors.ink.withOpacity(0.3)),
-                    prefixIcon: Icon(Icons.search, color: Colors.white.withOpacity(0.5)),
+                    prefixIcon: Icon(Icons.search, color: MistralColors.muted),
                     border: InputBorder.none,
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -341,7 +341,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.02),
+        color: MistralColors.bgSoft,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: levelColor.withOpacity(0.2), width: 1),
       ),
@@ -373,14 +373,14 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
             padding: const EdgeInsets.only(top: 4.0),
             child: Row(
               children: [
-                Icon(Icons.access_time_rounded, size: 12, color: Colors.white.withOpacity(0.3)),
+                Icon(Icons.access_time_rounded, size: 12, color: MistralColors.muted),
                 const SizedBox(width: 4),
                 Text(
                   log.timestamp.length > 19 ? log.timestamp.substring(11, 19) : log.timestamp,
                   style: TextStyle(color: MistralColors.ink.withOpacity(0.3), fontSize: 11),
                 ),
                 const SizedBox(width: 12),
-                Icon(Icons.label_outline_rounded, size: 12, color: Colors.white.withOpacity(0.3)),
+                Icon(Icons.label_outline_rounded, size: 12, color: MistralColors.muted),
                 const SizedBox(width: 4),
                 Text(
                   log.tag,
@@ -388,7 +388,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                 ),
                 if (log.screen.isNotEmpty && log.screen != 'Unknown') ...[
                   const SizedBox(width: 12),
-                  Icon(Icons.screenshot_monitor_rounded, size: 12, color: Colors.white.withOpacity(0.3)),
+                  Icon(Icons.screenshot_monitor_rounded, size: 12, color: MistralColors.muted),
                   const SizedBox(width: 4),
                   Text(
                     log.screen,
@@ -415,7 +415,7 @@ class _SystemLogsScreenState extends State<SystemLogsScreen> {
                 style: TextStyle(
                   fontFamily: 'Courier',
                   fontSize: 12,
-                  color: Colors.white.withOpacity(0.85),
+                  color: MistralColors.ink,
                   height: 1.4,
                 ),
               ),

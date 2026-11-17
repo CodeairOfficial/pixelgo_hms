@@ -237,9 +237,9 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Bar Orders', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+                const Text('Bar Orders', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: MistralColors.ink)),
                 IconButton(
-                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  icon: const Icon(Icons.refresh, color: MistralColors.ink),
                   onPressed: () {
                     setState(() => _isLoading = true);
                     _fetchOrders();

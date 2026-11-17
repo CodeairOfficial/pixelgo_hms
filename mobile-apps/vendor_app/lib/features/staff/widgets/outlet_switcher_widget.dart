@@ -153,7 +153,7 @@ class OutletSwitcherWidget extends StatelessWidget {
 
                     return Card(
                       elevation: isSelected ? 3 : 1,
-                      color: isSelected ? MistralColors.bgSoft : Colors.white,
+                      color: isSelected ? MistralColors.bgSoft : MistralColors.surface,
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -171,7 +171,7 @@ class OutletSwitcherWidget extends StatelessWidget {
                                 : outlet.type == 'restaurant'
                                     ? Icons.restaurant_rounded
                                     : Icons.hotel_rounded,
-                            color: Colors.white,
+                            color: MistralColors.ink,
                             size: 20,
                           ),
                         ),

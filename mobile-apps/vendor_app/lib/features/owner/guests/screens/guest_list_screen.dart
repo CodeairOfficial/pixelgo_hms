@@ -353,7 +353,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
                               Text(
                                 name,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: MistralColors.ink,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 16,
                                 ),
@@ -387,7 +387,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
                     Row(
                       children: [
                         if (outletName.isNotEmpty) ...[
-                          Icon(Icons.store, size: 14, color: Colors.white.withOpacity(0.5)),
+                          Icon(Icons.store, size: 14, color: MistralColors.muted),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -398,7 +398,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
                           ),
                           const SizedBox(width: 12),
                         ],
-                        Icon(Icons.book_online, size: 14, color: Colors.white.withOpacity(0.5)),
+                        Icon(Icons.book_online, size: 14, color: MistralColors.muted),
                         const SizedBox(width: 4),
                         Text(
                           '$bookingsCount bookings',

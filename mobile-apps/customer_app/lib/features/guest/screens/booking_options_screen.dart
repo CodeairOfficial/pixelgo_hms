@@ -33,7 +33,7 @@ class BookingOptionsScreen extends StatelessWidget {
                   color: MistralColors.line,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: Colors.white, size: 40),
+                child: Icon(icon, color: MistralColors.ink, size: 40),
               ),
               const SizedBox(width: 20),
               Expanded(
@@ -46,7 +46,7 @@ class BookingOptionsScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 20),
+              const Icon(Icons.arrow_forward_ios, color: MistralColors.ink, size: 20),
             ],
           ),
         ),
@@ -77,7 +77,7 @@ class BookingOptionsScreen extends StatelessWidget {
             AppStrings.t(context, 'home.hotel'),
             AppStrings.t(context, 'home.hotel_sub'),
             Icons.hotel,
-            MistralColors.blue,
+            MistralColors.sky,
             () => context.push('/guest/search'),
           ),
           _buildOptionCard(

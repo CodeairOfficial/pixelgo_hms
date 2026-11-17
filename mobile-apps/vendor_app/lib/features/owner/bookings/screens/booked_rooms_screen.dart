@@ -159,7 +159,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
               style: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
-                color: MistralColors.sky,
+                color: MistralColors.ink2,
               ),
             ),
           ),
@@ -174,7 +174,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 16,
-              color: Colors.white,
+              color: MistralColors.ink,
             ),
           ),
         ],
@@ -197,7 +197,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
     final statusColor = _statusColor(status);
 
     return Card(
-      color: Colors.white.withOpacity(0.04),
+      color: MistralColors.surface,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: Padding(
@@ -209,7 +209,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: MistralColors.steel950.withOpacity(0.12),
+                color: MistralColors.steel950,
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
@@ -233,14 +233,14 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
-                      color: Colors.white,
+                      color: MistralColors.ink,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Room $roomNumber',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.45),
+                      color: MistralColors.muted,
                       fontSize: 12,
                     ),
                   ),
@@ -253,7 +253,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 16,
-                color: Colors.white,
+                color: MistralColors.ink,
               ),
             ),
             const SizedBox(width: 16),
@@ -313,7 +313,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.meeting_room_outlined, color: Colors.white38, size: 56),
+            Icon(Icons.meeting_room_outlined, color: MistralColors.muted, size: 56),
             SizedBox(height: 12),
             Text(
               'No room assignments found for this booking.',
@@ -332,7 +332,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.list_alt, color: Colors.white38, size: 56),
+            Icon(Icons.list_alt, color: MistralColors.muted, size: 56),
             SizedBox(height: 12),
             Text(
               'Select a booking to view its room assignments.',
@@ -362,14 +362,14 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
               child: Row(
                 children: [
                   const Icon(Icons.confirmation_number_outlined,
-                      color: MistralColors.sky, size: 20),
+                      color: MistralColors.blue, size: 20),
                   const SizedBox(width: 8),
                   Text(
                     'Booking #${_booking!['booking_number']}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
-                      color: Colors.white,
+                      color: MistralColors.ink,
                     ),
                   ),
                 ],
@@ -402,7 +402,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
-                      color: MistralColors.sky,
+                      color: MistralColors.blue,
                     ),
                   ),
                   Text(
@@ -410,7 +410,7 @@ class _BookedRoomsScreenState extends State<BookedRoomsScreen> {
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 18,
-                      color: Colors.white,
+                      color: MistralColors.ink,
                     ),
                   ),
                 ],

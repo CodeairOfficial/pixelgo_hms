@@ -274,7 +274,7 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
                             Text(
                               name,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: MistralColors.ink,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 15,
                               ),
