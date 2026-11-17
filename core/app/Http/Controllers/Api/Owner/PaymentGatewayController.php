@@ -18,13 +18,24 @@ class PaymentGatewayController extends Controller
         $owner = auth()->user();
         $outletId = function_exists('getCurrentOutletId') ? getCurrentOutletId() : null;
 
-        // makeVisible('credentials') is deliberate: the owner is reading
-        // their OWN gateway settings here so the vendor app can pre-fill its
+        // Phase 5 (vendor-owned gateway): the owner reads their OWN
+        // gateway settings here so the vendor app can pre-fill its
         // gateway form. Credentials stay hidden everywhere else (FA-106).
         $gateways = OwnerPaymentGateway::where('owner_id', $owner->id)
             ->get()
             ->each->makeVisible('credentials')
-            ->keyBy('gateway_name');
+            ->keyBy('gateway_name')
+            ->each(function ($gateway) use ($owner) {
+                // Vendor-owned gateways: the vendor app shows the test
+                // result and the webhook URL to paste into the gateway
+                // dashboard. Credentials stay hidden everywhere else.
+                $gateway->is_vendor_owned = \App\Services\VendorGatewayService::isVendorOwnedGateway($gateway->gateway_name);
+                if ($gateway->is_vendor_owned) {
+                    $gateway->webhook_url = route('webhook.payment', [
+                        'gateway' => $gateway->gateway_name, 'owner_id' => $owner->id,
+                    ]);
+                }
+            });
 
         // Outlet activity rollup: aggregate recent transactions per gateway so
         // the owner can see what each gateway is actually capturing for the
@@ -71,38 +82,115 @@ class PaymentGatewayController extends Controller
             'activity'        => $activity,
             'recent_activity' => $recent,
             'outlet_id'       => $outletId,
+            // Phase 5: the vendor app gates its own-gateway forms on
+            // this — a vendor-owned gateway activates only while the
+            // owner holds an active subscription.
+            'subscription_active' => \App\Services\VendorGatewayService::subscriptionActive($owner),
+            'vendor_gateways' => \App\Services\VendorGatewayService::schemas(),
         ]);
     }
 
     public function update(Request $request)
     {
-        // Group 10 (G3): only UPI and bank transfer are real
-        // vendor-configured gateways. Razorpay/PayU/Cashfree/PhonePe/
-        // Paytm/CCAvenue/GoKwik must NOT be configured per-vendor:
-        // Razorpay runs on the platform admin keys (razorpayInit /
-        // razorpayVerify), and the other six have no backend support
-        // at all — saving them only faked a "gateway configured" state.
+        // Phase 5 (vendor-owned gateway): UPI and bank transfer stay
+        // manual rails, and a vendor may now also link their OWN
+        // gateway account (Razorpay, Cashfree, Stripe, PhonePe, PayU).
+        // Each owned gateway has a fixed credential schema — arbitrary
+        // JSON is never accepted — and activating one requires an
+        // active subscription (the commission model for money that
+        // never touches the platform account).
         $request->validate([
-            'gateway_name' => 'required|string|in:upi,bank_transfer',
+            'gateway_name' => 'required|string|in:upi,bank_transfer,razorpay,cashfree,stripe,phonepe,payu',
             'is_active'    => 'nullable|boolean',
             'credentials'  => 'required|array',
         ]);
 
         $owner = auth()->user();
+        $gatewayName = $request->gateway_name;
+        $isVendorOwned = \App\Services\VendorGatewayService::isVendorOwnedGateway($gatewayName);
+
+        if ($isVendorOwned) {
+            $schemaError = \App\Services\VendorGatewayService::validateCredentials($gatewayName, (array) $request->credentials);
+            if ($schemaError !== null) {
+                return responseError('validation_error', [$schemaError]);
+            }
+            if ($request->is_active && !\App\Services\VendorGatewayService::subscriptionActive($owner)) {
+                return responseError('validation_error',
+                    ['An active subscription is required to enable your own gateway. Subscribe first, then enable it.']);
+            }
+        }
 
         $gateway = OwnerPaymentGateway::firstOrNew([
             'owner_id'     => $owner->id,
-            'gateway_name' => $request->gateway_name,
+            'gateway_name' => $gatewayName,
         ]);
 
         $gateway->credentials = $request->credentials;
         $gateway->is_active   = $request->is_active ? 1 : 0;
+        if ($isVendorOwned) {
+            // New keys invalidate the last test result.
+            $gateway->test_status = 'not_tested';
+            $gateway->tested_at = null;
+        }
         $gateway->save();
 
         return responseSuccess('payment_gateway_updated',
-            [ucfirst($request->gateway_name) . ' gateway configuration updated successfully.'],
+            [ucfirst($gatewayName) . ' gateway configuration updated successfully.'],
             ['gateway' => $gateway]
         );
+    }
+
+    /**
+     * Phase 5: live key check at save time. Runs the gateway's cheap
+     * authenticated read against its own keys and stores the result,
+     * so a typo key is caught here instead of at a guest checkout.
+     * No money moves.
+     */
+    public function testConnection(Request $request, $gatewayName)
+    {
+        if (!\App\Services\VendorGatewayService::isVendorOwnedGateway((string) $gatewayName)) {
+            return response()->json(['error' => 'This gateway has no connection check.'], 422);
+        }
+        $owner = auth()->user();
+        $gateway = OwnerPaymentGateway::where('owner_id', $owner->id)
+            ->where('gateway_name', $gatewayName)
+            ->first();
+        if (!$gateway) {
+            return response()->json(['error' => 'Gateway not configured yet. Save its keys first.'], 404);
+        }
+
+        $result = app(\App\Services\VendorGatewayService::class)->testConnection($gateway);
+        $gateway->test_status = $result['status'];
+        $gateway->tested_at = now();
+        $gateway->save();
+
+        return responseSuccess('gateway_tested', [$result['message']], [
+            'gateway_name' => $gatewayName,
+            'test_status' => $result['status'],
+            'tested_at' => $gateway->tested_at,
+        ]);
+    }
+
+    /**
+     * Phase 5: unlink a vendor-owned gateway. Deletes the row, so
+     * the keys are gone (not merely deactivated) — bookings for this
+     * vendor fall back to the platform gateway from then on.
+     */
+    public function unlink(Request $request, $gatewayName)
+    {
+        if (!\App\Services\VendorGatewayService::isVendorOwnedGateway((string) $gatewayName)) {
+            return response()->json(['error' => 'Only a vendor-owned gateway can be unlinked.'], 422);
+        }
+        $owner = auth()->user();
+        $deleted = OwnerPaymentGateway::where('owner_id', $owner->id)
+            ->where('gateway_name', $gatewayName)
+            ->delete();
+        if (!$deleted) {
+            return response()->json(['error' => 'Gateway not configured.'], 404);
+        }
+        return responseSuccess('gateway_unlinked', ['Gateway unlinked. Bookings now use the platform gateway.'], [
+            'gateway_name' => $gatewayName,
+        ]);
     }
 
     /**

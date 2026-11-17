@@ -243,6 +243,9 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     Route::controller(\App\Http\Controllers\Api\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->middleware('check.permission:settings.edit,finance.view')->group(function () {
         Route::get('', 'index');
         Route::post('update', 'update');
+        // Phase 5: vendor-owned gateway key check and unlink.
+        Route::post('{gateway}/test', 'testConnection');
+        Route::post('{gateway}/unlink', 'unlink');
         Route::post('outlet-upi', 'updateOutletUpi');
         // Phase 3: manual UPI / bank transfer queue per outlet, with
         // a vendor approve tap per payment (approve also credits the
