@@ -18,6 +18,7 @@ class BusinessOutlet extends Model
      */
     protected $fillable = [
         'owner_id',
+        'payment_owner_id',
         'module',
         'name',
         'slug',
@@ -64,6 +65,15 @@ class BusinessOutlet extends Model
     public function owner()
     {
         return $this->belongsTo(Owner::class);
+    }
+
+    /**
+     * Per-outlet payment setup: the owner this outlet's orders settle
+     * to, when set. Null means the outlet settles to the vendor default.
+     */
+    public function paymentOwner()
+    {
+        return $this->belongsTo(Owner::class, 'payment_owner_id');
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Constants\Status;
 use App\Models\AdminNotification;
 use App\Models\Booking;
+use App\Models\BusinessOutlet;
 use App\Models\Deposit;
 use App\Models\FranchiseAgreement;
 use App\Models\Owner;
@@ -515,6 +516,12 @@ class RazorpayVerifyService
      * A franchisee outlet whose KYC is pending blocks Razorpay for
      * that outlet only; other outlets are unaffected (they resolve
      * through their own outlet id).
+     *
+     * Per-outlet payment setup (no agreement): an outlet with a
+     * linked payment owner settles in a single transfer to that
+     * owner only (role outlet_owner), with no brand share and no
+     * brand transfer. An outlet with no link keeps the existing
+     * single-owner vendor behaviour below.
      */
     public function buildSplitTransfers(float $payable, ?Owner $vendor, ?int $outletId, int $entityId, array $notes = []): array
     {
@@ -522,6 +529,7 @@ class RazorpayVerifyService
             'transfers' => [], 'rows' => [], 'platform_fee' => 0.0,
             'vendor_amount' => 0.0, 'franchisee_amount' => 0.0, 'brand_amount' => 0.0,
             'agreement' => null, 'outlet_id' => $outletId, 'blocked' => null,
+            'payment_owner_id' => null,
         ];
         if ($payable <= 0) {
             return $result;
@@ -584,6 +592,41 @@ class RazorpayVerifyService
                     ['owner_id' => $franchisee->id, 'account' => $franchisee->razorpay_account_id, 'amount' => $franchiseeAmount, 'role' => 'franchisee', 'platform_fee_retained' => $platformFee],
                     ['owner_id' => $brand->id, 'account' => $brand->razorpay_account_id, 'amount' => $brandShare, 'role' => 'brand', 'platform_fee_retained' => 0.0],
                 ];
+                return $result;
+            }
+
+            // Per-outlet payment setup, no franchise agreement: the
+            // outlet settles only to its own linked payment owner —
+            // one transfer, no brand share, no brand transfer. An
+            // active agreement above always wins over this link.
+            $outlet = BusinessOutlet::find($outletId);
+            if ($outlet && !empty($outlet->payment_owner_id)) {
+                $paymentOwner = Owner::find((int) $outlet->payment_owner_id);
+                if (!$paymentOwner || (int) ($paymentOwner->parent_id ?? 0) !== 0) {
+                    $result['blocked'] = 'The payment setup for this outlet is incomplete. Razorpay checkout is unavailable; please pay by UPI.';
+                    return $result;
+                }
+                if (empty($paymentOwner->razorpay_account_id) || ($paymentOwner->kyc_status ?? '') !== 'activated') {
+                    $result['blocked'] = 'This outlet is not activated for Razorpay payments yet. Please pay by UPI.';
+                    return $result;
+                }
+                [$platformFee, $vendorAmount] = self::commissionFor($payable);
+                if ($vendorAmount > 0) {
+                    $result['platform_fee'] = $platformFee;
+                    $result['vendor_amount'] = $vendorAmount;
+                    $result['franchisee_amount'] = $vendorAmount;
+                    $result['payment_owner_id'] = $paymentOwner->id;
+                    $result['transfers'] = [[
+                        'account' => $paymentOwner->razorpay_account_id,
+                        'amount' => (int) round($vendorAmount * 100),
+                        'currency' => 'INR',
+                        'notes' => array_merge($notes, ['entity_id' => $entityId, 'owner_id' => $paymentOwner->id, 'transfer_role' => 'outlet_owner']),
+                        'on_hold' => 0,
+                    ]];
+                    $result['rows'] = [
+                        ['owner_id' => $paymentOwner->id, 'account' => $paymentOwner->razorpay_account_id, 'amount' => $vendorAmount, 'role' => 'outlet_owner', 'platform_fee_retained' => $platformFee],
+                    ];
+                }
                 return $result;
             }
         }
@@ -799,6 +842,7 @@ class RazorpayVerifyService
             'franchisee_amount' => $split['franchisee_amount'],
             'brand_amount' => $split['brand_amount'],
             'agreement_id' => $split['agreement']?->id,
+            'payment_owner_id' => $split['payment_owner_id'],
             'outlet_id' => $outletId,
         ];
     }

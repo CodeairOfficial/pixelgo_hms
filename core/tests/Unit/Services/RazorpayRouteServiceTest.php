@@ -463,4 +463,221 @@ class RazorpayRouteServiceTest extends TestCase
             $this->dropFranchiseSetup($setup);
         }
     }
+
+    /** Build a vendor + separate payment owner + outlet linked to that owner (no agreement). */
+    private function makeOutletPaymentSetup(int $suffix, string $paymentOwnerKyc = 'activated'): array
+    {
+        // Idempotent: a previous interrupted run may have left rows behind.
+        $stale = Owner::where('username', 'like', 'op_%_' . $suffix)->get();
+        foreach ($stale as $owner) {
+            BusinessOutlet::where('owner_id', $owner->id)->delete();
+            BusinessOutlet::where('payment_owner_id', $owner->id)->update(['payment_owner_id' => null]);
+            $owner->delete();
+        }
+        $vendor = new Owner();
+        $vendor->forceFill([
+            'username' => 'op_vendor_' . $suffix, 'email' => 'op_vendor_' . $suffix . '@test.local',
+            'password' => bcrypt('test'), 'parent_id' => 0,
+            'razorpay_account_id' => 'acc_vendor_' . $suffix, 'kyc_status' => 'activated',
+        ]);
+        $vendor->save();
+
+        $paymentOwner = new Owner();
+        $paymentOwner->forceFill([
+            'username' => 'op_pay_' . $suffix, 'email' => 'op_pay_' . $suffix . '@test.local',
+            'password' => bcrypt('test'), 'parent_id' => 0,
+            'razorpay_account_id' => 'acc_pay_' . $suffix, 'kyc_status' => $paymentOwnerKyc,
+        ]);
+        $paymentOwner->save();
+
+        $outlet = new BusinessOutlet();
+        $outlet->forceFill([
+            'owner_id' => $vendor->id, 'payment_owner_id' => $paymentOwner->id,
+            'name' => 'Outlet ' . $suffix, 'slug' => 'op-outlet-' . $suffix, 'is_active' => 1,
+        ]);
+        $outlet->save();
+
+        return [$vendor, $paymentOwner, $outlet];
+    }
+
+    private function dropOutletPaymentSetup(array $setup): void
+    {
+        [$vendor, $paymentOwner, $outlet] = $setup;
+        RazorpayTransfer::where('outlet_id', $outlet->id)->delete();
+        $outlet->delete();
+        $paymentOwner->delete();
+        $vendor->delete();
+    }
+
+    public function test_outlet_payment_owner_settles_single_transfer_without_agreement(): void
+    {
+        // Rs 1000 payable, no franchise agreement: platform fee 10% =
+        // 100, vendor amount 900 — one transfer of Rs 900 to the outlet
+        // payment owner only, zero brand transfer, no agreement.
+        $setup = $this->makeOutletPaymentSetup(9101);
+        [$vendor, $paymentOwner, $outlet] = $setup;
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->once())
+            ->method('create')
+            ->with($this->callback(function ($params) use ($paymentOwner) {
+                return isset($params['transfers']) && count($params['transfers']) === 1
+                    && $params['transfers'][0]['account'] === $paymentOwner->razorpay_account_id
+                    && $params['transfers'][0]['amount'] === 90000
+                    && $params['transfers'][0]['notes']['transfer_role'] === 'outlet_owner';
+            }))
+            ->willReturn(['id' => 'order_pay_9101', 'amount' => 100000, 'currency' => 'INR']);
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $result = $this->service->createOrderWithSplit([
+            'receipt' => 'booking_9101_test',
+            'amount' => 100000,
+            'currency' => 'INR',
+        ], $vendor, 1000.0, 9101, $mockApi, (int) $outlet->id);
+
+        $this->assertTrue($result['split_attached']);
+        $this->assertEquals(900.0, $result['vendor_amount']);
+        $this->assertEquals(0.0, $result['brand_amount']);
+        $this->assertNull($result['agreement_id']);
+        $this->assertEquals($paymentOwner->id, $result['payment_owner_id']);
+
+        $rows = RazorpayTransfer::where('outlet_id', $outlet->id)->orderBy('id')->get();
+        $this->assertCount(1, $rows);
+        $this->assertEquals('outlet_owner', $rows[0]->transfer_role);
+        $this->assertEquals(900.0, (float) $rows[0]->amount);
+        $this->assertEquals($paymentOwner->id, (int) $rows[0]->owner_id);
+        $this->assertEquals($paymentOwner->razorpay_account_id, $rows[0]->razorpay_account_id);
+        $this->assertNull($rows[0]->franchise_agreement_id);
+
+        $this->dropOutletPaymentSetup($setup);
+    }
+
+    public function test_outlet_payment_owner_blocked_when_kyc_pending(): void
+    {
+        // That outlet alone blocks Razorpay checkout; no order is
+        // created and no money moves. The guest is offered UPI instead.
+        $setup = $this->makeOutletPaymentSetup(9102, 'pending');
+        [$vendor, $paymentOwner, $outlet] = $setup;
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->never())->method('create');
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $this->expectException(RazorpayVerifyException::class);
+        $this->expectExceptionMessage('not activated for Razorpay');
+
+        try {
+            $this->service->createOrderWithSplit([
+                'receipt' => 'booking_9102_test',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $vendor, 1000.0, 9102, $mockApi, (int) $outlet->id);
+        } finally {
+            $this->assertNull(RazorpayTransfer::where('outlet_id', $outlet->id)->first());
+            $this->dropOutletPaymentSetup($setup);
+        }
+    }
+
+    public function test_outlet_with_active_agreement_still_splits_despite_payment_owner_link(): void
+    {
+        // Agreement precedence: the outlet links a third owner as its
+        // payment owner, but the active agreement still splits the
+        // payment franchisee 720 / brand 180 — the link is ignored
+        // while an agreement is active, and no money goes to the link.
+        $setup = $this->makeFranchiseSetup(9103);
+        [$brand, $franchisee, $outlet, $agreement] = $setup;
+
+        $third = new Owner();
+        $third->forceFill([
+            'username' => 'op_third_9103', 'email' => 'op_third_9103@test.local',
+            'password' => bcrypt('test'), 'parent_id' => 0,
+            'razorpay_account_id' => 'acc_third_9103', 'kyc_status' => 'activated',
+        ]);
+        $third->save();
+        $outlet->payment_owner_id = $third->id;
+        $outlet->save();
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->once())
+            ->method('create')
+            ->with($this->callback(function ($params) use ($franchisee, $brand) {
+                return isset($params['transfers']) && count($params['transfers']) === 2
+                    && $params['transfers'][0]['account'] === $franchisee->razorpay_account_id
+                    && $params['transfers'][0]['amount'] === 72000
+                    && $params['transfers'][1]['account'] === $brand->razorpay_account_id
+                    && $params['transfers'][1]['amount'] === 18000;
+            }))
+            ->willReturn(['id' => 'order_agree_9103', 'amount' => 100000, 'currency' => 'INR']);
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        try {
+            $result = $this->service->createOrderWithSplit([
+                'receipt' => 'booking_9103_test',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $franchisee, 1000.0, 9103, $mockApi, (int) $outlet->id);
+
+            $this->assertTrue($result['split_attached']);
+            $this->assertEquals(720.0, $result['franchisee_amount']);
+            $this->assertEquals(180.0, $result['brand_amount']);
+            $this->assertEquals($agreement->id, $result['agreement_id']);
+
+            $rows = RazorpayTransfer::where('franchise_agreement_id', $agreement->id)->orderBy('id')->get();
+            $this->assertCount(2, $rows);
+            $this->assertNull(RazorpayTransfer::where('owner_id', $third->id)->first());
+        } finally {
+            RazorpayTransfer::where('outlet_id', $outlet->id)->delete();
+            $outlet->payment_owner_id = null;
+            $outlet->save();
+            $third->delete();
+            $this->dropFranchiseSetup($setup);
+        }
+    }
+
+    public function test_outlet_without_payment_owner_link_uses_vendor_default(): void
+    {
+        // No link on the outlet: existing behaviour is unchanged — one
+        // transfer to the vendor, role vendor, no payment owner set.
+        $setup = $this->makeOutletPaymentSetup(9104);
+        [$vendor, $paymentOwner, $outlet] = $setup;
+        $outlet->payment_owner_id = null;
+        $outlet->save();
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->once())
+            ->method('create')
+            ->with($this->callback(function ($params) use ($vendor) {
+                return isset($params['transfers']) && count($params['transfers']) === 1
+                    && $params['transfers'][0]['account'] === $vendor->razorpay_account_id
+                    && $params['transfers'][0]['amount'] === 90000;
+            }))
+            ->willReturn(['id' => 'order_default_9104', 'amount' => 100000, 'currency' => 'INR']);
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $result = $this->service->createOrderWithSplit([
+            'receipt' => 'booking_9104_test',
+            'amount' => 100000,
+            'currency' => 'INR',
+        ], $vendor, 1000.0, 9104, $mockApi, (int) $outlet->id);
+
+        $this->assertTrue($result['split_attached']);
+        $this->assertEquals(900.0, $result['vendor_amount']);
+        $this->assertNull($result['payment_owner_id']);
+        $this->assertNull($result['agreement_id']);
+
+        $rows = RazorpayTransfer::where('outlet_id', $outlet->id)->orderBy('id')->get();
+        $this->assertCount(1, $rows);
+        $this->assertEquals('vendor', $rows[0]->transfer_role);
+        $this->assertEquals($vendor->id, (int) $rows[0]->owner_id);
+
+        $this->dropOutletPaymentSetup($setup);
+    }
 }

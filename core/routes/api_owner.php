@@ -1201,6 +1201,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::post('{id}/update', 'update');
                 Route::post('{id}/delete', 'destroy');
                 Route::post('{id}/toggle-status', 'toggleStatus');
+                Route::post('{id}/payment-owner', 'setPaymentOwner');
                 Route::get('{id}', 'show');
             });
 
