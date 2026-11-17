@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0"><img src="https://img.shields.io/badge/Version-5.0.0-ff8204" alt="Version 5.0.0"></a>
+  <a href="https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.1.0"><img src="https://img.shields.io/badge/Version-5.1.0-ff8204" alt="Version 5.1.0"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x-FF2D20.svg?logo=laravel&logoColor=white" alt="Laravel 11"></a>
   <a href="https://php.net"><img src="https://img.shields.io/badge/PHP-8.3-777BB4.svg?logo=php&logoColor=white" alt="PHP 8.3"></a>
   <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter&logoColor=white" alt="Flutter"></a>
@@ -17,7 +17,7 @@
   website and apps — with every charge landing on one master folio.
   <br>
   <a href="https://pixelgo.live">Live site</a> ·
-  <a href="https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0">Latest release v5.0.0</a> ·
+  <a href="https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.1.0">Latest release v5.1.0</a> ·
   <a href="https://github.com/sunmughan/pixelgo_hms/releases">All releases</a>
 </p>
 
@@ -55,7 +55,7 @@ Android builds for the two Flutter apps ship with GitHub releases.
 | **Vendor app** | Owners and staff — run the property from a phone | [Releases page](https://github.com/sunmughan/pixelgo_hms/releases) |
 | **Guest app** | Guests — discover, book, and manage stays | [Releases page](https://github.com/sunmughan/pixelgo_hms/releases) |
 
-> Latest release: **v5.0.0** — [release page](https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0).
+> Latest release: **v5.1.0** — [release page](https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.1.0).
 > App source lives in `mobile-apps/vendor_app` and `mobile-apps/customer_app`.
 
 ---
@@ -633,7 +633,7 @@ pixelgo_hms/
 ## Support
 
 - **Live site**: [https://pixelgo.live](https://pixelgo.live)
-- **Latest release**: [v5.0.0](https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.0.0)
+- **Latest release**: [v5.1.0](https://github.com/sunmughan/pixelgo_hms/releases/tag/v5.1.0)
 - **All releases**: [https://github.com/sunmughan/pixelgo_hms/releases](https://github.com/sunmughan/pixelgo_hms/releases)
 - **Issues**: [https://github.com/sunmughan/pixelgo_hms/issues](https://github.com/sunmughan/pixelgo_hms/issues)
 - **Support**: support@pixelgo.live
@@ -643,5 +643,5 @@ License: MIT (as declared in `core/composer.json`).
 ---
 
 <div align="center">
-  <b>PixelGo HMS v5.0.0</b> — <i>Hotel Operations OS, built for Indian hospitality.</i>
+  <b>PixelGo HMS v5.1.0</b> — <i>Hotel Operations OS, built for Indian hospitality.</i>
 </div>

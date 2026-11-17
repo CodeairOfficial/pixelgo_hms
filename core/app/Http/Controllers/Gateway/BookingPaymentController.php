@@ -86,6 +86,7 @@ class BookingPaymentController extends Controller
                     'trx' => $deposit->trx,
                     'order_id' => $orderId,
                     'split_attached' => $splitResult['split_attached'],
+                    'fallback_triggered' => $splitResult['fallback_triggered'],
                     'redirect_url' => route($confirmRoute, ['trx' => $deposit->trx]),
                 ]);
                 
@@ -230,7 +231,7 @@ public function verify(Request $request)
             $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
             $booking->save();
 
-            $booking->createPaymentLog(
+            $paymentLog = $booking->createPaymentLog(
                 $confirmed['amount'],
                 'BOOKING_PAYMENT_RECEIVED',
                 'Razorpay',
@@ -238,8 +239,10 @@ public function verify(Request $request)
                 $booking->owner_id
             );
 
-            // Group 2 & Issue 2: sync transfer execution proof from Razorpay
-            $verify->syncPaymentTransfers($request->razorpay_payment_id, $booking->id, null, $this->razorpay);
+            // Group 2 & Issue 2: sync transfer execution proof from Razorpay.
+            // The payment_log_id links the transfer row to the log created
+            // above; without it the row kept payment_log_id 0 forever.
+            $verify->syncPaymentTransfers($request->razorpay_payment_id, $booking->id, $paymentLog->id ?? null, $this->razorpay);
 
             $user = auth()->user();
             if ($user) {

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Owner;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Group 4 (FA-057): the legacy owner API groups are main-owner only.
@@ -18,6 +19,12 @@ use Illuminate\Http\Request;
  * This also replaces the session `owner` (RedirectIfNotOwner) middleware
  * on the v1 owner group, which 302-redirected bearer-token users to
  * /vendor and broke the v1 owner API for legitimate owners too.
+ *
+ * A disabled account (status != 1) is denied with 403 WITHOUT deleting
+ * the owner's tokens: the old code wiped every token, so a transient
+ * status glitch logged the owner out of every device at once. Token
+ * revocation belongs to an explicit permanent-disable action, not to a
+ * per-request auth check. The denial is audit-logged instead.
  */
 class RequireOwnerApi
 {
@@ -34,7 +41,12 @@ class RequireOwnerApi
         }
 
         if ($user->status != 1) {
-            $user->tokens()->delete();
+            Log::warning('Owner API denied: account not active; tokens left intact.', [
+                'owner_id' => $user->id,
+                'status' => $user->status,
+                'path' => $request->path(),
+                'ip' => $request->ip(),
+            ]);
             return response()->json([
                 'remark' => 'account_disabled',
                 'status' => 'error',
@@ -43,7 +55,7 @@ class RequireOwnerApi
         }
 
         // Changelogs, scope, and night audit can be accessed by all owner staff accounts
-        if ($user->parent_id != 0 && !$request->is('*/changelog*') && !$request->is('*/night-audit*')) {
+        if ($user->parent_id != 0 && !$request->is('*/changelog*') && !$request->is('*/night-audit*') && !$request->is('*/scope*')) {
             return response()->json([
                 'remark' => 'forbidden',
                 'status' => 'error',

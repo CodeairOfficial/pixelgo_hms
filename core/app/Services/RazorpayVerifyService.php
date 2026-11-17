@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Constants\Status;
+use App\Models\AdminNotification;
 use App\Models\Booking;
 use App\Models\Deposit;
 use App\Models\Owner;
@@ -371,7 +372,12 @@ class RazorpayVerifyService
         $detail = $this->depositDetailArray($deposit);
         $paymentId = (string) ($detail['payment_id'] ?? '');
         if ($paymentId === '') {
-            return null;
+            // A paid deposit with no Razorpay payment id cannot be
+            // refunded through Razorpay, and returning null here would
+            // let the caller cancel the booking with the money never
+            // returned. Fail loudly instead: the booking stays active
+            // and the refund goes to manual review.
+            throw new RazorpayVerifyException('Paid deposit has no Razorpay payment id. Manual refund review required.');
         }
         $already = 0.0;
         foreach ((array) ($detail['refunds'] ?? []) as $r) {
@@ -452,10 +458,15 @@ class RazorpayVerifyService
      * transfer payload generation, and Route fallback protection (Issue 1 & Issue 8).
      *
      * If the vendor's linked account is missing, inactive, suspended, or
-     * Route is rejected by Razorpay (HTTP 400/422), this transparently falls
-     * back to creating a standard non-split order so the guest checkout
-     * never breaks. When fallback triggers, a RazorpayTransfer record is
-     * flagged with status 'manual_review' so the platform can settle manually.
+     * Route is rejected by Razorpay (HTTP 400/422), the order is NOT
+     * created: this method logs the rejection, queues a manual-review
+     * task for the platform admins (AdminNotification), and throws
+     * RazorpayVerifyException. No money is ever collected without the
+     * split attached — the old behaviour (log a warning and retry as a
+     * non-split order) silently stranded the vendor's share in
+     * PixelGo's account with only a manual_review row to show for it.
+     * Callers must treat the exception as a gateway failure and let
+     * the guest retry after the vendor's linked account is fixed.
      *
      * @param array $orderParams base order parameters (receipt, amount in paise, currency)
      * @param \App\Models\Owner|null $vendor vendor model
@@ -507,30 +518,51 @@ class RazorpayVerifyService
         $orderParams['payment_capture'] = 1;
 
         $splitAttached = false;
+        // fallback_triggered is kept in the return shape for caller
+        // compatibility. It is always false now: a rejected split is
+        // never retried without transfers (see below).
         $fallbackTriggered = false;
 
         try {
             $order = $api->order->create($orderParams);
             $splitAttached = isset($orderParams['transfers']);
         } catch (\Throwable $e) {
-            // Issue 8: if Route transfers caused the failure, fall back to non-split order
+            // Issue 8: a Route rejection used to fall back to a non-split
+            // order, silently collecting the vendor's share into
+            // PixelGo's account. Fail loudly instead: no order is
+            // created, no money moves, and a manual-review task is
+            // queued for the admins so the vendor's linked account gets
+            // fixed and the guest can retry.
             if (isset($orderParams['transfers'])) {
-                Log::warning("Razorpay Route split rejected for vendor {$vendor->id} (account: {$vendor->razorpay_account_id}): " . $e->getMessage() . ". Retrying without transfers.");
-                unset($orderParams['transfers']);
-                $order = $api->order->create($orderParams);
-                $splitAttached = false;
-                $fallbackTriggered = true;
-            } else {
-                throw $e;
+                Log::error('Razorpay Route split rejected; order NOT created, vendor share not collected.', [
+                    'entity_id' => $entityId,
+                    'owner_id' => $vendor->id ?? null,
+                    'razorpay_account_id' => $vendor->razorpay_account_id ?? null,
+                    'payable_amount' => $payableAmount,
+                    'vendor_amount' => $vendorAmount,
+                    'error' => $e->getMessage(),
+                ]);
+                try {
+                    $adminNotification = new AdminNotification();
+                    $adminNotification->owner_id = $vendor->id ?? 0;
+                    $adminNotification->title = 'Manual review: Razorpay Route split rejected for entity #' . $entityId
+                        . ' (vendor #' . ($vendor->id ?? 0) . ', Rs ' . number_format($vendorAmount, 2)
+                        . ' vendor share NOT collected). Guest must retry after the vendor linked account is fixed.';
+                    $adminNotification->save();
+                } catch (\Throwable $notifyError) {
+                    Log::warning('Could not queue Route split manual-review notification: ' . $notifyError->getMessage());
+                }
+                throw new RazorpayVerifyException('Razorpay split failed for this vendor. Payment was not collected. Please try again or contact the hotel.');
             }
+            throw $e;
         }
 
         $orderId = is_array($order) ? ($order['id'] ?? '') : ($order->id ?? '');
 
         // Persist transfer record
         if ($hasLinkedAccount && $vendorAmount > 0) {
-            $status = $fallbackTriggered ? 'manual_review' : ($splitAttached ? 'pending' : 'no_split');
-            if ($splitAttached || $fallbackTriggered) {
+            $status = $splitAttached ? 'pending' : 'no_split';
+            if ($splitAttached) {
                 RazorpayTransfer::create([
                     'payment_log_id'        => 0,
                     'booking_id'            => $entityId,

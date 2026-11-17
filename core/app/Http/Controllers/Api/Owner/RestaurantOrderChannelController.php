@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Models\RestaurantOrderChannel;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -33,8 +33,9 @@ class RestaurantOrderChannelController extends Controller
     {
         $ownerId = (int) (getOwnerParentId() ?? auth()->user()->id);
 
-        $rows = DB::table('restaurant_order_channels')
-            ->where('owner_id', $ownerId)
+        // Read through the model so webhook_secret decrypts via its
+        // `encrypted` cast (was a raw DB::table read of plaintext).
+        $rows = RestaurantOrderChannel::where('owner_id', $ownerId)
             ->orderBy('channel')
             ->get();
 
@@ -63,51 +64,32 @@ class RestaurantOrderChannelController extends Controller
 
         $ownerId = (int) (getOwnerParentId() ?? auth()->user()->id);
 
-        $existing = DB::table('restaurant_order_channels')
-            ->where('owner_id', $ownerId)
-            ->where('channel', $request->channel)
-            ->first();
+        // Write through the model so webhook_secret encrypts via its
+        // `encrypted` cast on save.
+        $channel = RestaurantOrderChannel::updateOrCreate(
+            ['owner_id' => $ownerId, 'channel' => $request->channel],
+            [
+                'commission_pct' => (float) $request->commission_pct,
+                'webhook_secret' => $request->webhook_secret,
+                'is_active'      => $request->boolean('is_active', true) ? 1 : 0,
+            ]
+        );
 
-        $values = [
-            'commission_pct' => (float) $request->commission_pct,
-            'webhook_secret' => $request->webhook_secret,
-            'is_active'      => $request->boolean('is_active', true) ? 1 : 0,
-            'updated_at'     => now(),
-        ];
-
-        if ($existing) {
-            DB::table('restaurant_order_channels')
-                ->where('id', $existing->id)
-                ->update($values);
-            return responseSuccess('success', ['Channel updated.']);
-        }
-
-        $values['owner_id']   = $ownerId;
-        $values['channel']    = $request->channel;
-        $values['created_at'] = now();
-        DB::table('restaurant_order_channels')->insert($values);
-
-        return responseSuccess('success', ['Channel added.']);
+        return responseSuccess('success', [$channel->wasRecentlyCreated ? 'Channel added.' : 'Channel updated.']);
     }
 
     public function toggle($id)
     {
         $ownerId = (int) (getOwnerParentId() ?? auth()->user()->id);
 
-        $row = DB::table('restaurant_order_channels')
-            ->where('owner_id', $ownerId)
+        $row = RestaurantOrderChannel::where('owner_id', $ownerId)
             ->where('id', $id)
             ->first();
         if (!$row) {
             return responseError('validation_error', ['Channel not found.']);
         }
 
-        DB::table('restaurant_order_channels')
-            ->where('id', $id)
-            ->update([
-                'is_active'  => $row->is_active ? 0 : 1,
-                'updated_at' => now(),
-            ]);
+        $row->update(['is_active' => $row->is_active ? 0 : 1]);
 
         return responseSuccess('success', ['Channel toggled.']);
     }
@@ -115,8 +97,7 @@ class RestaurantOrderChannelController extends Controller
     public function destroy($id)
     {
         $ownerId = (int) (getOwnerParentId() ?? auth()->user()->id);
-        $deleted = DB::table('restaurant_order_channels')
-            ->where('owner_id', $ownerId)
+        $deleted = RestaurantOrderChannel::where('owner_id', $ownerId)
             ->where('id', $id)
             ->delete();
         if (!$deleted) {

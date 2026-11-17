@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ChangelogSeeder::class,
             RestaurantMenuSeeder::class,
+            PrivacyPolicySeeder::class,
         ]);
     }
 }

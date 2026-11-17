@@ -8,6 +8,7 @@ use App\Lib\TaxHelper;
 use App\Models\BookedRoom;
 use App\Models\Booking;
 use App\Models\BookingRequestDetail;
+use App\Models\Deposit;
 use App\Models\Guest;
 use App\Models\HotelSetting;
 use App\Models\Room;
@@ -667,8 +668,15 @@ class BookingController extends Controller
             $api = new \Razorpay\Api\Api($key, $secret);
             $vendor = \App\Models\Owner::find($booking->owner_id);
             $verify = app(\App\Services\RazorpayVerifyService::class);
+            // Receipt MUST be "booking_{id}_..." and a Deposit MUST be
+            // recorded (btc_wallet = order id): the public verify
+            // endpoint (Gateway/BookingPaymentController) looks the
+            // deposit up by order id and requires that receipt prefix.
+            // The old "bk_{booking_number}" receipt matched no verify
+            // path, so an order minted here could never be verified and
+            // the payment could never settle.
             $splitResult = $verify->createOrderWithSplit([
-                'receipt' => 'bk_' . $booking->booking_number,
+                'receipt' => 'booking_' . $booking->id . '_' . time(),
                 'amount' => intval(round($due * 100)),
                 'currency' => 'INR',
                 'notes' => [
@@ -679,12 +687,28 @@ class BookingController extends Controller
 
             $order = $splitResult['order'];
 
+            $deposit = new Deposit();
+            $deposit->user_id = auth()->id() ?? ($booking->user_id ?? 0);
+            $deposit->owner_id = $booking->owner_id;
+            $deposit->booking_id = $booking->id;
+            $deposit->method_code = 101;
+            $deposit->method_currency = 'INR';
+            $deposit->amount = $due;
+            $deposit->charge = 0;
+            $deposit->rate = 1;
+            $deposit->final_amount = $due;
+            $deposit->btc_wallet = $splitResult['order_id'];
+            $deposit->trx = getTrx();
+            $deposit->status = Status::PAYMENT_INITIATE;
+            $deposit->save();
+
             return response()->json([
                 'status' => true,
                 'order_id' => $splitResult['order_id'],
                 'amount' => is_array($order) ? ($order['amount'] ?? intval(round($due * 100))) : ($order->amount ?? intval(round($due * 100))),
                 'key' => $key,
                 'split_attached' => $splitResult['split_attached'],
+                'fallback_triggered' => $splitResult['fallback_triggered'],
             ]);
         } catch (\Exception $e) {
             \Log::warning('Razorpay order creation failed: ' . $e->getMessage());

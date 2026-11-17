@@ -124,9 +124,9 @@
                 <p>Generate exact HSN/SAC categorized tax breakdowns ready for direct upload into government portals with zero spreadsheet manual data entry.</p>
             </div>
             <div class="m-card">
-                <div class="mk">T</div>
-                <h3>Tally and QuickBooks API</h3>
-                <p>Connect your corporate accounting software via our bidirectional API to sync journal vouchers, vendor payments, and bank settlements automatically.</p>
+                <div class="mk">D</div>
+                <h3>Daily Reports and GST Summaries</h3>
+                <p>View daily revenue and tax summaries, and download CSV exports of bookings, guests, and invoices for your accountant.</p>
             </div>
         </div>
     </div>

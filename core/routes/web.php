@@ -380,6 +380,7 @@ Route::get('/guest-preview', [GuestDashboardController::class, 'index'])->middle
 
 // 🇮🇳 Digital Personal Data Protection Act (DPDP 2023, India) Compliance Routes
 use App\Http\Controllers\Privacy\DpdpController;
+use App\Http\Controllers\Privacy\FacebookDataDeletionController;
 
 Route::prefix('privacy')->group(function () {
     Route::post('/dpdp/consent', [DpdpController::class, 'saveConsent'])->name('dpdp.consent.save');
@@ -387,6 +388,12 @@ Route::prefix('privacy')->group(function () {
     Route::get('/export', [DpdpController::class, 'exportData'])->name('dpdp.export');
     Route::post('/erasure-request', [DpdpController::class, 'requestErasure'])->name('dpdp.erasure.request');
 });
+
+// Facebook data-deletion callback (NOT the DPDP erasure flow): Facebook
+// POSTs a signed_request here when a user removes the app. Public POST;
+// CSRF-exempt in bootstrap/app.php. Configure this URL in the Facebook
+// app settings as the data-deletion callback URL.
+Route::post('/facebook/data-deletion', [FacebookDataDeletionController::class, 'handle'])->name('facebook.data-deletion');
 
 // Public In-Room QR Code Guest Service
 Route::controller(App\Http\Controllers\InRoomServiceController::class)->prefix('room-service')->name('room_service.')->group(function(){

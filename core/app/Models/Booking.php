@@ -354,6 +354,8 @@ class Booking extends Model
         $paymentLog->owner_id    = $ownerId ?? getOwnerParentId();
         $paymentLog->action_by   = $isUser ? 0 : authOwner()->id;
         $paymentLog->save();
+
+        return $paymentLog;
     }
 
     public function stayingDays()

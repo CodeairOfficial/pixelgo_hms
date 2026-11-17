@@ -224,7 +224,7 @@
         <a href="{{ route('contact') }}" class="kb-card">
             <div class="kb-card-icon"><span class="mk"></span></div>
             <h3 class="kb-card-title">Accounting &amp; GST/VAT Tax Setup</h3>
-            <p class="kb-card-desc">Configuring regional tax slabs, HSN/SAC codes, night audit balances, and direct export ledgers to Tally and QuickBooks.</p>
+            <p class="kb-card-desc">Configuring regional tax slabs, HSN/SAC codes, night audit balances, and CSV ledger exports for your accountant.</p>
         </a>
         <a href="{{ route('contact') }}" class="kb-card">
             <div class="kb-card-icon"><span class="mk"></span></div>

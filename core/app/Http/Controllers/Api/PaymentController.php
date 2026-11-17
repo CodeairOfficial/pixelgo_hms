@@ -213,7 +213,14 @@ class PaymentController extends Controller
         try {
             $api = new RazorpayApi($key, $secret);
 
-            $orderData = [
+            // Route split via the shared service (single place for the
+            // split math, the transfer record, and the Route-rejection
+            // rule: a rejected split fails loudly with no order created
+            // — never a silent non-split order that strands the
+            // vendor's share in PixelGo's account.
+            $vendor = Owner::find($booking->owner_id);
+            $verify = app(\App\Services\RazorpayVerifyService::class);
+            $splitResult = $verify->createOrderWithSplit([
                 'receipt'  => 'b_' . $booking->id . '_' . substr((string) now()->timestamp, -8),
                 'amount'   => (int) round($amount * 100),
                 'currency' => 'INR',
@@ -222,63 +229,13 @@ class PaymentController extends Controller
                     'booking_number' => $booking->booking_number,
                     'user_id'        => $user->id,
                 ],
-            ];
+            ], $vendor, $amount, $booking->id, $api);
 
-            $vendor        = Owner::find($booking->owner_id);
-            $platformFee   = 0.0;
-            $vendorAmount  = 0.0;
-            $splitAttached = false;
-
-            if ($vendor && $vendor->razorpay_account_id) {
-                $commissionType  = gs('platform_commission_type');
-                $commissionValue = (float) gs('platform_commission_value');
-
-                $platformFee  = $commissionType === 'percentage'
-                    ? ($amount * $commissionValue) / 100
-                    : $commissionValue;
-                $vendorAmount = $amount - $platformFee;
-
-                if ($vendorAmount > 0) {
-                    $orderData['transfers'] = [[
-                        'account'  => $vendor->razorpay_account_id,
-                        'amount'   => (int) round($vendorAmount * 100),
-                        'currency' => 'INR',
-                        'notes'    => [
-                            'booking_id' => $booking->id,
-                        ],
-                        'on_hold'  => 0,
-                    ]];
-                    $splitAttached = true;
-                }
-            }
-
-            $splitAttached = false;
-            $fallbackTriggered = false;
-            try {
-                $order = $api->order->create($orderData);
-                $splitAttached = isset($orderData['transfers']);
-            } catch (\Throwable $e) {
-                if (isset($orderData['transfers'])) {
-                    \Illuminate\Support\Facades\Log::warning("Razorpay Route transfer failed for vendor {$vendor->id} (account: {$vendor->razorpay_account_id}): " . $e->getMessage() . ". Retrying without transfers.");
-                    unset($orderData['transfers']);
-                    $order = $api->order->create($orderData);
-                    $splitAttached = false;
-                    $fallbackTriggered = true;
-                } else {
-                    throw $e;
-                }
-            }
-
-            if ($splitAttached || $fallbackTriggered) {
-                RazorpayTransfer::create([
-                    'payment_log_id'        => 0,
-                    'booking_id'            => $booking->id,
-                    'owner_id'              => $vendor->id,
-                    'amount'                => $vendorAmount,
-                    'platform_fee_retained' => $platformFee,
-                    'status'                => $fallbackTriggered ? 'manual_review' : 'pending',
-                ]);
-            }
+            $order = $splitResult['order'];
+            $splitAttached = $splitResult['split_attached'];
+            $fallbackTriggered = $splitResult['fallback_triggered'];
+            $platformFee = $splitResult['platform_fee'];
+            $vendorAmount = $splitResult['vendor_amount'];
 
             return responseSuccess('razorpay_initiated', ['Razorpay order created'], [
                 'razorpay' => [
@@ -288,6 +245,7 @@ class PaymentController extends Controller
                     'currency'       => 'INR',
                     'key'            => $key,
                     'split_attached' => $splitAttached,
+                    'fallback_triggered' => $fallbackTriggered,
                     'platform_fee'   => $platformFee,
                     'vendor_amount'  => $vendorAmount,
                     'vendor_linked'  => $vendor && $vendor->razorpay_account_id ? true : false,

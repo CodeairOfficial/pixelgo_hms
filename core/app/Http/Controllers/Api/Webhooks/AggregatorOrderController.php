@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api\Webhooks;
 
 use App\Http\Controllers\Controller;
+use App\Models\RestaurantOrderChannel;
 use App\Models\Restaurant\RestaurantOrder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -38,8 +38,9 @@ class AggregatorOrderController extends Controller
             return response()->json(['error' => 'Unknown channel'], 404);
         }
 
-        $config = DB::table('restaurant_order_channels')
-            ->where('owner_id', $ownerId)
+        // Read through the model so webhook_secret decrypts via its
+        // `encrypted` cast (was a raw DB::table read of plaintext).
+        $config = RestaurantOrderChannel::where('owner_id', $ownerId)
             ->where('channel', $channel)
             ->where('is_active', 1)
             ->first();
