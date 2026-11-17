@@ -70,6 +70,21 @@ Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
         Route::post('{id}/correct', 'correct');
         Route::get('{id}/corrections', 'history');
     });
+    // Phase 10 G2 — billing completions: split booking, split bill,
+    // instalments, long-stay billing, service prepayments.
+    Route::controller(\App\Http\Controllers\Api\Owner\BookingBillingController::class)->prefix('bookings')->group(function () {
+        Route::post('{id}/split', 'split');
+        Route::post('{id}/split-bill', 'storeSplitBill');
+        Route::get('{id}/split-bill', 'splitBill');
+        Route::post('{id}/split-bill/{splitId}/pay', 'paySplitBill');
+        Route::post('{id}/instalments', 'storeInstalments');
+        Route::get('{id}/instalments', 'instalments');
+        Route::post('{id}/instalments/{instalmentId}/pay', 'payInstalment');
+        Route::post('{id}/long-stay-bill', 'longStayBill');
+        Route::post('{id}/service-prepayments', 'storeServicePrepayment');
+        Route::get('{id}/service-prepayments', 'servicePrepayments');
+        Route::post('{id}/service-prepayments/{prepaymentId}/pay', 'payServicePrepayment');
+    });
 
     // C9 Form C submission half.
     Route::controller(\App\Http\Controllers\Api\Owner\FormCController::class)->prefix('form-c')->group(function () {
