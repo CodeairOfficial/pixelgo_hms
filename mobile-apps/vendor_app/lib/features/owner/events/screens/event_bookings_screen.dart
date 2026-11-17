@@ -575,7 +575,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
                       foregroundColor: Colors.white,
                     ),
                     icon: const Icon(Icons.payment),
-                    label: Text('Pay ₹${due.toStringAsFixed(2)} via Razorpay'),
+                    label: Text('Pay ₹${due.toStringAsFixed(2)}'),
                     onPressed: () {
                       Navigator.pop(ctx);
                       _initiateRazorpay(bookingId);

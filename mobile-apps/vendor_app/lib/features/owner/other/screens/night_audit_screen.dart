@@ -561,7 +561,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
                 Icon(Icons.nightlight_round, color: Colors.white, size: 20),
                 SizedBox(width: 10),
                 Text(
-                  'Run Night Audit (Daily Close)',
+                  'Run Night Audit',
                   style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
                 ),
               ],

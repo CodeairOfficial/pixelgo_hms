@@ -161,7 +161,7 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.print),
-                  label: Text(order['booking_id'] != null ? 'Bound to Booking #${order['booking_id']}' : 'Print 3-inch Receipt'),
+                  label: Text(order['booking_id'] != null ? 'Booking #${order['booking_id']}' : 'Print 3-inch Receipt'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: order['booking_id'] != null ? MistralColors.muted : MistralColors.steel950,
                     foregroundColor: Colors.white,

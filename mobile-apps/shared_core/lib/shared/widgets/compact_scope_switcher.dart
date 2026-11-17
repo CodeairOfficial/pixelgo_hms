@@ -456,7 +456,7 @@ class _ScopeSwitcherSheetState extends State<ScopeSwitcherSheet> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Save as draft & switch'),
+            child: const Text('Save & Switch'),
           ),
         ],
       ),

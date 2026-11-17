@@ -54,7 +54,7 @@ class PrivacyDashboardScreen extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.download, color: Colors.white, size: 18),
-            label: const Text('Export My Data (JSON)', style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
+            label: const Text('Export My Data', style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(

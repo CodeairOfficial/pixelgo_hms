@@ -121,7 +121,7 @@ class MyStayScreen extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => provider.setActiveBooking(null),
                 icon: const Icon(Icons.meeting_room_outlined),
-                label: const Text('Check Out / Remove Active Booking'),
+                label: const Text('Remove Booking'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(double.infinity, 48),
                   foregroundColor: theme.colorScheme.error,

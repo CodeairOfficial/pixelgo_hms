@@ -266,7 +266,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
           FilledButton.icon(
             onPressed: () => _setAsActive(booking),
             icon: const Icon(Icons.hotel),
-            label: const Text('View My Stay Dashboard'),
+            label: const Text('View Stay Dashboard'),
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(
@@ -280,7 +280,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
               Navigator.of(context).pushNamed('/guest/my-stay');
             },
             icon: const Icon(Icons.meeting_room),
-            label: const Text('Go to Stay Dashboard'),
+            label: const Text('Stay Dashboard'),
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(
@@ -306,7 +306,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
           OutlinedButton.icon(
             onPressed: () => _saveBooking(booking),
             icon: const Icon(Icons.bookmark_add_outlined),
-            label: const Text('Add to My Bookings'),
+            label: const Text('Add to Bookings'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 50),
               shape: RoundedRectangleBorder(
@@ -318,7 +318,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
           OutlinedButton.icon(
             onPressed: () => provider.removeSavedBooking(number),
             icon: const Icon(Icons.bookmark_remove),
-            label: const Text('Remove from My Bookings'),
+            label: const Text('Remove Booking'),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(double.infinity, 50),
               foregroundColor: MistralColors.red,

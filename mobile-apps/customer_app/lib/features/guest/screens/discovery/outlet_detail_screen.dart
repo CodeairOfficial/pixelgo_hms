@@ -894,7 +894,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                   ),
                   child: placing
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('SUBMIT ORDER TO KITCHEN', style: TextStyle(fontWeight: FontWeight.bold)),
+                      : const Text('Submit Order', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
