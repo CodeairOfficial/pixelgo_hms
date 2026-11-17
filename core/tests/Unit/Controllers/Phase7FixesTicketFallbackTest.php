@@ -5,6 +5,7 @@ namespace Tests\Unit\Controllers;
 use App\Models\SupportTicket;
 use App\Models\User;
 use App\Traits\SupportTicketManager;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -149,6 +150,34 @@ class Phase7FixesTicketFallbackTest extends TestCase
             ->postJson("/api/v1/user/tickets/{$this->ticket2Id}/close")
             ->assertOk()->assertJsonPath('remark', 'not_found');
         $this->assertSame(0, SupportTicket::find($this->ticket2Id)->status);
+    }
+
+    public function test_guest_reply_with_attachment_stores_file_and_downloads(): void
+    {
+        $file = UploadedFile::fake()->create('proof.pdf', 10, 'application/pdf');
+        $this->actingAs(User::find($this->user1Id), 'sanctum')
+            ->post("/api/v1/user/tickets/{$this->ticket1Id}/reply", [
+                'message' => 'Reply with file', 'attachments' => [$file],
+            ])
+            ->assertOk()->assertJsonPath('remark', 'reply_sent');
+
+        $messageId = DB::table('support_messages')
+            ->where('support_ticket_id', $this->ticket1Id)
+            ->where('message', 'Reply with file')->value('id');
+        $this->assertNotNull($messageId);
+        $attachment = DB::table('support_attachments')->where('support_message_id', $messageId)->first();
+        $this->assertNotNull($attachment);
+        $path = getFilePath('ticket') . '/' . $attachment->attachment;
+        $this->assertFileExists($path);
+
+        $this->actingAs(User::find($this->user1Id), 'sanctum')
+            ->get("/api/v1/user/tickets/{$this->ticket1Id}/download/{$attachment->id}")
+            ->assertOk()->assertDownload($attachment->attachment);
+
+        unlink($path);
+        if (is_dir(getFilePath('ticket')) && count(scandir(getFilePath('ticket'))) === 2) {
+            rmdir(getFilePath('ticket'));
+        }
     }
 
     public function test_guest_download_scopes_to_own_ticket(): void

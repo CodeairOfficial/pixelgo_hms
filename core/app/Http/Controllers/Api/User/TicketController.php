@@ -78,6 +78,17 @@ class TicketController extends Controller
             return responseError('not_found', 'Ticket not found');
         }
 
+        // Validate first: validation() is what populates $this->files (and
+        // enforces the allowed extensions); without it
+        // storeSupportAttachments() foreach()d null and 500d on any reply
+        // with attachments. Same validation as the trait's replyTicket(),
+        // with ticket_reply set so subject/priority are not required.
+        $request->merge(['ticket_reply' => 1]);
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), $this->validation($request));
+        if ($validator->fails()) {
+            return responseError('validation_error', $validator->errors());
+        }
+
         $message = new \App\Models\SupportMessage();
         $message->support_ticket_id = $ticket->id;
         $message->message = $request->message;
