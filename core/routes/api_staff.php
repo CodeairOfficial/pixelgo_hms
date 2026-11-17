@@ -28,6 +28,12 @@ Route::middleware(['auth:sanctum', 'staff', 'staff.permission', 'outlet.resolve:
     Route::post('auth/verify-device', [OperationsController::class, 'verifyDevice']);
     Route::post('outlets/switch', [OperationsController::class, 'switchOutlet']);
 
+    // Unified Scope & Multi-Property Switcher
+    Route::prefix('scope')->controller(\App\Http\Controllers\Api\Owner\ScopeController::class)->group(function () {
+        Route::get('/', 'getScope');
+        Route::post('switch', 'switchScope');
+    });
+
     // Guest Requests Operational Lifecycle
     Route::prefix('guest-requests')->controller(OperationsController::class)->group(function () {
         Route::get('/', 'getGuestRequests');

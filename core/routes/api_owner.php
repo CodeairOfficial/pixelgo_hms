@@ -10,6 +10,12 @@ Route::post('password/email', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswo
 Route::post('password/verify-code', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'verifyCode']);
 Route::post('password/reset', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswordController::class, 'resetPassword']);
 
+// Scope & Multi-Property Switcher (Phase 1) — accessible by both Owner and Staff tokens
+Route::middleware(['auth:sanctum'])->prefix('scope')->controller(\App\Http\Controllers\Api\Owner\ScopeController::class)->group(function () {
+    Route::get('/', 'getScope');
+    Route::post('switch', 'switchScope');
+});
+
 
 use App\Http\Controllers\Api\Owner\DomainController;
 use Illuminate\Support\Facades\Route;

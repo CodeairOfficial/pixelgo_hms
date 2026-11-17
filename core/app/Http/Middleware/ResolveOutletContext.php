@@ -49,11 +49,14 @@ class ResolveOutletContext
             session()->put('active_outlet_id', $resolvedOutletId);
             $request->attributes->set('active_outlet_id', $resolvedOutletId);
 
-            // Keep active_hotel_id consistent with the resolved outlet so
-            // legacy code paths that still read hotel_id keep working.
-            $hotelId = BusinessOutlet::where('id', $resolvedOutletId)->value('hotel_id');
-            if ($hotelId) {
-                session()->put('active_hotel_id', (int) $hotelId);
+            // Keep active_hotel_id and active_property_id consistent with
+            // the resolved outlet so all code paths keep working.
+            $outletRow = BusinessOutlet::where('id', $resolvedOutletId)->first(['property_id', 'hotel_id']);
+            $propId = $outletRow?->property_id ?: $outletRow?->hotel_id;
+            if ($propId) {
+                session()->put('active_property_id', (int) $propId);
+                session()->put('active_hotel_id', (int) $propId);
+                $request->attributes->set('active_property_id', (int) $propId);
             }
 
             return $next($request);
@@ -94,12 +97,14 @@ class ResolveOutletContext
             }
         }
 
-        // 2. X-Hotel-Id header (compat shim)
-        if ($request->hasHeader('X-Hotel-Id')) {
-            $hotelId = (int) $request->header('X-Hotel-Id');
-            if ($hotelId > 0) {
+        // 2. X-Property-Id header (or X-Hotel-Id compat shim)
+        if ($request->hasHeader('X-Property-Id') || $request->hasHeader('X-Hotel-Id')) {
+            $propId = (int) ($request->header('X-Property-Id') ?: $request->header('X-Hotel-Id'));
+            if ($propId > 0) {
                 $outletId = (int) BusinessOutlet::where('owner_id', $ownerId)
-                    ->where('hotel_id', $hotelId)
+                    ->where(function ($q) use ($propId) {
+                        $q->where('property_id', $propId)->orWhere('hotel_id', $propId);
+                    })
                     ->where('is_active', 1)
                     ->orderByDesc('is_default')
                     ->orderBy('id')

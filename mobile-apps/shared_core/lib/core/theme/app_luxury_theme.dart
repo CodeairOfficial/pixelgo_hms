@@ -35,7 +35,7 @@ class AppLuxuryTheme {
         ),
         iconTheme: IconThemeData(color: Colors.white),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: midnightNavy,
         elevation: 4,
         shadowColor: Colors.black45,

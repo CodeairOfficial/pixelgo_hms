@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_core/core/widgets/glass_container.dart';
 import 'package:shared_core/core/theme/app_themes.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
+import 'package:shared_core/core/providers/scope_provider.dart';
+import 'package:shared_core/shared/widgets/compact_scope_switcher.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/active_module_provider.dart';
 import '../../providers/outlet_provider.dart';
@@ -184,6 +186,11 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
   void initState() {
     super.initState();
     _fetchUserInfo();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<ScopeProvider>().loadScope();
+      }
+    });
   }
 
   Future<void> _fetchUserInfo() async {
@@ -425,10 +432,12 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     final appBar = AppBar(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      title: Text(
-        _currentRoute.split('|').last,
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
+      title: _currentRoute == 'Dashboard'
+          ? const CompactScopeRow()
+          : Text(
+              _currentRoute.split('|').last,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
       actions: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
@@ -1236,7 +1245,6 @@ class _DashboardHomeState extends State<_DashboardHome> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const OutletSelectionWidget(),
             const VendorKpiSummaryWidget(),
             const SizedBox(height: 12),
             // Onboarding progress

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_core/core/providers/scope_provider.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import 'package:shared_core/shared/widgets/compact_scope_switcher.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../auth/providers/staff_auth_provider.dart';
-import '../widgets/outlet_switcher_widget.dart';
 import '../pos/screens/pos_kot_screen.dart';
 import '../kitchen/screens/kds_screen.dart';
 import '../housekeeping/screens/housekeeping_screen.dart';
@@ -24,21 +26,22 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final staffAuth = Provider.of<StaffAuthProvider>(context, listen: false);
+      final scope = Provider.of<ScopeProvider>(context, listen: false);
       if (staffAuth.currentStaff == null) {
         // Real session restore: backend /me + real outlets.
-        // No staff member is ever invented. Without a session, the staff
-        // member must log in again.
         final ok = await staffAuth.loadFromSession();
         if (!ok && mounted) context.go('/login');
       }
+      scope.loadScope();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final staffAuth = Provider.of<StaffAuthProvider>(context);
+    final scope = Provider.of<ScopeProvider>(context);
     final activeOutlet = staffAuth.activeOutlet;
-    final outletType = activeOutlet?.type.toLowerCase() ?? 'hotel';
+    final outletType = (scope.activeModule.isNotEmpty ? scope.activeModule : (activeOutlet?.type ?? 'hotel')).toLowerCase();
 
     // DYNAMIC TAB ADAPTATION BASED ON OUTLET MODULE TYPE
     List<Widget> screens = [];
@@ -94,64 +97,39 @@ class _StaffShellScreenState extends State<StaffShellScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F17),
-      body: Column(
-        children: [
-          // Device-linked Floating Outlet Switcher Header Bar
-          const SafeArea(child: OutletSwitcherWidget()),
-
-          // Outlet Type Indicator Banner
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            color: const Color(0xFF151D2A),
-            child: Row(
-              children: [
-                const Icon(Icons.tune_rounded, color: Color(0xFFD4AF37), size: 14),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'ADAPTED DYNAMIC UI: ${outletType.toUpperCase()} OUTLET',
-                    style: const TextStyle(
-                      color: Color(0xFFD4AF37),
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                // Group 8: staff log out from the shell. AuthProvider
-                // revokes the token server-side (POST /logout) before
-                // local state is cleared.
-                IconButton(
-                  icon: const Icon(Icons.logout_rounded,
-                      color: Color(0xFFD4AF37), size: 16),
-                  tooltip: 'Log out',
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () async {
-                    // Capture the providers before the awaits: no
-                    // BuildContext use across the async gaps.
-                    final auth = context.read<AuthProvider>();
-                    final staffAuth = context.read<StaffAuthProvider>();
-                    await auth.logout();
-                    await staffAuth.clearSession();
-                    if (context.mounted) context.go('/login');
-                  },
-                ),
-              ],
-            ),
+      backgroundColor: MistralColors.bg,
+      appBar: AppBar(
+        backgroundColor: MistralColors.surface,
+        elevation: 0,
+        titleSpacing: 16,
+        toolbarHeight: 52,
+        title: const CompactScopeRow(),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, color: MistralColors.muted, size: 20),
+            tooltip: 'Log out',
+            padding: EdgeInsets.zero,
+            onPressed: () async {
+              final auth = context.read<AuthProvider>();
+              final staffAuth = context.read<StaffAuthProvider>();
+              await auth.logout();
+              await staffAuth.clearSession();
+              if (context.mounted) context.go('/login');
+            },
           ),
-
-          Expanded(child: screens[_currentIndex]),
+          const SizedBox(width: 8),
         ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: MistralColors.line),
+        ),
       ),
+      body: screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        selectedItemColor: const Color(0xFFD4AF37),
-        unselectedItemColor: Colors.grey,
-        backgroundColor: const Color(0xFF1E293B),
+        selectedItemColor: MistralColors.orange,
+        unselectedItemColor: MistralColors.muted,
+        backgroundColor: MistralColors.surface,
         type: BottomNavigationBarType.fixed,
         onTap: (index) => setState(() => _currentIndex = index),
         items: navItems,

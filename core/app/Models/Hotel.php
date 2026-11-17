@@ -32,6 +32,14 @@ class Hotel extends Model
         return $this->belongsTo(BusinessOutlet::class, 'outlet_id');
     }
 
+    /**
+     * All outlets/branches belonging to this property.
+     */
+    public function outlets()
+    {
+        return $this->hasMany(BusinessOutlet::class, 'property_id');
+    }
+
     public function setting()
     {
         return $this->hasOne(HotelSetting::class, 'hotel_id');

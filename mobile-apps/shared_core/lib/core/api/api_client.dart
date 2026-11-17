@@ -36,15 +36,16 @@ class ApiClient {
   Future<Map<String, String>> _getHeaders() async {
     final token = await _storage.read(key: 'auth_token');
     final activeHotelId = await _storage.read(key: 'active_hotel_id');
+    final activePropertyId = await _storage.read(key: 'active_property_id');
     final activeOutletId = await _storage.read(key: 'active_outlet_id');
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'User-Agent': 'PixelGo-HMS-App',
       if (token != null) 'Authorization': 'Bearer $token',
-      // X-Outlet-Id is the canonical scope key going forward; X-Hotel-Id is kept
-      // as a compat shim for routes that haven't migrated to outlet scoping yet.
+      // X-Outlet-Id and X-Property-Id are the canonical scope keys
       if (activeOutletId != null && activeOutletId.isNotEmpty) 'X-Outlet-Id': activeOutletId,
+      if (activePropertyId != null && activePropertyId.isNotEmpty) 'X-Property-Id': activePropertyId,
       if (activeHotelId != null && activeHotelId.isNotEmpty) 'X-Hotel-Id': activeHotelId,
     };
   }
@@ -53,6 +54,20 @@ class ApiClient {
     final headers = await _getHeaders();
     headers.remove('Content-Type');
     return headers;
+  }
+
+  Future<String?> getCurrentPropertyId() async {
+    return _storage.read(key: 'active_property_id');
+  }
+
+  Future<void> setCurrentPropertyId(String? propertyId) async {
+    if (propertyId == null || propertyId.isEmpty) {
+      await _storage.delete(key: 'active_property_id');
+      await _storage.delete(key: 'active_hotel_id');
+    } else {
+      await _storage.write(key: 'active_property_id', value: propertyId);
+      await _storage.write(key: 'active_hotel_id', value: propertyId);
+    }
   }
 
   Future<String?> getCurrentOutletId() async {

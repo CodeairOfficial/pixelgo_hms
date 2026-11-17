@@ -37,6 +37,7 @@ class BusinessOutlet extends Model
         'website',
         'description',
         'hotel_id',
+        'property_id',
         'is_default',
         'is_active',
         'settings',
@@ -69,6 +70,14 @@ class BusinessOutlet extends Model
     public function hotel()
     {
         return $this->belongsTo(Hotel::class);
+    }
+
+    /**
+     * Get the property (Hotel) this outlet/branch belongs to.
+     */
+    public function property()
+    {
+        return $this->belongsTo(Hotel::class, 'property_id');
     }
 
     /**
