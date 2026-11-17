@@ -104,6 +104,9 @@ class RazorpayRouteServiceTest extends TestCase
         // order, no money moved, a clear message offering UPI, and a
         // manual_review payable row for the vendor share. A guest
         // retry must not stack a second payable row.
+        // Idempotent: an interrupted earlier run may have left a row.
+        RazorpayTransfer::where('booking_id', 9995)->delete();
+
         $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
         $mockOrderApi->expects($this->never())->method('create');
 
@@ -772,6 +775,8 @@ class RazorpayRouteServiceTest extends TestCase
         [$brand, $franchisee, $outlet, $agreement] = $setup;
 
         $third = new Owner();
+        // Idempotent: an interrupted earlier run may have left it.
+        Owner::where('email', 'op_third_9103@test.local')->delete();
         $third->forceFill([
             'username' => 'op_third_9103', 'email' => 'op_third_9103@test.local',
             'password' => bcrypt('test'), 'parent_id' => 0,
