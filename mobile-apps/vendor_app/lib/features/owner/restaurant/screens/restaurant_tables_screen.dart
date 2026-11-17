@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 class RestaurantTablesScreen extends StatefulWidget {
   const RestaurantTablesScreen({super.key});
@@ -103,22 +104,22 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: kSheetBg,
-        title: const Text('Generate Tables', style: TextStyle(color: Colors.white)),
+        title: const Text('Generate Tables', style: TextStyle(color: MistralColors.ink)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: countCtrl,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: Colors.white),
-              decoration: darkInput('Number of tables'),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: adminInput('Number of tables'),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: capCtrl,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: Colors.white),
-              decoration: darkInput('Capacity'),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: adminInput('Capacity'),
             ),
           ],
         ),
@@ -155,7 +156,7 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: kSheetBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => StatefulBuilder(
         builder: (c, setSheet) => Padding(
           padding: EdgeInsets.only(
@@ -174,37 +175,37 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
                   children: [
                     Text(
                       table == null ? 'Add Table' : 'Edit Table',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                     ),
-                    IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                    IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
                   ],
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: nameController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Table Name / Number'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Table Name / Number'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: capacityController,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   keyboardType: TextInputType.number,
-                  decoration: darkInput('Capacity'),
+                  decoration: adminInput('Capacity'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: selectedArea,
                   dropdownColor: kSheetBg,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Area'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Area'),
                   items: _areas
                       .where((a) => a['id'] != null)
                       .map((area) => DropdownMenuItem<String>(
                             value: area['id'].toString(),
                             child: Text(area['name']?.toString() ?? '',
-                                style: const TextStyle(color: Colors.white)),
+                                style: const TextStyle(color: MistralColors.ink)),
                           ))
                       .toList(),
                   onChanged: (val) => setSheet(() => selectedArea = val),
@@ -254,7 +255,6 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         backgroundColor: kAccent,
         onPressed: () => _showTableForm(),
@@ -263,26 +263,26 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load tables', message: _loadError!, onRetry: _refresh)
+              ? AdminErrorView(title: 'Could not load tables', message: _loadError!, onRetry: _refresh)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      DarkSectionTitle(
+                      AdminSectionTitle(
                         title: 'Manage Tables',
                         trailing: OutlinedButton.icon(
                           onPressed: _generate,
-                          icon: const Icon(Icons.auto_fix_high, color: Colors.lightBlueAccent),
-                          label: const Text('Generate', style: TextStyle(color: Colors.lightBlueAccent)),
+                          icon: const Icon(Icons.auto_fix_high, color: MistralColors.orange),
+                          label: const Text('Generate', style: TextStyle(color: MistralColors.orange)),
                           style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: Colors.lightBlueAccent.withOpacity(0.5)),
+                            side: BorderSide(color: MistralColors.orange.withOpacity(0.5)),
                           ),
                         ),
                       ),
                       Expanded(
                         child: _tables.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.table_restaurant_outlined,
                                 title: 'No tables yet',
                                 message: 'Add tables manually with + or batch-create them with Generate.',
@@ -292,7 +292,7 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
                                 child: ListView.separated(
                                   itemCount: _tables.length + (_hasMore ? 1 : 0),
                                   padding: const EdgeInsets.only(bottom: 80),
-                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                  separatorBuilder: (_, __) => Divider(height: 1),
                                   itemBuilder: (context, index) {
                                     if (index >= _tables.length) {
                                       return Padding(
@@ -303,7 +303,7 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
                                               : OutlinedButton(
                                                   onPressed: _loadMore,
                                                   child: const Text('Load more',
-                                                      style: TextStyle(color: Colors.lightBlueAccent)),
+                                                      style: TextStyle(color: MistralColors.orange)),
                                                 ),
                                         ),
                                       );
@@ -312,21 +312,21 @@ class _RestaurantTablesScreenState extends State<RestaurantTablesScreen> {
                                     final active = (table['is_active'] ?? 1) == 1;
                                     final areaName =
                                         (table['area'] is Map ? table['area']['name']?.toString() : null) ?? 'N/A';
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: (active ? Colors.green : Colors.red).withOpacity(0.25),
+                                        backgroundColor: (active ? MistralColors.green : MistralColors.red).withOpacity(0.25),
                                         child: Icon(Icons.table_restaurant,
-                                            color: active ? Colors.lightGreenAccent : Colors.redAccent),
+                                            color: active ? MistralColors.green : MistralColors.red),
                                       ),
                                       title: table['name']?.toString() ?? 'Unnamed Table',
                                       subtitle: 'Capacity: ${table['capacity'] ?? 0} • Area: $areaName',
                                       trailing: PopupMenuButton<String>(
-                                        icon: const Icon(Icons.more_vert, color: Colors.white70),
+                                        icon: const Icon(Icons.more_vert, color: MistralColors.muted),
                                         color: kSheetBg,
                                         itemBuilder: (c) => const [
-                                          PopupMenuItem(value: 'edit', child: Text('Edit', style: TextStyle(color: Colors.white))),
-                                          PopupMenuItem(value: 'toggle', child: Text('Toggle status', style: TextStyle(color: Colors.white))),
-                                          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.redAccent))),
+                                          PopupMenuItem(value: 'edit', child: Text('Edit', style: TextStyle(color: MistralColors.ink))),
+                                          PopupMenuItem(value: 'toggle', child: Text('Toggle status', style: TextStyle(color: MistralColors.ink))),
+                                          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: MistralColors.red))),
                                         ],
                                         onSelected: (v) async {
                                           if (v == 'edit') {

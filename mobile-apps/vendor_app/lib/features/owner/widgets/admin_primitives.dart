@@ -1,39 +1,46 @@
-/// Shared visual primitives for vendor admin screens that render directly
-/// over the dark gradient background.
+/// Shared visual primitives for vendor admin screens, in the Mistral
+/// light design system (Laravel tokens: ink #101013, orange #ff8204,
+/// 6px control radius, 12px card radius, 1px line border).
 ///
-/// These widgets force white-on-dark text and reuse the same form / list /
-/// error patterns so every restaurant/bar admin screen reads consistently.
+/// Was `dark_admin.dart` (white-on-dark gradient); renamed and converted
+/// 2026-11-17. Same API shape so the restaurant screens using these
+/// primitives needed only a rename, no logic change.
 library;
 
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
-const Color kPanelBg = Color(0xFF12162E);
-const Color kSheetBg = Color(0xFF1A1F3B);
-const Color kAccent = Color(0xFF6366F1);
+const Color kPanelBg = MistralColors.bgSoft;
+const Color kSheetBg = MistralColors.surface;
+const Color kAccent = MistralColors.steel950;
 
-InputDecoration darkInput(String label) {
+InputDecoration adminInput(String label) {
   return InputDecoration(
     isDense: true,
     labelText: label,
-    labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
+    labelStyle: const TextStyle(color: MistralColors.ink2, fontSize: 13),
     filled: true,
-    fillColor: Colors.white.withOpacity(0.06),
+    fillColor: MistralColors.surface,
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+      borderRadius: BorderRadius.circular(6),
+      borderSide: const BorderSide(color: MistralColors.line),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+      borderRadius: BorderRadius.circular(6),
+      borderSide: const BorderSide(color: MistralColors.line),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(6),
+      borderSide: const BorderSide(color: MistralColors.orange, width: 1.5),
     ),
   );
 }
 
 /// Compact section heading the screens place above their list/grid.
-class DarkSectionTitle extends StatelessWidget {
+class AdminSectionTitle extends StatelessWidget {
   final String title;
   final Widget? trailing;
-  const DarkSectionTitle({super.key, required this.title, this.trailing});
+  const AdminSectionTitle({super.key, required this.title, this.trailing});
 
   @override
   Widget build(BuildContext context) {
@@ -42,10 +49,7 @@ class DarkSectionTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-            ),
+            child: Text(title, style: MistralType.section),
           ),
           if (trailing != null) trailing!,
         ],
@@ -55,13 +59,13 @@ class DarkSectionTitle extends StatelessWidget {
 }
 
 /// Inline empty state with an icon, message, and optional action button.
-class DarkEmptyState extends StatelessWidget {
+class AdminEmptyState extends StatelessWidget {
   final IconData icon;
   final String title;
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
-  const DarkEmptyState({
+  const AdminEmptyState({
     super.key,
     required this.icon,
     required this.title,
@@ -78,14 +82,14 @@ class DarkEmptyState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: Colors.white24, size: 64),
+            Icon(icon, color: MistralColors.muted, size: 64),
             const SizedBox(height: 12),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(title, style: MistralType.bodyStrong.copyWith(fontSize: 16)),
             const SizedBox(height: 6),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              style: MistralType.body.copyWith(fontSize: 13),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 16),
@@ -93,7 +97,6 @@ class DarkEmptyState extends StatelessWidget {
                 onPressed: onAction,
                 icon: const Icon(Icons.add),
                 label: Text(actionLabel!),
-                style: ElevatedButton.styleFrom(backgroundColor: kAccent, foregroundColor: Colors.white),
               ),
             ],
           ],
@@ -104,11 +107,11 @@ class DarkEmptyState extends StatelessWidget {
 }
 
 /// Standard "could not load X" view used by every list screen on error.
-class DarkErrorView extends StatelessWidget {
+class AdminErrorView extends StatelessWidget {
   final String title;
   final String message;
   final VoidCallback onRetry;
-  const DarkErrorView({
+  const AdminErrorView({
     super.key,
     required this.title,
     required this.message,
@@ -123,13 +126,13 @@ class DarkErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
-            Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(title, style: MistralType.bodyStrong.copyWith(fontSize: 16)),
             const SizedBox(height: 8),
             Text(message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                style: MistralType.body.copyWith(fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: onRetry,
@@ -143,16 +146,16 @@ class DarkErrorView extends StatelessWidget {
   }
 }
 
-/// White-text list row used by every admin list. Pass title/subtitle as
-/// `String`s; the widget styles them. trailing is whatever you want
+/// List row used by every admin list. Pass title/subtitle as `String`s;
+/// the widget styles them. trailing is whatever you want
 /// (PopupMenu, IconButtons, etc.).
-class DarkListTile extends StatelessWidget {
+class AdminListTile extends StatelessWidget {
   final Widget leading;
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
-  const DarkListTile({
+  const AdminListTile({
     super.key,
     required this.leading,
     required this.title,
@@ -165,9 +168,11 @@ class DarkListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: leading,
-      title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+      title: Text(title,
+          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600)),
       subtitle: subtitle != null
-          ? Text(subtitle!, style: const TextStyle(color: Colors.white70, fontSize: 12))
+          ? Text(subtitle!,
+              style: const TextStyle(color: MistralColors.muted, fontSize: 12))
           : null,
       trailing: trailing,
       onTap: onTap,
@@ -175,19 +180,17 @@ class DarkListTile extends StatelessWidget {
   }
 }
 
-/// Confirm delete dialog with dark theme.
+/// Confirm delete dialog.
 Future<bool> confirmDelete(BuildContext context, {required String title, String? message}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      backgroundColor: kSheetBg,
-      title: Text(title, style: const TextStyle(color: Colors.white)),
-      content: Text(message ?? 'Are you sure? This cannot be undone.',
-          style: const TextStyle(color: Colors.white70)),
+      title: Text(title),
+      content: Text(message ?? 'Are you sure? This cannot be undone.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
           onPressed: () => Navigator.pop(c, true),
           child: const Text('Delete'),
         ),

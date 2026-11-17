@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 class RestaurantInventoryMovementsScreen extends StatefulWidget {
   const RestaurantInventoryMovementsScreen({super.key});
@@ -62,7 +63,7 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
       context: context,
       isScrollControlled: true,
       backgroundColor: kSheetBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => StatefulBuilder(
         builder: (c, setSheet) => Padding(
           padding: EdgeInsets.only(
@@ -81,24 +82,24 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                   children: [
                     Text(
                       movement == null ? 'Add Movement' : 'Edit Movement',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                     ),
-                    IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                    IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
                   ],
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: selectedItemId,
                   dropdownColor: kSheetBg,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Inventory Item *'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Inventory Item *'),
                   items: _inventory
                       .where((it) => it['id'] != null)
                       .map<DropdownMenuItem<String>>(
                         (it) => DropdownMenuItem(
                           value: it['id'].toString(),
                           child: Text(it['name']?.toString() ?? 'Item',
-                              style: const TextStyle(color: Colors.white)),
+                              style: const TextStyle(color: MistralColors.ink)),
                         ),
                       )
                       .toList(),
@@ -107,27 +108,27 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                 const SizedBox(height: 10),
                 TextField(
                   controller: qtyCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: darkInput('Quantity *'),
+                  decoration: adminInput('Quantity *'),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: type,
                   dropdownColor: kSheetBg,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Type'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Type'),
                   items: const [
-                    DropdownMenuItem(value: 'purchase', child: Text('Purchase (Stock In)', style: TextStyle(color: Colors.white))),
-                    DropdownMenuItem(value: 'sale', child: Text('Sale (Stock Out)', style: TextStyle(color: Colors.white))),
+                    DropdownMenuItem(value: 'purchase', child: Text('Purchase (Stock In)', style: TextStyle(color: MistralColors.ink))),
+                    DropdownMenuItem(value: 'sale', child: Text('Sale (Stock Out)', style: TextStyle(color: MistralColors.ink))),
                   ],
                   onChanged: (v) => setSheet(() => type = v ?? 'purchase'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: noteCtrl,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Note'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Note'),
                 ),
                 const SizedBox(height: 18),
                 SizedBox(
@@ -176,7 +177,6 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         backgroundColor: kAccent,
         onPressed: () => _openForm(),
@@ -185,16 +185,16 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load movements', message: _loadError!, onRetry: _fetch)
+              ? AdminErrorView(title: 'Could not load movements', message: _loadError!, onRetry: _fetch)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DarkSectionTitle(title: 'Inventory Movements'),
+                      const AdminSectionTitle(title: 'Inventory Movements'),
                       Expanded(
                         child: _movements.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.swap_vert,
                                 title: 'No movements yet',
                                 message: 'Track stock-ins, stock-outs, and manual adjustments here.',
@@ -204,7 +204,7 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                                 child: ListView.separated(
                                   itemCount: _movements.length,
                                   padding: const EdgeInsets.only(bottom: 80),
-                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                  separatorBuilder: (_, __) => Divider(height: 1),
                                   itemBuilder: (ctx, i) {
                                     final m = _movements[i];
                                     final itemName = (m['inventory_item'] is Map ? m['inventory_item']['name']?.toString() : null) ?? (m['item'] is Map ? m['item']['name']?.toString() : null) ??
@@ -212,19 +212,19 @@ class _RestaurantInventoryMovementsScreenState extends State<RestaurantInventory
                                         'Item';
                                     final type = m['type']?.toString() ?? '';
                                     final isIn = type == 'purchase' || type == 'return_in';
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: (isIn ? Colors.green : Colors.orange).withOpacity(0.25),
+                                        backgroundColor: (isIn ? MistralColors.green : MistralColors.orange).withOpacity(0.25),
                                         child: Icon(
                                           isIn ? Icons.arrow_downward : Icons.arrow_upward,
-                                          color: isIn ? Colors.lightGreenAccent : Colors.orangeAccent,
+                                          color: isIn ? MistralColors.green : MistralColors.orange,
                                         ),
                                       ),
                                       title: '$itemName • ${type.toUpperCase()}',
                                       subtitle: 'Qty: ${m['qty'] ?? 0}${m['notes']?.toString().isNotEmpty == true ? " • ${m['notes']}" : ""}',
                                       trailing: (type == 'purchase' || type == 'sale')
                                           ? IconButton(
-                                              icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                              icon: const Icon(Icons.edit, color: MistralColors.orange),
                                               onPressed: () => _openForm(movement: m),
                                             )
                                           : null,

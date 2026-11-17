@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import '../../widgets/admin_primitives.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -44,23 +46,6 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
     }
   }
 
-  InputDecoration _dark(String label) {
-    return InputDecoration(
-      isDense: true,
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
-      filled: true,
-      fillColor: Colors.white.withOpacity(0.06),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-    );
-  }
 
   Future<void> _openForm({Map<String, dynamic>? item}) async {
     final nameCtrl = TextEditingController(text: item?['name']?.toString() ?? '');
@@ -71,8 +56,8 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      backgroundColor: MistralColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => Padding(
         padding: EdgeInsets.only(
           left: 20,
@@ -90,28 +75,28 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
                 children: [
                   Text(
                     item == null ? 'Add Inventory Item' : 'Edit Inventory Item',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                  IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
                 ],
               ),
               const SizedBox(height: 12),
-              TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white), decoration: _dark('Name *')),
+              TextField(controller: nameCtrl, style: const TextStyle(color: MistralColors.ink), decoration: adminInput('Name *')),
               const SizedBox(height: 10),
-              TextField(controller: unitCtrl, style: const TextStyle(color: Colors.white), decoration: _dark('Unit (kg, pcs, ltr…)')),
+              TextField(controller: unitCtrl, style: const TextStyle(color: MistralColors.ink), decoration: adminInput('Unit (kg, pcs, ltr…)')),
               const SizedBox(height: 10),
               TextField(
                 controller: qtyCtrl,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: MistralColors.ink),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: _dark('Current quantity *'),
+                decoration: adminInput('Current quantity *'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: minAlertCtrl,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: MistralColors.ink),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: _dark('Low-stock alert at'),
+                decoration: adminInput('Low-stock alert at'),
               ),
               const SizedBox(height: 18),
               SizedBox(
@@ -120,7 +105,7 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
                   icon: const Icon(Icons.save),
                   label: Text(item == null ? 'Add Item' : 'Save Changes'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6366F1),
+                    backgroundColor: MistralColors.steel950,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
@@ -170,14 +155,14 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3B),
-        title: const Text('Delete Item', style: TextStyle(color: Colors.white)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Delete Item', style: TextStyle(color: MistralColors.ink)),
         content: const Text('Are you sure you want to delete this inventory item?',
-            style: TextStyle(color: Colors.white70)),
+            style: TextStyle(color: MistralColors.muted)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Delete'),
           ),
@@ -208,9 +193,8 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: MistralColors.steel950,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Item'),
@@ -225,14 +209,14 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
               children: [
                 const Text(
                   'Inventory Items',
-                  style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: MistralColors.ink, fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 OutlinedButton.icon(
                   onPressed: _seedFromMenu,
-                  icon: const Icon(Icons.auto_fix_high, color: Colors.lightBlueAccent),
-                  label: const Text('Seed from menu', style: TextStyle(color: Colors.lightBlueAccent)),
+                  icon: const Icon(Icons.auto_fix_high, color: MistralColors.orange),
+                  label: const Text('Seed from menu', style: TextStyle(color: MistralColors.orange)),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.lightBlueAccent.withOpacity(0.5)),
+                    side: BorderSide(color: MistralColors.orange.withOpacity(0.5)),
                   ),
                 ),
               ],
@@ -267,15 +251,15 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.inventory_2_outlined, color: Colors.white24, size: 64),
+            const Icon(Icons.inventory_2_outlined, color: MistralColors.line, size: 64),
             const SizedBox(height: 12),
             const Text('No inventory items yet',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text(
               'Add raw ingredients and consumables you₹nstock — use "Seed from menu" to bootstrap₹nfrom your menu items.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -286,14 +270,14 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
                   icon: const Icon(Icons.add),
                   label: const Text('Add manually'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6366F1),
+                    backgroundColor: MistralColors.steel950,
                     foregroundColor: Colors.white,
                   ),
                 ),
                 OutlinedButton.icon(
                   onPressed: _seedFromMenu,
-                  icon: const Icon(Icons.auto_fix_high, color: Colors.lightBlueAccent),
-                  label: const Text('Seed from menu', style: TextStyle(color: Colors.lightBlueAccent)),
+                  icon: const Icon(Icons.auto_fix_high, color: MistralColors.orange),
+                  label: const Text('Seed from menu', style: TextStyle(color: MistralColors.orange)),
                 ),
               ],
             ),
@@ -311,39 +295,39 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
     final isLow = minNum > 0 && qtyNum <= minNum;
 
     return Card(
-      color: Colors.white.withOpacity(0.05),
+      color: MistralColors.bgSoft,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: (isLow ? Colors.orange : Colors.white).withOpacity(isLow ? 0.4 : 0.08)),
+        side: BorderSide(color: (isLow ? MistralColors.orange : MistralColors.line).withOpacity(isLow ? 0.4 : 0.08)),
       ),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: (isLow ? Colors.orange : Colors.lightBlueAccent).withOpacity(0.2),
+          backgroundColor: MistralColors.orange.withOpacity(0.2),
           child: Icon(
             isLow ? Icons.warning_amber_rounded : Icons.inventory_2,
-            color: isLow ? Colors.orangeAccent : Colors.lightBlueAccent,
+            color: MistralColors.orange,
           ),
         ),
         title: Text(
           it['name']?.toString() ?? '',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
           'Unit: ${it['unit'] ?? '—'} • In stock: ${_fmt(qtyNum)} • Alert at: ${_fmt(minNum)}',
-          style: TextStyle(color: isLow ? Colors.orangeAccent : Colors.white70, fontSize: 12),
+          style: TextStyle(color: isLow ? MistralColors.orange : MistralColors.muted, fontSize: 12),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
               tooltip: 'Edit',
-              icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+              icon: const Icon(Icons.edit, color: MistralColors.orange),
               onPressed: () => _openForm(item: it),
             ),
             IconButton(
               tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              icon: const Icon(Icons.delete_outline, color: MistralColors.red),
               onPressed: () => _delete(it['id']),
             ),
           ],
@@ -371,12 +355,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load inventory',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

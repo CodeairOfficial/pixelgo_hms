@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 class RestaurantGroupsScreen extends StatefulWidget {
   const RestaurantGroupsScreen({super.key});
@@ -51,7 +52,7 @@ class _RestaurantGroupsScreenState extends State<RestaurantGroupsScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: kSheetBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => Padding(
         padding: EdgeInsets.only(
           left: 20,
@@ -68,19 +69,19 @@ class _RestaurantGroupsScreenState extends State<RestaurantGroupsScreen> {
               children: [
                 Text(
                   group == null ? 'Add Group' : 'Edit Group',
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
               ],
             ),
             const SizedBox(height: 12),
-            TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white), decoration: darkInput('Name *')),
+            TextField(controller: nameCtrl, style: const TextStyle(color: MistralColors.ink), decoration: adminInput('Name *')),
             const SizedBox(height: 10),
             TextField(
               controller: posCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: MistralColors.ink),
               keyboardType: TextInputType.number,
-              decoration: darkInput('Position (display order)'),
+              decoration: adminInput('Position (display order)'),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -136,7 +137,6 @@ class _RestaurantGroupsScreenState extends State<RestaurantGroupsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         backgroundColor: kAccent,
         onPressed: () => _openForm(),
@@ -145,16 +145,16 @@ class _RestaurantGroupsScreenState extends State<RestaurantGroupsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load groups', message: _loadError!, onRetry: _fetch)
+              ? AdminErrorView(title: 'Could not load groups', message: _loadError!, onRetry: _fetch)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DarkSectionTitle(title: 'Restaurant Groups'),
+                      const AdminSectionTitle(title: 'Restaurant Groups'),
                       Expanded(
                         child: _groups.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.group_work_outlined,
                                 title: 'No groups yet',
                                 message: 'Groups sub-categorize items (e.g., Starters, Mains, Desserts).',
@@ -164,13 +164,13 @@ class _RestaurantGroupsScreenState extends State<RestaurantGroupsScreen> {
                                 child: ListView.separated(
                                   itemCount: _groups.length,
                                   padding: const EdgeInsets.only(bottom: 80),
-                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                  separatorBuilder: (_, __) => Divider(height: 1),
                                   itemBuilder: (ctx, i) {
                                     final g = _groups[i];
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: Colors.white.withOpacity(0.1),
-                                        child: const Icon(Icons.group_work, color: Colors.lightBlueAccent),
+                                        backgroundColor: MistralColors.bgSoft,
+                                        child: const Icon(Icons.group_work, color: MistralColors.orange),
                                       ),
                                       title: g['name']?.toString() ?? '',
                                       subtitle: 'Position: ${g['position'] ?? 0}',
@@ -179,10 +179,10 @@ class _RestaurantGroupsScreenState extends State<RestaurantGroupsScreen> {
                                         children: [
                                           IconButton(
                                             onPressed: () => _openForm(group: g),
-                                            icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                            icon: const Icon(Icons.edit, color: MistralColors.orange),
                                           ),
                                           IconButton(
-                                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                            icon: const Icon(Icons.delete_outline, color: MistralColors.red),
                                             onPressed: () async {
                                               if (await confirmDelete(context, title: 'Delete Group')) {
                                                 await _delete(g['id']);

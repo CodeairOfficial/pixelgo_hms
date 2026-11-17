@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/config/app_config.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -134,13 +135,13 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
 
   Color _getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
-      case 'open': return Colors.blue;
-      case 'in_kitchen': return Colors.orange;
-      case 'served': return Colors.purple;
-      case 'billed': return Colors.teal;
-      case 'paid': return Colors.green;
-      case 'cancelled': return Colors.red;
-      default: return Colors.grey;
+      case 'open': return MistralColors.blue;
+      case 'in_kitchen': return MistralColors.orange;
+      case 'served': return MistralColors.blue;
+      case 'billed': return MistralColors.green;
+      case 'paid': return MistralColors.green;
+      case 'cancelled': return MistralColors.red;
+      default: return MistralColors.muted;
     }
   }
 
@@ -278,7 +279,7 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (context) {
         return Container(
           padding: const EdgeInsets.all(24),
@@ -385,7 +386,7 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
                     ElevatedButton.icon(
                       icon: const Icon(Icons.payment),
                       label: const Text('Add Payment'),
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(backgroundColor: MistralColors.green, foregroundColor: Colors.white),
                       onPressed: due > 0 ? addPayment : null,
                     ),
                   if (o['status'] != 'billed' && o['status'] != 'paid')
@@ -398,7 +399,7 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
                     icon: const Icon(Icons.print),
                     label: Text(canRoomCharge ? 'Bound to Booking' : 'Print Receipt'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: canRoomCharge ? Colors.grey : Colors.indigo,
+                      backgroundColor: canRoomCharge ? MistralColors.muted : MistralColors.steel950,
                       foregroundColor: Colors.white,
                     ),
                     onPressed: printReceipt,
@@ -424,7 +425,6 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -478,7 +478,7 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
                         onRefresh: _refresh,
                         child: ListView.separated(
                           itemCount: _orders.length + (!widget.isLive && _hasMore ? 1 : 0),
-                    separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.1)),
+                    separatorBuilder: (_, __) => Divider(height: 1, color: MistralColors.line),
                     itemBuilder: (context, index) {
                       if (!widget.isLive && index >= _orders.length) {
                         return Padding(
@@ -505,12 +505,12 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
                       return ListTile(
                         leading: CircleAvatar(
                           backgroundColor: _getStatusColor(status).withOpacity(0.2),
-                          child: Text('${order['id'] ?? ''}', style: const TextStyle(color: Colors.white)),
+                          child: Text('${order['id'] ?? ''}', style: const TextStyle(color: MistralColors.ink)),
                         ),
                         title: Row(children: [
                           Expanded(
                             child: Text('Table: $table • $guest',
-                                style: const TextStyle(color: Colors.white),
+                                style: const TextStyle(color: MistralColors.ink),
                                 overflow: TextOverflow.ellipsis),
                           ),
                           if (isAggregator) ...[
@@ -518,13 +518,13 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.orange.withValues(alpha: 0.18),
+                                color: MistralColors.orange.withValues(alpha: 0.18),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 channel.toUpperCase(),
                                 style: const TextStyle(
-                                    color: Colors.orange,
+                                    color: MistralColors.orange,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold),
                               ),
@@ -534,9 +534,9 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
                         subtitle: Text(
                           'Status: $status'
                           '${isAggregator && commission != null ? '  •  Commission ₹$commission' : ''}',
-                          style: const TextStyle(color: Colors.white70),
+                          style: const TextStyle(color: MistralColors.muted),
                         ),
-                        trailing: Text('₹$total', style: const TextStyle(color: Colors.white)),
+                        trailing: Text('₹$total', style: const TextStyle(color: MistralColors.ink)),
                         onTap: () => _showOrderDetails(order),
                       );
                     },
@@ -555,17 +555,17 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text(
               'Could not load orders',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
               _loadError ?? '',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: const TextStyle(color: MistralColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -593,7 +593,7 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
                     ? 'No active orders right now.₹nPull down to refresh.'
                     : 'No orders yet.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70),
+                style: const TextStyle(color: MistralColors.muted),
               ),
             ),
           ),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 class RestaurantAreasScreen extends StatefulWidget {
   const RestaurantAreasScreen({super.key});
@@ -52,7 +53,7 @@ class _RestaurantAreasScreenState extends State<RestaurantAreasScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: kSheetBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => StatefulBuilder(
         builder: (c, setSheet) => Padding(
           padding: EdgeInsets.only(
@@ -70,21 +71,21 @@ class _RestaurantAreasScreenState extends State<RestaurantAreasScreen> {
                 children: [
                   Text(
                     area == null ? 'Add Area' : 'Edit Area',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                  IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
                 ],
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: nameController,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInput('Area Name'),
+                style: const TextStyle(color: MistralColors.ink),
+                decoration: adminInput('Area Name'),
                 autofocus: true,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Active', style: TextStyle(color: Colors.white)),
+                title: const Text('Active', style: TextStyle(color: MistralColors.ink)),
                 value: isActive,
                 onChanged: (val) => setSheet(() => isActive = val),
               ),
@@ -131,7 +132,6 @@ class _RestaurantAreasScreenState extends State<RestaurantAreasScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         backgroundColor: kAccent,
         onPressed: () => _showAreaForm(),
@@ -140,16 +140,16 @@ class _RestaurantAreasScreenState extends State<RestaurantAreasScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load areas', message: _loadError!, onRetry: _fetchAreas)
+              ? AdminErrorView(title: 'Could not load areas', message: _loadError!, onRetry: _fetchAreas)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DarkSectionTitle(title: 'Manage Areas'),
+                      const AdminSectionTitle(title: 'Manage Areas'),
                       Expanded(
                         child: _areas.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.map_outlined,
                                 title: 'No areas yet',
                                 message: 'Areas group your restaurant tables (e.g., Indoor, Patio, Rooftop).',
@@ -159,19 +159,19 @@ class _RestaurantAreasScreenState extends State<RestaurantAreasScreen> {
                                 child: ListView.separated(
                                   itemCount: _areas.length,
                                   padding: const EdgeInsets.only(bottom: 80),
-                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                  separatorBuilder: (_, __) => Divider(height: 1),
                                   itemBuilder: (ctx, i) {
                                     final area = _areas[i];
                                     final active = area['status'] == 1;
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: (active ? Colors.green : Colors.red).withOpacity(0.25),
-                                        child: Icon(Icons.map, color: active ? Colors.lightGreenAccent : Colors.redAccent),
+                                        backgroundColor: (active ? MistralColors.green : MistralColors.red).withOpacity(0.25),
+                                        child: Icon(Icons.map, color: active ? MistralColors.green : MistralColors.red),
                                       ),
                                       title: area['name']?.toString() ?? 'Unnamed Area',
                                       subtitle: active ? 'Active' : 'Inactive',
                                       trailing: IconButton(
-                                        icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                        icon: const Icon(Icons.edit, color: MistralColors.orange),
                                         onPressed: () => _showAreaForm(area: area),
                                       ),
                                     );

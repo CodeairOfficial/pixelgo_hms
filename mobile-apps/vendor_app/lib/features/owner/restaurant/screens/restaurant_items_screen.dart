@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import '../../widgets/admin_primitives.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -162,8 +164,8 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                   return n.contains(q) || l.contains(q);
                 }).toList();
           return AlertDialog(
-            backgroundColor: const Color(0xFF1A1F3B),
-            title: const Text('Generate Items', style: TextStyle(color: Colors.white)),
+            backgroundColor: MistralColors.surface,
+            title: const Text('Generate Items', style: TextStyle(color: MistralColors.ink)),
             content: SizedBox(
               width: 520,
               height: 420,
@@ -171,8 +173,8 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                 children: [
                   TextField(
                     controller: searchCtrl,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: _darkInputDecoration('Search'),
+                    style: const TextStyle(color: MistralColors.ink),
+                    decoration: adminInput('Search'),
                     onChanged: (v) => setModal(() => query = v),
                   ),
                   const SizedBox(height: 8),
@@ -186,12 +188,12 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                         return CheckboxListTile(
                           dense: true,
                           value: isSelected,
-                          activeColor: const Color(0xFF6366F1),
+                          activeColor: MistralColors.steel950,
                           checkColor: Colors.white,
-                          title: Text(name, style: const TextStyle(color: Colors.white)),
+                          title: Text(name, style: const TextStyle(color: MistralColors.ink)),
                           subtitle: Text(
                             '${it['label'] ?? ''} • ₹${_fmt(it['price'])}',
-                            style: const TextStyle(color: Colors.white60, fontSize: 12),
+                            style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                           ),
                           onChanged: (v) => setModal(() {
                             if (v == true) {
@@ -209,7 +211,7 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
                         '${selected.length} selected',
-                        style: const TextStyle(color: Colors.lightBlueAccent, fontSize: 12),
+                        style: const TextStyle(color: MistralColors.orange, fontSize: 12),
                       ),
                     ),
                 ],
@@ -218,7 +220,7 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: MistralColors.steel950, foregroundColor: Colors.white),
                 onPressed: selected.isEmpty ? null : () => Navigator.pop(c, true),
                 child: const Text('Generate'),
               ),
@@ -242,23 +244,6 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
     return d.toStringAsFixed(2);
   }
 
-  InputDecoration _darkInputDecoration(String label) {
-    return InputDecoration(
-      isDense: true,
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
-      filled: true,
-      fillColor: Colors.white.withOpacity(0.06),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-    );
-  }
 
   void _showItemForm({Map<String, dynamic>? item}) {
     final nameController = TextEditingController(text: item?['name']?.toString() ?? '');
@@ -288,30 +273,30 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF1A1F3B),
-              title: Text(item == null ? 'Add Item' : 'Edit Item', style: const TextStyle(color: Colors.white)),
+              backgroundColor: MistralColors.surface,
+              title: Text(item == null ? 'Add Item' : 'Edit Item', style: const TextStyle(color: MistralColors.ink)),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(
                       controller: nameController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _darkInputDecoration('Item Name'),
+                      style: const TextStyle(color: MistralColors.ink),
+                      decoration: adminInput('Item Name'),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: selectedCategory,
-                      dropdownColor: const Color(0xFF1A1F3B),
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _darkInputDecoration('Category'),
+                      dropdownColor: MistralColors.surface,
+                      style: const TextStyle(color: MistralColors.ink),
+                      decoration: adminInput('Category'),
                       items: _categories
                           .where((cat) => cat['id'] != null)
                           .map((cat) {
                         return DropdownMenuItem<String>(
                           value: cat['id'].toString(),
-                          child: Text(cat['name']?.toString() ?? '', style: const TextStyle(color: Colors.white)),
+                          child: Text(cat['name']?.toString() ?? '', style: const TextStyle(color: MistralColors.ink)),
                         );
                       }).toList(),
                       onChanged: (val) => setDialogState(() => selectedCategory = val),
@@ -320,15 +305,15 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                     DropdownButtonFormField<String>(
                       isExpanded: true,
                       initialValue: selectedGroup,
-                      dropdownColor: const Color(0xFF1A1F3B),
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _darkInputDecoration('Group'),
+                      dropdownColor: MistralColors.surface,
+                      style: const TextStyle(color: MistralColors.ink),
+                      decoration: adminInput('Group'),
                       items: _groups
                           .where((group) => group['id'] != null)
                           .map((group) {
                         return DropdownMenuItem<String>(
                           value: group['id'].toString(),
-                          child: Text(group['name']?.toString() ?? '', style: const TextStyle(color: Colors.white)),
+                          child: Text(group['name']?.toString() ?? '', style: const TextStyle(color: MistralColors.ink)),
                         );
                       }).toList(),
                       onChanged: (val) => setDialogState(() => selectedGroup = val),
@@ -336,7 +321,7 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                     const SizedBox(height: 12),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Has Variants', style: TextStyle(color: Colors.white)),
+                      title: const Text('Has Variants', style: TextStyle(color: MistralColors.ink)),
                       value: hasVariants,
                       onChanged: (val) => setDialogState(() => hasVariants = val),
                     ),
@@ -344,14 +329,14 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                       TextField(
                         controller: priceController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        style: const TextStyle(color: Colors.white),
-                        decoration: _darkInputDecoration('Price'),
+                        style: const TextStyle(color: MistralColors.ink),
+                        decoration: adminInput('Price'),
                       ),
                     ] else ...[
                       const SizedBox(height: 4),
                       const Align(
                         alignment: Alignment.centerLeft,
-                        child: Text('Variants', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                        child: Text('Variants', style: TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink)),
                       ),
                       ..._allowedVariants.map((v) {
                         final selected = selectedVariants.contains(v);
@@ -361,9 +346,9 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                             CheckboxListTile(
                               contentPadding: EdgeInsets.zero,
                               value: selected,
-                              activeColor: const Color(0xFF6366F1),
+                              activeColor: MistralColors.steel950,
                               checkColor: Colors.white,
-                              title: Text(v, style: const TextStyle(color: Colors.white)),
+                              title: Text(v, style: const TextStyle(color: MistralColors.ink)),
                               onChanged: (val) => setDialogState(() {
                                 if (val == true) {
                                   selectedVariants.add(v);
@@ -378,8 +363,8 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                                 child: TextField(
                                   controller: variantPriceCtrls[v],
                                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  style: const TextStyle(color: Colors.white),
-                                  decoration: _darkInputDecoration('$v price'),
+                                  style: const TextStyle(color: MistralColors.ink),
+                                  decoration: adminInput('$v price'),
                                 ),
                               ),
                           ],
@@ -392,7 +377,7 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
               actions: [
                 TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(backgroundColor: MistralColors.steel950, foregroundColor: Colors.white),
                   onPressed: () async {
                     if (nameController.text.trim().isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Name is required')));
@@ -444,9 +429,8 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: MistralColors.steel950,
         onPressed: () => _showItemForm(),
         child: const Icon(Icons.add, color: Colors.white),
       ),
@@ -465,15 +449,15 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                           const Expanded(
                             child: Text(
                               'Manage Food Items',
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: MistralColors.ink),
                             ),
                           ),
                           OutlinedButton.icon(
                             onPressed: _generate,
-                            icon: const Icon(Icons.auto_fix_high, color: Colors.lightBlueAccent),
-                            label: const Text('Generate', style: TextStyle(color: Colors.lightBlueAccent)),
+                            icon: const Icon(Icons.auto_fix_high, color: MistralColors.orange),
+                            label: const Text('Generate', style: TextStyle(color: MistralColors.orange)),
                             style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: Colors.lightBlueAccent.withOpacity(0.5)),
+                              side: BorderSide(color: MistralColors.orange.withOpacity(0.5)),
                             ),
                           ),
                         ],
@@ -487,7 +471,7 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                                 child: ListView.separated(
                                   itemCount: _items.length + (_hasMore ? 1 : 0),
                                   separatorBuilder: (context, index) =>
-                                      Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                      Divider(height: 1),
                                   itemBuilder: (context, index) {
                                     if (index >= _items.length) {
                                       return Padding(
@@ -497,7 +481,7 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                                               ? const CircularProgressIndicator()
                                               : OutlinedButton(
                                                   onPressed: _loadMore,
-                                                  child: const Text('Load more', style: TextStyle(color: Colors.lightBlueAccent)),
+                                                  child: const Text('Load more', style: TextStyle(color: MistralColors.orange)),
                                                 ),
                                         ),
                                       );
@@ -520,17 +504,17 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.restaurant_menu, color: Colors.white24, size: 64),
+            const Icon(Icons.restaurant_menu, color: MistralColors.line, size: 64),
             const SizedBox(height: 12),
             const Text(
               'No menu items yet',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             const Text(
               'Add manually with + or use Generate to seed from the predefined catalog.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -541,14 +525,14 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
                   icon: const Icon(Icons.add),
                   label: const Text('Add item'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6366F1),
+                    backgroundColor: MistralColors.steel950,
                     foregroundColor: Colors.white,
                   ),
                 ),
                 OutlinedButton.icon(
                   onPressed: _generate,
-                  icon: const Icon(Icons.auto_fix_high, color: Colors.lightBlueAccent),
-                  label: const Text('Generate', style: TextStyle(color: Colors.lightBlueAccent)),
+                  icon: const Icon(Icons.auto_fix_high, color: MistralColors.orange),
+                  label: const Text('Generate', style: TextStyle(color: MistralColors.orange)),
                 ),
               ],
             ),
@@ -565,22 +549,22 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
     final groupName = (item['group'] is Map ? item['group']['name']?.toString() : null) ?? 'N/A';
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: active ? Colors.green.shade700.withOpacity(0.25) : Colors.red.shade700.withOpacity(0.25),
-        child: Icon(Icons.fastfood, color: active ? Colors.lightGreenAccent : Colors.redAccent),
+        backgroundColor: active ? MistralColors.greenDeep.withOpacity(0.25) : MistralColors.redDark.withOpacity(0.25),
+        child: Icon(Icons.fastfood, color: active ? MistralColors.green : MistralColors.red),
       ),
       title: Text(item['name']?.toString() ?? 'Unnamed Item',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600)),
       subtitle: Text(
         '${hasVar ? "Variants" : "Price: \${_fmt(item['price'])}"} • Category: $categoryName • Group: $groupName',
-        style: const TextStyle(color: Colors.white70, fontSize: 12),
+        style: const TextStyle(color: MistralColors.muted, fontSize: 12),
       ),
       trailing: PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert, color: Colors.white70),
-        color: const Color(0xFF1A1F3B),
+        icon: const Icon(Icons.more_vert, color: MistralColors.muted),
+        color: MistralColors.surface,
         itemBuilder: (c) => const [
-          PopupMenuItem(value: 'edit', child: Text('Edit', style: TextStyle(color: Colors.white))),
-          PopupMenuItem(value: 'toggle', child: Text('Toggle status', style: TextStyle(color: Colors.white))),
-          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.redAccent))),
+          PopupMenuItem(value: 'edit', child: Text('Edit', style: TextStyle(color: MistralColors.ink))),
+          PopupMenuItem(value: 'toggle', child: Text('Toggle status', style: TextStyle(color: MistralColors.ink))),
+          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: MistralColors.red))),
         ],
         onSelected: (v) async {
           if (v == 'edit') {
@@ -591,13 +575,13 @@ class _RestaurantItemsScreenState extends State<RestaurantItemsScreen> {
             final ok = await showDialog<bool>(
               context: context,
               builder: (c) => AlertDialog(
-                backgroundColor: const Color(0xFF1A1F3B),
-                title: const Text('Delete Item', style: TextStyle(color: Colors.white)),
-                content: const Text('Are you sure?', style: TextStyle(color: Colors.white70)),
+                backgroundColor: MistralColors.surface,
+                title: const Text('Delete Item', style: TextStyle(color: MistralColors.ink)),
+                content: const Text('Are you sure?', style: TextStyle(color: MistralColors.muted)),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
                   ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+                    style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red, foregroundColor: Colors.white),
                     onPressed: () => Navigator.pop(c, true),
                     child: const Text('Delete'),
                   ),
@@ -625,14 +609,14 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load items',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(
                 onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
