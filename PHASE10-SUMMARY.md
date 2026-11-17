@@ -93,6 +93,7 @@ sub-part with localhost proof.
 - Quotation validity 14 days; tax from config room rate; discount defaults to group discount.
 - Split-booking fare pro-rating; paid amount stays on the original booking.
 - Instalment schedule must equal amount due exactly (±0.01).
+- Error responses: the oversell, split-bill, instalment and night-audit-lock guards return HTTP 200 with `"status":"error"` (the app-wide `responseError` convention in `helpers.php:621` — `buildResponse` never sets a status code). They are NOT HTTP 422. The guest-blacklist guard is the genuine exception: it returns HTTP 422 (`BookRoomController.php:511`).
 - Long-stay monthly rate from RoomType monthly_price, fallback daily × 30.
 - City-tax rate is caller-supplied (required), never defaulted in code.
 - Night-audit lock created automatically on audit completion; unlock is owner-only and the row is kept for the trail.
