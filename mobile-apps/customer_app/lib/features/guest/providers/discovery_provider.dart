@@ -25,6 +25,11 @@ class DiscoveryProvider extends ChangeNotifier {
   Map<String, dynamic>? _upcomingBooking;
   bool _upcomingLoaded = false;
 
+  // Marketplace instant search state
+  List<Map<String, dynamic>> _marketplaceResults = [];
+  bool _isSearchingMarketplace = false;
+  String? _marketplaceError;
+
   // IKEA Effect persistent state
   String? _lastViewedVendorSlug;
   String? _lastViewedVendorName;
@@ -41,6 +46,11 @@ class DiscoveryProvider extends ChangeNotifier {
   String? get error => _error;
   String get selectedCity => _selectedCity;
   String get activeModule => _activeModule;
+
+  // Marketplace getters
+  List<Map<String, dynamic>> get marketplaceResults => List.unmodifiable(_marketplaceResults);
+  bool get isSearchingMarketplace => _isSearchingMarketplace;
+  String? get marketplaceError => _marketplaceError;
 
   // IKEA getters
   String? get lastViewedVendorSlug => _lastViewedVendorSlug;
@@ -331,6 +341,114 @@ class DiscoveryProvider extends ChangeNotifier {
     notifyListeners();
     // ignore: discarded_futures
     _persist();
+  }
+
+  /// Multi-vendor instant marketplace search (GET /api/public/search)
+  /// Queries properties with date availability, capacity, pricing, and ratings
+  Future<void> searchMarketplace({
+    String? city,
+    String? vertical,
+    String? checkIn,
+    String? checkOut,
+    int? guests,
+    int? rooms,
+    num? minPrice,
+    num? maxPrice,
+    String? sort,
+    int page = 1,
+  }) async {
+    final searchCity = (city != null && city.isNotEmpty) ? city : _selectedCity;
+    if (searchCity.isEmpty) {
+      _marketplaceResults = [];
+      _isSearchingMarketplace = false;
+      notifyListeners();
+      return;
+    }
+    _isSearchingMarketplace = true;
+    _marketplaceError = null;
+    notifyListeners();
+
+    try {
+      final qParams = <String, String>{
+        'city': searchCity,
+        'page': page.toString(),
+      };
+      final searchVertical = vertical ?? _activeModule;
+      if (searchVertical.isNotEmpty) qParams['vertical'] = searchVertical;
+      if (checkIn != null && checkIn.isNotEmpty) qParams['check_in'] = checkIn;
+      if (checkOut != null && checkOut.isNotEmpty) qParams['check_out'] = checkOut;
+      if (guests != null && guests > 0) qParams['guests'] = guests.toString();
+      if (rooms != null && rooms > 0) qParams['rooms'] = rooms.toString();
+      if (minPrice != null && minPrice > 0) qParams['min_price'] = minPrice.toString();
+      if (maxPrice != null && maxPrice > 0) qParams['max_price'] = maxPrice.toString();
+      if (sort != null && sort.isNotEmpty) qParams['sort'] = sort;
+
+      final qs = qParams.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+      final response = await _api.getPublic('public/search?$qs');
+
+      final dynamic raw = response is Map ? (response['results'] ?? response['data']) : response;
+      if (raw is List) {
+        _marketplaceResults = List<Map<String, dynamic>>.from(raw);
+      } else if (raw is Map && raw['results'] is List) {
+        _marketplaceResults = List<Map<String, dynamic>>.from(raw['results']);
+      } else {
+        _marketplaceResults = [];
+      }
+    } catch (e) {
+      _marketplaceError = e.toString().replaceFirst('Exception: ', '');
+      _marketplaceResults = [];
+    } finally {
+      _isSearchingMarketplace = false;
+      notifyListeners();
+    }
+  }
+
+  /// Places a 10-minute hold on room inventory (POST /api/v1/user/bookings/hold)
+  Future<Map<String, dynamic>> createHold({
+    required int roomTypeId,
+    required String checkIn,
+    required String checkOut,
+    required int rooms,
+    String bookingType = 'room',
+  }) async {
+    final body = {
+      'room_type_id': roomTypeId,
+      'check_in': checkIn,
+      'check_out': checkOut,
+      'rooms': rooms,
+      'booking_type': bookingType,
+    };
+    final response = await _api.postRaw('/api/v1/user/bookings/hold', body);
+    if (response is Map) {
+      return Map<String, dynamic>.from(response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Failed to place inventory hold.');
+  }
+
+  /// Completes an atomic instant booking with the held inventory (POST /api/v1/user/bookings)
+  Future<Map<String, dynamic>> createInstantBooking({
+    required String holdToken,
+    required String contactName,
+    required String contactNumber,
+    String? contactEmail,
+    String? customerGstin,
+    String? placeOfSupply,
+    String paymentMethod = 'pay_at_hotel',
+  }) async {
+    final body = {
+      'hold_token': holdToken,
+      'contact_name': contactName,
+      'contact_number': contactNumber,
+      if (contactEmail != null && contactEmail.isNotEmpty) 'contact_email': contactEmail,
+      if (customerGstin != null && customerGstin.isNotEmpty) 'customer_gstin': customerGstin,
+      if (placeOfSupply != null && placeOfSupply.isNotEmpty) 'place_of_supply': placeOfSupply,
+      'payment_method': paymentMethod,
+    };
+    final response = await _api.postRaw('/api/v1/user/bookings', body);
+    if (response is Map) {
+      return Map<String, dynamic>.from(response['data'] is Map ? response['data'] : response);
+    }
+    throw Exception('Instant booking could not be completed.');
   }
 
   void clearSelection() {

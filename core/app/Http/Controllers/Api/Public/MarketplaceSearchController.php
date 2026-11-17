@@ -1,0 +1,313 @@
+<?php
+
+namespace App\Http\Controllers\Api\Public;
+
+use App\Http\Controllers\Controller;
+use App\Models\BusinessOutlet;
+use App\Models\Hotel;
+use App\Models\RoomType;
+use App\Models\BookedRoom;
+use App\Models\BookingHold;
+use App\Models\Review;
+use App\Models\Testimonial;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class MarketplaceSearchController extends Controller
+{
+    /**
+     * GET /api/public/search
+     * Multi-vendor marketplace search across properties and outlets.
+     */
+    public function search(Request $request)
+    {
+        $city = $request->get('city');
+        $module = $request->get('vertical', $request->get('module', 'hotel'));
+        $checkInStr = $request->get('check_in');
+        $checkOutStr = $request->get('check_out');
+        $guests = (int) $request->get('guests', 1);
+        $rooms = (int) $request->get('rooms', 1);
+        $minPrice = $request->has('min_price') ? (float) $request->min_price : null;
+        $maxPrice = $request->has('max_price') ? (float) $request->max_price : null;
+        $sort = $request->get('sort', 'popular');
+        $perPage = min((int) $request->get('per_page', 20), 50);
+
+        [$checkIn, $rangeEnd] = $this->parseDateRange($checkInStr, $checkOutStr);
+
+        $outletsQuery = BusinessOutlet::where('is_active', 1);
+
+        if ($module) {
+            $outletsQuery->where('module', $module);
+        }
+
+        if ($city && trim($city) !== '') {
+            $cityTrimmed = trim($city);
+            $outletsQuery->where(function ($q) use ($cityTrimmed) {
+                $q->where('city', 'like', "%{$cityTrimmed}%")
+                  ->orWhere('state', 'like', "%{$cityTrimmed}%")
+                  ->orWhere('address', 'like', "%{$cityTrimmed}%")
+                  ->orWhere('name', 'like', "%{$cityTrimmed}%");
+            });
+        }
+
+        $outlets = $outletsQuery->get();
+        $results = [];
+
+        foreach ($outlets as $outlet) {
+            $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
+            if (!$hotel && ($module === 'hotel' || $module === 'resort')) {
+                $hotel = $outlet->property_id ? Hotel::find($outlet->property_id) : null;
+            }
+
+            // Room types for this outlet/hotel
+            $roomTypesQuery = RoomType::where('status', 1);
+            if ($hotel) {
+                $roomTypesQuery->where('hotel_id', $hotel->id);
+            } else {
+                $roomTypesQuery->where('outlet_id', $outlet->id);
+            }
+
+            if ($guests > 0) {
+                $roomTypesQuery->whereRaw('(total_adult + total_child) >= ?', [max(1, ceil($guests / max(1, $rooms)))]);
+            }
+
+            $roomTypes = $roomTypesQuery->withCount(['rooms as physical_rooms_count' => function ($q) {
+                $q->active();
+            }])->get();
+
+            if ($roomTypes->isEmpty() && ($module === 'hotel' || $module === 'resort')) {
+                continue;
+            }
+
+            // Calculate availability and min fare per room type
+            $availableRoomTypes = [];
+            $minFare = null;
+            $totalAvailableRooms = 0;
+
+            foreach ($roomTypes as $rt) {
+                $availableCount = $this->calculateAvailableRooms($rt, $checkIn, $rangeEnd);
+                if ($availableCount >= $rooms || !$checkIn) {
+                    $fare = (float) ($rt->daily_price ?: $rt->base_price ?: 0);
+                    if ($minPrice !== null && $fare < $minPrice) continue;
+                    if ($maxPrice !== null && $fare > $maxPrice) continue;
+
+                    if ($minFare === null || ($fare > 0 && $fare < $minFare)) {
+                        $minFare = $fare;
+                    }
+                    $totalAvailableRooms += $availableCount;
+
+                    $availableRoomTypes[] = [
+                        'id' => $rt->id,
+                        'name' => $rt->name,
+                        'slug' => $rt->slug,
+                        'daily_price' => $fare,
+                        'hourly_price' => (float) ($rt->hourly_price ?? 0),
+                        'monthly_price' => (float) ($rt->monthly_price ?? 0),
+                        'adults' => (int) $rt->total_adult,
+                        'children' => (int) $rt->total_child,
+                        'available_rooms' => $availableCount,
+                        'beds' => $rt->beds,
+                        'room_size' => $rt->room_size,
+                        'amenities' => $rt->keywords ? array_map('trim', explode(',', $rt->keywords)) : [],
+                        'cancellation_policy' => $rt->cancellation_policy ?? 'Free cancellation up to 24 hours before check-in',
+                    ];
+                }
+            }
+
+            // If dates are specified and no room types have enough available rooms, skip
+            if ($checkIn && empty($availableRoomTypes) && ($module === 'hotel' || $module === 'resort')) {
+                continue;
+            }
+
+            // Rating
+            $ratingData = $this->getOutletRating($outlet, $hotel);
+
+            // Images
+            $logoUrl = $outlet->logo ? (str_starts_with($outlet->logo, 'http') ? $outlet->logo : asset('storage/' . $outlet->logo)) : null;
+
+            $results[] = [
+                'id' => $outlet->id,
+                'hotel_id' => $hotel?->id,
+                'name' => $hotel ? $hotel->name : $outlet->name,
+                'branch_name' => $outlet->name,
+                'module' => $outlet->module,
+                'city' => $outlet->city ?? '',
+                'state' => $outlet->state ?? '',
+                'address' => $outlet->address ?? '',
+                'latitude' => $outlet->latitude,
+                'longitude' => $outlet->longitude,
+                'phone' => $outlet->phone,
+                'email' => $outlet->email,
+                'image' => $logoUrl,
+                'rating' => $ratingData['average'] ?? null,
+                'reviews_count' => $ratingData['count'] ?? 0,
+                'starting_price' => $minFare ?: 0,
+                'total_available_rooms' => $totalAvailableRooms,
+                'available_room_types_count' => count($availableRoomTypes),
+                'room_types' => $availableRoomTypes,
+                'free_cancellation' => true,
+                'pay_at_property' => true,
+            ];
+        }
+
+        // Sorting
+        if ($sort === 'price_low') {
+            usort($results, fn($a, $b) => $a['starting_price'] <=> $b['starting_price']);
+        } elseif ($sort === 'price_high') {
+            usort($results, fn($a, $b) => $b['starting_price'] <=> $a['starting_price']);
+        } elseif ($sort === 'rating') {
+            usort($results, fn($a, $b) => ($b['rating'] ?? 0) <=> ($a['rating'] ?? 0));
+        }
+
+        // Pagination
+        $total = count($results);
+        $page = max(1, (int) $request->get('page', 1));
+        $offset = ($page - 1) * $perPage;
+        $pagedResults = array_slice($results, $offset, $perPage);
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => ceil($total / max(1, $perPage)),
+                'results' => $pagedResults,
+            ],
+        ]);
+    }
+
+    /**
+     * GET /api/public/outlets/{id}/availability
+     * Detailed room-type availability for a date range
+     */
+    public function availability(Request $request, $id)
+    {
+        $outlet = BusinessOutlet::findOrFail($id);
+        $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
+        if (!$hotel && $outlet->property_id) {
+            $hotel = Hotel::find($outlet->property_id);
+        }
+
+        [$checkIn, $rangeEnd] = $this->parseDateRange($request->check_in, $request->check_out);
+
+        $roomTypesQuery = RoomType::where('status', 1);
+        if ($hotel) {
+            $roomTypesQuery->where('hotel_id', $hotel->id);
+        } else {
+            $roomTypesQuery->where('outlet_id', $outlet->id);
+        }
+
+        $roomTypes = $roomTypesQuery->withCount(['rooms as physical_rooms_count' => function ($q) {
+            $q->active();
+        }])->get();
+
+        $availability = $roomTypes->map(function ($rt) use ($checkIn, $rangeEnd) {
+            $avail = $this->calculateAvailableRooms($rt, $checkIn, $rangeEnd);
+            return [
+                'room_type_id' => $rt->id,
+                'name' => $rt->name,
+                'total_rooms' => (int) $rt->physical_rooms_count,
+                'available_rooms' => $avail,
+                'daily_price' => (float) ($rt->daily_price ?: 0),
+                'hourly_price' => (float) ($rt->hourly_price ?: 0),
+                'monthly_price' => (float) ($rt->monthly_price ?: 0),
+                'adults' => (int) $rt->total_adult,
+                'children' => (int) $rt->total_child,
+            ];
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'outlet_id' => $outlet->id,
+                'hotel_id' => $hotel?->id,
+                'check_in' => $checkIn?->toDateString(),
+                'check_out' => $rangeEnd ? $rangeEnd->copy()->addDay()->toDateString() : null,
+                'room_types' => $availability,
+            ],
+        ]);
+    }
+
+    private function parseDateRange(?string $checkInStr, ?string $checkOutStr): array
+    {
+        if (!$checkInStr || !$checkOutStr) {
+            return [null, null];
+        }
+        try {
+            $checkIn = Carbon::parse($checkInStr);
+            $rangeEnd = Carbon::parse($checkOutStr)->subDay();
+            if ($rangeEnd->lt($checkIn)) {
+                $rangeEnd = $checkIn->copy();
+            }
+            return [$checkIn, $rangeEnd];
+        } catch (\Throwable $e) {
+            return [null, null];
+        }
+    }
+
+    private function calculateAvailableRooms(RoomType $roomType, ?Carbon $checkIn, ?Carbon $rangeEnd): int
+    {
+        $total = (int) ($roomType->physical_rooms_count ?? $roomType->rooms()->active()->count());
+        if (!$checkIn || !$rangeEnd) {
+            return $total;
+        }
+
+        // Subtract occupied rooms in BookedRoom
+        $booked = BookedRoom::where('room_type_id', $roomType->id)
+            ->whereBetween('booked_for', [$checkIn, $rangeEnd])
+            ->active()
+            ->distinct()
+            ->count('room_id');
+
+        // Subtract active inventory holds
+        $held = 0;
+        if (\Illuminate\Support\Facades\Schema::hasTable('booking_holds')) {
+            $held = (int) BookingHold::where('room_type_id', $roomType->id)
+                ->where('status', BookingHold::STATUS_ACTIVE)
+                ->where('expires_at', '>', now())
+                ->where(function ($q) use ($checkIn, $rangeEnd) {
+                    $q->whereBetween('check_in', [$checkIn, $rangeEnd])
+                      ->orWhereBetween('check_out', [$checkIn, $rangeEnd])
+                      ->orWhere(function ($sub) use ($checkIn, $rangeEnd) {
+                          $sub->where('check_in', '<=', $checkIn)->where('check_out', '>=', $rangeEnd);
+                      });
+                })
+                ->sum('rooms');
+        }
+
+        return max(0, $total - $booked - $held);
+    }
+
+    private function getOutletRating(BusinessOutlet $outlet, ?Hotel $hotel): ?array
+    {
+        $ownerId = $outlet->owner_id;
+        $t = Testimonial::where('owner_id', $ownerId)->where('is_approved', true)
+            ->selectRaw('COUNT(*) as c, COALESCE(SUM(rating), 0) as s')->first();
+
+        $count = (int) ($t?->c ?? 0);
+        $sum = (float) ($t?->s ?? 0);
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('reviews')) {
+            $rQuery = Review::where('status', 'approved');
+            if ($hotel) {
+                $rQuery->where('hotel_id', $hotel->id);
+            } else {
+                $rQuery->where('owner_id', $outlet->owner_id);
+            }
+            $r = $rQuery->selectRaw('COUNT(*) as c, COALESCE(SUM(rating), 0) as s')->first();
+            $count += (int) ($r?->c ?? 0);
+            $sum += (float) ($r?->s ?? 0);
+        }
+
+        if ($count === 0) {
+            return null;
+        }
+
+        return [
+            'average' => round($sum / $count, 1),
+            'count' => $count,
+        ];
+    }
+}

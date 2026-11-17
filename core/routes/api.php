@@ -43,6 +43,9 @@ Route::name('api.')->group(function () {
             Route::get('vendors/{slug}', 'vendorDetail');
             Route::get('outlets/{id}', 'outletDetail');
             Route::get('outlets/{id}/rooms', 'outletRooms');
+            // Phase 3: Marketplace multi-vendor search & availability
+            Route::get('search', [\App\Http\Controllers\Api\Public\MarketplaceSearchController::class, 'search']);
+            Route::get('outlets/{id}/availability', [\App\Http\Controllers\Api\Public\MarketplaceSearchController::class, 'availability']);
         });
 
     // ── Demo request (public; mirrors POST /demo-request web) ──

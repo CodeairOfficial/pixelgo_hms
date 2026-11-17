@@ -31,6 +31,12 @@ Route::controller(\App\Http\Controllers\Api\User\Auth\ForgotPasswordController::
     Route::post('reset', 'reset');
 });
 
+// Phase 3: Instant Booking & Holds (accessible without mandatory login for seamless checkout)
+Route::controller(\App\Http\Controllers\Api\User\InstantBookingController::class)->prefix('bookings')->group(function () {
+    Route::post('hold', 'hold');
+    Route::post('', 'book');
+});
+
 // Protected routes
 Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     

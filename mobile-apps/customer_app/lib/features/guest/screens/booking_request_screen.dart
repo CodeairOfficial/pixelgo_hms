@@ -1,8 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:shared_core/core/api/api_client.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../providers/discovery_provider.dart';
 
+/// Instant Booking & Hold screen.
+/// Places an automated 10-minute hold on real room inventory via POST /api/v1/user/bookings/hold,
+/// displays an active hold countdown timer, shows the itemized GST price breakup,
+/// and commits the instant reservation via POST /api/v1/user/bookings.
 class BookingRequestScreen extends StatefulWidget {
   final int ownerId;
   final int roomTypeId;
@@ -36,300 +44,732 @@ class BookingRequestScreen extends StatefulWidget {
 }
 
 class _BookingRequestScreenState extends State<BookingRequestScreen> {
-  final ApiClient _api = ApiClient();
   final _formKey = GlobalKey<FormState>();
   final _dateFmt = DateFormat('yyyy-MM-dd');
+  final _displayDateFmt = DateFormat('EEE, dd MMM yyyy');
 
   DateTime? _checkIn;
   DateTime? _checkOut;
   late int _totalRooms;
   late int _adults;
   late int _children;
+
   final _contactNameCtrl = TextEditingController();
   final _contactNumberCtrl = TextEditingController();
-  bool _submitting = false;
+  final _contactEmailCtrl = TextEditingController();
+  final _gstinCtrl = TextEditingController();
+
+  // Hold State
+  bool _isPlacingHold = false;
+  String? _holdError;
+  String? _holdToken;
+  Map<String, dynamic>? _priceBreakup;
+  Timer? _countdownTimer;
+  int _secondsRemaining = 0;
+
+  bool _submittingBooking = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialCheckIn != null) {
+    if (widget.initialCheckIn != null && widget.initialCheckIn!.isNotEmpty) {
       _checkIn = DateTime.tryParse(widget.initialCheckIn!);
     }
-    if (widget.initialCheckOut != null) {
+    if (widget.initialCheckOut != null && widget.initialCheckOut!.isNotEmpty) {
       _checkOut = DateTime.tryParse(widget.initialCheckOut!);
     }
+
+    // Default to tomorrow if not provided
+    final now = DateTime.now();
+    _checkIn ??= now;
+    _checkOut ??= now.add(const Duration(days: 1));
+
     _totalRooms = widget.initialRooms.clamp(1, 10);
     _adults = widget.initialAdults.clamp(1, widget.maxAdult * 10);
     _children = widget.initialChildren.clamp(0, widget.maxChild * 10);
+
+    // Pre-fill user contact info if logged in
+    final auth = context.read<AuthProvider>();
+    final user = auth.user;
+    if (user != null) {
+      final fname = user['firstname']?.toString() ?? '';
+      final lname = user['lastname']?.toString() ?? '';
+      final fullName = '$fname $lname'.trim();
+      if (fullName.isNotEmpty) _contactNameCtrl.text = fullName;
+      final mobile = user['mobile']?.toString() ?? '';
+      if (mobile.isNotEmpty) _contactNumberCtrl.text = mobile;
+      final email = user['email']?.toString() ?? '';
+      if (email.isNotEmpty) _contactEmailCtrl.text = email;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _placeInventoryHold());
   }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     _contactNameCtrl.dispose();
     _contactNumberCtrl.dispose();
+    _contactEmailCtrl.dispose();
+    _gstinCtrl.dispose();
     super.dispose();
   }
 
   int get _nights {
-    if (_checkIn == null || _checkOut == null) return 0;
-    return _checkOut!.difference(_checkIn!).inDays.abs();
+    if (_checkIn == null || _checkOut == null) return 1;
+    final diff = _checkOut!.difference(_checkIn!).inDays;
+    return diff > 0 ? diff : 1;
   }
 
-  num get _estimatedTotal => widget.fare * _totalRooms * (_nights == 0 ? 1 : _nights);
+  Future<void> _placeInventoryHold() async {
+    if (_checkIn == null || _checkOut == null) return;
 
-  Future<void> _pickDates() async {
-    final now = DateTime.now();
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-      initialDateRange: _checkIn != null && _checkOut != null
-          ? DateTimeRange(start: _checkIn!, end: _checkOut!)
-          : DateTimeRange(start: now, end: now.add(const Duration(days: 1))),
-    );
-    if (range != null) {
+    setState(() {
+      _isPlacingHold = true;
+      _holdError = null;
+    });
+    _countdownTimer?.cancel();
+
+    try {
+      final provider = context.read<DiscoveryProvider>();
+      final inStr = _dateFmt.format(_checkIn!);
+      final outStr = _dateFmt.format(_checkOut!);
+
+      final result = await provider.createHold(
+        roomTypeId: widget.roomTypeId,
+        checkIn: inStr,
+        checkOut: outStr,
+        rooms: _totalRooms,
+      );
+
+      final token = result['hold_token']?.toString();
+      final expiresAtStr = result['expires_at']?.toString();
+      final breakup = result['price_breakup'] is Map
+          ? Map<String, dynamic>.from(result['price_breakup'] as Map)
+          : null;
+
+      DateTime? expiresAt;
+      if (expiresAtStr != null) {
+        expiresAt = DateTime.tryParse(expiresAtStr);
+      }
+      expiresAt ??= DateTime.now().add(const Duration(minutes: 10));
+
+      final ttl = expiresAt.difference(DateTime.now()).inSeconds;
+
       setState(() {
-        _checkIn = range.start;
-        _checkOut = range.end;
+        _holdToken = token;
+        _priceBreakup = breakup;
+        _secondsRemaining = ttl > 0 ? ttl : 600;
+        _isPlacingHold = false;
+      });
+
+      _startTimer();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isPlacingHold = false;
+        _holdError = e.toString().replaceFirst('Exception: ', '');
       });
     }
   }
 
-  Future<void> _submit() async {
+  void _startTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        if (_secondsRemaining > 0) {
+          _secondsRemaining--;
+        } else {
+          timer.cancel();
+          _holdToken = null;
+          _holdError = 'Your inventory hold has expired. Please refresh to lock rooms again.';
+        }
+      });
+    });
+  }
+
+  String _formatTimer(int totalSeconds) {
+    final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  Future<void> _pickDates() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      initialDateRange: DateTimeRange(start: _checkIn!, end: _checkOut!),
+    );
+    if (picked != null) {
+      setState(() {
+        _checkIn = picked.start;
+        _checkOut = picked.end;
+      });
+      _placeInventoryHold();
+    }
+  }
+
+  Future<void> _submitInstantBooking() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_checkIn == null || _checkOut == null) {
+    if (_holdToken == null || _secondsRemaining <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please pick check-in and check-out dates')),
+        const SnackBar(content: Text('Hold has expired. Please refresh hold first.')),
       );
       return;
     }
 
-    setState(() => _submitting = true);
+    setState(() => _submittingBooking = true);
 
     try {
-      await _api.postRaw('/api/booking-request/send', {
-        'owner_id': widget.ownerId,
-        'check_in': _dateFmt.format(_checkIn!),
-        'checkout': _dateFmt.format(_checkOut!),
-        'total_adult': _adults,
-        'total_child': _children,
-        'contact_name': _contactNameCtrl.text.trim(),
-        'contact_number': _contactNumberCtrl.text.trim(),
-        'room_types': [
-          {'type_id': widget.roomTypeId, 'total_room': _totalRooms},
-        ],
-      });
+      final provider = context.read<DiscoveryProvider>();
+      final result = await provider.createInstantBooking(
+        holdToken: _holdToken!,
+        contactName: _contactNameCtrl.text.trim(),
+        contactNumber: _contactNumberCtrl.text.trim(),
+        contactEmail: _contactEmailCtrl.text.trim().isEmpty ? null : _contactEmailCtrl.text.trim(),
+        customerGstin: _gstinCtrl.text.trim().isEmpty ? null : _gstinCtrl.text.trim(),
+        paymentMethod: 'pay_at_hotel',
+      );
 
+      _countdownTimer?.cancel();
       if (!mounted) return;
-      showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: Colors.green, size: 48),
-          title: const Text('Request Sent'),
-          content: const Text('Your booking request was sent to the hotel. You can track its status under "My Bookings".'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.go('/guest/dashboard');
-              },
-              child: const Text('Done'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.push('/guest/bookings');
-              },
-              child: const Text('View Bookings'),
-            ),
-          ],
+
+      final bookingNumber = result['booking_number']?.toString() ?? 'CONFIRMED';
+      final totalPaid = result['total_amount'] ?? _priceBreakup?['total_amount'] ?? (widget.fare * _totalRooms * _nights);
+
+      _showSuccessVoucherDialog(bookingNumber, totalPaid);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submittingBooking = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: MistralColors.red,
         ),
       );
-    } catch (e) {
-      if (mounted) {
-        setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-        );
-      }
     }
   }
 
-  Widget _counter(String label, int value, VoidCallback onMinus, VoidCallback onPlus) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(fontSize: 15)),
-        Row(
+  void _showSuccessVoucherDialog(String bookingNumber, dynamic totalPaid) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.all(24),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: onMinus),
-            SizedBox(width: 36, child: Text('$value', textAlign: TextAlign.center, style: const TextStyle(fontSize: 16))),
-            IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: onPlus),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check_circle, color: Colors.green, size: 54),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Instant Booking Confirmed!',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Booking #$bookingNumber',
+              style: const TextStyle(fontWeight: FontWeight.w600, color: MistralColors.steel950),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: MistralColors.bgSoft,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Room Type', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      Flexible(
+                        child: Text(
+                          widget.roomTypeName,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                          textAlign: TextAlign.end,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Dates', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      Text(
+                        '${DateFormat('dd MMM').format(_checkIn!)} - ${DateFormat('dd MMM').format(_checkOut!)} ($_nights N)',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Rooms & Guests', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                      Text(
+                        '$_totalRooms Room · $_adults Adults' + (_children > 0 ? ' · $_children Children' : ''),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Payable at Property', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                      Text(
+                        '₹$totalPaid',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.green),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
-      ],
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.go('/guest/dashboard');
+            },
+            child: const Text('Back to Home'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              context.push('/guest/bookings');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: MistralColors.steel950,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('View My Bookings'),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking Request')),
+      backgroundColor: MistralColors.bg,
+      appBar: AppBar(
+        title: const Text('Instant Booking & Checkout'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.roomTypeName,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text('${widget.fare} / room / night',
-                        style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w600)),
-                    Text('Capacity: ${widget.maxAdult} adults / ${widget.maxChild} children per room',
-                        style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
-                  ],
-                ),
-              ),
-            ),
+            // Hold Banner
+            _buildHoldBanner(),
             const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Stay', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    InkWell(
-                      onTap: _pickDates,
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.shade300),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.calendar_today, size: 18),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                _checkIn != null && _checkOut != null
-                                    ? '${DateFormat('d MMM y').format(_checkIn!)}  →  ${DateFormat('d MMM y').format(_checkOut!)}'
-                                    : 'Pick check-in / check-out',
-                              ),
-                            ),
-                            const Icon(Icons.chevron_right),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_nights > 0) ...[
-                      const SizedBox(height: 4),
-                      Text('$_nights night${_nights == 1 ? '' : 's'}',
-                          style: TextStyle(color: Colors.grey.shade700, fontSize: 12)),
-                    ],
-                  ],
-                ),
-              ),
-            ),
+
+            // Room Info Card
+            _buildRoomCard(),
             const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Guests & Rooms', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    _counter('Rooms', _totalRooms,
-                        () => setState(() => _totalRooms = (_totalRooms - 1).clamp(1, 10)),
-                        () => setState(() => _totalRooms = (_totalRooms + 1).clamp(1, 10))),
-                    _counter('Adults', _adults,
-                        () => setState(() => _adults = (_adults - 1).clamp(1, 20)),
-                        () => setState(() => _adults = (_adults + 1).clamp(1, 20))),
-                    _counter('Children', _children,
-                        () => setState(() => _children = (_children - 1).clamp(0, 10)),
-                        () => setState(() => _children = (_children + 1).clamp(0, 10))),
-                  ],
-                ),
-              ),
-            ),
+
+            // Dates & Capacity Card
+            _buildStayDetailsCard(),
             const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Contact Details', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _contactNameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Full name',
-                        prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _contactNumberCtrl,
-                      keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone number',
-                        prefixIcon: Icon(Icons.phone_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+
+            // Price Breakdown Card
+            _buildPriceBreakdownCard(),
             const SizedBox(height: 12),
-            Card(
-              color: Colors.blue.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Estimated total',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                    Text(_estimatedTotal.toStringAsFixed(2),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blue)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
+
+            // Guest Details Card
+            _buildGuestFormCard(),
+            const SizedBox(height: 20),
+
+            // Instant Confirm Button
+            _buildConfirmButton(),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHoldBanner() {
+    if (_isPlacingHold) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade50,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.blue.shade200),
+        ),
+        child: const Row(
+          children: [
             SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: _submitting
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.send),
-                label: Text(_submitting ? 'Sending…' : 'Send Booking Request'),
-              ),
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.blue),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'You will receive confirmation after the hotel approves your request.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Holding inventory for 10 minutes...',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue),
+              ),
             ),
           ],
         ),
+      );
+    }
+
+    if (_holdError != null) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.red.shade50,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.red.shade200),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _holdError!,
+                style: const TextStyle(fontSize: 12, color: MistralColors.red),
+              ),
+            ),
+            TextButton(
+              onPressed: _placeInventoryHold,
+              child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_holdToken != null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.amber.shade50,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.amber.shade300),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.timer_outlined, color: Colors.amber, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Room held for you: ${_formatTimer(_secondsRemaining)} remaining',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.amber.shade900,
+                ),
+              ),
+            ),
+            InkWell(
+              onTap: _placeInventoryHold,
+              child: const Icon(Icons.refresh, size: 18, color: MistralColors.steel950),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildRoomCard() {
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: MistralColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.roomTypeName,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Text(
+                    'Instant Confirmation',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '₹${widget.fare} / room / night',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: MistralColors.steel950),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Max ${widget.maxAdult} Adults, ${widget.maxChild} Children per room',
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStayDetailsCard() {
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: MistralColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Stay Duration', style: TextStyle(fontWeight: FontWeight.bold)),
+                TextButton.icon(
+                  onPressed: _pickDates,
+                  icon: const Icon(Icons.edit_calendar, size: 16),
+                  label: const Text('Change Dates', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Check-In', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text(
+                        _displayDateFmt.format(_checkIn!),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward, size: 16, color: Colors.grey),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('Check-Out', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text(
+                        _displayDateFmt.format(_checkOut!),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Divider(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Rooms to Book', style: TextStyle(fontSize: 14)),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.remove_circle_outline),
+                      onPressed: _totalRooms > 1
+                          ? () {
+                              setState(() => _totalRooms--);
+                              _placeInventoryHold();
+                            }
+                          : null,
+                    ),
+                    Text('$_totalRooms', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle_outline),
+                      onPressed: () {
+                        setState(() => _totalRooms++);
+                        _placeInventoryHold();
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPriceBreakdownCard() {
+    final base = _priceBreakup?['base_amount'] ?? (widget.fare * _totalRooms * _nights);
+    final tax = _priceBreakup?['tax_amount'] ?? 0;
+    final taxRate = _priceBreakup?['tax_rate'] ?? 0;
+    final total = _priceBreakup?['total_amount'] ?? (base + tax);
+
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: MistralColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Price Breakdown', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('₹${widget.fare} × $_totalRooms room × $_nights night'),
+                Text('₹$base', style: const TextStyle(fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(taxRate > 0 ? 'GST ($taxRate%)' : 'Taxes & GST'),
+                Text('₹$tax', style: const TextStyle(fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const Divider(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Total Amount Payable', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(
+                  '₹$total',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: MistralColors.steel950),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'No advance payment required. Pay at property on check-in.',
+              style: TextStyle(fontSize: 11, color: Colors.green, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGuestFormCard() {
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: MistralColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Guest Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _contactNameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Full Name *',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'Please enter guest full name' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _contactNumberCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Mobile Number *',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+              validator: (v) => (v == null || v.trim().length < 8) ? 'Please enter a valid mobile number' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _contactEmailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email Address (for confirmation voucher)',
+                prefixIcon: Icon(Icons.email_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _gstinCtrl,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'GSTIN (Optional for business invoice)',
+                prefixIcon: Icon(Icons.receipt_long_outlined),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConfirmButton() {
+    final isHoldActive = _holdToken != null && _secondsRemaining > 0;
+
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(
+        onPressed: (_submittingBooking || !isHoldActive) ? null : _submitInstantBooking,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: MistralColors.steel950,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        child: _submittingBooking
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+              )
+            : const Text(
+                'CONFIRM INSTANT BOOKING',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+              ),
       ),
     );
   }

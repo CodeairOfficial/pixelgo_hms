@@ -1,20 +1,15 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
-import '../search/vendor_grouping.dart';
 import '../providers/discovery_provider.dart';
 import 'discovery/location_picker_screen.dart';
 
-/// Search results: one row per vendor, never one row per outlet. Mumbai has
-/// a single vendor with 10 outlets, so the old outlet list rendered 10
-/// near-identical rows. Grouping lives in vendor_grouping.dart (unit-tested).
-/// A vendor's outlets are fetched from GET /api/public/vendors/{slug} (the
-/// vendors list has no outlet arrays). No hardcoded listings, no prices, no
-/// ratings — the list endpoint hardcodes 4.0 server-side, so ratings are
-/// never shown.
+/// Instant multi-vendor marketplace search screen backed by GET /api/public/search.
+/// Eliminates the old N+1 loop and brings date filtering, real availability,
+/// true starting price, and verified ratings with instant search updates.
 class GuestSearchScreen extends StatefulWidget {
   const GuestSearchScreen({super.key});
 
@@ -23,24 +18,43 @@ class GuestSearchScreen extends StatefulWidget {
 }
 
 class _GuestSearchScreenState extends State<GuestSearchScreen> {
-  static const _moduleLabels = {
-    'hotel': 'Hotel',
-    'resort': 'Resort',
-    'restaurant': 'Restaurant',
-    'banquet': 'Banquet',
-    'bar': 'Bar',
-  };
+  static const _verticals = [
+    {'code': '', 'label': 'All'},
+    {'code': 'hotel', 'label': 'Hotels'},
+    {'code': 'resort', 'label': 'Resorts'},
+    {'code': 'restaurant', 'label': 'Dining'},
+    {'code': 'banquet', 'label': 'Banquets'},
+    {'code': 'bar', 'label': 'Bars'},
+  ];
 
-  bool _loading = false;
-  String? _error;
-  final List<VendorSearchGroup> _vendors = [];
   final _searchCtrl = TextEditingController();
+  final _dateFmt = DateFormat('yyyy-MM-dd');
+  final _displayDateFmt = DateFormat('dd MMM');
   Timer? _searchDebounce;
+
+  DateTime? _checkIn;
+  DateTime? _checkOut;
+  int _guests = 2;
+  int _rooms = 1;
+  String _selectedVertical = '';
+  String _sortBy = '';
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadResults());
+    final provider = context.read<DiscoveryProvider>();
+    final filters = provider.lastSearchFilters;
+    if (filters['check_in'] != null && filters['check_in'].toString().isNotEmpty) {
+      _checkIn = DateTime.tryParse(filters['check_in'].toString());
+    }
+    if (filters['checkout'] != null && filters['checkout'].toString().isNotEmpty) {
+      _checkOut = DateTime.tryParse(filters['checkout'].toString());
+    }
+    _guests = (filters['adults'] as num?)?.toInt() ?? 2;
+    _rooms = (filters['rooms'] as num?)?.toInt() ?? 1;
+    _selectedVertical = provider.activeModule;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _executeSearch());
   }
 
   @override
@@ -52,102 +66,397 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
 
   void _onSearchChanged(String query) {
     _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
-      _loadResults(search: query.trim().isEmpty ? null : query.trim());
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
+      _executeSearch();
     });
   }
 
-  Future<void> _loadResults({String? search}) async {
+  Future<void> _executeSearch() async {
     final provider = context.read<DiscoveryProvider>();
-    if (provider.selectedCity.isEmpty) {
+    if (provider.selectedCity.isEmpty) return;
+
+    final inStr = _checkIn != null ? _dateFmt.format(_checkIn!) : null;
+    final outStr = _checkOut != null ? _dateFmt.format(_checkOut!) : null;
+
+    provider.saveSearchFilters(
+      adults: _guests,
+      rooms: _rooms,
+      checkIn: inStr,
+      checkOut: outStr,
+    );
+
+    await provider.searchMarketplace(
+      city: provider.selectedCity,
+      vertical: _selectedVertical.isEmpty ? null : _selectedVertical,
+      checkIn: inStr,
+      checkOut: outStr,
+      guests: _guests,
+      rooms: _rooms,
+      sort: _sortBy.isEmpty ? null : _sortBy,
+    );
+  }
+
+  Future<void> _pickDates() async {
+    final now = DateTime.now();
+    final initialRange = (_checkIn != null && _checkOut != null)
+        ? DateTimeRange(start: _checkIn!, end: _checkOut!)
+        : DateTimeRange(start: now, end: now.add(const Duration(days: 1)));
+
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      initialDateRange: initialRange,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: MistralColors.steel950,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: MistralColors.steel950,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
       setState(() {
-        _loading = false;
-        _error = null;
-        _vendors.clear();
+        _checkIn = picked.start;
+        _checkOut = picked.end;
       });
-      return;
-    }
-    setState(() {
-      _loading = true;
-      _error = null;
-      _vendors.clear();
-    });
-    try {
-      await provider.fetchVendors(search: search);
-      final module = provider.activeModule;
-      final results = <Map<String, dynamic>>[];
-      for (final vendor in provider.vendors) {
-        final slug = vendor['slug']?.toString() ?? '';
-        if (slug.isEmpty) continue;
-        final detail = await provider.fetchVendorDetail(slug);
-        if (detail == null) continue;
-        final modules = detail['modules'] as List<dynamic>? ?? [];
-        for (final mod in modules) {
-          if (mod is! Map) continue;
-          final code = (mod['module']?.toString() ?? mod['slug']?.toString() ?? '');
-          if (module.isNotEmpty && code != module) continue;
-          final outlets = mod['outlets'] as List<dynamic>? ?? [];
-          for (final outlet in outlets) {
-            if (outlet is! Map) continue;
-            results.add({
-              ...Map<String, dynamic>.from(outlet),
-              '_vendor_name': detail['title']?.toString() ?? detail['name']?.toString() ?? '',
-              '_vendor_slug': slug,
-            });
-          }
-        }
-      }
-      if (!mounted) return;
-      setState(() {
-        _vendors.addAll(groupOutletsByVendor(results));
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
-        _loading = false;
-      });
+      _executeSearch();
     }
   }
 
-  void _openVendor(String slug) {
-    if (slug.isEmpty) return;
-    context.push('/discover/vendor/$slug');
+  void _openOutlet(int outletId) {
+    if (outletId <= 0) return;
+    context.push('/discover/outlet/$outletId');
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DiscoveryProvider>();
-    final moduleLabel = provider.activeModule.isEmpty
-        ? 'All places'
-        : _moduleLabels[provider.activeModule] ?? provider.activeModule;
+    final results = provider.marketplaceResults;
+
     return Scaffold(
       backgroundColor: MistralColors.bg,
       appBar: AppBar(
-        title: Text(provider.selectedCity.isEmpty ? 'Search' : provider.selectedCity),
+        title: GestureDetector(
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
+            );
+            if (mounted) _executeSearch();
+          },
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.location_on, size: 18, color: MistralColors.steel950),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  provider.selectedCity.isEmpty ? 'Select City' : provider.selectedCity,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.arrow_drop_down, size: 20),
+            ],
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.location_on_outlined),
-            tooltip: 'Change city',
-            onPressed: () async {
-              await Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
-              );
-              if (mounted) _loadResults();
-            },
+            icon: const Icon(Icons.tune),
+            tooltip: 'Sort options',
+            onPressed: _showSortBottomSheet,
           ),
         ],
       ),
       body: provider.selectedCity.isEmpty
           ? _buildNoCity()
-          : _loading
-              ? const Center(child: CircularProgressIndicator(color: MistralColors.steel950))
-              : _error != null
-                  ? _buildError()
-                  : _vendors.isEmpty
-                      ? _buildEmpty(provider, moduleLabel)
-                      : _buildResults(provider, moduleLabel),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSearchBar(),
+                _buildFilterBar(),
+                _buildVerticalChips(),
+                if (provider.isSearchingMarketplace)
+                  const LinearProgressIndicator(
+                    color: MistralColors.steel950,
+                    backgroundColor: MistralColors.bgSoft,
+                  ),
+                Expanded(
+                  child: provider.marketplaceError != null
+                      ? _buildError(provider.marketplaceError!)
+                      : results.isEmpty && !provider.isSearchingMarketplace
+                          ? _buildEmpty(provider)
+                          : _buildResultsList(results),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      color: MistralColors.surface,
+      child: TextField(
+        controller: _searchCtrl,
+        onChanged: _onSearchChanged,
+        decoration: InputDecoration(
+          hintText: 'Search by property name or landmark...',
+          prefixIcon: const Icon(Icons.search, size: 20),
+          suffixIcon: _searchCtrl.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    _executeSearch();
+                  },
+                )
+              : null,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: MistralColors.line),
+          ),
+          filled: true,
+          fillColor: MistralColors.bgSoft,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterBar() {
+    final dateLabel = (_checkIn != null && _checkOut != null)
+        ? '${_displayDateFmt.format(_checkIn!)} - ${_displayDateFmt.format(_checkOut!)}'
+        : 'Select Dates';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: MistralColors.surface,
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              onTap: _pickDates,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  border: Border.all(color: MistralColors.line),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.calendar_today, size: 16, color: MistralColors.steel950),
+                    const SizedBox(width: 8),
+                    Text(dateLabel, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: _showGuestRoomsDialog,
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: MistralColors.line),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.people_outline, size: 16, color: MistralColors.steel950),
+                  const SizedBox(width: 6),
+                  Text('$_guests G, $_rooms R', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerticalChips() {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _verticals.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final v = _verticals[index];
+          final isSelected = _selectedVertical == v['code'];
+          return ChoiceChip(
+            label: Text(v['label']!),
+            selected: isSelected,
+            selectedColor: MistralColors.steel950,
+            backgroundColor: MistralColors.bgSoft,
+            labelStyle: TextStyle(
+              color: isSelected ? Colors.white : MistralColors.steel950,
+              fontSize: 12,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            ),
+            onSelected: (selected) {
+              setState(() {
+                _selectedVertical = selected ? v['code']! : '';
+              });
+              context.read<DiscoveryProvider>().setModuleFilter(_selectedVertical);
+              _executeSearch();
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildResultsList(List<Map<String, dynamic>> results) {
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: results.length,
+      itemBuilder: (context, index) {
+        final item = results[index];
+        final outletId = (item['id'] as num?)?.toInt() ?? 0;
+        final name = item['name']?.toString() ?? 'Property';
+        final branchName = item['branch_name']?.toString() ?? '';
+        final vertical = (item['module']?.toString() ?? 'hotel').toUpperCase();
+        final address = item['address']?.toString() ?? '';
+        final startingPrice = item['starting_price'] ?? 0;
+        final rating = item['rating'];
+        final reviewsCount = (item['reviews_count'] as num?)?.toInt() ?? 0;
+        final availableRooms = (item['total_available_rooms'] as num?)?.toInt() ?? 0;
+
+        return Card(
+          margin: const EdgeInsets.only(bottom: 14),
+          elevation: 1,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: MistralColors.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _openOutlet(outletId),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: MistralColors.bgSoft,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                vertical,
+                                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: MistralColors.ink2),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              name,
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (branchName.isNotEmpty && branchName != name)
+                              Text(branchName, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Rating badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: reviewsCount > 0 ? Colors.green.shade800 : MistralColors.ink2,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.star, size: 12, color: Colors.white),
+                            const SizedBox(width: 3),
+                            Text(
+                              reviewsCount > 0 ? '$rating' : 'New',
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (address.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(Icons.location_on_outlined, size: 14, color: Colors.grey.shade600),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            address,
+                            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const Divider(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            startingPrice > 0 ? '₹$startingPrice' : 'Price on request',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: MistralColors.steel950),
+                          ),
+                          Text(
+                            startingPrice > 0 ? 'per night + taxes' : 'view options',
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                        ],
+                      ),
+                      ElevatedButton(
+                        onPressed: () => _openOutlet(outletId),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: MistralColors.steel950,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: Text(
+                          availableRooms > 0 ? 'Book ($availableRooms left)' : 'View Details',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -160,21 +469,18 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
           children: [
             const Icon(Icons.location_city_outlined, size: 48, color: MistralColors.muted),
             const SizedBox(height: 16),
-            const Text('Pick a city first', style: MistralType.screen),
+            const Text('Pick a city first', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text('Places are listed by city.', style: MistralType.caption),
+            const Text('Marketplace properties are filtered by city.', style: TextStyle(fontSize: 13, color: Colors.grey)),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
-                  );
-                  if (mounted) _loadResults();
-                },
-                child: const Text('CHOOSE CITY'),
-              ),
+            ElevatedButton(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
+                );
+                if (mounted) _executeSearch();
+              },
+              child: const Text('CHOOSE CITY'),
             ),
           ],
         ),
@@ -182,28 +488,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
     );
   }
 
-  Widget _buildError() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
-            const SizedBox(height: 16),
-            Text(_error!, textAlign: TextAlign.center, style: MistralType.body),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(onPressed: _loadResults, child: const Text('RETRY')),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmpty(DiscoveryProvider provider, String moduleLabel) {
+  Widget _buildEmpty(DiscoveryProvider provider) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -212,120 +497,170 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
           children: [
             const Icon(Icons.search_off_outlined, size: 48, color: MistralColors.muted),
             const SizedBox(height: 16),
-            Text('No $moduleLabel in ${provider.selectedCity} yet',
-                textAlign: TextAlign.center, style: MistralType.screen),
+            Text(
+              'No properties found in ${provider.selectedCity}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 8),
-            const Text('Try another vertical or city.', style: MistralType.caption),
+            const Text('Try adjusting your dates or vertical filter.', style: TextStyle(fontSize: 13, color: Colors.grey)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildResults(DiscoveryProvider provider, String moduleLabel) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: TextField(
-            controller: _searchCtrl,
-            onChanged: _onSearchChanged,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: 'Search places or owners in ${provider.selectedCity}',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searchCtrl.text.isEmpty
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        _loadResults();
-                      },
-                    ),
+  Widget _buildError(String error) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
+            const SizedBox(height: 16),
+            Text(error, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14)),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _executeSearch,
+              child: const Text('RETRY'),
             ),
-          ),
+          ],
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Text(
-            '${_vendors.length} ${_vendors.length == 1 ? 'vendor' : 'vendors'} · $moduleLabel · ${provider.selectedCity}',
-            style: MistralType.caption,
-          ),
+      ),
+    );
+  }
+
+  void _showSortBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text('Sort Properties', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.recommend),
+              title: const Text('Recommended'),
+              trailing: _sortBy.isEmpty ? const Icon(Icons.check, color: Colors.green) : null,
+              onTap: () {
+                setState(() => _sortBy = '');
+                Navigator.pop(ctx);
+                _executeSearch();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.arrow_upward),
+              title: const Text('Price: Low to High'),
+              trailing: _sortBy == 'price_low' ? const Icon(Icons.check, color: Colors.green) : null,
+              onTap: () {
+                setState(() => _sortBy = 'price_low');
+                Navigator.pop(ctx);
+                _executeSearch();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.arrow_downward),
+              title: const Text('Price: High to Low'),
+              trailing: _sortBy == 'price_high' ? const Icon(Icons.check, color: Colors.green) : null,
+              onTap: () {
+                setState(() => _sortBy = 'price_high');
+                Navigator.pop(ctx);
+                _executeSearch();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.star),
+              title: const Text('Guest Rating'),
+              trailing: _sortBy == 'rating' ? const Icon(Icons.check, color: Colors.green) : null,
+              onTap: () {
+                setState(() => _sortBy = 'rating');
+                Navigator.pop(ctx);
+                _executeSearch();
+              },
+            ),
+          ],
         ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-            itemCount: _vendors.length,
-            itemBuilder: (context, index) {
-              final vendor = _vendors[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Material(
-                  color: MistralColors.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: MistralColors.line),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => _openVendor(vendor.slug),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(vendor.name,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: MistralType.card),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${vendor.outletCount} ${vendor.outletCount == 1 ? 'outlet' : 'outlets'}'
-                                  '${vendor.city.isNotEmpty ? ' · ${vendor.city}' : ''}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: MistralType.caption,
-                                ),
-                                if (vendor.moduleCounts.isNotEmpty) ...[
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 4,
-                                    runSpacing: 4,
-                                    children: vendor.moduleCounts.entries.map((e) {
-                                      return Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: MistralColors.bgSoft,
-                                          borderRadius: BorderRadius.circular(999),
-                                        ),
-                                        child: Text(
-                                          '${_moduleLabels[e.key] ?? e.key} · ${e.value}',
-                                          style: MistralType.chip,
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right, color: MistralColors.muted),
-                        ],
+      ),
+    );
+  }
+
+  void _showGuestRoomsDialog() {
+    int tempGuests = _guests;
+    int tempRooms = _rooms;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlgState) => AlertDialog(
+          title: const Text('Guests & Rooms'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Guests'),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: tempGuests > 1 ? () => setDlgState(() => tempGuests--) : null,
                       ),
-                    ),
+                      Text('$tempGuests', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: () => setDlgState(() => tempGuests++),
+                      ),
+                    ],
                   ),
-                ),
-              );
-            },
+                ],
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Rooms'),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: tempRooms > 1 ? () => setDlgState(() => tempRooms--) : null,
+                      ),
+                      Text('$tempRooms', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: () => setDlgState(() => tempRooms++),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _guests = tempGuests;
+                  _rooms = tempRooms;
+                });
+                Navigator.pop(ctx);
+                _executeSearch();
+              },
+              child: const Text('Apply'),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

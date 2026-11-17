@@ -16,12 +16,15 @@ class Booking extends Model
     protected $fillable = [
         'booking_type', 'duration_hours', 'duration_days', 'duration_months',
         'grace_period_minutes', 'late_checkout_type', 'waived_off_amount', 'loyalty_notes',
-        'cgst_amount', 'sgst_amount', 'igst_amount', 'customer_gstin', 'place_of_supply', 'gst_invoice_number'
+        'cgst_amount', 'sgst_amount', 'igst_amount', 'customer_gstin', 'place_of_supply', 'gst_invoice_number',
+        'hold_token', 'price_breakup', 'cancellation_policy_snapshot'
     ];
 
     protected $casts = [
         'contact_info' => 'object',
-        'checked_out_at' => 'datetime'
+        'checked_out_at' => 'datetime',
+        'price_breakup' => 'array',
+        'cancellation_policy_snapshot' => 'array'
     ];
 
     protected $appends = ['total_amount', 'due_amount', 'tax_percent'];
