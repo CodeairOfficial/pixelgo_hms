@@ -6,6 +6,7 @@ use Tests\TestCase;
 use App\Models\Deposit;
 use App\Models\Owner;
 use App\Models\RazorpayTransfer;
+use App\Services\RazorpayVerifyException;
 use App\Services\RazorpayVerifyService;
 use Razorpay\Api\Api as RazorpayApi;
 
@@ -61,19 +62,18 @@ class RazorpayRouteServiceTest extends TestCase
         $transfer->delete();
     }
 
-    public function test_create_order_with_split_falls_back_when_route_rejected(): void
+    public function test_create_order_with_split_throws_when_route_rejected(): void
     {
+        // A Route rejection must fail loudly: no retry without transfers,
+        // no order, no money collected (fail-loud fix, f584f3839). The old
+        // silent-fallback behaviour this test used to pin is gone.
         $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
-        $mockOrderApi->expects($this->exactly(2))
+        $mockOrderApi->expects($this->once())
             ->method('create')
-            ->willReturnCallback(function ($params) {
-                if (isset($params['transfers'])) {
-                    // First call with transfers fails (e.g. Route disabled or account unverified)
-                    throw new \Exception('Route transfers cannot be processed for this account.');
-                }
-                // Second call without transfers succeeds
-                return ['id' => 'order_fallback_123', 'amount' => 100000, 'currency' => 'INR'];
-            });
+            ->with($this->callback(function ($params) {
+                return isset($params['transfers']);
+            }))
+            ->willThrowException(new \Exception('Route transfers cannot be processed for this account.'));
 
         $mockApi = $this->createMock(RazorpayApi::class);
         $mockApi->order = $mockOrderApi;
@@ -82,23 +82,17 @@ class RazorpayRouteServiceTest extends TestCase
         $vendor->id = 9992;
         $vendor->razorpay_account_id = 'acc_disabled_route';
 
-        $result = $this->service->createOrderWithSplit([
+        $this->expectException(RazorpayVerifyException::class);
+        $this->expectExceptionMessage('Razorpay split failed for this vendor. Payment was not collected.');
+
+        $this->service->createOrderWithSplit([
             'receipt' => 'booking_test_fallback',
             'amount' => 100000,
             'currency' => 'INR',
         ], $vendor, 1000.0, 9992, $mockApi);
 
-        $this->assertFalse($result['split_attached']);
-        $this->assertTrue($result['fallback_triggered']);
-        $this->assertEquals('order_fallback_123', $result['order_id']);
-
-        // Verify transfer row was flagged for manual review
-        $transfer = RazorpayTransfer::where('booking_id', 9992)->latest()->first();
-        $this->assertNotNull($transfer);
-        $this->assertEquals('manual_review', $transfer->status);
-
-        // Cleanup
-        $transfer->delete();
+        // No transfer row may exist: no order was created and no money moved.
+        $this->assertNull(RazorpayTransfer::where('booking_id', 9992)->latest()->first());
     }
 
     public function test_sync_transfer_populates_transfer_id_and_processed_status(): void

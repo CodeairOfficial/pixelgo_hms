@@ -14,9 +14,10 @@ Route::post('password/reset', [\App\Http\Controllers\Api\Owner\Auth\ForgotPasswo
 Route::middleware(['auth:sanctum'])->prefix('scope')->controller(\App\Http\Controllers\Api\Owner\ScopeController::class)->group(function () {
     Route::get('/', 'getScope');
     Route::post('switch', 'switchScope');
-});
-    // B3: aggregated cross-property dashboard (owner + Property Manager only).
+    // B3: aggregated cross-property dashboard (owner + Property Manager only;
+    // the controller 403s everyone else).
     Route::get('aggregated-dashboard', 'aggregatedDashboard');
+});
 
 // Night Audit & Daily Reconciliation (Phase 6) — top-level alias
 Route::middleware(['auth:sanctum'])->prefix('night-audit')->controller(\App\Http\Controllers\Api\Owner\NightAuditController::class)->group(function () {
