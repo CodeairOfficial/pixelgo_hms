@@ -6,10 +6,12 @@ use App\Constants\Status;
 use App\Models\AdminNotification;
 use App\Models\Booking;
 use App\Models\Deposit;
+use App\Models\FranchiseAgreement;
 use App\Models\Owner;
 use App\Models\PaymentLog;
 use App\Models\RazorpayTransfer;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Razorpay\Api\Api as RazorpayApi;
 
 /**
@@ -322,23 +324,48 @@ class RazorpayVerifyService
                 ->get();
 
             foreach ($transfers as $trf) {
-                if ($trf->transfer_id) {
+                if (!$trf->transfer_id) {
+                    // Nothing was ever executed at Razorpay for this row,
+                    // so there is nothing to reverse. Leave the status
+                    // alone: marking it reversed would be a lie.
+                    continue;
+                }
+                $reversed = false;
+                try {
+                    $api ??= $this->api();
+                    $trfObj = $api->transfer->fetch($trf->transfer_id);
+                    $reversePaise = (int) round(min($amount, (float) $trf->amount) * 100);
+                    if ($reversePaise > 0) {
+                        $trfObj->reverse(['amount' => $reversePaise]);
+                    }
+                    $reversed = true;
+                } catch (\Throwable $e) {
+                    // Phase 1 defect fix: a failed reverse used to be
+                    // only logged while the row was still marked
+                    // reversed, so the vendor share could sit in the old
+                    // linked account while the row claimed it was back.
+                    // Keep it visibly failed and queue manual review.
+                    Log::error('Razorpay Route transfer reversal FAILED: ' . $e->getMessage(), [
+                        'transfer_id' => $trf->transfer_id,
+                        'booking_id' => $deposit->booking_id,
+                    ]);
+                    $trf->status = 'reversal_failed';
+                    $trf->save();
                     try {
-                        $api ??= $this->api();
-                        $trfObj = $api->transfer->fetch($trf->transfer_id);
-                        $reversePaise = (int) round(min($amount, (float) $trf->amount) * 100);
-                        if ($reversePaise > 0) {
-                            $trfObj->reverse(['amount' => $reversePaise]);
-                        }
-                    } catch (\Throwable $e) {
-                        Log::warning('Razorpay Route transfer reversal attempt failed or already reversed: ' . $e->getMessage(), [
-                            'transfer_id' => $trf->transfer_id,
-                            'booking_id' => $deposit->booking_id,
-                        ]);
+                        $note = new AdminNotification();
+                        $note->owner_id = $trf->owner_id ?? 0;
+                        $note->title = 'Manual review: Razorpay transfer reversal failed for transfer ' . $trf->transfer_id
+                            . ' (booking #' . $deposit->booking_id . ', Rs ' . number_format((float) $trf->amount, 2)
+                            . '). The vendor share may still be in the linked account.';
+                        $note->save();
+                    } catch (\Throwable $notifyError) {
+                        Log::warning('Could not queue transfer-reversal manual-review notification: ' . $notifyError->getMessage());
                     }
                 }
-                $trf->status = 'reversed';
-                $trf->save();
+                if ($reversed) {
+                    $trf->status = 'reversed';
+                    $trf->save();
+                }
             }
         }
 
@@ -454,6 +481,161 @@ class RazorpayVerifyService
     }
 
     /**
+     * Phase 1 defect fix: the single source of truth for the platform
+     * commission. The service defaulted to percentage 10 when the
+     * setting was missing while every inline builder read gs() with no
+     * default and cut zero. All split callers must use this.
+     * Returns [platform_fee, vendor_amount] in rupees.
+     */
+    public static function commissionFor(float $payable): array
+    {
+        $commissionType = function_exists('gs') ? (gs('platform_commission_type') ?: 'percentage') : 'percentage';
+        $commissionValue = function_exists('gs') ? (float) (gs('platform_commission_value') ?? 10) : 10.0;
+        if ($commissionType === 'percentage') {
+            $platformFee = round(($payable * $commissionValue) / 100, 2);
+        } else {
+            $platformFee = round($commissionValue, 2);
+        }
+        return [$platformFee, max(0.0, round($payable - $platformFee, 2))];
+    }
+
+    /**
+     * Shared split builder used by createOrderWithSplit() AND by all 7
+     * inline builders, so every order creation site routes money the
+     * same way. Returns the Razorpay transfer items plus one
+     * RazorpayTransfer row per item (rows), the fee/amounts, the
+     * agreement when franchise applies, and 'blocked' — a human
+     * message when checkout must fail loud for this outlet (missing
+     * agreement, franchisee/brand account not activated, zero brand
+     * share). Callers must throw/502 on blocked, never create an
+     * order without the split.
+     *
+     * Franchise math (plan default): platform fee first (global),
+     * brand share from the vendor amount, franchisee gets the rest.
+     * A franchisee outlet whose KYC is pending blocks Razorpay for
+     * that outlet only; other outlets are unaffected (they resolve
+     * through their own outlet id).
+     */
+    public function buildSplitTransfers(float $payable, ?Owner $vendor, ?int $outletId, int $entityId, array $notes = []): array
+    {
+        $result = [
+            'transfers' => [], 'rows' => [], 'platform_fee' => 0.0,
+            'vendor_amount' => 0.0, 'franchisee_amount' => 0.0, 'brand_amount' => 0.0,
+            'agreement' => null, 'outlet_id' => $outletId, 'blocked' => null,
+        ];
+        if ($payable <= 0) {
+            return $result;
+        }
+
+        if ($outletId) {
+            $agreement = FranchiseAgreement::activeForOutlet($outletId);
+            if (!$agreement && FranchiseAgreement::where('outlet_id', $outletId)->exists()) {
+                // Franchise is configured for this outlet but no
+                // agreement is active: fail loud, never silently pay
+                // the full amount to one side.
+                $result['blocked'] = 'No active franchise agreement for this outlet. Razorpay checkout is unavailable; please pay by UPI.';
+                return $result;
+            }
+            if ($agreement) {
+                $result['agreement'] = $agreement;
+                $franchisee = Owner::find($agreement->franchisee_owner_id);
+                $brand = Owner::find($agreement->brand_owner_id);
+                if (!$franchisee || empty($franchisee->razorpay_account_id) || ($franchisee->kyc_status ?? '') !== 'activated') {
+                    $result['blocked'] = 'This outlet is not activated for Razorpay payments yet. Please pay by UPI.';
+                    return $result;
+                }
+                if (!$brand || empty($brand->razorpay_account_id)) {
+                    $result['blocked'] = 'This outlet is not activated for Razorpay payments yet. Please pay by UPI.';
+                    return $result;
+                }
+                [$platformFee, $vendorAmount] = self::commissionFor($payable);
+                $brandShare = $agreement->commission_type === 'percentage'
+                    ? round(($vendorAmount * (float) $agreement->commission_value) / 100, 2)
+                    : round((float) $agreement->commission_value, 2);
+                if ($brandShare <= 0) {
+                    $result['blocked'] = 'The franchise agreement for this outlet has no brand share. Razorpay checkout is unavailable; please pay by UPI.';
+                    return $result;
+                }
+                $franchiseeAmount = max(0.0, round($vendorAmount - $brandShare, 2));
+                if ($franchiseeAmount <= 0) {
+                    $result['blocked'] = 'The franchise agreement for this outlet leaves no franchisee share. Razorpay checkout is unavailable; please pay by UPI.';
+                    return $result;
+                }
+                $currency = 'INR';
+                $result['platform_fee'] = $platformFee;
+                $result['vendor_amount'] = $vendorAmount;
+                $result['franchisee_amount'] = $franchiseeAmount;
+                $result['brand_amount'] = $brandShare;
+                $result['transfers'] = [
+                    [
+                        'account' => $franchisee->razorpay_account_id, 'amount' => (int) round($franchiseeAmount * 100),
+                        'currency' => $currency,
+                        'notes' => array_merge($notes, ['entity_id' => $entityId, 'owner_id' => $franchisee->id, 'transfer_role' => 'franchisee', 'franchise_agreement_id' => $agreement->id]),
+                        'on_hold' => 0,
+                    ],
+                    [
+                        'account' => $brand->razorpay_account_id, 'amount' => (int) round($brandShare * 100),
+                        'currency' => $currency,
+                        'notes' => array_merge($notes, ['entity_id' => $entityId, 'owner_id' => $brand->id, 'transfer_role' => 'brand', 'franchise_agreement_id' => $agreement->id]),
+                        'on_hold' => 0,
+                    ],
+                ];
+                $result['rows'] = [
+                    ['owner_id' => $franchisee->id, 'account' => $franchisee->razorpay_account_id, 'amount' => $franchiseeAmount, 'role' => 'franchisee', 'platform_fee_retained' => $platformFee],
+                    ['owner_id' => $brand->id, 'account' => $brand->razorpay_account_id, 'amount' => $brandShare, 'role' => 'brand', 'platform_fee_retained' => 0.0],
+                ];
+                return $result;
+            }
+        }
+
+        // Single-owner path (unchanged behaviour): one transfer to the
+        // vendor linked account; unlinked vendors get no split, as before.
+        if ($vendor && !empty($vendor->razorpay_account_id)) {
+            [$platformFee, $vendorAmount] = self::commissionFor($payable);
+            if ($vendorAmount > 0) {
+                $result['platform_fee'] = $platformFee;
+                $result['vendor_amount'] = $vendorAmount;
+                $result['franchisee_amount'] = $vendorAmount;
+                $result['transfers'] = [[
+                    'account' => $vendor->razorpay_account_id,
+                    'amount' => (int) round($vendorAmount * 100),
+                    'currency' => 'INR',
+                    'notes' => array_merge($notes, ['entity_id' => $entityId, 'owner_id' => $vendor->id]),
+                    'on_hold' => 0,
+                ]];
+                $result['rows'] = [
+                    ['owner_id' => $vendor->id, 'account' => $vendor->razorpay_account_id, 'amount' => $vendorAmount, 'role' => 'vendor', 'platform_fee_retained' => $platformFee],
+                ];
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Resolve the outlet a hotel booking belongs to: the stored
+     * outlet_id first, else the outlet linked to the booking's hotel
+     * (property_id / hotel_id), else null (single-owner path).
+     */
+    public static function outletIdForBooking(Booking $booking): ?int
+    {
+        $stored = (int) ($booking->getAttribute('outlet_id') ?? 0);
+        if ($stored > 0) {
+            return $stored;
+        }
+        $hotelId = (int) ($booking->getAttribute('hotel_id') ?? 0);
+        if ($hotelId <= 0) {
+            return null;
+        }
+        $outlet = \App\Models\BusinessOutlet::where('is_active', 1)
+            ->where(function ($q) use ($hotelId) {
+                $q->where('property_id', $hotelId)->orWhere('hotel_id', $hotelId);
+            })
+            ->orderBy('is_default', 'desc')
+            ->first();
+        return $outlet ? (int) $outlet->id : null;
+    }
+
+    /**
      * Create a Razorpay Order with automatic Route split calculation,
      * transfer payload generation, and Route fallback protection (Issue 1 & Issue 8).
      *
@@ -480,38 +662,37 @@ class RazorpayVerifyService
         ?Owner $vendor,
         float $payableAmount,
         int $entityId,
-        ?RazorpayApi $api = null
+        ?RazorpayApi $api = null,
+        ?int $outletId = null
     ): array {
         $api ??= $this->api();
 
-        $platformFee = 0.0;
-        $vendorAmount = 0.0;
-        $hasLinkedAccount = (bool) ($vendor && !empty($vendor->razorpay_account_id));
-
-        if ($hasLinkedAccount && $payableAmount > 0) {
-            $commissionType = function_exists('gs') ? gs('platform_commission_type') : 'percentage';
-            $commissionValue = function_exists('gs') ? (float) (gs('platform_commission_value') ?? 10) : 10.0;
-            if ($commissionType === 'percentage') {
-                $platformFee = round(($payableAmount * $commissionValue) / 100, 2);
-            } else {
-                $platformFee = round($commissionValue, 2);
+        // One shared resolver: single-owner transfer, or the two
+        // franchise transfers (franchisee + brand) when the outlet has
+        // an active agreement. A blocked outlet throws before any
+        // order exists, so the guest is offered UPI instead.
+        $split = $this->buildSplitTransfers($payableAmount, $vendor, $outletId, $entityId, $orderParams['notes'] ?? []);
+        if ($split['blocked'] !== null) {
+            Log::error('Razorpay split blocked for outlet; order NOT created.', [
+                'entity_id' => $entityId, 'outlet_id' => $outletId,
+                'owner_id' => $vendor->id ?? null, 'reason' => $split['blocked'],
+            ]);
+            try {
+                $note = new AdminNotification();
+                $note->owner_id = $vendor->id ?? 0;
+                $note->title = 'Manual review: Razorpay checkout blocked for entity #' . $entityId
+                    . ' (outlet #' . ($outletId ?? 0) . '): ' . $split['blocked'];
+                $note->save();
+            } catch (\Throwable $notifyError) {
+                Log::warning('Could not queue blocked-split manual-review notification: ' . $notifyError->getMessage());
             }
-            $vendorAmount = max(0.0, round($payableAmount - $platformFee, 2));
-
-            if ($vendorAmount > 0) {
-                $orderParams['transfers'] = [
-                    [
-                        'account'  => $vendor->razorpay_account_id,
-                        'amount'   => (int) round($vendorAmount * 100),
-                        'currency' => $orderParams['currency'] ?? 'INR',
-                        'notes'    => array_merge($orderParams['notes'] ?? [], [
-                            'entity_id' => $entityId,
-                            'owner_id'  => $vendor->id,
-                        ]),
-                        'on_hold'  => 0,
-                    ]
-                ];
-            }
+            throw new RazorpayVerifyException($split['blocked']);
+        }
+        $platformFee = $split['platform_fee'];
+        $vendorAmount = $split['vendor_amount'];
+        $hasLinkedAccount = !empty($split['transfers']);
+        if ($hasLinkedAccount) {
+            $orderParams['transfers'] = $split['transfers'];
         }
 
         // Defensive: always ensure payment_capture is 1 (auto-capture, Site 4)
@@ -559,29 +740,66 @@ class RazorpayVerifyService
 
         $orderId = is_array($order) ? ($order['id'] ?? '') : ($order->id ?? '');
 
-        // Persist transfer record
-        if ($hasLinkedAccount && $vendorAmount > 0) {
-            $status = $splitAttached ? 'pending' : 'no_split';
-            if ($splitAttached) {
+        // Persist one transfer row per transfer item, each storing the
+        // account it was created against (snapshot, never re-read live),
+        // the outlet and the agreement, so proof, refund reversal and
+        // brand reporting can tell the two franchise sides apart.
+        if ($hasLinkedAccount && $splitAttached) {
+            foreach ($split['rows'] as $row) {
                 RazorpayTransfer::create([
-                    'payment_log_id'        => 0,
-                    'booking_id'            => $entityId,
-                    'owner_id'              => $vendor->id,
-                    'transfer_id'           => null,
-                    'amount'                => $vendorAmount,
-                    'platform_fee_retained' => $platformFee,
-                    'status'                => $status,
+                    'payment_log_id' => 0,
+                    'booking_id' => $entityId,
+                    'owner_id' => $row['owner_id'],
+                    'transfer_id' => null,
+                    'amount' => $row['amount'],
+                    'platform_fee_retained' => $row['platform_fee_retained'],
+                    'status' => 'pending',
+                    'outlet_id' => $outletId,
+                    'franchise_agreement_id' => $split['agreement']?->id,
+                    'transfer_role' => $row['role'],
+                    'razorpay_account_id' => $row['account'],
                 ]);
             }
         }
 
+        // Settlement snapshot on hotel bookings: the resolved linked
+        // accounts, outlet and agreement at creation. A mid-day bank
+        // or agreement change must never reroute in-flight bookings.
+        // Guarded by receipt prefix so an entity id from another table
+        // (bar / restaurant order) can never snapshot the wrong booking.
+        $receipt = (string) ($orderParams['receipt'] ?? '');
+        if (($splitAttached || $split['agreement']) && (str_starts_with($receipt, 'b_') || str_starts_with($receipt, 'booking_'))) {
+            try {
+                $booking = Booking::find($entityId);
+                if ($booking && Schema::hasColumn('bookings', 'payment_settlement_snapshot')) {
+                    $booking->outlet_id = $outletId;
+                    $booking->franchise_agreement_id = $split['agreement']?->id;
+                    $booking->payment_settlement_snapshot = [
+                        'outlet_id' => $outletId,
+                        'franchise_agreement_id' => $split['agreement']?->id,
+                        'transfers' => array_map(fn ($r) => [
+                            'owner_id' => $r['owner_id'], 'account' => $r['account'],
+                            'amount' => $r['amount'], 'role' => $r['role'],
+                        ], $split['rows']),
+                    ];
+                    $booking->save();
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Could not store payment settlement snapshot for booking #' . $entityId . ': ' . $e->getMessage());
+            }
+        }
+
         return [
-            'order'              => $order,
-            'order_id'           => $orderId,
-            'split_attached'     => $splitAttached,
+            'order' => $order,
+            'order_id' => $orderId,
+            'split_attached' => $splitAttached,
             'fallback_triggered' => $fallbackTriggered,
-            'platform_fee'       => $platformFee,
-            'vendor_amount'      => $vendorAmount,
+            'platform_fee' => $platformFee,
+            'vendor_amount' => $vendorAmount,
+            'franchisee_amount' => $split['franchisee_amount'],
+            'brand_amount' => $split['brand_amount'],
+            'agreement_id' => $split['agreement']?->id,
+            'outlet_id' => $outletId,
         ];
     }
 
@@ -610,14 +828,49 @@ class RazorpayVerifyService
 
             if (!empty($items)) {
                 $owner = $transfer->owner_id ? Owner::find($transfer->owner_id) : null;
+                // Phase 1 defect fix: the proof must match the account
+                // this transfer was created against (stored snapshot
+                // first, then the owner's current account). The old code
+                // fell back to the first transfer item when nothing
+                // matched, so after an account switch proof could attach
+                // to the wrong transfer. No match now means manual
+                // review, never a guessed attach. Legacy rows with no
+                // known account keep the old first-item behaviour.
+                $expectedAccount = $transfer->razorpay_account_id
+                    ?: ($owner?->razorpay_account_id);
                 $matched = null;
-                if ($owner && $owner->razorpay_account_id) {
+                if ($transfer->transfer_id) {
                     foreach ($items as $item) {
-                        if (($item['recipient'] ?? '') === $owner->razorpay_account_id) {
+                        if (($item['id'] ?? '') === $transfer->transfer_id) {
                             $matched = $item;
                             break;
                         }
                     }
+                }
+                if (!$matched && $expectedAccount) {
+                    foreach ($items as $item) {
+                        if (($item['recipient'] ?? '') === $expectedAccount) {
+                            $matched = $item;
+                            break;
+                        }
+                    }
+                }
+                if (!$matched && $expectedAccount) {
+                    Log::warning("Razorpay transfer proof matched no recipient for transfer record {$transfer->id}; manual review.", [
+                        'payment_id' => $paymentId, 'expected_account' => $expectedAccount,
+                    ]);
+                    $transfer->status = 'manual_review';
+                    $transfer->save();
+                    try {
+                        $note = new AdminNotification();
+                        $note->owner_id = $transfer->owner_id ?? 0;
+                        $note->title = 'Manual review: Razorpay transfer proof matched no recipient for transfer #' . $transfer->id
+                            . ' (booking #' . $transfer->booking_id . '). Proof was NOT attached to any transfer item.';
+                        $note->save();
+                    } catch (\Throwable $notifyError) {
+                        Log::warning('Could not queue transfer-proof manual-review notification: ' . $notifyError->getMessage());
+                    }
+                    return null;
                 }
                 $matched ??= $items[0];
 
@@ -646,7 +899,10 @@ class RazorpayVerifyService
     }
 
     /**
-     * Look up and sync the pending transfer(s) for a given payment / entity.
+     * Look up and sync the pending transfer(s) for a given payment /
+     * entity. Syncs ALL pending/manual-review rows for the booking —
+     * a franchise order carries two transfer items (franchisee +
+     * brand) and both need proof, not just the latest one.
      */
     public function syncPaymentTransfers(
         string $paymentId,
@@ -659,16 +915,17 @@ class RazorpayVerifyService
             $query->where('booking_id', $bookingId);
         }
 
-        $transfer = (clone $query)->whereIn('status', ['pending', 'manual_review'])->latest()->first();
-        if (!$transfer && $bookingId !== null) {
-            $transfer = (clone $query)->latest()->first();
+        $transfers = (clone $query)->whereIn('status', ['pending', 'manual_review'])->get();
+        if ($transfers->isEmpty() && $bookingId !== null) {
+            $transfers = (clone $query)->latest()->limit(1)->get();
         }
 
-        if ($transfer) {
+        $last = null;
+        foreach ($transfers as $transfer) {
             $this->syncTransfer($transfer, $paymentId, $paymentLogId, $api);
-            return $transfer;
+            $last = $transfer;
         }
 
-        return null;
+        return $last;
     }
 }

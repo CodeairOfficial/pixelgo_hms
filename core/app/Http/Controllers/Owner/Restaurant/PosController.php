@@ -288,7 +288,7 @@ class PosController extends Controller
                 'amount' => (int) round($payable * 100),
                 'currency' => 'INR',
                 'notes' => ['restaurant_order_id' => $order->id],
-            ], $vendor, (float) $payable, $order->id, $this->razorpay);
+            ], $vendor, (float) $payable, $order->id, $this->razorpay, (int) ($order->outlet_id ?? 0) ?: (function_exists('getCurrentOutletId') ? getCurrentOutletId() : null));
         } catch (\App\Services\RazorpayVerifyException $e) {
             return response()->json(['error' => 'Payment gateway could not attach the vendor split. Please ask the vendor to fix their linked Razorpay account and try again.'], 502);
         }

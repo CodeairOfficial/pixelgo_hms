@@ -17,7 +17,8 @@ class Booking extends Model
         'booking_type', 'duration_hours', 'duration_days', 'duration_months',
         'grace_period_minutes', 'late_checkout_type', 'waived_off_amount', 'loyalty_notes',
         'cgst_amount', 'sgst_amount', 'igst_amount', 'customer_gstin', 'place_of_supply', 'gst_invoice_number',
-        'hold_token', 'price_breakup', 'cancellation_policy_snapshot',
+        'hold_token', 'price_breakup', 'cancellation_policy_snapshot', 'outlet_id',
+        'franchise_agreement_id', 'payment_settlement_snapshot',
         'reservation_notes', 'source_channel', 'ota_balance_cleared_at'
     ];
 
@@ -25,7 +26,8 @@ class Booking extends Model
         'contact_info' => 'object',
         'checked_out_at' => 'datetime',
         'price_breakup' => 'array',
-        'cancellation_policy_snapshot' => 'array'
+        'cancellation_policy_snapshot' => 'array',
+        'payment_settlement_snapshot' => 'array',
     ];
 
     protected $appends = ['total_amount', 'due_amount', 'tax_percent'];

@@ -683,7 +683,7 @@ class BookingController extends Controller
                     'booking_id' => $booking->id,
                     'booking_number' => $booking->booking_number,
                 ],
-            ], $vendor, (float) $due, $booking->id, $api);
+            ], $vendor, (float) $due, $booking->id, $api, \App\Services\RazorpayVerifyService::outletIdForBooking($booking));
 
             $order = $splitResult['order'];
 

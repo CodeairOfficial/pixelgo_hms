@@ -229,7 +229,7 @@ class PaymentController extends Controller
                     'booking_number' => $booking->booking_number,
                     'user_id'        => $user->id,
                 ],
-            ], $vendor, $amount, $booking->id, $api);
+            ], $vendor, $amount, $booking->id, $api, \App\Services\RazorpayVerifyService::outletIdForBooking($booking));
 
             $order = $splitResult['order'];
             $splitAttached = $splitResult['split_attached'];

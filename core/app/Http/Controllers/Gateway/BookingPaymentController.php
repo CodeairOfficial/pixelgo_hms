@@ -59,7 +59,7 @@ class BookingPaymentController extends Controller
                     'notes' => [
                         'booking_id' => $booking->id,
                     ],
-                ], $vendor, $payableAmount, $booking->id, $this->razorpay);
+                ], $vendor, $payableAmount, $booking->id, $this->razorpay, \App\Services\RazorpayVerifyService::outletIdForBooking($booking));
 
                 $orderId = $splitResult['order_id'];
 
