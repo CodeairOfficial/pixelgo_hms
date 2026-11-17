@@ -53,7 +53,7 @@ class DailyReportController extends Controller
         $roomRevenue = (float) BookedRoom::whereHas('booking', $bookingScope)
             ->whereDate('booked_for', $date)
             ->where('status', '!=', Status::ROOM_CANCELED)
-            ->sum('daily_price');
+            ->sum('fare');
 
         $fnbRevenue = (float) RestaurantOrder::where('owner_id', $owner->id)->whereDate('created_at', $date)->sum('grand_total')
             + (float) BarOrder::where('owner_id', $owner->id)->whereDate('created_at', $date)->sum('total_amount');

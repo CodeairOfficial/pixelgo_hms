@@ -313,7 +313,7 @@ class UserController extends Controller
         $paymentInfo = [
             'subtotal'            => $booking->booking_daily_price - $booking->total_discount,
             'total_amount'        => $booking->total_amount,
-            'canceled_fare'       => $booking->bookedRooms()->where('status', Status::ROOM_CANCELED)->sum('daily_price'),
+            'canceled_fare'       => $booking->bookedRooms()->where('status', Status::ROOM_CANCELED)->sum('fare'),
             'canceled_tax_charge' => $booking->bookedRooms()->where('status', Status::ROOM_CANCELED)->sum('tax_charge'),
             'payment_received'    => $booking->payments->where('type', 'BOOKING_PAYMENT_RECEIVED')->sum('amount'),
             'refunded'            => $booking->payments->where('type', 'BOOKING_PAYMENT_RETURNED')->sum('amount'),

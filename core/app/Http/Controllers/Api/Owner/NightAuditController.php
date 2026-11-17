@@ -139,7 +139,7 @@ class NightAuditController extends Controller
             $nightTotal = (float) BookedRoom::whereIn('booking_id', $bookingIds)
                 ->whereDate('booked_for', $date)
                 ->where('status', '!=', Status::ROOM_CANCELED)
-                ->sum('daily_price');
+                ->sum('fare');
         }
         if ($nightTotal <= 0) {
             foreach ($bookings as $b) {
@@ -359,7 +359,7 @@ class NightAuditController extends Controller
                     $night = (float) BookedRoom::where('booking_id', $b->id)
                         ->whereDate('booked_for', $auditDate)
                         ->where('status', '!=', Status::ROOM_CANCELED)
-                        ->sum('daily_price');
+                        ->sum('fare');
                     if ($night <= 0) {
                         $nights = max(1, (strtotime($b->check_out) - strtotime($b->check_in)) / 86400);
                         $night = $nights > 0 ? ($b->total_amount / $nights) : $b->total_amount;

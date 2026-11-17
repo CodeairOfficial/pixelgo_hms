@@ -52,7 +52,7 @@ trait SupportTicketManager
 
     public function storeSupportTicket(Request $request)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
 
         if (!$user) {
             return to_route('home');
@@ -72,7 +72,7 @@ trait SupportTicketManager
         }
 
         $column             = $this->column;
-        $user               = $this->user;
+        $user               = $this->user ?: auth()->user();
         $ticket->$column    = $user->id;
         $ticket->ticket     = rand(100000, 999999);
         $ticket->name       = $user->fullname;
@@ -120,7 +120,7 @@ trait SupportTicketManager
 
     public function viewTicket($ticket)
     {
-        $user      = $this->user;
+        $user      = $this->user ?: auth()->user();
         $column    = $this->column;
         $pageTitle = "View Ticket";
         $userId    = 0;
@@ -179,7 +179,7 @@ trait SupportTicketManager
 
     public function replyTicket(Request $request, $id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         $userId = 0;
         if ($user) {
             $userId = $user->id;
@@ -329,7 +329,7 @@ trait SupportTicketManager
 
     public function closeTicket($id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         $ticket = SupportTicket::where('id', $id)->first();
         if (!$ticket) {
             if ($this->apiRequest) {

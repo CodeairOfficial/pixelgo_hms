@@ -128,9 +128,9 @@ class ManageBookingController extends Controller
     public function paymentView($id)
     {
         $booking           = Booking::currentOwner()->with('bookedRooms', 'payments', 'usedExtraService', 'user', 'guest')->findOrFail($id);
-        $totalFare         = $booking->bookedRooms->sum('daily_price');
+        $totalFare         = $booking->bookedRooms->sum('fare');
         $totalTaxCharge    = $booking->bookedRooms->sum('tax_charge');
-        $canceledFare      = $booking->bookedRooms->where('status', Status::ROOM_CANCELED)->sum('daily_price');
+        $canceledFare      = $booking->bookedRooms->where('status', Status::ROOM_CANCELED)->sum('fare');
         $canceledTaxCharge = $booking->bookedRooms->where('status', Status::ROOM_CANCELED)->sum('tax_charge');
         $returnedPayments  = $booking->payments->where('type', 'BOOKING_PAYMENT_RETURNED');
         $receivedPayments  = $booking->payments->where('type', 'BOOKING_PAYMENT_RECEIVED');
@@ -239,9 +239,9 @@ class ManageBookingController extends Controller
             }
         ])->findOrFail($id);
         
-        $totalFare         = $booking->bookedRooms->sum('daily_price');
+        $totalFare         = $booking->bookedRooms->sum('fare');
         $totalTaxCharge    = $booking->bookedRooms->sum('tax_charge');
-        $canceledFare      = $booking->bookedRooms->where('status', Status::ROOM_CANCELED)->sum('daily_price');
+        $canceledFare      = $booking->bookedRooms->where('status', Status::ROOM_CANCELED)->sum('fare');
         $canceledTaxCharge = $booking->bookedRooms->where('status', Status::ROOM_CANCELED)->sum('tax_charge');
         $returnedPayments  = $booking->payments->where('type', 'BOOKING_PAYMENT_RETURNED');
         $receivedPayments  = $booking->payments->where('type', 'BOOKING_PAYMENT_RECEIVED');
