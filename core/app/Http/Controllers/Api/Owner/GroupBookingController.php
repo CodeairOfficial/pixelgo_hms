@@ -70,7 +70,11 @@ class GroupBookingController extends Controller
         $group = DB::transaction(function () use ($request, $owner) {
             $group = GroupBooking::create([
                 'owner_id' => $owner->id,
-                'hotel_id' => $request->header('X-Property-Id') ?: null,
+                // A group stored with hotel_id NULL is invisible to every
+                // currentOwner() read (the scope filters hotel_id = the
+                // current hotel). Default to the owner's current/default
+                // hotel, like BookRoomController; an explicit header wins.
+                'hotel_id' => $request->header('X-Property-Id') ?: getCurrentHotelId() ?: null,
                 'group_code' => 'GRP-' . strtoupper(Str::random(8)),
                 'group_name' => $request->group_name,
                 'contact_name' => $request->contact_name,
@@ -476,9 +480,10 @@ class GroupBookingController extends Controller
     }
 
     /**
-     * Room-type availability for a set of requested rooms. Returns a
-     * 422 error response when any room type is oversold on any night,
-     * with the nearest alternative windows; null when everything fits.
+     * Room-type availability for a set of requested rooms. Returns an
+     * HTTP 200 error-body response (the app-wide responseError
+     * convention) when any room type is oversold on any night, with
+     * the nearest alternative windows; null when everything fits.
      *
      * Committed on a date = distinct physical rooms with an active
      * BookedRoom night + unattached group rooms held for that date
