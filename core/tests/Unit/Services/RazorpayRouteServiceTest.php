@@ -161,6 +161,123 @@ class RazorpayRouteServiceTest extends TestCase
         $this->assertEquals(100.0, $split['unlinked_payable']['platform_fee']);
     }
 
+    public function test_manual_utr_format_and_duplicate_checks(): void
+    {
+        // Phase 3: UPI references are 12 digits; bank references are
+        // 12 to 22 letters or digits; any UTR already used anywhere
+        // is rejected.
+        $this->assertStringContainsString('12 digit', \App\Http\Controllers\Api\PaymentController::validateManualUtr('123', 'upi'));
+        $this->assertStringContainsString('12 digit', \App\Http\Controllers\Api\PaymentController::validateManualUtr('12345678901A', 'upi'));
+        $this->assertStringContainsString('12 to 22', \App\Http\Controllers\Api\PaymentController::validateManualUtr('SHORT', 'bank_transfer'));
+        $this->assertNull(\App\Http\Controllers\Api\PaymentController::validateManualUtr(null, 'upi'));
+        $this->assertNull(\App\Http\Controllers\Api\PaymentController::validateManualUtr('', 'upi'));
+        $this->assertNull(\App\Http\Controllers\Api\PaymentController::validateManualUtr('123456789013', 'upi'));
+        $this->assertNull(\App\Http\Controllers\Api\PaymentController::validateManualUtr('SBIN12345678901234', 'bank_transfer'));
+
+        $used = new \App\Models\PaymentLog();
+        $used->forceFill([
+            'booking_id' => 9996, 'owner_id' => 9996, 'amount' => 100.0,
+            'transaction_id' => '123456789012', 'gateway_name' => 'upi',
+            'status' => 'pending', 'type' => 'RECEIVED',
+        ]);
+        $used->save();
+        try {
+            $this->assertStringContainsString('already been used',
+                \App\Http\Controllers\Api\PaymentController::validateManualUtr('123456789012', 'upi'));
+        } finally {
+            $used->delete();
+        }
+    }
+
+    /** Minimal hotel booking: daily price 1000, nothing paid, Rs 1000 due. */
+    private function makeDueBooking(int $ownerId, float $paidAmount = 0.0): \App\Models\Booking
+    {
+        $booking = new \App\Models\Booking();
+        $booking->forceFill([
+            'owner_id' => $ownerId, 'user_id' => 0,
+            'booking_number' => 'T3-' . $ownerId . '-' . (int) $paidAmount,
+            'booking_daily_price' => 1000.0, 'paid_amount' => $paidAmount,
+            'waived_off_amount' => 0.0, 'status' => 1,
+        ]);
+        $booking->save();
+        return $booking;
+    }
+
+    private function makePendingManualLog(int $bookingId, int $ownerId, float $amount, string $utr): \App\Models\PaymentLog
+    {
+        $log = new \App\Models\PaymentLog();
+        $log->forceFill([
+            'booking_id' => $bookingId, 'owner_id' => $ownerId, 'amount' => $amount,
+            'transaction_id' => $utr, 'gateway_name' => 'upi',
+            'status' => 'pending', 'type' => 'RECEIVED',
+        ]);
+        $log->save();
+        return $log;
+    }
+
+    public function test_approve_manual_payment_credits_booking(): void
+    {
+        // Phase 3: approval flips pending to completed AND credits
+        // paid_amount — the credit step did not exist before.
+        $booking = $this->makeDueBooking(9981);
+        $log = $this->makePendingManualLog($booking->id, 9981, 400.0, '400400400401');
+        try {
+            $credited = RazorpayVerifyService::approveManualPaymentLog($log, 9981);
+            $this->assertEquals(400.0, $credited);
+            $this->assertEquals('completed', $log->fresh()->status);
+            $this->assertEquals(400.0, (float) $booking->fresh()->paid_amount);
+            $this->assertEquals(600.0, (float) $booking->fresh()->due_amount);
+        } finally {
+            $log->delete();
+            $booking->delete();
+        }
+    }
+
+    public function test_approve_manual_payment_caps_credit_at_due(): void
+    {
+        // Booking already paid Rs 900 of Rs 1000; a Rs 400 approval
+        // credits only the Rs 100 still due, never over-credits.
+        $booking = $this->makeDueBooking(9982, 900.0);
+        $log = $this->makePendingManualLog($booking->id, 9982, 400.0, '400400400402');
+        try {
+            $credited = RazorpayVerifyService::approveManualPaymentLog($log, 9982);
+            $this->assertEquals(100.0, $credited);
+            $this->assertEquals(1000.0, (float) $booking->fresh()->paid_amount);
+        } finally {
+            $log->delete();
+            $booking->delete();
+        }
+    }
+
+    public function test_decline_manual_payment_leaves_booking_due(): void
+    {
+        $booking = $this->makeDueBooking(9983);
+        $log = $this->makePendingManualLog($booking->id, 9983, 400.0, '400400400403');
+        try {
+            RazorpayVerifyService::declineManualPaymentLog($log, 9983);
+            $this->assertEquals('declined', $log->fresh()->status);
+            $this->assertEquals(0.0, (float) $booking->fresh()->paid_amount);
+            $this->assertEquals(1000.0, (float) $booking->fresh()->due_amount);
+        } finally {
+            $log->delete();
+            $booking->delete();
+        }
+    }
+
+    public function test_approve_manual_payment_twice_throws(): void
+    {
+        $booking = $this->makeDueBooking(9984);
+        $log = $this->makePendingManualLog($booking->id, 9984, 400.0, '400400400404');
+        try {
+            RazorpayVerifyService::approveManualPaymentLog($log, 9984);
+            $this->expectException(RazorpayVerifyException::class);
+            RazorpayVerifyService::approveManualPaymentLog($log->fresh(), 9984);
+        } finally {
+            $log->delete();
+            $booking->delete();
+        }
+    }
+
     public function test_sync_transfer_populates_transfer_id_and_processed_status(): void
     {
         $mockPayment = $this->createMock(\Razorpay\Api\Payment::class);

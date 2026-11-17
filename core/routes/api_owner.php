@@ -244,6 +244,12 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
         Route::get('', 'index');
         Route::post('update', 'update');
         Route::post('outlet-upi', 'updateOutletUpi');
+        // Phase 3: manual UPI / bank transfer queue per outlet, with
+        // a vendor approve tap per payment (approve also credits the
+        // booking; reject leaves it due).
+        Route::get('manual-payments/pending', 'pendingManualPayments');
+        Route::post('manual-payments/{id}/approve', 'approveManualPayment');
+        Route::post('manual-payments/{id}/reject', 'rejectManualPayment');
         Route::get('kyc', 'kycStatus');
         Route::post('kyc', 'kycSubmit');
     });

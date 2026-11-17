@@ -68,16 +68,60 @@ class PaymentController extends Controller
             $upiName = $upiOwner->upi_name ?: null;
         }
 
+        // Phase 3: dynamic QR for hotel bookings, same pattern as Bar
+        // (tr=BAR{id}) and POS (tr=RESTO{id}), with a booking
+        // reference. No silent platform VPA fallback: when no UPI id
+        // exists the guest gets an explicit message instead.
+        $upiUri = null;
+        $upiQrUrl = null;
+        if ($upiId) {
+            $upiUri = 'upi://pay?pa=' . $upiId . '&pn=' . urlencode($upiName ?: 'PixelGo HMS')
+                . '&am=' . number_format((float) $booking->due_amount, 2, '.', '')
+                . '&tr=BOOK' . $booking->id . '&tn=Booking' . $booking->id . '&cu=INR';
+            $upiQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($upiUri);
+        }
+
         return responseSuccess('payment_methods', $notify, [
             'booking' => $booking,
             'methods' => $gatewayCurrency,
             'vendor_gateways' => $vendorGateways,
             'upi_id' => $upiId,
             'upi_name' => $upiName,
+            'upi_uri' => $upiUri,
+            'upi_qr_url' => $upiQrUrl,
+            'upi_message' => $upiId ? null : 'UPI payment is not set up for this hotel yet. Please pay by Razorpay or ask the hotel.',
             'outlet_id' => $upiOutletId,
             'upi_payee_owner_id' => $upiOwner?->id,
             'image_path' => getFilePath('gateway')
         ]);
+    }
+
+    /**
+     * Phase 3: UTR format + duplicate check for manual payments.
+     * UPI references are 12 digits; bank references (IMPS/NEFT/RTGS)
+     * are 12 to 22 letters or digits. Returns an error message, or
+     * null when the reference is usable. A well-formed UTR still
+     * proves nothing on its own: vendor approval stays the only
+     * confirm path, so a fake 12 digit number stays pending.
+     */
+    public static function validateManualUtr(?string $utr, string $methodCode): ?string
+    {
+        if ($utr === null || trim($utr) === '') {
+            return null;
+        }
+        $utr = trim($utr);
+        $ok = $methodCode === 'upi'
+            ? (bool) preg_match('/^\d{12}$/', $utr)
+            : (bool) preg_match('/^[A-Za-z0-9]{12,22}$/', $utr);
+        if (!$ok) {
+            return $methodCode === 'upi'
+                ? 'Enter the 12 digit UPI transaction reference (UTR).'
+                : 'Enter a valid bank transaction reference (12 to 22 letters or digits).';
+        }
+        if (PaymentLog::where('transaction_id', $utr)->exists()) {
+            return 'This transaction reference has already been used for another payment.';
+        }
+        return null;
     }
 
     public function paymentInsert(Request $request)
@@ -118,7 +162,15 @@ class PaymentController extends Controller
                 $notify[] = 'Invalid vendor gateway';
                 return responseError('validation_error', $notify);
             }
-            
+
+            // Phase 3: UTR format + duplicate check. Reject any UTR
+            // already used on any booking.
+            $utrError = self::validateManualUtr($request->transaction_id, (string) $request->method_code);
+            if ($utrError !== null) {
+                $notify[] = $utrError;
+                return responseError('validation_error', $notify);
+            }
+
             $paymentProofPath = null;
             if ($request->hasFile('payment_proof')) {
                 $paymentProofPath = fileUploader($request->payment_proof, getFilePath('payment_proofs'));

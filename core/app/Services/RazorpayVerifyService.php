@@ -11,6 +11,7 @@ use App\Models\FranchiseAgreement;
 use App\Models\Owner;
 use App\Models\PaymentLog;
 use App\Models\RazorpayTransfer;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Razorpay\Api\Api as RazorpayApi;
@@ -702,6 +703,52 @@ class RazorpayVerifyService
         } catch (\Throwable $e) {
             Log::warning('Could not record unlinked-vendor payable for entity #' . $entityId . ': ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Phase 3: vendor approval of a manual (UPI / bank transfer)
+     * PaymentLog. Flips pending to completed AND credits
+     * booking.paid_amount (capped at the remaining due) in one
+     * transaction — the credit step did not exist before, so a
+     * booking stayed due even after approval. Never auto-confirms
+     * on UTR alone: only a vendor calling this decides. Returns the
+     * amount credited. Throws when the payment is no longer pending.
+     */
+    public static function approveManualPaymentLog(PaymentLog $log, int $actionBy): float
+    {
+        if ($log->status !== 'pending') {
+            throw new RazorpayVerifyException('Payment is no longer pending.');
+        }
+        $booking = $log->booking;
+        if (!$booking) {
+            throw new RazorpayVerifyException('Payment has no booking.');
+        }
+        $credit = 0.0;
+        DB::transaction(function () use ($log, $booking, $actionBy, &$credit) {
+            $log->status = 'completed';
+            $log->action_by = $actionBy;
+            $log->save();
+            $credit = min((float) $log->amount, max(0.0, (float) $booking->due_amount));
+            if ($credit > 0) {
+                $booking->paid_amount = (float) $booking->paid_amount + $credit;
+                $booking->save();
+            }
+        });
+        return $credit;
+    }
+
+    /**
+     * Phase 3: vendor rejection of a manual PaymentLog. The booking
+     * stays due; the guest can pay again with a fresh reference.
+     */
+    public static function declineManualPaymentLog(PaymentLog $log, int $actionBy): void
+    {
+        if ($log->status !== 'pending') {
+            throw new RazorpayVerifyException('Payment is no longer pending.');
+        }
+        $log->status = 'declined';
+        $log->action_by = $actionBy;
+        $log->save();
     }
 
     /**

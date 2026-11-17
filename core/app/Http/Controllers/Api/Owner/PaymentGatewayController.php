@@ -140,6 +140,110 @@ class PaymentGatewayController extends Controller
     }
 
     /**
+     * Phase 3: pending manual (UPI / bank transfer) payments, the
+     * vendor's approve queue. Optional outlet_id scopes the queue
+     * to one outlet (resolved per booking, so bookings without a
+     * stored outlet still appear under their hotel's outlet);
+     * without it the active outlet applies, if one is set.
+     */
+    public function pendingManualPayments(Request $request)
+    {
+        $owner = auth()->user();
+        $ownerId = $owner->parent_id > 0 ? $owner->parent_id : $owner->id;
+        $outletId = (int) ($request->query('outlet_id') ?: (function_exists('getCurrentOutletId') ? getCurrentOutletId() : 0)) ?: null;
+
+        $logs = PaymentLog::query()
+            ->where('status', 'pending')
+            ->whereIn('gateway_name', ['upi', 'bank_transfer'])
+            ->whereHas('booking', function ($q) use ($ownerId) {
+                $q->where('owner_id', $ownerId);
+            })
+            ->with('booking')
+            ->orderBy('id', 'desc')
+            ->limit(100)
+            ->get(['id', 'booking_id', 'amount', 'transaction_id', 'payment_proof', 'gateway_name', 'status', 'created_at']);
+
+        if ($outletId) {
+            $logs = $logs->filter(function ($log) use ($outletId) {
+                return $log->booking
+                    && \App\Services\RazorpayVerifyService::outletIdForBooking($log->booking) === (int) $outletId;
+            })->values();
+        }
+
+        return responseSuccess('pending_manual_payments', ['Pending manual payments fetched'], [
+            'payments' => $logs, 'outlet_id' => $outletId,
+        ]);
+    }
+
+    /**
+     * Phase 3: vendor approval of a pending manual payment. Flips
+     * pending to completed AND credits booking.paid_amount (the
+     * credit step did not exist before). UTR alone never confirms:
+     * only this approval does.
+     */
+    public function approveManualPayment(Request $request, $id)
+    {
+        $log = $this->findOwnedManualPayment($id);
+        if (!$log) {
+            return response()->json(['error' => 'Payment not found.'], 404);
+        }
+        try {
+            $credited = \App\Services\RazorpayVerifyService::approveManualPaymentLog($log, (int) auth()->id());
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+        return responseSuccess('manual_payment_approved', ['Manual payment approved and credited to the booking.'], [
+            'payment_log' => $log->fresh(),
+            'credited_amount' => $credited,
+            'booking_paid_amount' => (float) $log->fresh()->booking->paid_amount,
+        ]);
+    }
+
+    /**
+     * Phase 3: vendor rejection of a pending manual payment. The
+     * booking stays due; the guest can pay again.
+     */
+    public function rejectManualPayment(Request $request, $id)
+    {
+        $log = $this->findOwnedManualPayment($id);
+        if (!$log) {
+            return response()->json(['error' => 'Payment not found.'], 404);
+        }
+        try {
+            \App\Services\RazorpayVerifyService::declineManualPaymentLog($log, (int) auth()->id());
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+        return responseSuccess('manual_payment_declined', ['Manual payment declined. The booking stays due.'], [
+            'payment_log' => $log->fresh(),
+        ]);
+    }
+
+    /**
+     * A manual payment belongs to the vendor when its booking's
+     * owner is the vendor (or the vendor's parent owner). When the
+     * booking carries a stored outlet and an outlet is active, the
+     * two must match, so one outlet cannot approve another's queue.
+     */
+    private function findOwnedManualPayment($id): ?PaymentLog
+    {
+        $owner = auth()->user();
+        $ownerId = $owner->parent_id > 0 ? $owner->parent_id : $owner->id;
+        $log = PaymentLog::with('booking')->where('id', $id)
+            ->whereIn('gateway_name', ['upi', 'bank_transfer'])
+            ->first();
+        if (!$log || !$log->booking || (int) $log->booking->owner_id !== (int) $ownerId) {
+            return null;
+        }
+        $bookingOutlet = (int) ($log->booking->getAttribute('outlet_id') ?? 0);
+        $activeOutlet = function_exists('getCurrentOutletId') ? (int) (getCurrentOutletId() ?? 0) : 0;
+        if ($bookingOutlet > 0 && $activeOutlet > 0 && $bookingOutlet !== $activeOutlet) {
+            return null;
+        }
+        return $log;
+    }
+
+    /**
      * Razorpay KYC / Route linked-account status for the authenticated vendor.
      *
      * Architectural note: this endpoint exposes ONLY the vendor's linked-

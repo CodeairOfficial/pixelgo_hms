@@ -25,6 +25,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   List<dynamic> _vendorGateways = [];
   String _upiId = '';
   String _upiName = '';
+  String _upiUri = '';
+  String _upiQrUrl = '';
+  String _upiMessage = '';
+  final TextEditingController _utrController = TextEditingController();
   String? _selectedMethod;
   bool _isVendorMethod = false;
   File? _paymentProof;
@@ -33,6 +37,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
   void initState() {
     super.initState();
     _fetchMethods();
+  }
+
+  @override
+  void dispose() {
+    _utrController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchMethods() async {
@@ -47,6 +57,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
           // server never sends them); never launch with an empty payee.
           _upiId = (res['upi_id'] ?? '').toString();
           _upiName = (res['upi_name'] ?? '').toString();
+          // Phase 3: server-built UPI intent (carries the booking
+          // reference tr=BOOK{id}) and dynamic QR for this booking.
+          _upiUri = (res['upi_uri'] ?? '').toString();
+          _upiQrUrl = (res['upi_qr_url'] ?? '').toString();
+          _upiMessage = (res['upi_message'] ?? '').toString();
           _loading = false;
         });
       }
@@ -70,12 +85,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
     if (upiId.trim().isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('UPI ID is not available for this booking. Please pay by Razorpay or ask the hotel.')),
+          SnackBar(content: Text(_upiMessage.isNotEmpty ? _upiMessage : 'UPI ID is not available for this booking. Please pay by Razorpay or ask the hotel.')),
         );
       }
       return;
     }
-    final uri = Uri.parse('upi://pay?pa=$upiId&pn=$merchantName&am=$amount&cu=INR');
+    // Phase 3: prefer the server-built intent, which carries the
+    // booking reference; fall back to a local intent without one.
+    final uri = _upiUri.isNotEmpty
+        ? Uri.parse(_upiUri)
+        : Uri.parse('upi://pay?pa=$upiId&pn=$merchantName&am=$amount&cu=INR');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else {
@@ -109,6 +128,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         'booking_id': widget.bookingId,
         'is_vendor_gateway': _isVendorMethod ? '1' : '0',
       };
+      // Phase 3: UTR from the guest, checked server side (format +
+      // duplicate). Empty stays allowed: the screenshot is evidence
+      // too, and vendor approval still decides.
+      final utr = _utrController.text.trim();
+      if (_isVendorMethod && utr.isNotEmpty) {
+        body['transaction_id'] = utr;
+      }
 
       final response = _paymentProof != null
           ? await _api.multipartPost('/payment/insert', 'payment_proof', _paymentProof!, additionalFields: body)
@@ -369,7 +395,30 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           ],
                         ),
                 ),
-              )
+              ),
+              // Phase 3: dynamic QR for this booking, and the UTR
+              // field. The QR carries the booking reference.
+              if (_selectedMethod == 'upi' && _upiQrUrl.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Center(child: Image.network(_upiQrUrl, width: 200, height: 200)),
+              ],
+              if (_selectedMethod == 'upi' && _upiQrUrl.isEmpty && _upiMessage.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(_upiMessage),
+              ],
+              const SizedBox(height: 16),
+              TextField(
+                controller: _utrController,
+                keyboardType: _selectedMethod == 'upi' ? TextInputType.number : TextInputType.text,
+                maxLength: _selectedMethod == 'upi' ? 12 : 22,
+                decoration: InputDecoration(
+                  labelText: 'UTR / transaction reference',
+                  hintText: _selectedMethod == 'upi'
+                      ? '12 digit UTR from your UPI app'
+                      : 'Bank transaction reference',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
             ],
 
             const SizedBox(height: 32),
