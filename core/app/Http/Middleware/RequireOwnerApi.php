@@ -25,11 +25,11 @@ class RequireOwnerApi
     {
         $user = auth()->user();
 
-        if (!$user || !$user instanceof Owner || $user->parent_id != 0) {
+        if (!$user || !$user instanceof Owner) {
             return response()->json([
                 'remark' => 'forbidden',
                 'status' => 'error',
-                'message' => ['error' => ['This endpoint is for the main owner account only']],
+                'message' => ['error' => ['This endpoint is for owners only']],
             ], 403);
         }
 
@@ -39,6 +39,15 @@ class RequireOwnerApi
                 'remark' => 'account_disabled',
                 'status' => 'error',
                 'message' => ['error' => ['Your account has been deactivated.']],
+            ], 403);
+        }
+
+        // Changelogs, scope, and night audit can be accessed by all owner staff accounts
+        if ($user->parent_id != 0 && !$request->is('*/changelog*') && !$request->is('*/night-audit*')) {
+            return response()->json([
+                'remark' => 'forbidden',
+                'status' => 'error',
+                'message' => ['error' => ['This endpoint is for the main owner account only']],
             ], 403);
         }
 

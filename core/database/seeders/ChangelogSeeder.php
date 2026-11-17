@@ -1715,6 +1715,268 @@ class ChangelogSeeder extends Seeder
                 'is_critical'       => true,
                 'release_date'      => '2026-07-11',
             ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v4.3.0 — India Payment, GST compliance, WhatsApp notify, PWA & Channel manager Suite
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '4.3.0',
+                'title'        => 'Enterprise Release v4.3.0 - India Payment, GST compliance, WhatsApp notify, PWA & Channel manager Suite',
+                'summary'      => 'A landmark update integrating UPI direct payments, multi-tier India GST split calculation engine, multi-gateway WhatsApp messaging triggers, responsive mobile PWA for ground staff, and Channex developer channel manager integration.',
+                'content'      => implode("\n", [
+                    'Enterprise Release v4.3.0 - India Payment, GST compliance, WhatsApp notify, PWA & Channel manager Suite',
+                    'Release Date: 2026-07-13',
+                    '',
+                    'Added',
+                    '- Direct UPI Payments Gateway (Step 1): Enabled direct UPI QR generation, dynamic UPI intent links, and transaction logs across all vendor checkout models.',
+                    '- Tiered GST calculation & Split (Step 2): Auto-tiering of GST rates (12%/18% for rooms, 5%/18% for F&B) and CGST/SGST/IGST splits determined automatically by billing state place of supply.',
+                    '- Multi-Gateway WhatsApp Notifications (Step 3): Automatic guest check-in welcome menus, hash-secured checkout invoices, live KOT chef alerts, and shift closure reports.',
+                    '- Mobile PWA for Ground Staff (Step 5): Simplified touch-optimized layouts in English, Hindi, Kannada, Tamil, and Telugu for housekeepers (room grid checklists) and waiters (table POS ordering).',
+                    '- Channex Channel Manager Integration (Step 4): Superadmin API keys control panel and owner hotel/room mapping to sync rates, availability, and ingest reservations in real-time.',
+                    '',
+                    'Improved',
+                    '- Normalized database columns and structural model configurations.',
+                    '- Direct API-only OTA distribution workflow without locking vendors into an external PMS dashboard.',
+                ]),
+                'features_added' => [
+                    'Direct UPI Payments Gateway & Intents',
+                    'Multi-Tier India GST Split Calculation Engine',
+                    'Multi-Gateway WhatsApp Notification Triggers',
+                    'Mobile PWA for Ground Staff (Housekeeping & Waiters)',
+                    'Channex Channel Manager API Integration',
+                ],
+                'features_fixed'    => [],
+                'features_improved' => [
+                    'Unified checkout invoicing with detailed tax breakdowns',
+                    'Real-time chef notifications via WhatsApp Business API',
+                ],
+                'technical_details' => [
+                    'Upgraded application files to v4.3.0',
+                    'Added cleanliness_status, channex_property_id, and channex_sync_enabled database columns',
+                ],
+                'impact_details' => [
+                    'Zero commission payment collection using UPI direct keys',
+                    '100% compliant Indian GST reports including CGST/SGST/IGST splits',
+                ],
+                'type'              => 'major',
+                'is_critical'       => true,
+                'release_date'      => '2026-07-13',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v4.4.0 — Multi-Outlet Unified Group & POS/BOM Architecture
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '4.4.0',
+                'title'        => 'Enterprise Release v4.4.0 - Multi-Outlet Unified Group & POS/BOM Architecture',
+                'summary'      => 'Enterprise unified combined billing engine for 5-outlet hospitality groups, POS recipe BOM deductions, bar liquid dispensing logs, and ground staff PWA translations across 11 Indian languages.',
+                'content'      => implode("\n", [
+                    'Enterprise Release v4.4.0 - Multi-Outlet Unified Group & POS/BOM Architecture',
+                    'Release Date: 2026-08-02',
+                    '',
+                    'Added',
+                    '- MasterGroupInvoiceController: 5-outlet combined unified tax invoices for Hotel, Restaurant, Bar, Banquet, and Resort.',
+                    '- Recipe Bill of Materials (BOM): Automatic inventory raw ingredient deductions upon restaurant order preparation.',
+                    '- Bar Liquid Volume Tracking: Accurate milliliter (mL) dispensing logs and automated excise daily registers.',
+                    '- Banquet Booking Buffers: Session buffer time controls to prevent booking collisions.',
+                    '- Ground Staff Offline PWA: Dynamic service worker sync and 11 regional Indian language translations.',
+                    '',
+                    'Improved',
+                    '- Composite performance database indexes across high-traffic order and booking queries.',
+                    '- Thermal receipt printer formatting for standard 80mm POS hardware.',
+                ]),
+                'features_added' => [
+                    'MasterGroupInvoiceController for 5-outlet unified combined billing',
+                    'Recipe Bill of Materials (BOM) deduction on kitchen orders',
+                    'Bar mL liquid volume tracking and excise registers',
+                    'Banquet booking session buffer collision prevention',
+                    'Ground staff offline PWA and 11-language Google Translate widget',
+                ],
+                'features_fixed' => [
+                    'Fixed owner_id scoping across outlet transactions',
+                    'Resolved notification hover color contrast in admin topbar',
+                ],
+                'features_improved' => [
+                    'Composite database indexing for enterprise throughput',
+                    'Enhanced thermal receipt layouts for 80mm printers',
+                ],
+                'technical_details' => [
+                    'Added restaurant_item_recipes table',
+                    'Added passes, coupons, and vip_bottle_lockers tables',
+                    'Added dpdp_consent_logs and erasure requests',
+                ],
+                'impact_details' => [
+                    'Unified group billing allows single checkout invoice for multi-outlet resorts',
+                    'Automated raw ingredient deduction eliminates manual inventory audits',
+                ],
+                'type'              => 'major',
+                'is_critical'       => false,
+                'release_date'      => '2026-08-02',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v4.5.0 — Website Builder CMS Engine & Luxury Showcase Suite
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '4.5.0',
+                'title'        => 'Enterprise Release v4.5.0 - Website Builder CMS Engine & Luxury Showcase Suite',
+                'summary'      => 'Dedicated isolated CMS navigation across Hotel, Restaurant, Bar, Banquet, and Resort properties, dynamic Sliders, FAQs, Brands, Testimonials, and Features wiring, and 180-frame liquid hero canvas showcase engine.',
+                'content'      => implode("\n", [
+                    'Enterprise Release v4.5.0 - Website Builder CMS Engine & Luxury Showcase Suite',
+                    'Release Date: 2026-08-14',
+                    '',
+                    'Added',
+                    '- Isolated CMS Sidebars: Dedicated navigation panels for Hotel, Restaurant, Bar, Banquet, and Resort website CMS.',
+                    '- Dynamic Vendor Website Builder: Direct integration of Sliders, FAQs, Brands, Testimonials, and Features into live vendor domains.',
+                    '- Interactive Showcases: Live showcase viewers for Hotel CMS Booking and Vendor CMS Master Group.',
+                    '- Liquid Hero Preloader: 180-frame high-performance canvas preloader sequence on public landing portal.',
+                    '- Bulletproof Property Switching: Failsafe switchHotel route and root owner context resolution.',
+                    '',
+                    'Improved',
+                    '- Streamlined sidebar titles for ergonomic vendor management.',
+                    '- Zero 500 error route verification across all website settings and outlet views.',
+                ]),
+                'features_added' => [
+                    'Multi-Module Isolated CMS navigation for Hotel, Restaurant, Bar, Banquet, and Resort',
+                    'Dynamic Slider, FAQ, Brand, Testimonial, and Feature wiring into vendor sites',
+                    'Interactive Multi-Outlet Showcase Viewers for Hotel CMS & Vendor Master',
+                    'Preloaded 180-frame liquid hero animation sequence on landing portal',
+                    'Failsafe property switching and topnav context resolution',
+                ],
+                'features_fixed' => [
+                    'Resolved invalid Blade route calls in website settings and outlets views',
+                    'Failsafe switchHotel route in OwnerController for bulletproof property switching',
+                ],
+                'features_improved' => [
+                    'Shortened sidebar and CMS navigation titles for optimal ergonomics',
+                    'Smooth 55s brand marquee animation with auto-invert dark background filter',
+                ],
+                'technical_details' => [
+                    'Added vendor_website_settings, vendor_website_sections, and vendor_website_menus tables',
+                    'Synchronized routes and isolated blade sidebar partials',
+                ],
+                'impact_details' => [
+                    'Vendors can now design and launch independent websites for each property outlet',
+                    'Seamless tenant context switching without session loss',
+                ],
+                'type'              => 'major',
+                'is_critical'       => true,
+                'release_date'      => '2026-08-14',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v5.0.0 — Mistral Luxury Redesign, Demo Requests & DPDP Compliance
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '5.0.0',
+                'title'        => 'Enterprise Release v5.0.0 — Mistral Luxury Redesign, Demo Requests & DPDP Compliance',
+                'summary'      => 'Major visual and architectural evolution featuring the flagship Mistral luxury dark aesthetic across public landing and solutions, centralized Demo Requests admin CRM inbox, in-room guest service ordering, India DPDP Act compliance suite, and native Razorpay payouts.',
+                'content'      => implode("\n", [
+                    'Enterprise Release v5.0.0 — Mistral Luxury Redesign, Demo Requests & DPDP Compliance',
+                    'Release Date: 2026-11-11',
+                    '',
+                    'Added',
+                    '- Mistral Luxury Redesign: Flagship dark aesthetic with copper/gold accents, responsive fluid typography, and bespoke solution layouts for Hotel, Resort, Restaurant, Bar, and Banquet.',
+                    '- Demo Requests CRM Inbox: Centralized admin lead management with live status toggling, customer notes, and automated confirmation emails.',
+                    '- Guest Service In-Room Requests: Digital guest portal flow allowing guests to request room service, housekeeping, amenities, and maintenance directly from their smartphones.',
+                    '- India DPDP Act Compliance Suite: End-to-end privacy consent logging, data erasure request lifecycle, and automated right-to-be-forgotten processing.',
+                    '- Razorpay Web Payments & Vendor Payouts: Native checkout forms, signature verification, route integration, and vendor KYC onboarding.',
+                    '- Resort Module Showcase: Dedicated resort activities, adventure packages, and day-pass booking infrastructure.',
+                    '',
+                    'Improved',
+                    '- Frontend typography, asset minification, and fluid responsive grid layouts.',
+                    '- Multi-tenant role authentication guards across admin, owner, staff, and guest portals.',
+                ]),
+                'features_added' => [
+                    'Mistral Luxury Editorial Redesign across landing and solutions',
+                    'Demo Requests Lead Capture & Admin CRM Inbox',
+                    'Digital In-Room Guest Service Requests',
+                    'India DPDP Act Privacy Consent & Erasure Automation',
+                    'Direct Razorpay Web Checkout & Vendor Payouts Integration',
+                    'Resort Adventure Packages & Day Passes Module',
+                ],
+                'features_fixed' => [
+                    'Resolved missing reflection dependencies in Api DemoRequestController',
+                    'Corrected brand logo track inversion on light backgrounds',
+                    'Fixed staff auth session loss during cross-outlet switching',
+                ],
+                'features_improved' => [
+                    'Enhanced typography contrast and spacing across all marketing pages',
+                    'Hardened input validation on all guest contact and booking forms',
+                ],
+                'technical_details' => [
+                    'Created demo_requests, guest_service_requests, dpdp_consent_logs, and dpdp_erasure_requests tables',
+                    'Upgraded systemDetails() to v5.0.0 across helpers and config',
+                ],
+                'impact_details' => [
+                    'High-conversion editorial first impression matching global luxury hospitality software standards',
+                    'Complete regulatory compliance with India DPDP Act 2023',
+                ],
+                'type'              => 'major',
+                'is_critical'       => true,
+                'release_date'      => '2026-11-11',
+            ],
+
+            // ─────────────────────────────────────────────────────────────
+            // v5.1.0 — Unified Scope Hierarchy, Granular RBAC, Customer Marketplace, Dining & Night Audit
+            // ─────────────────────────────────────────────────────────────
+            [
+                'version'      => '5.1.0',
+                'title'        => 'Enterprise Release v5.1.0 — Unified Scope Hierarchy, Granular RBAC, Customer Marketplace, Dining & Night Audit',
+                'summary'      => 'Milestone release introducing multi-property vendor scope switching, 78-permission RBAC engine with token deactivation revocation, public marketplace search with 10-minute inventory holds and instant bookings, verified guest reviews, digital restaurant/bar menus with table reservations, automated night audit daily close, and offline outbox sync resilience.',
+                'content'      => implode("\n", [
+                    'Enterprise Release v5.1.0 — Unified Scope Hierarchy, Granular RBAC, Customer Marketplace, Dining & Night Audit',
+                    'Release Date: 2026-11-17',
+                    '',
+                    'Added',
+                    '- Unified Scope Hierarchy & Multi-Property Switcher: Vendor multi-property context switching across hotel, restaurant, bar, and banquet with persistent 48px CompactScopeRow and bottom sheet switcher.',
+                    '- Granular In-App RBAC Engine: 78 fine-grained dot-notation permissions across 11 default role templates, CheckPermission middleware, dynamic staff navigation tabs, route guards, and instant token revocation upon staff deactivation.',
+                    '- Customer Marketplace & 10-Minute Inventory Holds: Multi-vendor marketplace search with review ratings, 10-minute inventory lock TTL, atomic transactional instant bookings with GST calculation, and confirmed booking vouchers.',
+                    '- Trust Layer & Verified Reviews: Verified reviews restricted strictly to completed stays, star rating distributions, 1 review per booking enforcement, persistent live wishlist (SavedScreen), and vendor moderation queue.',
+                    '- Dining & Bar Guest Flows: Digital menus with live stock and category filters, table reservation engine with interactive slot picker and booking vouchers, and food ordering direct to POS/KDS with persistent cart bar.',
+                    '- Night Audit & Daily Reconciliation Engine: Automated end-of-day room rate posting, occupancy tracking, F&B revenue reconciliation, payments collected ledger, overdue departures audit, and daily financial close snapshot.',
+                    '- Offline Outbox Resilience: Local FIFO action queue (OfflineOutboxService) with SharedPreferences persistence, idempotency keys, background retry synchronization, and reactive AppBar sync indicator.',
+                    '',
+                    'Fixed',
+                    '- Sanctum ClassMorphViolationException on vendor mobile app login by registering all tokenable models in Relation::enforceMorphMap.',
+                    '- Booking check_out column naming alignment in financial ledger calculations.',
+                    '',
+                    'Improved',
+                    '- Transactional isolation with MySQL row locks during instant booking concurrency.',
+                    '- Zero-error Flutter static analysis across shared_core, vendor_app, and customer_app.',
+                ]),
+                'features_added' => [
+                    'Unified Scope Hierarchy & Multi-Property Switcher',
+                    'Granular RBAC with 78 Permissions, 11 Templates & Token Revocation',
+                    'Customer Marketplace Search with 10-Min Inventory Holds & Instant Booking',
+                    'Trust Layer with Verified Stay Reviews, Wishlist & Moderation Queue',
+                    'Dining & Bar Digital Menus, Table Reservations & Direct POS/KDS Ordering',
+                    'Automated Night Audit & Daily Financial Reconciliation Engine',
+                    'Offline Outbox Action Queue with Idempotency & Auto-Sync',
+                ],
+                'features_fixed' => [
+                    'Fixed Sanctum tokenable ClassMorphViolationException on vendor login',
+                    'Corrected booking check_out column references in night audit and revenue queries',
+                ],
+                'features_improved' => [
+                    'Atomic database transactions with pessimistic locking on room holds',
+                    'Responsive mobile Mistral UI styling across all guest and vendor screens',
+                ],
+                'technical_details' => [
+                    'Added booking_holds, dining_table_reservations, and night_audits database tables',
+                    'Added outlet_id to reviews and user_id to guest_wishlist',
+                    'Added property_id to business_outlets and backfilled existing outlets',
+                    'Upgraded systemDetails() in helpers.php, config/app.php, composer.json, and Flutter pubspecs to v5.1.0',
+                ],
+                'impact_details' => [
+                    'Complete feature parity with enterprise hospitality platforms (Cloudbeds, eZee, Hotelogix)',
+                    'Zero booking collision or double-booking risk via atomic 10-minute inventory holds',
+                    'Guaranteed front desk and POS operational continuity during network drops via offline outbox queue',
+                ],
+                'type'              => 'major',
+                'is_critical'       => true,
+                'release_date'      => '2026-11-17',
+            ],
         ];
     }
 }

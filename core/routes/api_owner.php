@@ -23,6 +23,16 @@ Route::middleware(['auth:sanctum'])->prefix('night-audit')->controller(\App\Http
     Route::get('history', 'history');
 });
 
+// Changelog & System Updates — accessible by all authenticated users
+Route::middleware(['auth:sanctum'])->prefix('changelog')->controller(\App\Http\Controllers\Api\Owner\ChangelogController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::get('latest', 'index');
+    Route::get('show/{version}', 'show');
+    Route::get('unviewed', 'getUnviewed');
+    Route::post('mark-viewed', 'markAsViewed');
+    Route::post('hide-popup', 'hideChangelogPopup');
+});
+
 
 use App\Http\Controllers\Api\Owner\DomainController;
 use Illuminate\Support\Facades\Route;
