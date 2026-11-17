@@ -60,19 +60,40 @@ class VendorOnboardingController extends Controller
             return responseError('validation_error', ['Country is not active.'], 422);
         }
 
-        $owner = new Owner();
-        $owner->firstname = $request->firstname;
-        $owner->lastname = $request->lastname;
-        $owner->email = $request->email;
-        $owner->country_code = $request->country_code;
-        $owner->dial_code = $request->mobile_code;
-        $owner->mobile = $request->mobile;
-        $owner->business_modes = $request->business_modes;
-        $owner->pan_number = $request->pan_number;
-        $owner->gst_number = $request->gst_number;
-        $owner->req_step = 1;
-        $owner->status = Status::USER_REQUEST; // sits in the admin review queue
-        $owner->save();
+        // One transaction: a failure (bad city, disk error) must not
+        // leave an orphan owner row that blocks re-applying.
+        $owner = \Illuminate\Support\Facades\DB::transaction(function () use ($request) {
+            $owner = new Owner();
+            $owner->firstname = $request->firstname;
+            $owner->lastname = $request->lastname;
+            $owner->email = $request->email;
+            $owner->country_code = $request->country_code;
+            $owner->dial_code = $request->mobile_code;
+            $owner->mobile = $request->mobile;
+            $owner->business_modes = $request->business_modes;
+            $owner->pan_number = $request->pan_number;
+            $owner->gst_number = $request->gst_number;
+            $owner->req_step = 1;
+            $owner->status = Status::USER_REQUEST; // sits in the admin review queue
+            $owner->save();
+
+            $setting = new HotelSetting();
+            $setting->owner_id = $owner->id;
+            $setting->name = $request->hotel_name;
+            $setting->star_rating = $request->star_rating ?? 0;
+            $setting->country_id = $request->country;
+            $setting->city_id = $this->resolveCityId($request);
+            $setting->location_id = $this->resolveLocationId($request, $setting->city_id);
+            $setting->save();
+
+            $adminNotification = new AdminNotification();
+            $adminNotification->owner_id = $owner->id;
+            $adminNotification->title = 'New vendor application: ' . $request->hotel_name;
+            $adminNotification->click_url = urlPath('admin.vendor.request.detail', $owner->id);
+            $adminNotification->save();
+
+            return $owner;
+        });
 
         $documents = [];
         foreach (['pan_document', 'gst_document', 'trade_licence'] as $field) {
@@ -86,21 +107,6 @@ class VendorOnboardingController extends Controller
             $owner->form_data = $formData;
             $owner->save();
         }
-
-        $setting = new HotelSetting();
-        $setting->owner_id = $owner->id;
-        $setting->name = $request->hotel_name;
-        $setting->star_rating = $request->star_rating ?? 0;
-        $setting->country_id = $request->country;
-        $setting->city_id = $this->resolveCityId($request);
-        $setting->location_id = $this->resolveLocationId($request, $setting->city_id);
-        $setting->save();
-
-        $adminNotification = new AdminNotification();
-        $adminNotification->owner_id = $owner->id;
-        $adminNotification->title = 'New vendor application: ' . $request->hotel_name;
-        $adminNotification->click_url = urlPath('admin.vendor.request.detail', $owner->id);
-        $adminNotification->save();
 
         return responseSuccess('vendor_application_received', ['Application received. The review team will approve it shortly.'], [
             'application_id' => $owner->id,
@@ -134,7 +140,6 @@ class VendorOnboardingController extends Controller
             $city = new City();
             $city->country_id = $request->country;
             $city->name = trim($request->city_name);
-            $city->status = 1;
             $city->save();
         }
         return $city->id;
@@ -152,7 +157,6 @@ class VendorOnboardingController extends Controller
             $location = new Location();
             $location->city_id = $cityId;
             $location->name = trim($name);
-            $location->status = 1;
             $location->save();
         }
         return $location->id;

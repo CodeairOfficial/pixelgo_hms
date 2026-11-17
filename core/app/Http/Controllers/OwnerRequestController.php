@@ -154,7 +154,6 @@ class OwnerRequestController extends Controller
                 $city = new City();
                 $city->country_id = $request->country;
                 $city->name       = trim($request->city_name);
-                $city->status     = 1;
                 $city->save();
                 $cityId = $city->id;
             }
@@ -175,7 +174,6 @@ class OwnerRequestController extends Controller
                     $location = new Location();
                     $location->city_id = $cityId;
                     $location->name    = trim($locationName);
-                    $location->status  = 1;
                     $location->save();
                     $locationId = $location->id;
                 }

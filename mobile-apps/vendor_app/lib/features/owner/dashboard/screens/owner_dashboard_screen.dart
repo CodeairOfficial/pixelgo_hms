@@ -19,6 +19,7 @@ import '../../rooms/screens/owner_rooms_screen.dart';
 import '../../pos/screens/restaurant_pos_screen.dart';
 import '../../hrm/screens/hrm_screen.dart';
 import '../../bookings/screens/owner_bookings_screen.dart';
+import '../../bookings/screens/marketplace_inbox_screen.dart';
 import '../../events/screens/event_venues_screen.dart';
 import '../../events/screens/event_packages_screen.dart';
 import '../../events/screens/event_bookings_screen.dart';
@@ -100,6 +101,7 @@ import '../../reports/screens/report_loyalty_tracking_screen.dart';
 import '../../other/screens/support_tickets_screen.dart';
 import '../../other/screens/subscription_screen.dart';
 import '../../other/screens/withdraw_screen.dart';
+import '../../other/screens/earnings_screen.dart';
 import '../../other/screens/kyc_management_screen.dart';
 import '../../other/screens/changelogs_screen.dart';
 import '../../other/screens/payment_gateway_screen.dart';
@@ -293,6 +295,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Manage Bookings|Refundable': bodyContent = const RefundableBookingsScreen(); break;
       case 'Manage Bookings|Delayed Checkout': bodyContent = const DelayedCheckoutScreen(); break;
       case 'Manage Bookings|Booked Rooms': bodyContent = const BookedRoomsScreen(); break;
+      case 'Manage Bookings|Marketplace Inbox': bodyContent = const MarketplaceInboxScreen(); break;
 
       // Manage Restaurant
       case 'Manage Restaurant|Groups': bodyContent = const RestaurantGroupsScreen(); break;
@@ -424,6 +427,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Manage Restaurant|Inventory Returns': bodyContent = const RestaurantReturnsScreen(); break;
       case 'Other|Pending Transactions': bodyContent = const OwnerTransactionsScreen(); break;
       case 'Other|Withdraw': bodyContent = const WithdrawScreen(); break;
+      case 'Other|Earnings': bodyContent = const EarningsScreen(); break;
       case 'Other|KYC Management': bodyContent = const KycManagementScreen(); break;
       case 'Other|Changelogs': bodyContent = const ChangelogsScreen(); break;
       case 'Other|System Logs': bodyContent = const SystemLogsScreen(); break;
@@ -779,7 +783,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             _buildNavGroup('HRM', Icons.people, ['Staff', 'Roles', 'Departments', 'Positions', 'Attendance', 'Payroll', 'Leave Types', 'Leave Requests', 'Holidays', 'Duty Roster']),
             _buildNavGroup('Car Parking', Icons.local_parking, ['Zones', 'Slots', 'Parked Vehicles', 'History']),
             _buildNavGroup('Booking', Icons.book, ['Book Room', 'Add Service', 'Additional Features']),
-            _buildNavGroup('Manage Bookings', Icons.book_online, ['Active Bookings', 'Checked Out', 'Canceled', 'Refundable', 'Delayed Checkout', 'All Bookings']),
+            _buildNavGroup('Manage Bookings', Icons.book_online, ['Active Bookings', 'Checked Out', 'Canceled', 'Refundable', 'Delayed Checkout', 'All Bookings', 'Marketplace Inbox']),
           ],
           if (activeMode == 'restaurant') ...[
             _buildNavGroup('Manage Restaurant', Icons.restaurant, ['POS', 'Live Orders', 'Kitchen', 'Orders', 'Order Channels', 'Areas', 'Tables', 'Categories', 'Groups', 'Items', 'Variants', 'Suppliers', 'Inventory Items', 'Inventory Movements', 'Inventory Returns', 'Purchase Receipts', 'Waste Log', 'Damage Log']),
@@ -871,6 +875,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             'Roles & Permissions',
             'Pending Transactions',
             'Withdraw',
+            'Earnings',
             'KYC Management',
             'Changelogs',
             'System Logs',
