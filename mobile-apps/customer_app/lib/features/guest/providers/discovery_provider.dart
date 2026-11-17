@@ -30,6 +30,12 @@ class DiscoveryProvider extends ChangeNotifier {
   bool _isSearchingMarketplace = false;
   String? _marketplaceError;
 
+  // Phase 4: Wishlist state
+  List<Map<String, dynamic>> _wishlist = [];
+  final Set<int> _wishlistedOutletIds = {};
+  final Set<int> _wishlistedHotelIds = {};
+  bool _loadingWishlist = false;
+
   // IKEA Effect persistent state
   String? _lastViewedVendorSlug;
   String? _lastViewedVendorName;
@@ -51,6 +57,15 @@ class DiscoveryProvider extends ChangeNotifier {
   List<Map<String, dynamic>> get marketplaceResults => List.unmodifiable(_marketplaceResults);
   bool get isSearchingMarketplace => _isSearchingMarketplace;
   String? get marketplaceError => _marketplaceError;
+
+  // Wishlist getters
+  List<Map<String, dynamic>> get wishlist => List.unmodifiable(_wishlist);
+  bool get loadingWishlist => _loadingWishlist;
+  bool isSaved({int? outletId, int? hotelId}) {
+    if (outletId != null && _wishlistedOutletIds.contains(outletId)) return true;
+    if (hotelId != null && _wishlistedHotelIds.contains(hotelId)) return true;
+    return false;
+  }
 
   // IKEA getters
   String? get lastViewedVendorSlug => _lastViewedVendorSlug;
@@ -449,6 +464,99 @@ class DiscoveryProvider extends ChangeNotifier {
       return Map<String, dynamic>.from(response['data'] is Map ? response['data'] : response);
     }
     throw Exception('Instant booking could not be completed.');
+  }
+
+  /// Phase 4: Fetch wishlist items (GET /api/v1/user/wishlist)
+  Future<void> fetchWishlist() async {
+    _loadingWishlist = true;
+    notifyListeners();
+    try {
+      final res = await _api.getRaw('/api/v1/user/wishlist');
+      final dynamic raw = res is Map ? (res['items'] ?? res['data']) : res;
+      if (raw is List) {
+        _wishlist = List<Map<String, dynamic>>.from(raw);
+      } else if (raw is Map && raw['items'] is List) {
+        _wishlist = List<Map<String, dynamic>>.from(raw['items']);
+      } else {
+        _wishlist = [];
+      }
+      _wishlistedOutletIds.clear();
+      _wishlistedHotelIds.clear();
+      for (final item in _wishlist) {
+        final outId = (item['outlet_id'] as num?)?.toInt();
+        if (outId != null && outId > 0) _wishlistedOutletIds.add(outId);
+        final hotId = (item['hotel_id'] as num?)?.toInt();
+        if (hotId != null && hotId > 0) _wishlistedHotelIds.add(hotId);
+      }
+    } catch (_) {
+      _wishlist = [];
+    } finally {
+      _loadingWishlist = false;
+      notifyListeners();
+    }
+  }
+
+  /// Phase 4: Toggle saved status for an outlet/hotel (POST /api/v1/user/wishlist/toggle)
+  Future<bool> toggleWishlist({int? outletId, int? hotelId}) async {
+    try {
+      final body = <String, dynamic>{};
+      if (outletId != null) body['outlet_id'] = outletId;
+      if (hotelId != null) body['hotel_id'] = hotelId;
+
+      final res = await _api.postRaw('/api/v1/user/wishlist/toggle', body);
+      final isSaved = res is Map && (res['is_saved'] == true || (res['data'] is Map && res['data']['is_saved'] == true));
+
+      if (isSaved) {
+        if (outletId != null) _wishlistedOutletIds.add(outletId);
+        if (hotelId != null) _wishlistedHotelIds.add(hotelId);
+      } else {
+        if (outletId != null) _wishlistedOutletIds.remove(outletId);
+        if (hotelId != null) _wishlistedHotelIds.remove(hotelId);
+      }
+      // Refresh list in background
+      // ignore: discarded_futures
+      fetchWishlist();
+      notifyListeners();
+      return isSaved;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Phase 4: Fetch verified reviews for an outlet or hotel (GET /api/public/outlets/{id}/reviews)
+  Future<Map<String, dynamic>> fetchOutletReviews(int propertyId) async {
+    try {
+      final res = await _api.getPublic('public/outlets/$propertyId/reviews');
+      if (res is Map) {
+        return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
+      }
+      return {'summary': {'total': 0, 'average': 0}, 'reviews': []};
+    } catch (_) {
+      return {'summary': {'total': 0, 'average': 0}, 'reviews': []};
+    }
+  }
+
+  /// Phase 4: Submit a verified guest review (POST /api/v1/user/hotels/{id}/review)
+  Future<Map<String, dynamic>> submitReview({
+    required int propertyId,
+    required int rating,
+    String? comment,
+    int? bookingId,
+    bool isOutlet = true,
+  }) async {
+    final endpoint = isOutlet
+        ? '/api/v1/user/outlets/$propertyId/review'
+        : '/api/v1/user/hotels/$propertyId/review';
+    final body = {
+      'rating': rating,
+      if (comment != null && comment.isNotEmpty) 'comment': comment,
+      if (bookingId != null && bookingId > 0) 'booking_id': bookingId,
+    };
+    final res = await _api.postRaw(endpoint, body);
+    if (res is Map) {
+      return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
+    }
+    throw Exception('Failed to submit review.');
   }
 
   void clearSelection() {

@@ -44,6 +44,11 @@ class Review extends Model
         return $this->belongsTo(Owner::class);
     }
 
+    public function outlet()
+    {
+        return $this->belongsTo(BusinessOutlet::class, 'outlet_id');
+    }
+
     public function scopeApproved($query)
     {
         return $query->where('status', self::STATUS_APPROVED);

@@ -46,6 +46,9 @@ Route::name('api.')->group(function () {
             // Phase 3: Marketplace multi-vendor search & availability
             Route::get('search', [\App\Http\Controllers\Api\Public\MarketplaceSearchController::class, 'search']);
             Route::get('outlets/{id}/availability', [\App\Http\Controllers\Api\Public\MarketplaceSearchController::class, 'availability']);
+            // Phase 4: Public verified reviews
+            Route::get('outlets/{id}/reviews', [\App\Http\Controllers\Api\User\ReviewController::class, 'index']);
+            Route::get('hotels/{id}/reviews', [\App\Http\Controllers\Api\User\ReviewController::class, 'index']);
         });
 
     // ── Demo request (public; mirrors POST /demo-request web) ──

@@ -62,12 +62,19 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
     // on POST /api/booking-request/send, My Bookings / detail / cancel on
     // the legacy Api\UserController trio, and discovery on the public
     // vendor/outlets endpoints. Do not re-add these route groups.
-    // Group 7 (2026-11-12, FA-037/038): guest hotel reviews. NEW controller,
-    // not the deleted v1 HotelController group above: submit needs a
-    // completed stay, listing shows approved reviews only.
-    Route::controller(\App\Http\Controllers\Api\User\ReviewController::class)->prefix('hotels')->group(function () {
-        Route::get('{id}/reviews', 'index');
-        Route::post('{id}/review', 'store');
+    // Group 7: guest property reviews (hotels & outlets).
+    Route::controller(\App\Http\Controllers\Api\User\ReviewController::class)->group(function () {
+        Route::get('hotels/{id}/reviews', 'index');
+        Route::post('hotels/{id}/review', 'store');
+        Route::get('outlets/{id}/reviews', 'index');
+        Route::post('outlets/{id}/review', 'store');
+    });
+
+    // Wishlist
+    Route::controller(\App\Http\Controllers\Api\User\WishlistController::class)->prefix('wishlist')->group(function () {
+        Route::get('/', 'index');
+        Route::post('toggle', 'toggle');
+        Route::get('check', 'check');
     });
 
     // Payments — REMOVED (gate 2026-11-12): Api\User\PaymentController used

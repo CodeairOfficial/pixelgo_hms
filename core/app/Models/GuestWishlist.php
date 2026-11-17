@@ -11,7 +11,23 @@ class GuestWishlist extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['guest_id', 'hotel_id', 'room_type_id'];
+    protected $fillable = [
+        'user_id',
+        'guest_id',
+        'hotel_id',
+        'outlet_id',
+        'room_type_id',
+        'added_at',
+    ];
+
+    protected $casts = [
+        'added_at' => 'datetime',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     public function guest(): BelongsTo
     {
@@ -25,6 +41,11 @@ class GuestWishlist extends Model
 
     public function hotel(): BelongsTo
     {
-        return $this->belongsTo(Hotel::class);
+        return $this->belongsTo(Hotel::class, 'hotel_id');
+    }
+
+    public function outlet(): BelongsTo
+    {
+        return $this->belongsTo(BusinessOutlet::class, 'outlet_id');
     }
 }

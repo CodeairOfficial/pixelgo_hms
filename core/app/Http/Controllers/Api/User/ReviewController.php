@@ -5,56 +5,77 @@ namespace App\Http\Controllers\Api\User;
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\BusinessOutlet;
 use App\Models\Hotel;
 use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-// Group 7 (FA-036/037/038): guest hotel reviews. The v1 HotelController
-// that used to host these endpoints was deleted in Group 5 (zero callers);
-// this is a new controller, not a resurrection of it. Reviews are
-// manual-moderation: a submission sits pending until an owner approves it,
-// and only approved reviews are ever listed or counted.
 class ReviewController extends Controller
 {
-    // GET /api/v1/user/hotels/{id}/reviews — approved reviews + summary.
-    // Empty list (not a 500) when nobody has reviewed yet.
+    // GET /api/public/outlets/{id}/reviews or /api/v1/user/hotels/{id}/reviews
     public function index($id)
     {
         $hotel = Hotel::find($id);
+        $outlet = null;
         if (!$hotel) {
-            return responseError('validation_error', ['Hotel not found']);
+            $outlet = BusinessOutlet::find($id);
+            if ($outlet && $outlet->property_id) {
+                $hotel = Hotel::find($outlet->property_id);
+            }
         }
 
-        $base = Review::approved()->where('hotel_id', $hotel->id);
+        if (!$hotel && !$outlet) {
+            return responseError('validation_error', ['Property not found']);
+        }
+
+        $base = Review::approved()->where(function ($q) use ($hotel, $outlet) {
+            if ($hotel) {
+                $q->where('hotel_id', $hotel->id);
+            }
+            if ($outlet) {
+                $q->orWhere('outlet_id', $outlet->id);
+            }
+        });
+
+        $total = (clone $base)->count();
+        $avg = round((float) ((clone $base)->avg('rating') ?: 0), 1);
 
         $summary = [
-            'total' => (clone $base)->count(),
-            'average' => round((float) (clone $base)->avg('rating') ?: 0, 1),
+            'total' => $total,
+            'average' => $avg,
             'stars' => [1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0],
         ];
         foreach ((clone $base)->selectRaw('rating, COUNT(*) as c')->groupBy('rating')->get() as $row) {
             $summary['stars'][(int) $row->rating] = (int) $row->c;
         }
 
-        $reviews = $base->with('user:id,firstname,lastname')
+        $reviews = $base->with(['user:id,firstname,lastname,username'])
             ->orderByDesc('created_at')
             ->paginate(20);
 
         return responseSuccess('reviews', ['Reviews retrieved successfully'], [
-            'hotel_id' => $hotel->id,
+            'hotel_id' => $hotel?->id,
+            'outlet_id' => $outlet?->id,
             'summary' => $summary,
             'reviews' => $reviews,
         ]);
     }
 
-    // POST /api/v1/user/hotels/{id}/review — one review per user per hotel,
-    // only after a completed stay (checked-out booking for this hotel).
+    // POST /api/v1/user/hotels/{id}/review or /api/v1/user/outlets/{id}/review
     public function store(Request $request, $id)
     {
         $hotel = Hotel::find($id);
+        $outlet = null;
         if (!$hotel) {
-            return responseError('validation_error', ['Hotel not found']);
+            $outlet = BusinessOutlet::find($id);
+            if ($outlet && $outlet->property_id) {
+                $hotel = Hotel::find($outlet->property_id);
+            }
+        }
+
+        if (!$hotel && !$outlet) {
+            return responseError('validation_error', ['Property not found']);
         }
 
         $validator = Validator::make($request->all(), [
@@ -68,40 +89,57 @@ class ReviewController extends Controller
 
         $user = auth('sanctum')->user();
 
-        if (Review::where('user_id', $user->id)->where('hotel_id', $hotel->id)->exists()) {
-            return responseError('validation_error', ['You have already reviewed this hotel'], 422);
+        // Check if user already reviewed this hotel/outlet
+        $existing = Review::where('user_id', $user->id)
+            ->where(function ($q) use ($hotel, $outlet) {
+                if ($hotel) $q->where('hotel_id', $hotel->id);
+                if ($outlet) $q->orWhere('outlet_id', $outlet->id);
+            })
+            ->first();
+
+        if ($existing) {
+            return responseError('validation_error', ['You have already reviewed this property.'], 422);
         }
 
-        // Completed stay: a checked-out booking for this hotel. An explicit
-        // booking_id must be the guest's own checked-out booking; otherwise
-        // take their latest checked-out booking for the hotel.
+        // Completed stay check: booking must be checked-out or check-out date is past
         $bookingQuery = Booking::where('user_id', $user->id)
-            ->where('hotel_id', $hotel->id)
-            ->where('status', Status::BOOKING_CHECKOUT);
+            ->where(function ($q) use ($hotel, $outlet) {
+                if ($hotel) $q->where('hotel_id', $hotel->id);
+                if ($outlet) $q->orWhere('outlet_id', $outlet->id);
+            })
+            ->where(function ($q) {
+                $q->where('status', Status::BOOKING_CHECKOUT)
+                  ->orWhere('checkout', '<=', now()->toDateString());
+            });
+
         if ($request->filled('booking_id')) {
             $booking = (clone $bookingQuery)->where('id', $request->booking_id)->first();
             if (!$booking) {
-                return responseError('validation_error', ['That booking is not a completed stay for this hotel'], 422);
+                return responseError('validation_error', ['That booking is not a completed stay for this property.'], 422);
             }
         } else {
             $booking = $bookingQuery->latest('id')->first();
         }
+
         if (!$booking) {
-            return responseError('validation_error', ['You can review only after a completed stay at this hotel'], 422);
+            return responseError('validation_error', ['You can submit a review only after completing a stay at this property.'], 422);
         }
+
+        $ownerId = $hotel ? $hotel->owner_id : ($outlet ? $outlet->owner_id : 0);
 
         $review = Review::create([
             'user_id' => $user->id,
-            'hotel_id' => $hotel->id,
+            'hotel_id' => $hotel?->id,
+            'outlet_id' => $outlet?->id,
             'booking_id' => $booking->id,
-            'owner_id' => $hotel->owner_id,
+            'owner_id' => $ownerId,
             'rating' => (int) $request->rating,
             'comment' => $request->comment,
             'status' => Review::STATUS_PENDING,
-            'is_verified' => true,
+            'is_verified' => 1,
         ]);
 
-        return responseSuccess('review_submitted', ['Review submitted for moderation'], [
+        return responseSuccess('review_submitted', ['Review submitted successfully for moderation.'], [
             'review' => $review,
         ]);
     }

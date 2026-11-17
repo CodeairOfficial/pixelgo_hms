@@ -16,6 +16,8 @@ class OutletDetailScreen extends StatefulWidget {
 class _OutletDetailScreenState extends State<OutletDetailScreen> {
   List<Map<String, dynamic>> _rooms = [];
   bool _loadingRooms = false;
+  Map<String, dynamic>? _reviewsData;
+  bool _loadingReviews = false;
 
   @override
   void initState() {
@@ -23,6 +25,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DiscoveryProvider>().fetchOutletDetail(widget.outletId);
       _fetchRooms();
+      _fetchReviews();
     });
   }
 
@@ -32,7 +35,17 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     if (oldWidget.outletId != widget.outletId) {
       context.read<DiscoveryProvider>().fetchOutletDetail(widget.outletId);
       _fetchRooms();
+      _fetchReviews();
     }
+  }
+
+  Future<void> _fetchReviews() async {
+    setState(() => _loadingReviews = true);
+    try {
+      final res = await context.read<DiscoveryProvider>().fetchOutletReviews(widget.outletId);
+      if (mounted) setState(() => _reviewsData = res);
+    } catch (_) {}
+    if (mounted) setState(() => _loadingReviews = false);
   }
 
   Future<void> _fetchRooms() async {
@@ -111,6 +124,31 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
             expandedHeight: 220,
             pinned: true,
             title: Text(name),
+            actions: [
+              IconButton(
+                icon: Icon(
+                  provider.isSaved(outletId: widget.outletId) ? Icons.bookmark : Icons.bookmark_border,
+                  color: provider.isSaved(outletId: widget.outletId) ? Colors.orange : Colors.white,
+                ),
+                tooltip: 'Save to Wishlist',
+                onPressed: () async {
+                  final auth = context.read<AuthProvider>();
+                  if (!auth.isAuthenticated) {
+                    context.push('/login');
+                    return;
+                  }
+                  final isSaved = await provider.toggleWishlist(outletId: widget.outletId);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(isSaved ? 'Added to Saved' : 'Removed from Saved'),
+                        duration: const Duration(seconds: 1),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: image != null && image.isNotEmpty
                   ? Stack(
@@ -184,6 +222,8 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     const SizedBox(height: 24),
                     const Center(child: CircularProgressIndicator()),
                   ],
+                  const SizedBox(height: 24),
+                  _buildReviewsSection(theme),
                   const SizedBox(height: 32),
                 ],
               ),
@@ -191,6 +231,247 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildReviewsSection(ThemeData theme) {
+    final summary = _reviewsData?['summary'] as Map<String, dynamic>?;
+    final total = (summary?['total'] as num?)?.toInt() ?? 0;
+    final avg = (summary?['average'] as num?)?.toDouble() ?? 0.0;
+    final dynamic rawReviews = _reviewsData?['reviews'];
+    final reviewsList = (rawReviews is Map && rawReviews['data'] is List)
+        ? (rawReviews['data'] as List).cast<Map<String, dynamic>>()
+        : (rawReviews is List ? rawReviews.cast<Map<String, dynamic>>() : <Map<String, dynamic>>[]);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Guest Reviews & Ratings',
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            if (total > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade800,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.star, size: 14, color: Colors.white),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$avg',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (_loadingReviews)
+          const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()))
+        else if (total == 0)
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Icon(Icons.rate_review_outlined, color: Colors.grey.shade500, size: 32),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('No reviews yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Verified reviews from completed stays will be published here.',
+                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else ...[
+          // Rating summary card
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Column(
+                    children: [
+                      Text(
+                        '$avg',
+                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.green),
+                      ),
+                      Row(
+                        children: List.generate(5, (i) {
+                          return Icon(
+                            i < avg.round() ? Icons.star : Icons.star_border,
+                            color: Colors.amber.shade700,
+                            size: 16,
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$total ${total == 1 ? 'review' : 'reviews'}',
+                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 24),
+                  Expanded(
+                    child: Column(
+                      children: [5, 4, 3, 2, 1].map((stars) {
+                        final starCount = (summary?['stars'] is Map)
+                            ? ((summary!['stars'][stars.toString()] ?? summary['stars'][stars]) as num?)?.toInt() ?? 0
+                            : 0;
+                        final pct = total > 0 ? (starCount / total) : 0.0;
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            children: [
+                              Text('$stars', style: const TextStyle(fontSize: 11)),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.star, size: 10, color: Colors.amber),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: pct,
+                                    backgroundColor: Colors.grey.shade200,
+                                    color: Colors.amber.shade700,
+                                    minHeight: 6,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text('$starCount', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Individual reviews list
+          ...reviewsList.map((rev) {
+            final user = rev['user'] is Map ? rev['user'] as Map<String, dynamic> : <String, dynamic>{};
+            final firstName = user['firstname']?.toString() ?? 'Guest';
+            final lastName = user['lastname']?.toString() ?? '';
+            final authorName = '$firstName ${lastName.isNotEmpty ? '${lastName[0]}.' : ''}'.trim();
+            final ratingVal = (rev['rating'] as num?)?.toInt() ?? 5;
+            final comment = rev['comment']?.toString() ?? '';
+            final createdAt = rev['created_at']?.toString() ?? '';
+            final response = rev['response']?.toString();
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 14,
+                              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.1),
+                              child: Text(
+                                authorName.isNotEmpty ? authorName[0].toUpperCase() : 'G',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: theme.colorScheme.primary),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(authorName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'Verified Stay',
+                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.green.shade800),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: List.generate(5, (i) {
+                            return Icon(
+                              i < ratingVal ? Icons.star : Icons.star_border,
+                              color: Colors.amber.shade700,
+                              size: 14,
+                            );
+                          }),
+                        ),
+                      ],
+                    ),
+                    if (comment.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(comment, style: const TextStyle(fontSize: 13)),
+                    ],
+                    if (createdAt.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        createdAt.split('T').first,
+                        style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                      ),
+                    ],
+                    if (response != null && response.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Response from the property:',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(response, style: const TextStyle(fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ],
     );
   }
 

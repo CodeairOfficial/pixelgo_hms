@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import '../providers/discovery_provider.dart';
 
 class GuestBookingsScreen extends StatefulWidget {
   const GuestBookingsScreen({super.key});
@@ -167,6 +170,133 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
     }
   }
 
+  void _openReviewDialog(dynamic booking) {
+    int rating = 5;
+    final commentCtrl = TextEditingController();
+    bool submitting = false;
+
+    final bookingId = (booking['id'] as num?)?.toInt() ?? 0;
+    final hotelId = (booking['hotel_id'] as num?)?.toInt() ?? 0;
+    final outletId = (booking['outlet_id'] as num?)?.toInt() ?? 0;
+    final propId = outletId > 0 ? outletId : (hotelId > 0 ? hotelId : 1);
+    final isOutlet = outletId > 0;
+
+    final owner = booking['owner'] ?? {};
+    final setting = owner is Map ? (owner['hotel_setting'] ?? owner['hotelSetting'] ?? {}) : {};
+    final hotelName = setting is Map ? (setting['name'] ?? 'Hotel').toString() : 'Hotel';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            top: 20,
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Rate & Review Stay', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(hotelName, style: const TextStyle(fontSize: 14, color: MistralColors.muted)),
+              const SizedBox(height: 16),
+              const Text('How was your experience?', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  final starNum = index + 1;
+                  return IconButton(
+                    iconSize: 36,
+                    icon: Icon(
+                      starNum <= rating ? Icons.star : Icons.star_border,
+                      color: Colors.amber.shade700,
+                    ),
+                    onPressed: () => setModalState(() => rating = starNum),
+                  );
+                }),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: commentCtrl,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Share details of your stay (cleanliness, staff, amenities)...',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  filled: true,
+                  fillColor: MistralColors.bgSoft,
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          setModalState(() => submitting = true);
+                          try {
+                            await context.read<DiscoveryProvider>().submitReview(
+                              propertyId: propId,
+                              rating: rating,
+                              comment: commentCtrl.text.trim().isEmpty ? null : commentCtrl.text.trim(),
+                              bookingId: bookingId,
+                              isOutlet: isOutlet,
+                            );
+                            if (mounted) {
+                              Navigator.pop(ctx);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Thank you! Your verified review has been submitted for moderation.'),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            setModalState(() => submitting = false);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(e.toString().replaceFirst('Exception: ', '')),
+                                  backgroundColor: MistralColors.red,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: MistralColors.steel950,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: submitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text('SUBMIT VERIFIED REVIEW', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildList(String type) {
     final list = _filterByTab(type);
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -227,9 +357,29 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Total: $total', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      OutlinedButton(
-                        onPressed: () => _openDetails(b),
-                        child: const Text('View Details'),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (type == 'Completed') ...[
+                            ElevatedButton.icon(
+                              onPressed: () => _openReviewDialog(b),
+                              icon: const Icon(Icons.star_outline, size: 14),
+                              label: const Text('Review', style: TextStyle(fontSize: 12)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.amber.shade700,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          OutlinedButton(
+                            onPressed: () => _openDetails(b),
+                            child: const Text('View Details'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
