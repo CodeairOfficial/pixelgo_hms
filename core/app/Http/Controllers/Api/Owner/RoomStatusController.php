@@ -92,4 +92,43 @@ class RoomStatusController extends Controller
             'rooms' => $rows,
         ]);
     }
+
+    /**
+     * POST /api/owner/room-status/{roomId} — set a room's cleanliness
+     * status (clean / dirty / cleaning). This is the room-status flow's
+     * single endpoint: the vendor app calls it through postOrEnqueue,
+     * so it works offline (queued, replayed once on reconnect) and is
+     * idempotent under the outbox key (row 101/107/135/885/943: the
+     * room-status flow previously had a badge but no enqueue call site).
+     */
+    public function updateStatus(Request $request, $roomId)
+    {
+        $request->validate([
+            'cleanliness_status' => 'required|in:clean,dirty,cleaning',
+            'idempotency_key' => 'nullable|string|max:128',
+        ]);
+
+        $owner = auth('sanctum')->user();
+        $room = Room::where('owner_id', $owner->id)->findOrFail($roomId);
+
+        $key = (string) ($request->idempotency_key ?? '');
+        if ($key !== '' && \App\Services\OfflineSyncService::priorResult($owner->id, $key)) {
+            return responseSuccess('room_status_duplicate', ['Room status already applied under this key'], [
+                'room' => $room,
+                'result' => 'duplicate',
+            ]);
+        }
+
+        $room->cleanliness_status = $request->cleanliness_status;
+        $room->save();
+
+        if ($key !== '') {
+            \App\Services\OfflineSyncService::record(
+                $owner->id, $key, 'room_status', '/room-status/' . $room->id,
+                ['cleanliness_status' => $room->cleanliness_status], 'applied'
+            );
+        }
+
+        return responseSuccess('room_status_updated', ['Room status updated'], ['room' => $room]);
+    }
 }

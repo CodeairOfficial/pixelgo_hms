@@ -141,6 +141,9 @@ Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
     // C8 one-page daily report. C7 7-day room status.
     Route::get('daily-report', [\App\Http\Controllers\Api\Owner\DailyReportController::class, 'show']);
     Route::get('room-status/week', [\App\Http\Controllers\Api\Owner\RoomStatusController::class, 'week']);
+    // Phase 10 G5 — room-status change (clean/dirty/cleaning) with an
+    // offline outbox call site in the vendor app.
+    Route::post('room-status/{roomId}', [\App\Http\Controllers\Api\Owner\RoomStatusController::class, 'updateStatus']);
 
     // C6 support SLA settings.
     Route::controller(\App\Http\Controllers\Api\Owner\SupportSlaController::class)->prefix('support-settings')->group(function () {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/services/offline_outbox_service.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../../../../core/widgets/offline_sync_badge.dart';
 
@@ -66,6 +67,45 @@ class _RoomStatusWeekScreenState extends State<RoomStatusWeekScreen> {
     }
   }
 
+  // Phase 10 G5 (C1): the room-status flow's enqueue call site. Tapping
+  // a room number changes its cleanliness status through postOrEnqueue,
+  // so it works offline — queued, replayed once on reconnect.
+  Future<void> _changeStatus(Map<String, dynamic> room) async {
+    final roomId = room['room_id'];
+    final roomNumber = room['room_number']?.toString() ?? '-';
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text('Room $roomNumber', style: const TextStyle(fontWeight: FontWeight.bold))),
+            ListTile(title: const Text('Mark Clean'), onTap: () => Navigator.pop(ctx, 'clean')),
+            ListTile(title: const Text('Mark Dirty'), onTap: () => Navigator.pop(ctx, 'dirty')),
+            ListTile(title: const Text('Mark Cleaning'), onTap: () => Navigator.pop(ctx, 'cleaning')),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    try {
+      final outcome = await OfflineOutboxService().postOrEnqueue(
+        type: 'room_status',
+        endpoint: '/room-status/$roomId',
+        payload: {'cleanliness_status': chosen},
+      );
+      if (outcome.queued && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No internet - status queued, will sync when back online')));
+      }
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Status update failed: $e')));
+      }
+    }
+  }
+
   Widget _weekView() {
     if (_rooms.isEmpty) {
       return const Center(child: Text('No rooms found for this property.'));
@@ -84,10 +124,13 @@ class _RoomStatusWeekScreenState extends State<RoomStatusWeekScreen> {
             final room = Map<String, dynamic>.from(r as Map);
             final cells = Map<String, dynamic>.from(room['days'] as Map? ?? {});
             return DataRow(cells: [
-              DataCell(Text(
-                'Room ${room['room_number'] ?? '-'}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              )),
+              DataCell(
+                Text(
+                  'Room ${room['room_number'] ?? '-'}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                onTap: () => _changeStatus(room),
+              ),
               ..._days.map((d) {
                 final cell = Map<String, dynamic>.from(cells[d] as Map? ?? {});
                 final status = cell['status']?.toString() ?? 'vacant';
