@@ -67,6 +67,9 @@ class RestaurantOrderController extends Controller
         $order = RestaurantOrder::forCurrentVendor()->findOrFail($id);
         DB::transaction(function() use ($order, $request){
             $status = $request->status;
+            // Read before the assignment below: checking $order->status
+            // after overwriting it with 'void' could never see 'paid'.
+            $wasPaid = $order->status === 'paid';
             $order->status = $status;
             if ($status === 'in_kitchen') {
                 $order->in_kitchen_at = now();
@@ -115,7 +118,7 @@ class RestaurantOrderController extends Controller
                 $order->hold_at = now();
             }
             if ($status === 'void') {
-                if ($order->status === 'paid') {
+                if ($wasPaid) {
                     throw new \Exception('Cannot void a paid order.');
                 }
                 $order->void_at = now();
