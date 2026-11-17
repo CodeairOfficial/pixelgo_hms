@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:provider/provider.dart';
@@ -38,9 +39,9 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
         if (mounted) context.go('/dashboard');
         return;
       }
-      
+
       final data = res['data'] ?? res;
-      if(mounted) {
+      if (mounted) {
         setState(() {
           _businessModes = List<String>.from(data['business_modes'] ?? []);
           _isLocked = data['is_locked'] == true;
@@ -64,7 +65,7 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
 
   Future<void> _startShift() async {
     if (_selectedMode == null || _selectedHotel == null) return;
-    
+
     setState(() => _isLoading = true);
     try {
       final res = await _api.post('/shift/start', {
@@ -72,17 +73,19 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
         'hotel_id': _selectedHotel['id'],
       });
       final data = res['data'] ?? res;
-      final activeHotelId = data['active_hotel_id']?.toString() ?? _selectedHotel['id']?.toString();
+      final activeHotelId =
+          data['active_hotel_id']?.toString() ??
+          _selectedHotel['id']?.toString();
       if (activeHotelId != null && activeHotelId.isNotEmpty) {
         await _storage.write(key: 'active_hotel_id', value: activeHotelId);
       }
       // If postRaw doesn't throw, the request was successful
       if (mounted) context.go('/dashboard');
     } catch (e) {
-      if(mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()))
-        );
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.toString())));
         setState(() => _isLoading = false);
       }
     }
@@ -100,23 +103,22 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(_error!, style: const TextStyle(color: Colors.red)),
-              TextButton(onPressed: _fetchOptions, child: const Text('Retry'))
+              Text(_error!, style: const TextStyle(color: MistralColors.red)),
+              TextButton(onPressed: _fetchOptions, child: const Text('Retry')),
             ],
           ),
         ),
       );
     }
 
-    final filteredHotels = _hotels.where((h) => h['business_type'] == _selectedMode).toList();
+    final filteredHotels = _hotels
+        .where((h) => h['business_type'] == _selectedMode)
+        .toList();
 
     return Scaffold(
-      backgroundColor: Colors.grey[100],
+      backgroundColor: MistralColors.bg,
       appBar: AppBar(
         title: const Text('Start Your Shift'),
-        elevation: 0,
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black,
         automaticallyImplyLeading: false,
       ),
       body: Center(
@@ -126,7 +128,7 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Select Business Module', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text('Select Business Module', style: MistralType.section),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
@@ -136,7 +138,7 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
                   if (_isLocked && !isSelected) return const SizedBox.shrink();
 
                   return ChoiceChip(
-                    label: Text(mode.toUpperCase()),
+                    label: Text(mode),
                     selected: isSelected,
                     onSelected: (selected) {
                       setState(() {
@@ -144,62 +146,48 @@ class _ShiftSelectionScreenState extends State<ShiftSelectionScreen> {
                         _selectedHotel = null; // reset property
                       });
                     },
-                    selectedColor: Colors.blue,
-                    labelStyle: TextStyle(color: isSelected ? Colors.white : Colors.black87),
                   );
                 }).toList(),
               ),
               const SizedBox(height: 32),
-              
-              const Text('Select Property', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+
+              const Text('Select Property', style: MistralType.section),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade300)
+              DropdownButtonFormField<dynamic>(
+                initialValue: _selectedHotel,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  hintText: 'Select a property...',
                 ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<dynamic>(
-                    value: _selectedHotel,
-                    isExpanded: true,
-                    hint: const Text('Select a property...'),
-                    items: filteredHotels.map((h) {
-                      return DropdownMenuItem<dynamic>(
-                        value: h,
-                        child: Text(h['name'].toString()),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      setState(() => _selectedHotel = val);
-                    },
-                  )
-                ),
+                items: filteredHotels.map((h) {
+                  return DropdownMenuItem<dynamic>(
+                    value: h,
+                    child: Text(h['name'].toString()),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  setState(() => _selectedHotel = val);
+                },
               ),
 
               const SizedBox(height: 32),
 
               ElevatedButton.icon(
                 icon: const Icon(Icons.access_time),
-                label: const Text('Clock-In & Start Shift', style: TextStyle(fontSize: 16)),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.all(16),
-                ),
-                onPressed: (_selectedMode != null && _selectedHotel != null) ? _startShift : null,
+                label: const Text('Start Shift'),
+                onPressed: (_selectedMode != null && _selectedHotel != null)
+                    ? _startShift
+                    : null,
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 icon: const Icon(Icons.logout),
                 label: const Text('Cancel & Logout'),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.all(16)
-                ),
                 onPressed: () {
-                   context.read<AuthProvider>().logout();
-                   context.go('/login');
+                  context.read<AuthProvider>().logout();
+                  context.go('/login');
                 },
-              )
+              ),
             ],
           ),
         ),
