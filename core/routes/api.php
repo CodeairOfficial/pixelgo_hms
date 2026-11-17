@@ -49,6 +49,11 @@ Route::name('api.')->group(function () {
             // Phase 4: Public verified reviews
             Route::get('outlets/{id}/reviews', [\App\Http\Controllers\Api\User\ReviewController::class, 'index']);
             Route::get('hotels/{id}/reviews', [\App\Http\Controllers\Api\User\ReviewController::class, 'index']);
+            // Phase 5: Dining & Bar Menus & Tables
+            Route::get('restaurants/{outletId}/menu', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'restaurantMenu']);
+            Route::get('bars/{outletId}/menu', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barMenu']);
+            Route::get('restaurants/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'restaurantTables']);
+            Route::get('bars/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barTables']);
         });
 
     // ── Demo request (public; mirrors POST /demo-request web) ──

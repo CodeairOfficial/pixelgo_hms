@@ -405,6 +405,15 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                     Route::post('razorpay/initiate', 'initiateOnlinePayment');
                     Route::post('razorpay/verify', 'verifyOnlinePayment');
                 });
+
+                // Phase 5: Dining Table Reservations
+                Route::controller(\App\Http\Controllers\Api\Owner\DiningReservationController::class)->prefix('reservations')->group(function () {
+                    Route::get('/', 'index');
+                    Route::post('{id}/confirm', 'confirm');
+                    Route::post('{id}/seat', 'seat');
+                    Route::post('{id}/complete', 'complete');
+                    Route::post('{id}/cancel', 'cancel');
+                });
             });
 
             // Pricing Management Routes

@@ -559,6 +559,86 @@ class DiscoveryProvider extends ChangeNotifier {
     throw Exception('Failed to submit review.');
   }
 
+  /// Phase 5: Fetch restaurant menu (GET /api/public/restaurants/{outletId}/menu)
+  Future<Map<String, dynamic>> fetchRestaurantMenu(int outletId) async {
+    try {
+      final res = await _api.getPublic('public/restaurants/$outletId/menu');
+      if (res is Map) {
+        return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
+      }
+      return {'categories': [], 'items': []};
+    } catch (_) {
+      return {'categories': [], 'items': []};
+    }
+  }
+
+  /// Phase 5: Fetch bar menu (GET /api/public/bars/{outletId}/menu)
+  Future<Map<String, dynamic>> fetchBarMenu(int outletId) async {
+    try {
+      final res = await _api.getPublic('public/bars/$outletId/menu');
+      if (res is Map) {
+        return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
+      }
+      return {'categories': [], 'items': []};
+    } catch (_) {
+      return {'categories': [], 'items': []};
+    }
+  }
+
+  /// Phase 5: Book a dining or bar table (POST /api/v1/user/dining/{outletId}/table-reservations)
+  Future<Map<String, dynamic>> bookDiningTable({
+    required int outletId,
+    required String guestName,
+    required String guestPhone,
+    required int guestsCount,
+    required String reservationDate,
+    required String timeSlot,
+    String? guestEmail,
+    String? specialRequests,
+    String reservationType = 'restaurant',
+  }) async {
+    final body = {
+      'guest_name': guestName,
+      'guest_phone': guestPhone,
+      if (guestEmail != null && guestEmail.isNotEmpty) 'guest_email': guestEmail,
+      'guests_count': guestsCount,
+      'reservation_date': reservationDate,
+      'time_slot': timeSlot,
+      if (specialRequests != null && specialRequests.isNotEmpty) 'special_requests': specialRequests,
+      'reservation_type': reservationType,
+    };
+    final res = await _api.postRaw('/api/v1/user/dining/$outletId/table-reservations', body);
+    if (res is Map) {
+      return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
+    }
+    throw Exception('Failed to book table.');
+  }
+
+  /// Phase 5: Place food order to kitchen (POST /api/v1/user/restaurants/{outletId}/orders)
+  Future<Map<String, dynamic>> placeRestaurantOrder({
+    required int outletId,
+    required List<Map<String, dynamic>> items,
+    required String guestName,
+    required String guestMobile,
+    String mode = 'dine_in',
+    int? tableId,
+    String? roomNo,
+  }) async {
+    final body = {
+      'items': items,
+      'guest_name': guestName,
+      'guest_mobile': guestMobile,
+      'mode': mode,
+      if (tableId != null) 'table_id': tableId,
+      if (roomNo != null && roomNo.isNotEmpty) 'room_no': roomNo,
+    };
+    final res = await _api.postRaw('/api/v1/user/restaurants/$outletId/orders', body);
+    if (res is Map) {
+      return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
+    }
+    throw Exception('Failed to place food order.');
+  }
+
   void clearSelection() {
     _selectedVendor = null;
     _selectedOutlet = null;

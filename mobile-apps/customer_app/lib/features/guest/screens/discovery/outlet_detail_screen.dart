@@ -19,6 +19,13 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
   Map<String, dynamic>? _reviewsData;
   bool _loadingReviews = false;
 
+  // Phase 5: Dining & Bar State
+  List<Map<String, dynamic>> _menuCategories = [];
+  List<Map<String, dynamic>> _menuItems = [];
+  bool _loadingMenu = false;
+  int? _selectedMenuCategoryId;
+  final Map<int, int> _diningCart = {}; // itemId -> qty
+
   @override
   void initState() {
     super.initState();
@@ -59,9 +66,33 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
             outlet['room_types'] as List<dynamic>? ??
             [];
         _rooms = rooms.cast<Map<String, dynamic>>();
+
+        final mod = (outlet['module'] ?? outlet['module_code'] ?? '').toString();
+        if (mod == 'restaurant' || mod == 'bar') {
+          _fetchDiningMenu(mod);
+        }
       }
     } catch (_) {}
     if (mounted) setState(() => _loadingRooms = false);
+  }
+
+  Future<void> _fetchDiningMenu(String module) async {
+    setState(() => _loadingMenu = true);
+    try {
+      final provider = context.read<DiscoveryProvider>();
+      final res = module == 'bar'
+          ? await provider.fetchBarMenu(widget.outletId)
+          : await provider.fetchRestaurantMenu(widget.outletId);
+      final cats = (res['categories'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+      final items = (res['items'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+      if (mounted) {
+        setState(() {
+          _menuCategories = cats;
+          _menuItems = items;
+        });
+      }
+    } catch (_) {}
+    if (mounted) setState(() => _loadingMenu = false);
   }
 
   @override
@@ -222,6 +253,13 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     const SizedBox(height: 24),
                     const Center(child: CircularProgressIndicator()),
                   ],
+                  // Phase 5: Dining & Bar Section
+                  if (!isHotel) ...[
+                    const SizedBox(height: 20),
+                    _buildTableReservationBanner(theme, moduleCode),
+                    const SizedBox(height: 24),
+                    _buildDiningMenuSection(theme, moduleCode),
+                  ],
                   const SizedBox(height: 24),
                   _buildReviewsSection(theme),
                   const SizedBox(height: 32),
@@ -230,6 +268,637 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: _diningCart.isNotEmpty
+          ? _buildDiningCartBar(theme)
+          : null,
+    );
+  }
+
+  Widget _buildTableReservationBanner(ThemeData theme, String moduleCode) {
+    final isBar = moduleCode == 'bar';
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: isBar ? Colors.deepPurple.shade200 : Colors.orange.shade200),
+      ),
+      color: isBar ? Colors.deepPurple.shade50 : Colors.orange.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isBar ? Colors.deepPurple.shade100 : Colors.orange.shade100,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isBar ? Icons.local_bar : Icons.restaurant,
+                color: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isBar ? 'Reserve Lounge / Bar Table' : 'Reserve a Dining Table',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Instant confirmation with zero advance fee',
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                  ),
+                ],
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => _openTableReservationSheet(isBar),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              ),
+              child: const Text('Book Table', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openTableReservationSheet(bool isBar) {
+    int guests = 2;
+    String selectedSlot = '19:30';
+    DateTime selectedDate = DateTime.now();
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+
+    final user = context.read<AuthProvider>().user;
+    if (user != null) {
+      final fname = user['firstname']?.toString() ?? '';
+      final lname = user['lastname']?.toString() ?? '';
+      final fullName = '$fname $lname'.trim();
+      if (fullName.isNotEmpty) nameCtrl.text = fullName;
+      final mobile = user['mobile']?.toString() ?? '';
+      if (mobile.isNotEmpty) phoneCtrl.text = mobile;
+    }
+
+    final slots = ['12:30', '13:00', '13:30', '19:00', '19:30', '20:00', '20:30', '21:00'];
+    bool submitting = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            top: 20,
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      isBar ? 'Bar Table Reservation' : 'Dining Table Reservation',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                // Guests count
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Number of Guests', style: TextStyle(fontWeight: FontWeight.w600)),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.remove_circle_outline),
+                          onPressed: guests > 1 ? () => setModalState(() => guests--) : null,
+                        ),
+                        Text('$guests Guests', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        IconButton(
+                          icon: const Icon(Icons.add_circle_outline),
+                          onPressed: () => setModalState(() => guests++),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const Divider(height: 20),
+                // Date picker
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Reservation Date', style: TextStyle(fontWeight: FontWeight.w600)),
+                    TextButton.icon(
+                      icon: const Icon(Icons.calendar_today, size: 16),
+                      label: Text('${selectedDate.day}/${selectedDate.month}/${selectedDate.year}'),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDate,
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime.now().add(const Duration(days: 60)),
+                        );
+                        if (picked != null) {
+                          setModalState(() => selectedDate = picked);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Text('Time Slot', style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: slots.map((s) {
+                    final sel = selectedSlot == s;
+                    return ChoiceChip(
+                      label: Text(s),
+                      selected: sel,
+                      selectedColor: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                      labelStyle: TextStyle(
+                        color: sel ? Colors.white : Colors.black87,
+                        fontWeight: sel ? FontWeight.bold : FontWeight.normal,
+                      ),
+                      onSelected: (selected) {
+                        if (selected) setModalState(() => selectedSlot = s);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Guest Full Name *',
+                    prefixIcon: Icon(Icons.person_outline),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Contact Phone Number *',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Special Requests / Seating Preference (Optional)',
+                    prefixIcon: Icon(Icons.note_alt_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: submitting
+                        ? null
+                        : () async {
+                            if (nameCtrl.text.trim().isEmpty || phoneCtrl.text.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Please fill name and phone number')),
+                              );
+                              return;
+                            }
+                            setModalState(() => submitting = true);
+                            try {
+                              final inStr = '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}';
+                              final res = await context.read<DiscoveryProvider>().bookDiningTable(
+                                outletId: widget.outletId,
+                                guestName: nameCtrl.text.trim(),
+                                guestPhone: phoneCtrl.text.trim(),
+                                guestsCount: guests,
+                                reservationDate: inStr,
+                                timeSlot: selectedSlot,
+                                specialRequests: notesCtrl.text.trim(),
+                                reservationType: isBar ? 'bar' : 'restaurant',
+                              );
+                              final resData = res['reservation'] as Map<String, dynamic>? ?? {};
+                              final resNumber = resData['reservation_number']?.toString() ?? 'CONFIRMED';
+                              if (mounted) {
+                                Navigator.pop(ctx);
+                                _showReservationVoucher(resNumber, selectedSlot, inStr, guests);
+                              }
+                            } catch (e) {
+                              setModalState(() => submitting = false);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+                                );
+                              }
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isBar ? Colors.deepPurple : Colors.orange.shade900,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    child: submitting
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Text('CONFIRM RESERVATION', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showReservationVoucher(String resNum, String slot, String date, int guests) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_circle, color: Colors.green, size: 54),
+            const SizedBox(height: 12),
+            const Text('Table Reserved!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Text('Booking #$resNum', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
+              child: Column(
+                children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('Date & Time'),
+                    Text('$date · $slot', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ]),
+                  const SizedBox(height: 6),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('Party Size'),
+                    Text('$guests Guests', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ]),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDiningMenuSection(ThemeData theme, String moduleCode) {
+    if (_loadingMenu) {
+      return const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator()));
+    }
+
+    final filteredItems = _selectedMenuCategoryId == null
+        ? _menuItems
+        : _menuItems.where((i) => (i['category_id'] as num?)?.toInt() == _selectedMenuCategoryId).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          moduleCode == 'bar' ? 'Drinks & Cocktails Menu' : 'Food Menu',
+          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        if (_menuCategories.isNotEmpty) ...[
+          SizedBox(
+            height: 38,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: const Text('All Items'),
+                    selected: _selectedMenuCategoryId == null,
+                    onSelected: (sel) {
+                      if (sel) setState(() => _selectedMenuCategoryId = null);
+                    },
+                  ),
+                ),
+                ..._menuCategories.map((c) {
+                  final catId = (c['id'] as num?)?.toInt();
+                  final sel = _selectedMenuCategoryId == catId;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(c['name']?.toString() ?? 'Category'),
+                      selected: sel,
+                      onSelected: (selected) {
+                        setState(() => _selectedMenuCategoryId = selected ? catId : null);
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (filteredItems.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: Text('No menu items available in this category.')),
+          )
+        else
+          ...filteredItems.map((item) {
+            final id = (item['id'] as num?)?.toInt() ?? 0;
+            final name = item['name']?.toString() ?? 'Item';
+            final desc = item['description']?.toString() ?? '';
+            final price = item['price'] ?? 0;
+            final qty = _diningCart[id] ?? 0;
+
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                          if (desc.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(desc, style: TextStyle(fontSize: 12, color: Colors.grey.shade600), maxLines: 2),
+                          ],
+                          const SizedBox(height: 6),
+                          Text('₹$price', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    qty == 0
+                        ? OutlinedButton(
+                            onPressed: () {
+                              setState(() => _diningCart[id] = 1);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            ),
+                            child: const Text('ADD'),
+                          )
+                        : Container(
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: Colors.green.shade300),
+                            ),
+                            child: Row(
+                              children: [
+                                IconButton(
+                                  icon: const Icon(Icons.remove, size: 16),
+                                  onPressed: () {
+                                    setState(() {
+                                      if (qty > 1) {
+                                        _diningCart[id] = qty - 1;
+                                      } else {
+                                        _diningCart.remove(id);
+                                      }
+                                    });
+                                  },
+                                ),
+                                Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                IconButton(
+                                  icon: const Icon(Icons.add, size: 16),
+                                  onPressed: () {
+                                    setState(() => _diningCart[id] = qty + 1);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  Widget _buildDiningCartBar(ThemeData theme) {
+    int totalItems = 0;
+    num totalPrice = 0;
+    for (final entry in _diningCart.entries) {
+      totalItems += entry.value;
+      final item = _menuItems.firstWhere((i) => (i['id'] as num?)?.toInt() == entry.key, orElse: () => {});
+      final p = (item['price'] as num?)?.toDouble() ?? 0.0;
+      totalPrice += p * entry.value;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.black87,
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 6, offset: const Offset(0, -2))],
+      ),
+      child: SafeArea(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$totalItems ${totalItems == 1 ? 'item' : 'items'} · ₹${totalPrice.toStringAsFixed(0)}',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const Text('Sent directly to kitchen', style: TextStyle(color: Colors.white70, fontSize: 11)),
+              ],
+            ),
+            ElevatedButton(
+              onPressed: _openFoodCheckoutSheet,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              ),
+              child: const Text('Place Order', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openFoodCheckoutSheet() {
+    String mode = 'dine_in';
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final tableCtrl = TextEditingController();
+
+    final user = context.read<AuthProvider>().user;
+    if (user != null) {
+      final fname = user['firstname']?.toString() ?? '';
+      final lname = user['lastname']?.toString() ?? '';
+      final fullName = '$fname $lname'.trim();
+      if (fullName.isNotEmpty) nameCtrl.text = fullName;
+      final mobile = user['mobile']?.toString() ?? '';
+      if (mobile.isNotEmpty) phoneCtrl.text = mobile;
+    }
+
+    bool placing = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            top: 20,
+            left: 20,
+            right: 20,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Confirm Dining Order', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              // Order mode chips
+              Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('Dine-In'),
+                    selected: mode == 'dine_in',
+                    onSelected: (sel) {
+                      if (sel) setModalState(() => mode = 'dine_in');
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('Room Service'),
+                    selected: mode == 'room_service',
+                    onSelected: (sel) {
+                      if (sel) setModalState(() => mode = 'room_service');
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: const Text('Takeaway'),
+                    selected: mode == 'takeaway',
+                    onSelected: (sel) {
+                      if (sel) setModalState(() => mode = 'takeaway');
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Guest Full Name *', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Mobile Number *', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: tableCtrl,
+                decoration: InputDecoration(
+                  labelText: mode == 'room_service' ? 'Room Number' : 'Table Number (Optional)',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: placing
+                      ? null
+                      : () async {
+                          if (nameCtrl.text.trim().isEmpty || phoneCtrl.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please enter name and phone')),
+                            );
+                            return;
+                          }
+                          setModalState(() => placing = true);
+                          try {
+                            final items = _diningCart.entries.map((e) => {'item_id': e.key, 'qty': e.value}).toList();
+                            await context.read<DiscoveryProvider>().placeRestaurantOrder(
+                              outletId: widget.outletId,
+                              items: items,
+                              guestName: nameCtrl.text.trim(),
+                              guestMobile: phoneCtrl.text.trim(),
+                              mode: mode,
+                              roomNo: mode == 'room_service' ? tableCtrl.text.trim() : null,
+                            );
+                            if (mounted) {
+                              Navigator.pop(ctx);
+                              setState(() => _diningCart.clear());
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Order placed successfully! Sent to kitchen display (KDS).'),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            setModalState(() => placing = false);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+                              );
+                            }
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  child: placing
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Text('SUBMIT ORDER TO KITCHEN', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

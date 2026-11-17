@@ -77,6 +77,15 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::get('check', 'check');
     });
 
+    // Phase 5: Dining Table Reservations & Orders
+    Route::controller(\App\Http\Controllers\Api\User\DiningBookingController::class)->group(function () {
+        Route::post('dining/{outletId}/table-reservations', 'bookTable');
+        Route::get('dining-reservations', 'myReservations');
+        Route::post('dining-reservations/{id}/cancel', 'cancelReservation');
+        Route::post('restaurants/{outletId}/orders', 'placeRestaurantOrder');
+        Route::post('bars/{outletId}/orders', 'placeBarOrder');
+    });
+
     // Payments — REMOVED (gate 2026-11-12): Api\User\PaymentController used
     // App\Models\Payment, which does not exist (no model, no payments table),
     // so every route under /payments 500d. No caller in either app.
