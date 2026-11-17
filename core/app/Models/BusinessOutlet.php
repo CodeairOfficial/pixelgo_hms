@@ -26,6 +26,8 @@ class BusinessOutlet extends Model
         'phone',
         'gst_number',
         'pan_number',
+        'upi_id',
+        'upi_name',
         'address',
         'city',
         'state',

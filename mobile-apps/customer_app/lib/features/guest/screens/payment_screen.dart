@@ -23,6 +23,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _isProcessing = false;
   List<dynamic> _methods = [];
   List<dynamic> _vendorGateways = [];
+  String _upiId = '';
+  String _upiName = '';
   String? _selectedMethod;
   bool _isVendorMethod = false;
   File? _paymentProof;
@@ -40,6 +42,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         setState(() {
           _methods = res['methods'] ?? [];
           _vendorGateways = res['vendor_gateways'] ?? [];
+          // Phase 1 defect (f): the server returns the outlet UPI id
+          // as its own top-level field. Never read credentials (the
+          // server never sends them); never launch with an empty payee.
+          _upiId = (res['upi_id'] ?? '').toString();
+          _upiName = (res['upi_name'] ?? '').toString();
           _loading = false;
         });
       }
@@ -60,6 +67,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Future<void> _launchUPI(String upiId, String merchantName, String amount) async {
+    if (upiId.trim().isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('UPI ID is not available for this booking. Please pay by Razorpay or ask the hotel.')),
+        );
+      }
+      return;
+    }
     final uri = Uri.parse('upi://pay?pa=$upiId&pn=$merchantName&am=$amount&cu=INR');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
@@ -299,7 +314,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ),
                   trailing: gwName == 'upi' && _selectedMethod == gwName
                       ? TextButton(
-                          onPressed: () => _launchUPI(gw['credentials']['upi_id'] ?? '', gw['credentials']['merchant_name'] ?? '', widget.bookingData['totalAmount'].toString()),
+                          onPressed: () => _launchUPI(_upiId, _upiName, widget.bookingData['totalAmount'].toString()),
                           child: const Text('Pay via App'),
                         )
                       : null,

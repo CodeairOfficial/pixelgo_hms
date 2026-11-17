@@ -43,10 +43,39 @@ class PaymentController extends Controller
 
         $notify[] = 'Payment Methods';
 
+        // Phase 1 defect (f): the guest app read gw['credentials']
+        // ['upi_id'], but this endpoint never sends credentials, so the
+        // Pay via App button launched a UPI intent with an empty payee.
+        // Return the UPI id as its own top-level field instead — never
+        // credentials. Outlet first (franchisee payee per outlet),
+        // owner fallback; no silent pixelgo@upi fallback here.
+        $upiId = null;
+        $upiName = null;
+        $upiOutletId = \App\Services\RazorpayVerifyService::outletIdForBooking($booking);
+        $upiOwner = Owner::find($booking->owner_id);
+        if ($upiOutletId) {
+            $upiOutlet = \App\Models\BusinessOutlet::find($upiOutletId);
+            if ($upiOutlet && $upiOutlet->upi_id) {
+                $upiId = $upiOutlet->upi_id;
+                $upiName = $upiOutlet->upi_name;
+                if ($upiOutlet->owner_id) {
+                    $upiOwner = Owner::find($upiOutlet->owner_id) ?: $upiOwner;
+                }
+            }
+        }
+        if (!$upiId && $upiOwner) {
+            $upiId = $upiOwner->upi_id ?: null;
+            $upiName = $upiOwner->upi_name ?: null;
+        }
+
         return responseSuccess('payment_methods', $notify, [
             'booking' => $booking,
             'methods' => $gatewayCurrency,
             'vendor_gateways' => $vendorGateways,
+            'upi_id' => $upiId,
+            'upi_name' => $upiName,
+            'outlet_id' => $upiOutletId,
+            'upi_payee_owner_id' => $upiOwner?->id,
             'image_path' => getFilePath('gateway')
         ]);
     }

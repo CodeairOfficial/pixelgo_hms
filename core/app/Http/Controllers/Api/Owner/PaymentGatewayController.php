@@ -106,6 +106,40 @@ class PaymentGatewayController extends Controller
     }
 
     /**
+     * Phase 1 defect (g): business_outlets.upi_id / upi_name columns
+     * existed but no controller ever wrote them, so per-outlet UPI
+     * needed a direct database edit. The outlet owner (or its parent
+     * owner) sets the outlet's own UPI payee here; Bar/POS QR and the
+     * guest methods() endpoint read outlet first, owner second.
+     * A franchisee sets its own outlet's UPI; the brand cannot set a
+     * franchisee outlet's payee.
+     */
+    public function updateOutletUpi(Request $request)
+    {
+        $request->validate([
+            'outlet_id' => 'required|integer|exists:business_outlets,id',
+            'upi_id' => 'required|string|max:100|regex:/^[a-zA-Z0-9._\-]{2,}@[a-zA-Z]{2,}$/',
+            'upi_name' => 'nullable|string|max:100',
+        ]);
+
+        $owner = auth()->user();
+        $outlet = \App\Models\BusinessOutlet::findOrFail($request->outlet_id);
+        $ownerId = $owner->parent_id > 0 ? $owner->parent_id : $owner->id;
+        if ((int) $outlet->owner_id !== (int) $owner->id && (int) $outlet->owner_id !== (int) $ownerId) {
+            return response()->json(['error' => 'This outlet does not belong to your account.'], 403);
+        }
+
+        $outlet->upi_id = $request->upi_id;
+        $outlet->upi_name = $request->upi_name;
+        $outlet->save();
+
+        return responseSuccess('outlet_upi_updated',
+            ['Outlet UPI ID updated successfully.'],
+            ['outlet_id' => $outlet->id, 'upi_id' => $outlet->upi_id, 'upi_name' => $outlet->upi_name]
+        );
+    }
+
+    /**
      * Razorpay KYC / Route linked-account status for the authenticated vendor.
      *
      * Architectural note: this endpoint exposes ONLY the vendor's linked-

@@ -243,6 +243,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
     Route::controller(\App\Http\Controllers\Api\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->middleware('check.permission:settings.edit,finance.view')->group(function () {
         Route::get('', 'index');
         Route::post('update', 'update');
+        Route::post('outlet-upi', 'updateOutletUpi');
         Route::get('kyc', 'kycStatus');
         Route::post('kyc', 'kycSubmit');
     });
