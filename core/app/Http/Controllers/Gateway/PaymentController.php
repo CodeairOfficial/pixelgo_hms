@@ -146,6 +146,11 @@ class PaymentController extends Controller
                 $paymentLog->gateway_name = $gateway;
                 $paymentLog->transaction_id = $transactionId;
                 $paymentLog->status = 'completed';
+                // Phase 5: the payment went through this vendor gateway
+                // row, so a later refund runs against the vendor keys.
+                if (\Illuminate\Support\Facades\Schema::hasColumn('payment_logs', 'owner_payment_gateway_id')) {
+                    $paymentLog->owner_payment_gateway_id = $vendorGateway->id;
+                }
                 $paymentLog->save();
 
                 $booking->paid_amount += $amount;

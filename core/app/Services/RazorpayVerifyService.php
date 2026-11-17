@@ -396,7 +396,13 @@ class RazorpayVerifyService
             ->where('status', Status::PAYMENT_SUCCESS)
             ->latest()->first();
         if (!$deposit) {
-            return null;
+            // Phase 5: native-app Razorpay payments (razorpayInit /
+            // razorpayVerify) never create a Deposit — they write a
+            // PaymentLog. A booking paid through the vendor's OWN
+            // gateway refunds against the vendor keys, resolved from
+            // that log. Platform native-path bookings still return
+            // null here (pre-existing gap, out of scope for Phase 5).
+            return app(VendorGatewayService::class)->refundViaVendorGateway($booking, $amount);
         }
         $detail = $this->depositDetailArray($deposit);
         $paymentId = (string) ($detail['payment_id'] ?? '');

@@ -81,10 +81,29 @@ class PaymentController extends Controller
             $upiQrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($upiUri);
         }
 
+        // Phase 5: a vendor-owned Razorpay gateway, when active with an
+        // active subscription, is the merchant of record for this
+        // booking — the guest app shows the vendor business name on
+        // checkout instead of the platform name.
+        $vendorGateway = null;
+        $vendorOwner = Owner::find($booking->owner_id);
+        if ($vendorOwner) {
+            $vg = \App\Services\VendorGatewayService::vendorRazorpayGateway($vendorOwner);
+            if ($vg && \App\Services\VendorGatewayService::subscriptionActive($vendorOwner)) {
+                $vendorGateway = [
+                    'gateway' => 'razorpay',
+                    'vendor_owned' => true,
+                    'merchant_name' => \App\Services\VendorGatewayService::merchantName($vendorOwner),
+                    'gateway_id' => $vg->id,
+                ];
+            }
+        }
+
         return responseSuccess('payment_methods', $notify, [
             'booking' => $booking,
             'methods' => $gatewayCurrency,
             'vendor_gateways' => $vendorGateways,
+            'vendor_gateway' => $vendorGateway,
             'upi_id' => $upiId,
             'upi_name' => $upiName,
             'upi_uri' => $upiUri,
@@ -287,6 +306,61 @@ class PaymentController extends Controller
         $key    = config('razorpay.key', env('RAZORPAY_KEY'));
         $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
 
+        $vendor = Owner::find($booking->owner_id);
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        $vendorService = app(\App\Services\VendorGatewayService::class);
+
+        // Phase 5: vendor-owned gateway first. When the vendor linked
+        // their OWN Razorpay account (and holds an active subscription,
+        // the commission model for money that never touches the
+        // platform account), the order is created against the vendor
+        // keys with NO transfers — the full amount lands in the vendor
+        // account. A failure here never kills checkout: it falls back
+        // to the platform gateway (Option 3) with a clear message.
+        $fallbackToPlatform = false;
+        $fallbackMessage = null;
+        $vendorGateway = $vendor ? \App\Services\VendorGatewayService::vendorRazorpayGateway($vendor) : null;
+        if ($vendor && $vendorGateway && \App\Services\VendorGatewayService::subscriptionActive($vendor)) {
+            try {
+                $credentials = (array) ($vendorGateway->credentials ?? []);
+                $order = $vendorService->createVendorOrder($vendorGateway, [
+                    'receipt'  => 'b_' . $booking->id . '_' . substr((string) now()->timestamp, -8),
+                    'amount'   => (int) round($amount * 100),
+                    'currency' => 'INR',
+                    'notes'    => [
+                        'booking_id'     => $booking->id,
+                        'booking_number' => $booking->booking_number,
+                        'user_id'        => $user->id,
+                    ],
+                ]);
+                return responseSuccess('razorpay_initiated', ['Razorpay order created'], [
+                    'razorpay' => [
+                        'order_id'       => is_array($order) ? ($order['id'] ?? '') : ($order->id ?? ''),
+                        'amount'         => $amount,
+                        'amount_paise'   => (int) round($amount * 100),
+                        'currency'       => 'INR',
+                        'key'            => (string) ($credentials['key_id'] ?? $credentials['key'] ?? ''),
+                        'vendor_gateway' => true,
+                        'gateway_id'     => $vendorGateway->id,
+                        'merchant_name'  => \App\Services\VendorGatewayService::merchantName($vendor),
+                        'split_attached' => false,
+                        'fallback_triggered' => false,
+                        'fallback_to_platform' => false,
+                        'platform_fee'   => 0.0,
+                        'vendor_amount'  => $amount,
+                        'vendor_linked'  => true,
+                        'description'    => 'Booking ' . ($booking->booking_number ?? $booking->id),
+                    ],
+                ]);
+            } catch (\App\Services\RazorpayVerifyException $e) {
+                \Illuminate\Support\Facades\Log::warning('Vendor-owned gateway failed, falling back to platform gateway', [
+                    'booking_id' => $booking->id, 'owner_id' => $vendor->id, 'error' => $e->getMessage(),
+                ]);
+                $fallbackToPlatform = true;
+                $fallbackMessage = 'The hotel payment gateway is unavailable, so this payment uses the platform gateway.';
+            }
+        }
+
         if (!$key || !$secret) {
             return responseError('validation_error', ['Razorpay is not configured by the platform admin.']);
         }
@@ -299,8 +373,6 @@ class PaymentController extends Controller
             // rule: a rejected split fails loudly with no order created
             // — never a silent non-split order that strands the
             // vendor's share in PixelGo's account.
-            $vendor = Owner::find($booking->owner_id);
-            $verify = app(\App\Services\RazorpayVerifyService::class);
             $splitResult = $verify->createOrderWithSplit([
                 'receipt'  => 'b_' . $booking->id . '_' . substr((string) now()->timestamp, -8),
                 'amount'   => (int) round($amount * 100),
@@ -325,8 +397,11 @@ class PaymentController extends Controller
                     'amount_paise'   => (int) round($amount * 100),
                     'currency'       => 'INR',
                     'key'            => $key,
+                    'vendor_gateway' => false,
                     'split_attached' => $splitAttached,
                     'fallback_triggered' => $fallbackTriggered,
+                    'fallback_to_platform' => $fallbackToPlatform,
+                    'fallback_message' => $fallbackMessage,
                     'platform_fee'   => $platformFee,
                     'vendor_amount'  => $vendorAmount,
                     'vendor_linked'  => $vendor && $vendor->razorpay_account_id ? true : false,
@@ -334,7 +409,8 @@ class PaymentController extends Controller
                 ],
             ]);
         } catch (\Throwable $e) {
-            return responseError('validation_error', [$e->getMessage()]);
+            return responseError('validation_error', [$e->getMessage()],
+                $fallbackToPlatform ? ['fallback_to_platform' => true, 'fallback_message' => $fallbackMessage] : null);
         }
     }
 
@@ -376,6 +452,24 @@ class PaymentController extends Controller
             return responseError('validation_error', ['This payment has already been processed'], 422);
         }
 
+        // Phase 5: the payment is verified against the keys that
+        // created its order — the vendor's own keys for a vendor
+        // gateway order, the platform keys otherwise. The order is
+        // looked up in the vendor account first; a signature made
+        // under the vendor keys can only verify there.
+        $resolved = ['api' => null, 'gateway' => null];
+        $vendor = Owner::find($booking->owner_id);
+        if ($vendor) {
+            try {
+                $resolved = app(\App\Services\VendorGatewayService::class)->resolveApiForOrder($request->razorpay_order_id, $vendor);
+            } catch (\App\Services\RazorpayVerifyException $e) {
+                // No account knows this order (or no keys are
+                // configured): confirmPayment below throws the same
+                // as before, as a 422, instead of a 500 here.
+                $resolved = ['api' => null, 'gateway' => null];
+            }
+        }
+
         try {
             $confirmed = $verify->confirmPayment(
                 $request->razorpay_order_id,
@@ -383,13 +477,16 @@ class PaymentController extends Controller
                 $request->razorpay_signature,
                 (int) round($due * 100),
                 ['b_' . $booking->id . '_'],
+                null,
+                $resolved['api'],
             );
         } catch (\App\Services\RazorpayVerifyException $e) {
             return responseError('validation_error', [$e->getMessage()], 422);
         }
 
         $log = null;
-        \Illuminate\Support\Facades\DB::transaction(function () use ($booking, $confirmed, &$log) {
+        $vendorGatewayId = $resolved['gateway']?->id;
+        \Illuminate\Support\Facades\DB::transaction(function () use ($booking, $confirmed, &$log, $vendorGatewayId) {
             $log = new PaymentLog();
             $log->booking_id     = $booking->id;
             $log->amount         = $confirmed['amount'];
@@ -397,6 +494,11 @@ class PaymentController extends Controller
             $log->gateway_name   = 'razorpay';
             $log->transaction_id = $confirmed['payment_id'];
             $log->status         = 'completed';
+            // Phase 5: which vendor gateway row this payment went
+            // through, so a later refund runs against the vendor keys.
+            if ($vendorGatewayId && \Illuminate\Support\Facades\Schema::hasColumn('payment_logs', 'owner_payment_gateway_id')) {
+                $log->owner_payment_gateway_id = $vendorGatewayId;
+            }
             $log->save();
 
             $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
