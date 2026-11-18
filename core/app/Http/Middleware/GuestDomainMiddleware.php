@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use App\Models\VendorWebsite;
 use App\Services\VendorContext;
 
@@ -58,6 +59,15 @@ class GuestDomainMiddleware
         if ($website) {
             // Set Vendor Context
             $this->vendorContext->setContext($website);
+
+            // Same root fix as TenantCustomDomainMiddleware (Group 10):
+            // route('vendor.*') generation needs {subdomain}, which a
+            // non-domain-grouped web.php request never supplies — without
+            // this, every vendor link in the rendered page 500d with
+            // "Missing required parameter: subdomain" (e.g. /offers).
+            if ($website->subdomain) {
+                URL::defaults(['subdomain' => $website->subdomain]);
+            }
             
             // Enforce Unified Ultra-Luxury Gold Theme as default for all vendor websites
             session()->put('template', 'vendor-sites');

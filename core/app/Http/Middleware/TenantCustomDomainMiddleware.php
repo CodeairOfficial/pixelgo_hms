@@ -103,6 +103,14 @@ class TenantCustomDomainMiddleware
         // Set Vendor Context
         $this->vendorContext->setContext($vendorWebsite);
 
+        // Same root fix as the subdomain branch above (Group 10): a
+        // custom-domain request has no {subdomain} in its route params,
+        // so without this every route('vendor.*') call in the rendered
+        // page 500d with "Missing required parameter: subdomain".
+        if ($vendorWebsite->subdomain) {
+            URL::defaults(['subdomain' => $vendorWebsite->subdomain]);
+        }
+
         // Share core data with all views
         View::share('currentWebsite', $vendorWebsite);
         View::share('vendorWebsite', $vendorWebsite);
