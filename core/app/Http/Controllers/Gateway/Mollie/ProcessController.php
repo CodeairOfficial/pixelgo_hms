@@ -47,13 +47,25 @@ class ProcessController extends Controller
 
     public function ipn()
     {
-        $depositId = decrypt($_GET['deposit_id']);
+        if (empty($_GET['deposit_id'])) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
+
+        try {
+            $depositId = decrypt($_GET['deposit_id']);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
 
         if ($depositId ==  null) {
             return to_route('home');
         }
 
         $deposit = Deposit::where('id', $depositId)->where('status', Status::PAYMENT_INITIATE)->first();
+
+        if (!$deposit) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
 
         $paymentId = $deposit->btc_wallet;
 

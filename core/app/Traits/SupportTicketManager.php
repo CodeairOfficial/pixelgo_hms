@@ -370,7 +370,15 @@ trait SupportTicketManager
 
     public function ticketDownload($attachmentId)
     {
-        $attachment = SupportAttachment::find(decrypt($attachmentId));
+        try {
+            $attachment = SupportAttachment::find(decrypt($attachmentId));
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            if ($this->apiRequest) {
+                $notify[] = 'Ticket not found';
+                return responseError('ticket_not_found', $notify)->setStatusCode(404);
+            }
+            abort(404);
+        }
         if (!$attachment) {
             if ($this->apiRequest) {
                 $notify[] = 'Attachment not found';
