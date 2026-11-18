@@ -20,7 +20,14 @@ class RateLimitMiddleware
         $ip = $request->ip() ?: '127.0.0.1';
         $user = $request->user();
         $userId = $user ? ($user->id ?? null) : null;
-        
+
+        // A5/T2: login and password-reset pages are safe GETs — only POST
+        // submissions count against the auth throttle, so loading the
+        // login form can never 429 it.
+        if ($request->isMethodSafe() && (str_contains($path, 'login') || str_contains($path, 'auth') || str_contains($path, 'password') || str_contains($path, 'reset'))) {
+            return $next($request);
+        }
+
         $limits = $this->getRateLimits($path);
         
         foreach ($limits as $limitKey => $limitConfig) {
@@ -30,7 +37,7 @@ class RateLimitMiddleware
             
             if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
                 $retryAfter = RateLimiter::availableIn($key);
-                return $this->buildRateLimitResponse($limitKey, $maxAttempts, $limitConfig['decayMinutes'], $retryAfter);
+                return $this->buildRateLimitResponse($request, $limitKey, $maxAttempts, $limitConfig['decayMinutes'], $retryAfter);
             }
 
             RateLimiter::hit($key, $decaySeconds);
@@ -112,15 +119,20 @@ class RateLimitMiddleware
     }
 
     /**
-     * Build rate limit response.
+     * Build rate limit response. Web requests get the friendly 429 page
+     * (resources/views/errors/429.blade.php); API/JSON requests keep JSON.
      */
-    protected function buildRateLimitResponse(string $limitKey, int $maxAttempts, int $decayMinutes, int $retryAfter = 60): Response
+    protected function buildRateLimitResponse(Request $request, string $limitKey, int $maxAttempts, int $decayMinutes, int $retryAfter = 60): Response
     {
-        $response = response()->json([
-            'message' => 'Too Many Attempts',
-            'retry_after' => $retryAfter,
-        ], 429);
-        
+        if (! $request->expectsJson() && ! $request->is('api/*')) {
+            $response = response()->view('errors.429', ['retryAfter' => $retryAfter], 429);
+        } else {
+            $response = response()->json([
+                'message' => 'Too Many Attempts',
+                'retry_after' => $retryAfter,
+            ], 429);
+        }
+
         $response->headers->set('Retry-After', (string)$retryAfter);
         $response->headers->set('X-RateLimit-Limit', (string)$maxAttempts);
 
