@@ -17,8 +17,10 @@ use Illuminate\Support\Facades\Log;
  *
  * Idempotency: every payout carries X-Payout-Idempotency = the payout
  * row's reference_id (vp_<id>), reused on every retry of that row.
- * Never retry a still-processing payout with a fresh key — the service
- * itself never retries; callers reuse the same row/key.
+ * Enforced by guardRowPayout(): a row that already has a live payout
+ * (queued/processing/processed) is never POSTed again, and a key that
+ * is not the row's reference_id is refused. A failed send (no pout_…
+ * exists) may be retried with the SAME key, never a fresh one.
  */
 class RazorpayXPayoutService
 {
@@ -82,6 +84,7 @@ class RazorpayXPayoutService
     {
         $this->validatePayoutPayload($payload);
         $this->validateIdempotencyKey($idempotencyKey);
+        $this->guardRowPayout($row, $idempotencyKey);
         return $this->sendPayout($payload, $idempotencyKey, $row);
     }
 
@@ -94,6 +97,7 @@ class RazorpayXPayoutService
     {
         $this->validatePayoutPayload($payload);
         $this->validateIdempotencyKey($idempotencyKey);
+        $this->guardRowPayout($row, $idempotencyKey);
         if (empty($payload['fund_account']['contact']) || empty($payload['fund_account']['bank_account'])) {
             throw new RazorpayXPayoutException('Composite payout needs fund_account.contact and fund_account.bank_account.');
         }
@@ -190,7 +194,11 @@ class RazorpayXPayoutService
         }
 
         $payout->status = $status;
-        $payout->payout_id = $remote['id'] ?? $payout->payout_id;
+        // A row's payout_id never changes once set — a late or duplicate
+        // remote body must not adopt a second pout_… id.
+        if (empty($payout->payout_id)) {
+            $payout->payout_id = $remote['id'] ?? null;
+        }
         $payout->fund_account_id = $remote['fund_account_id'] ?? $payout->fund_account_id;
         if (!empty($remote['utr'])) {
             $payout->utr = $remote['utr'];
@@ -286,6 +294,26 @@ class RazorpayXPayoutService
         $narration = (string) ($payload['narration'] ?? '');
         if (strlen($narration) > self::MAX_NARRATION || preg_match('/[^A-Za-z0-9 ]/', $narration)) {
             throw new RazorpayXPayoutException('Payout narration must be 30 characters or fewer, letters/digits/spaces only.');
+        }
+    }
+
+    /**
+     * Row-level double-pay guard. A row that already has a live payout
+     * (queued/processing/processed) is never POSTed again — the caller
+     * should fetch that payout's status instead. The idempotency key
+     * must always be the row's own reference_id. Rows with no payout
+     * yet (pending, or send_failed after a failed attempt) pass.
+     */
+    private function guardRowPayout(?VendorPayout $row, string $idempotencyKey): void
+    {
+        if ($row === null) {
+            return;
+        }
+        if ($idempotencyKey !== $row->referenceId()) {
+            throw new RazorpayXPayoutException('Idempotency key must be the payout row reference_id (' . $row->referenceId() . ').');
+        }
+        if (!empty($row->payout_id) && in_array($row->status, [VendorPayout::STATUS_QUEUED, VendorPayout::STATUS_PROCESSING, VendorPayout::STATUS_PROCESSED], true)) {
+            throw new RazorpayXPayoutException('Payout ' . $row->payout_id . ' already exists for this row; fetch its status instead of creating another payout.');
         }
     }
 
