@@ -92,6 +92,21 @@ class VendorPayout extends Model
         return in_array($this->status, self::TERMINAL_STATUSES, true);
     }
 
+    /** Admin list badge, same pattern as Deposit::statusBadge. */
+    public function statusBadge(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return new \Illuminate\Database\Eloquent\Casts\Attribute(function () {
+            $class = match ($this->status) {
+                self::STATUS_PROCESSED => 'badge--success',
+                self::STATUS_FAILED, self::STATUS_REVERSED => 'badge--danger',
+                self::STATUS_SEND_FAILED, self::STATUS_MANUAL_REVIEW, self::STATUS_QUEUED => 'badge--warning',
+                self::STATUS_PROCESSING => 'badge--info',
+                default => 'badge--dark',
+            };
+            return '<span class="badge ' . $class . '">' . ucfirst(str_replace('_', ' ', $this->status)) . '</span>';
+        });
+    }
+
     public function transfer()
     {
         return $this->belongsTo(RazorpayTransfer::class, 'razorpay_transfer_id');
