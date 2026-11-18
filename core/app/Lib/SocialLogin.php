@@ -32,7 +32,11 @@ class SocialLogin
     private function configuration()
     {
         $provider      = $this->provider;
-        $configuration = gs('socialite_credentials')->$provider;
+        $credentials   = gs('socialite_credentials');
+        if (!$credentials || !isset($credentials->$provider)) {
+            abort(404);
+        }
+        $configuration = $credentials->$provider;
         $provider    = $this->fromApi && $provider == 'linkedin' ? 'linkedin-openid' : $provider;
 
         Config::set('services.' . $provider, [

@@ -339,7 +339,12 @@ class AdminController extends Controller
 
     public function downloadAttachment($fileHash)
     {
-        $filePath = decrypt($fileHash);
+        try {
+            $filePath = decrypt($fileHash);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            $notify[] = 'Ticket not found';
+            return responseError('ticket_not_found', $notify)->setStatusCode(404);
+        }
         $extension = pathinfo($filePath, PATHINFO_EXTENSION);
         $title = slug(gs('site_name')).'- attachments.'.$extension;
         try {

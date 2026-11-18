@@ -54,14 +54,26 @@ class ProcessController extends Controller
 
     public function ipn()
     {
+        if (empty($_GET['token-id']) || empty($_GET['trx'])) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
+
         $tokenId = $_GET['token-id'];
-        $track = decrypt($_GET['trx']);
+        try {
+            $track = decrypt($_GET['trx']);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
 
         if (!$track) {
             $track = Session::get('Track');
         }
 
         $deposit = Deposit::where('trx', $track)->orderBy('id', 'DESC')->first();
+
+        if (!$deposit) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
 
         if ($deposit->status == Status::PAYMENT_SUCCESS) {
             $notify[] = ['error', 'Invalid request.'];

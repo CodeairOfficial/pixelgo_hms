@@ -530,6 +530,12 @@ class ManageOwnersController extends Controller
 
     public function countBySegment($methodName)
     {
+        // Segments the admin notification UI can request (Owner::notifyToOwner keys).
+        $allowedSegments = ['allOwners', 'selectedOwners', 'withBalance', 'emptyBalanceOwners', 'twoFaDisableOwners', 'twoFaEnableOwners', 'hasDepositedOwners', 'notDepositedOwners', 'pendingDepositedOwners', 'rejectedDepositedOwners', 'topDepositedOwners', 'hasWithdrawOwners', 'pendingWithdrawOwners', 'rejectedWithdrawOwners', 'pendingTicketOwner', 'answerTicketOwner', 'closedTicketOwner', 'notLoginOwners'];
+        if (!in_array($methodName, $allowedSegments, true)) {
+            abort(404);
+        }
+
         return Owner::owner()->active()->$methodName()->count();
     }
 

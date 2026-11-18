@@ -399,6 +399,15 @@ class ManageUsersController extends Controller
 
     public function countBySegment($methodName)
     {
+        // Segments the admin notification UI can request (User::notifyToUser keys).
+        // kycUnverified/kycVerified/kycPending are excluded: no working scope
+        // exists for them (kycVerified references undefined Status::KYC_VERIFIED;
+        // the other two have no scope at all).
+        $allowedSegments = ['allUsers', 'selectedUsers', 'withBalance', 'emptyBalanceUsers', 'twoFaDisableUsers', 'twoFaEnableUsers', 'hasDepositedUsers', 'notDepositedUsers', 'pendingDepositedUsers', 'rejectedDepositedUsers', 'topDepositedUsers', 'hasWithdrawUsers', 'pendingWithdrawUsers', 'rejectedWithdrawUsers', 'pendingTicketUser', 'answerTicketUser', 'closedTicketUser', 'notLoginUsers'];
+        if (!in_array($methodName, $allowedSegments, true)) {
+            abort(404);
+        }
+
         return User::active()->$methodName()->count();
     }
 
