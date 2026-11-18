@@ -428,7 +428,7 @@ class VendorPayoutAutopilotTest extends TestCase
             $this->trigger->retryFailedPayout($pending);
             $this->fail('Expected refusal for a non-terminal row');
         } catch (RazorpayXPayoutException $e) {
-            $this->assertStringContainsString('Only a failed or reversed payout', $e->getMessage());
+            $this->assertStringContainsString('Only a failed, reversed or manual-review payout', $e->getMessage());
         }
     }
 

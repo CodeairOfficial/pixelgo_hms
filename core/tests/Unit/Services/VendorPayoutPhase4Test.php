@@ -132,6 +132,20 @@ class VendorPayoutPhase4Test extends TestCase
         return $this->actingAs($this->makeAdmin(), 'admin');
     }
 
+    private function sign(string $rawBody, string $secret): string
+    {
+        return hash_hmac('sha256', $rawBody, $secret);
+    }
+
+    private function postXWebhook(array $payload)
+    {
+        $raw = json_encode($payload);
+        return $this->call('POST', '/webhook/razorpayx', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_RAZORPAY_SIGNATURE' => $this->sign($raw, 'test_x_secret'),
+        ], $raw);
+    }
+
     // ---- Admin list ----
 
     public function test_admin_list_shows_failed_row_and_filters_by_status(): void
@@ -314,6 +328,60 @@ class VendorPayoutPhase4Test extends TestCase
 
         $this->assertSame(0, VendorPayout::where('owner_id', $owner->id)->count());
         Queue::assertNotPushed(ExecuteVendorPayout::class);
+    }
+
+    // ---- End to end (faked RazorpayX HTTP, localhost app) ----
+
+    public function test_e2e_failed_payout_listed_retried_from_admin_then_processed_with_utr(): void
+    {
+        $owner = $this->makeOwner();
+        $transfer = $this->makeTransfer($owner->id, random_int(900000, 999999));
+        $failed = $this->makeRow($owner->id, 900.0, 'failed', 'pout_failed_e2e4');
+        $failed->razorpay_transfer_id = $transfer->id;
+        $failed->save();
+
+        // Failed payout appears in the admin list.
+        $this->asAdmin()->get(route('admin.payouts.list', ['status' => 'failed']))
+            ->assertStatus(200)
+            ->assertSee('pout_failed_e2e4')
+            ->assertSee('Retry Payout');
+
+        // Manual retry from the list: new row, job executes inline
+        // (sync queue locally) against faked RazorpayX -> processing.
+        Http::fake([
+            'api.razorpay.com/v1/payouts' => Http::response([
+                'id' => 'pout_e2e4', 'status' => 'processing',
+                'contact' => ['id' => 'cont_e2e4'], 'fund_account' => ['id' => 'fa_e2e4'],
+            ], 200),
+        ]);
+        $this->asAdmin()->withoutMiddleware(VerifyCsrfToken::class)
+            ->post(route('admin.payouts.retry', $failed->id))
+            ->assertRedirect(route('admin.payouts.list'));
+
+        $retry = VendorPayout::where('retry_of', $failed->id)->first();
+        $this->assertNotNull($retry);
+        $this->payoutIds[] = $retry->id;
+        $this->assertSame('processing', $retry->fresh()->status);
+        $this->assertSame('pout_e2e4', $retry->fresh()->payout_id);
+
+        // RazorpayX webhook moves the retry to processed with a UTR.
+        $this->postXWebhook([
+            'event' => 'payout.processed',
+            'payload' => ['payout' => ['entity' => [
+                'id' => 'pout_e2e4', 'status' => 'processed', 'utr' => 'HDFCN00000000004',
+            ]]],
+        ])->assertStatus(200);
+
+        $retry->refresh();
+        $this->assertSame('processed', $retry->status);
+        $this->assertSame('HDFCN00000000004', $retry->utr);
+        $this->assertNotNull($retry->processed_at);
+
+        // And the retry now shows as processed in the admin list.
+        $this->asAdmin()->get(route('admin.payouts.list', ['status' => 'processed']))
+            ->assertStatus(200)
+            ->assertSee('pout_e2e4')
+            ->assertSee('HDFCN00000000004');
     }
 
     // ---- Loud failure: synchronous terminal failure at creation ----
