@@ -65,18 +65,32 @@ class RazorpayRouteServiceTest extends TestCase
         $transfer->delete();
     }
 
-    public function test_create_order_with_split_throws_when_route_rejected(): void
+    public function test_create_order_with_split_falls_back_to_plain_order_when_route_rejected(): void
     {
-        // A Route rejection must fail loudly: no retry without transfers,
-        // no order, no money collected (fail-loud fix, f584f3839). The old
-        // silent-fallback behaviour this test used to pin is gone.
+        // RazorpayX Phase 2a: Route disabled on the merchant means the
+        // split order is rejected — checkout must NOT fail. The order
+        // is retried once as a plain order (no transfers), and the
+        // split row is still recorded (pending, transfer_id null) for
+        // the payout autopilot. Platform fee first: 10% of Rs 1000
+        // = Rs 100, vendor share Rs 900.
+        RazorpayTransfer::where('booking_id', 9992)->delete();
+
+        $calls = 0;
         $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
-        $mockOrderApi->expects($this->once())
+        $mockOrderApi->expects($this->exactly(2))
             ->method('create')
-            ->with($this->callback(function ($params) {
-                return isset($params['transfers']);
-            }))
-            ->willThrowException(new \Exception('Route transfers cannot be processed for this account.'));
+            ->willReturnCallback(function ($params) use (&$calls) {
+                $calls++;
+                if ($calls === 1) {
+                    $this->assertArrayHasKey('transfers', $params);
+                    $this->assertSame('acc_disabled_route', $params['transfers'][0]['account']);
+                    $this->assertSame(90000, $params['transfers'][0]['amount']);
+                    throw new \Exception('Route transfers cannot be processed for this account.');
+                }
+                $this->assertArrayNotHasKey('transfers', $params);
+                $this->assertSame(1, $params['payment_capture']);
+                return ['id' => 'order_plain_9992', 'amount' => 100000, 'currency' => 'INR'];
+            });
 
         $mockApi = $this->createMock(RazorpayApi::class);
         $mockApi->order = $mockOrderApi;
@@ -85,17 +99,115 @@ class RazorpayRouteServiceTest extends TestCase
         $vendor->id = 9992;
         $vendor->razorpay_account_id = 'acc_disabled_route';
 
-        $this->expectException(RazorpayVerifyException::class);
-        $this->expectExceptionMessage('Razorpay split failed for this vendor. Payment was not collected.');
-
-        $this->service->createOrderWithSplit([
+        $result = $this->service->createOrderWithSplit([
             'receipt' => 'booking_test_fallback',
             'amount' => 100000,
             'currency' => 'INR',
         ], $vendor, 1000.0, 9992, $mockApi);
 
-        // No transfer row may exist: no order was created and no money moved.
-        $this->assertNull(RazorpayTransfer::where('booking_id', 9992)->latest()->first());
+        $this->assertFalse($result['split_attached']);
+        $this->assertTrue($result['fallback_triggered']);
+        $this->assertEquals('order_plain_9992', $result['order_id']);
+        $this->assertEquals(900.0, $result['vendor_amount']);
+        $this->assertEquals(100.0, $result['platform_fee']);
+
+        $transfer = RazorpayTransfer::where('booking_id', 9992)->latest()->first();
+        $this->assertNotNull($transfer);
+        $this->assertEquals('pending', $transfer->status);
+        $this->assertNull($transfer->transfer_id);
+        $this->assertEquals(900.0, (float) $transfer->amount);
+        $this->assertEquals(100.0, (float) $transfer->platform_fee_retained);
+
+        $transfer->delete();
+    }
+
+    public function test_franchise_split_falls_back_to_plain_order_with_two_pending_rows(): void
+    {
+        // Rs 1000 payable: platform fee 10% = 100, vendor amount 900,
+        // brand 20% of 900 = 180, franchisee 720. Route rejected ->
+        // plain order, both split rows recorded pending for payouts.
+        $setup = $this->makeFranchiseSetup(9205);
+        [$brand, $franchisee, $outlet, $agreement] = $setup;
+
+        $calls = 0;
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->exactly(2))
+            ->method('create')
+            ->willReturnCallback(function ($params) use (&$calls, $franchisee, $brand) {
+                $calls++;
+                if ($calls === 1) {
+                    $this->assertCount(2, $params['transfers']);
+                    $this->assertSame($franchisee->razorpay_account_id, $params['transfers'][0]['account']);
+                    $this->assertSame(72000, $params['transfers'][0]['amount']);
+                    $this->assertSame($brand->razorpay_account_id, $params['transfers'][1]['account']);
+                    $this->assertSame(18000, $params['transfers'][1]['amount']);
+                    throw new \Exception('Route transfers cannot be processed for this account.');
+                }
+                $this->assertArrayNotHasKey('transfers', $params);
+                return ['id' => 'order_plain_fran_9205', 'amount' => 100000, 'currency' => 'INR'];
+            });
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        try {
+            $result = $this->service->createOrderWithSplit([
+                'receipt' => 'booking_9205_test',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $franchisee, 1000.0, 9205, $mockApi, (int) $outlet->id);
+
+            $this->assertFalse($result['split_attached']);
+            $this->assertTrue($result['fallback_triggered']);
+            $this->assertEquals('order_plain_fran_9205', $result['order_id']);
+            $this->assertEquals(720.0, $result['franchisee_amount']);
+            $this->assertEquals(180.0, $result['brand_amount']);
+
+            $rows = RazorpayTransfer::where('franchise_agreement_id', $agreement->id)->orderBy('id')->get();
+            $this->assertCount(2, $rows);
+            $this->assertEquals('franchisee', $rows[0]->transfer_role);
+            $this->assertEquals(720.0, (float) $rows[0]->amount);
+            $this->assertEquals('pending', $rows[0]->status);
+            $this->assertNull($rows[0]->transfer_id);
+            $this->assertEquals('brand', $rows[1]->transfer_role);
+            $this->assertEquals(180.0, (float) $rows[1]->amount);
+            $this->assertEquals('pending', $rows[1]->status);
+            $this->assertNull($rows[1]->transfer_id);
+        } finally {
+            $this->dropFranchiseSetup($setup);
+        }
+    }
+
+    public function test_plain_order_retry_failure_still_throws_and_records_no_rows(): void
+    {
+        // Both attempts fail (split rejected, then plain order fails):
+        // the error surfaces and no split row is recorded — no order
+        // exists and no money moved.
+        RazorpayTransfer::where('booking_id', 9989)->delete();
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->exactly(2))
+            ->method('create')
+            ->willThrowException(new \Exception('Razorpay unavailable.'));
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $vendor = new Owner();
+        $vendor->id = 9989;
+        $vendor->razorpay_account_id = 'acc_test_vendor_9989';
+
+        try {
+            $this->expectException(\Exception::class);
+            $this->expectExceptionMessage('Razorpay unavailable.');
+            $this->service->createOrderWithSplit([
+                'receipt' => 'booking_test_plain_fail',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $vendor, 1000.0, 9989, $mockApi);
+        } finally {
+            $this->assertNull(RazorpayTransfer::where('booking_id', 9989)->latest()->first());
+        }
     }
 
     public function test_unlinked_vendor_blocks_checkout_and_records_payable_row(): void
