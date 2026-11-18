@@ -554,6 +554,9 @@ class VendorPayoutAutopilotTest extends TestCase
         $retryable = $this->makeRow($owner->id, 900.0, 'send_failed');
         $retryable->attempts = 1;
         $retryable->save();
+        // Phase 4: the poller only re-dispatches send_failed rows
+        // whose last attempt is older than the job backoff (900s).
+        VendorPayout::where('id', $retryable->id)->update(['updated_at' => now()->subMinutes(16)]);
         $exhausted = $this->makeRow($owner->id, 900.0, 'send_failed');
         $exhausted->attempts = 3;
         $exhausted->last_error = 'Connection timed out.';
