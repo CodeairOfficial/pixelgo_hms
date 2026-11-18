@@ -133,9 +133,12 @@ class VendorPayoutTrigger
             'transfer_role' => $failed->transfer_role,
             'amount' => $failed->amount,
             'platform_fee_retained' => $failed->platform_fee_retained,
-            'currency' => $failed->currency,
-            'mode' => $failed->mode,
-            'purpose' => $failed->purpose,
+            'currency' => $failed->currency ?: 'INR',
+            'mode' => $failed->mode ?: 'IMPS',
+            // Fall back to the constants: a model loaded without these
+            // columns set (DB defaults fill them on insert, but the
+            // in-memory copy still reads null) must not insert nulls.
+            'purpose' => $failed->purpose ?: RazorpayXPayoutService::PURPOSE,
             'status' => VendorPayout::STATUS_PENDING,
             'retry_of' => $failed->id,
             'reference_id' => 'vp_tmp_' . uniqid(),

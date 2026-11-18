@@ -50,7 +50,10 @@ class PollStuckPayouts extends Command
                 continue;
             }
             $row->refresh();
-            if ($row->status === VendorPayout::STATUS_PROCESSING && $row->updated_at < now()->subHours(self::STUCK_ALERT_AFTER_HOURS)) {
+            // Age is measured from creation: applyRemoteStatus above
+            // refreshes updated_at on every poll, so updated_at can
+            // never show how long the payout has been stuck.
+            if ($row->status === VendorPayout::STATUS_PROCESSING && $row->created_at < now()->subHours(self::STUCK_ALERT_AFTER_HOURS)) {
                 $this->alertStuck($row, 'Vendor payout #' . $row->id . ' (' . $row->payout_id . ') has been processing for over 72 hours.');
             } elseif ($row->status === VendorPayout::STATUS_QUEUED) {
                 Log::warning('Vendor payout #' . $row->id . ' (' . $row->payout_id . ') is still queued — check the RazorpayX balance / bank downtime.');
