@@ -155,6 +155,7 @@ class VendorPayoutTrigger
 
     private function notifyAdmin(VendorPayout $row, string $title): void
     {
+        Log::error($title);
         try {
             $note = new AdminNotification();
             $note->owner_id = $row->owner_id ?? 0;

@@ -199,9 +199,19 @@ class RazorpayWebhookController extends Controller
         } catch (\Throwable $e) {
             // A trigger failure must never turn a confirmed payment
             // into a 500 (Razorpay would retry and re-mark the
-            // booking); log loudly — the poller surfaces the pending
-            // transfer — and let the webhook succeed.
+            // booking); log loudly + notify — the hourly
+            // payouts:reconcile-missing scan recreates the missing
+            // row (the poller only scans vendor_payouts rows, never
+            // transfers, so it could not surface this).
             Log::error('Vendor payout trigger failed for entity #' . $entityId . ' (' . $entityType . '): ' . $e->getMessage());
+            try {
+                $note = new \App\Models\AdminNotification();
+                $note->owner_id = 0;
+                $note->title = 'Vendor payout trigger failed for entity #' . $entityId . ' (' . $entityType . '): ' . $e->getMessage() . ' — the hourly reconciliation scan will retry it.';
+                $note->save();
+            } catch (\Throwable $notifyError) {
+                Log::warning('Could not queue vendor-payout trigger-failure notification: ' . $notifyError->getMessage());
+            }
         }
     }
 

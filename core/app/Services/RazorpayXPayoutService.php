@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AdminNotification;
 use App\Models\VendorPayout;
 use Illuminate\Support\Facades\Log;
 
@@ -243,6 +244,13 @@ class RazorpayXPayoutService
         }
         if ($row) {
             $this->applyRemoteStatus($row, $response);
+            // Gap (Phase 4): Razorpay can return a terminal failed /
+            // reversed payout synchronously — no webhook will ever
+            // arrive for it, so surface it here, loudly, right now.
+            $row->refresh();
+            if (in_array($row->status, [VendorPayout::STATUS_REVERSED, VendorPayout::STATUS_FAILED], true)) {
+                $this->alertTerminalFailure($row);
+            }
             if (!empty($response['contact']['id'] ?? null)) {
                 $row->contact_id = $response['contact']['id'];
                 $row->save();
@@ -254,6 +262,26 @@ class RazorpayXPayoutService
         }
         $this->audit($row, 'sent', ['reference_id' => $payload['reference_id'] ?? null, 'payout_id' => $response['id'] ?? null]);
         return $response;
+    }
+
+    /**
+     * A payout that lands terminal failed/reversed at creation time
+     * gets no webhook — raise the AdminNotification + error log here.
+     * (applyRemoteStatus must NOT notify: the poller and the webhook
+     * notify on their own paths, and would double-report.)
+     */
+    private function alertTerminalFailure(VendorPayout $row): void
+    {
+        $title = 'Vendor payout ' . $row->status . ': payout #' . $row->id . ' (₹' . $row->amount . ') for owner #' . $row->owner_id . '. ' . ($row->last_error ?? '');
+        Log::error($title);
+        try {
+            $note = new AdminNotification();
+            $note->owner_id = $row->owner_id ?? 0;
+            $note->title = $title;
+            $note->save();
+        } catch (\Throwable $e) {
+            Log::warning('Could not queue payout-failure admin notification: ' . $e->getMessage());
+        }
     }
 
     /** Every payout attempt writes an audit row; never breaks the payout itself. */
