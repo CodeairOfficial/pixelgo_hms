@@ -406,6 +406,11 @@ Route::prefix('privacy')->group(function () {
     Route::get('/my-data', [DpdpController::class, 'myDataDashboard'])->name('dpdp.mydata');
     Route::get('/export', [DpdpController::class, 'exportData'])->name('dpdp.export');
     Route::post('/erasure-request', [DpdpController::class, 'requestErasure'])->name('dpdp.erasure.request');
+    // S3 audit fix: owner data-export file for the vendor app's Privacy
+    // Dashboard — reached only via the short-lived signed URL minted by
+    // POST /api/owner/privacy/export-url (same pattern as the excise
+    // register CSV download).
+    Route::get('/export-file/{owner}', [\App\Http\Controllers\Api\Owner\PrivacyController::class, 'exportFile'])->name('privacy.export.file')->middleware('signed');
     // P4: human-readable Facebook data-deletion instructions (Meta compliance).
     Route::get('/facebook-data-deletion', [FacebookDataDeletionController::class, 'show'])->name('facebook.data-deletion.page');
 });

@@ -590,7 +590,7 @@ class _RestaurantOrdersScreenState extends State<RestaurantOrdersScreen> {
               padding: const EdgeInsets.all(24),
               child: Text(
                 widget.isLive
-                    ? 'No active orders right now.₹nPull down to refresh.'
+                    ? 'No active orders right now.\nPull down to refresh.'
                     : 'No orders yet.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: MistralColors.muted),

@@ -8,7 +8,6 @@ use App\Models\WebhookEvent;
 use App\Models\WebhookDelivery;
 use App\Models\Hotel;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
@@ -100,7 +99,7 @@ class WebhookController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to create webhook');
@@ -167,7 +166,7 @@ class WebhookController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to update webhook');
@@ -205,7 +204,7 @@ class WebhookController extends Controller
      */
     public function destroy($id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to delete webhook');
@@ -234,7 +233,7 @@ class WebhookController extends Controller
      */
     public function test(Request $request, $id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to test webhook');
@@ -275,7 +274,7 @@ class WebhookController extends Controller
      */
     public function retry(Request $request, $id, $eventId)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to retry webhook');
@@ -344,7 +343,7 @@ class WebhookController extends Controller
      */
     public function events(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to view events');
@@ -424,7 +423,7 @@ class WebhookController extends Controller
      */
     public function deliveries(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to view deliveries');

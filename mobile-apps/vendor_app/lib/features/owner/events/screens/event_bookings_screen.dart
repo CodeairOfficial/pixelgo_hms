@@ -16,6 +16,9 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
   List<dynamic> _bookings = [];
   List<dynamic> _venues = [];
   List<dynamic> _packages = [];
+  // Set when the venue/package lookup fails, so the create form can tell
+  // "could not load" apart from "no active venue exists yet".
+  String? _lookupError;
 
   @override
   void initState() {
@@ -24,6 +27,7 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
   }
 
   Future<void> _bootstrap() async {
+    _lookupError = null;
     await Future.wait([_fetchBookings(), _fetchVenues(), _fetchPackages()]);
   }
 
@@ -66,7 +70,9 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
       setState(() {
         _venues = list.where((v) => v['status'] == 1).toList();
       });
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) setState(() => _lookupError = e.toString());
+    }
   }
 
   Future<void> _fetchPackages() async {
@@ -85,10 +91,21 @@ class _EventBookingsScreenState extends State<EventBookingsScreen> {
       setState(() {
         _packages = list.where((p) => p['status'] == 1).toList();
       });
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) setState(() => _lookupError = e.toString());
+    }
   }
 
   void _showCreateBookingForm() {
+    if (_lookupError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not load venues/packages: $_lookupError'),
+          action: SnackBarAction(label: 'Retry', onPressed: _bootstrap),
+        ),
+      );
+      return;
+    }
     if (_venues.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Add at least one active venue first.')),

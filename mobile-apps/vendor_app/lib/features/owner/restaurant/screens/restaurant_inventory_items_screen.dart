@@ -257,7 +257,7 @@ class _RestaurantInventoryItemsScreenState extends State<RestaurantInventoryItem
                 style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text(
-              'Add raw ingredients and consumables you₹nstock — use "Seed from menu" to bootstrap₹nfrom your menu items.',
+              'Add raw ingredients and consumables you\nstock — use "Seed from menu" to bootstrap\nfrom your menu items.',
               textAlign: TextAlign.center,
               style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),

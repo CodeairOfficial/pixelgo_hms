@@ -37,8 +37,8 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
     });
 
     try {
-      final statusRes = await _api.get('/api/owner/night-audit/status');
-      final histRes = await _api.get('/api/owner/night-audit/history');
+      final statusRes = await _api.get('/night-audit/status');
+      final histRes = await _api.get('/night-audit/history');
 
       if (!mounted) return;
 
@@ -221,7 +221,7 @@ class _NightAuditScreenState extends State<NightAuditScreen> {
     setState(() => _isRunning = true);
 
     try {
-      final res = await _api.post('/api/owner/night-audit/run', {
+      final res = await _api.post('/night-audit/run', {
         if (notes.isNotEmpty) 'notes': notes,
       });
 

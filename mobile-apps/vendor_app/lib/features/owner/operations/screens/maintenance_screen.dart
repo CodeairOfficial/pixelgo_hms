@@ -62,6 +62,86 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     }
   }
 
+  void _showCreateForm() {
+    final issueCtrl = TextEditingController();
+    final assetCtrl = TextEditingController();
+    String severity = 'medium';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: 16 + MediaQuery.of(ctx).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('New Maintenance Request', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: issueCtrl,
+                decoration: const InputDecoration(labelText: 'Issue *', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: assetCtrl,
+                decoration: const InputDecoration(labelText: 'Asset (optional)', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: severity,
+                decoration: const InputDecoration(labelText: 'Severity *', border: OutlineInputBorder()),
+                items: const ['low', 'medium', 'high', 'critical']
+                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .toList(),
+                onChanged: (v) => setSheet(() => severity = v ?? 'medium'),
+              ),
+              const SizedBox(height: 16),
+              Row(children: [
+                Expanded(child: TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel'))),
+                const SizedBox(width: 8),
+                Expanded(child: ElevatedButton(
+                  onPressed: () async {
+                    if (issueCtrl.text.trim().isEmpty) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        const SnackBar(content: Text('Issue is required.')),
+                      );
+                      return;
+                    }
+                    try {
+                      await _api.post('/maintenance', {
+                        'issue': issueCtrl.text.trim(),
+                        if (assetCtrl.text.trim().isNotEmpty) 'asset': assetCtrl.text.trim(),
+                        'severity': severity,
+                      });
+                      if (!ctx.mounted) return;
+                      Navigator.pop(ctx);
+                      _fetchRequests(refresh: true);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Maintenance request created.')),
+                      );
+                    } catch (e) {
+                      if (!ctx.mounted) return;
+                      ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Create failed: $e')));
+                    }
+                  },
+                  child: const Text('Create'),
+                )),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Color _getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
       case 'pending': return MistralColors.orange;
@@ -77,7 +157,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
 
     return Scaffold(
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: _showCreateForm,
         child: const Icon(Icons.add),
       ),
       body: Padding(

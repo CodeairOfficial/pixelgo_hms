@@ -53,6 +53,21 @@ class AuthProvider with ChangeNotifier {
         await _storage.delete(key: 'staff_user');
         _role = UserRole.none;
       }
+    } else if (_role == UserRole.owner) {
+      // S3 audit fix (O-03): owner sessions were never server-validated
+      // at boot — a stale/revoked token flashed the dashboard before the
+      // first API call bounced it. GET /api/owner/user-info exists and
+      // 401s on a dead token, so validate here like staff does.
+      // Admin/guest stay as-is: no equivalent endpoint exists under
+      // their role bases.
+      try {
+        await _api.get('/user-info');
+        _isAuthenticated = true;
+      } catch (_) {
+        await _storage.delete(key: 'auth_token');
+        await _storage.delete(key: 'user_role');
+        _role = UserRole.none;
+      }
     } else {
       _isAuthenticated = true;
     }
