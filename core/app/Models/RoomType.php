@@ -179,11 +179,6 @@ class RoomType extends Model
         return $this->hasMany(BookedRoom::class)->active();
     }
 
-    public function category()
-    {
-        return $this->belongsTo(Category::class);
-    }
-
     public function owner()
     {
         return $this->belongsTo(Owner::class);

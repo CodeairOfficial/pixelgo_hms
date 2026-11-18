@@ -262,18 +262,24 @@ class RecommendationService
     private function storeRecommendations(RecommendationModel $model, User $user, array $recommendations): void
     {
         foreach ($recommendations as $rec) {
+            // Written with the real `recommendations` table columns.
+            // owner_id is not derivable from a guest User, so it stays
+            // null here; the target entity is what identifies the row.
             Recommendation::create([
                 'model_id' => $model->id,
-                'user_id' => $user->id,
-                'target_entity_id' => $rec['entity_id'],
-                'target_entity_type' => $rec['entity_type'],
+                'target_id' => $rec['entity_id'],
+                'target_type' => $rec['entity_type'],
                 'recommendation_type' => $model->type,
-                'score' => $rec['score'],
-                'confidence' => $rec['confidence'],
-                'reasoning' => $rec['reasoning'],
-                'metadata' => $rec['metadata'] ?? [],
-                'status' => 'active',
-                'presented_at' => now()
+                'title' => ucfirst(str_replace('_', ' ', $rec['entity_type'] ?? $model->type)),
+                'description' => $rec['reasoning']['rule_name'] ?? null,
+                'confidence_score' => $rec['confidence'],
+                'metadata' => array_merge($rec['metadata'] ?? [], [
+                    'score' => $rec['score'],
+                    'reasoning' => $rec['reasoning'],
+                    'user_id' => $user->id,
+                ]),
+                'is_active' => true,
+                'displayed_at' => now()
             ]);
         }
     }
@@ -283,10 +289,12 @@ class RecommendationService
      */
     public function generateUpsellingOpportunities(int $userId, int $bookingId = null): array
     {
-        $recommendations = Recommendation::where('user_id', $userId)
-            ->where('status', 'active')
-            ->where('confidence', '>=', 0.7)
-            ->orderBy('score', 'desc')
+        // Recommendations carry owner_id, not user_id, and the guest
+        // User cannot be mapped to an owner, so this reads the
+        // active high-confidence recommendations in real columns.
+        $recommendations = Recommendation::where('is_active', true)
+            ->where('confidence_score', '>=', 0.7)
+            ->orderBy('confidence_score', 'desc')
             ->limit(20)
             ->get();
         
@@ -309,8 +317,8 @@ class RecommendationService
      */
     private function createUpsellingData(Recommendation $recommendation, ?int $bookingId): ?array
     {
-        $entityType = $recommendation->target_entity_type;
-        $entityId = $recommendation->target_entity_id;
+        $entityType = $recommendation->target_type;
+        $entityId = $recommendation->target_id;
         
         // Map recommendation types to upselling opportunities
         $opportunityMap = [
@@ -323,7 +331,12 @@ class RecommendationService
         
         $opportunityType = $opportunityMap[$entityType] ?? 'general';
         
-        // Get product details if applicable
+        // Get product details if applicable. There is no Product
+        // model in this app, so without one no upsell can be priced
+        // and no opportunity is created (instead of fataling).
+        if (!class_exists(Product::class)) {
+            return null;
+        }
         $product = Product::find($entityId);
         if (!$product) {
             return null;

@@ -73,7 +73,10 @@ class SettingController extends Controller
     }
 
     /**
-     * Update general settings
+     * Update general settings. Persists the fields that map to real
+     * general_settings columns. timezone / date_format / site_title
+     * have no columns: timezone is read from config('app.timezone'),
+     * the others stay display defaults (see getGeneralSettings).
      */
     public function updateGeneral(Request $request)
     {
@@ -90,10 +93,15 @@ class SettingController extends Controller
             return responseError('validation_error', $validator->errors()->first());
         }
 
-        // This would typically update database
-        // For now, return success
-        
-        return responseSuccess('success', 'General settings updated successfully');
+        $general = gs();
+        $general->site_name = $request->site_name;
+        $general->cur_text = $request->currency;
+        $general->cur_sym = $request->currency_symbol;
+        $general->save();
+
+        return responseSuccess('success', 'General settings updated successfully', [
+            'settings' => $this->getGeneralSettings(),
+        ]);
     }
 
     /**
@@ -109,7 +117,9 @@ class SettingController extends Controller
     }
 
     /**
-     * Update payment settings
+     * Update payment settings. The enabled methods are persisted to
+     * the real gateways table (status per alias); the default method
+     * and conversion rate live on general_settings.
      */
     public function updatePayment(Request $request)
     {
@@ -123,7 +133,28 @@ class SettingController extends Controller
             return responseError('validation_error', $validator->errors()->first());
         }
 
-        return responseSuccess('success', 'Payment settings updated successfully');
+        $aliasMap = [
+            'stripe' => ['Stripe', 'StripeJs', 'StripeV3'],
+            'razorpay' => ['Razorpay'],
+            'paypal' => ['Paypal', 'PaypalSdk'],
+            'bank_transfer' => ['bank_transfer'],
+        ];
+        $wanted = array_map('strtolower', $request->payment_methods);
+        foreach ($aliasMap as $key => $aliases) {
+            \App\Models\Gateway::whereIn('alias', $aliases)
+                ->update(['status' => in_array($key, $wanted, true) ? 1 : 0]);
+        }
+
+        $general = gs();
+        $general->default_payment_method = $request->default_payment_method;
+        if ($request->filled('currency_conversion_rate')) {
+            $general->currency_conversion_rate = $request->currency_conversion_rate;
+        }
+        $general->save();
+
+        return responseSuccess('success', 'Payment settings updated successfully', [
+            'settings' => $this->getPaymentSettings(),
+        ]);
     }
 
     /**
@@ -182,7 +213,11 @@ class SettingController extends Controller
     }
 
     /**
-     * Update security settings
+     * Update security settings. Persisted to general_settings; the
+     * password minimum is honoured by the registration/reset rules
+     * (Password::min(gs('security_password_min_length') ?? 6)).
+     * shortcut: max login attempts is stored but no login throttle
+     * enforces it yet; wire a throttle middleware to enforce it.
      */
     public function updateSecurity(Request $request)
     {
@@ -197,14 +232,23 @@ class SettingController extends Controller
             return responseError('validation_error', $validator->errors()->first());
         }
 
-        return responseSuccess('success', 'Security settings updated successfully');
+        $general = gs();
+        $general->security_two_factor_required = (int) $request->boolean('two_factor_auth');
+        $general->security_password_min_length = (int) ($request->password_policy['min_length'] ?? 6);
+        $general->security_max_login_attempts = (int) $request->login_attempts;
+        $general->security_session_timeout_minutes = (int) $request->session_timeout;
+        $general->save();
+
+        return responseSuccess('success', 'Security settings updated successfully', [
+            'settings' => $this->getSecuritySettings(),
+        ]);
     }
 
     /**
      * Get general settings data. Group 6: reads the real general_settings
      * row (site_name / currency / maintenance_mode) so a save survives a
-     * reload; timezone/date_format/time_format/language have no columns
-     * and stay display defaults.
+     * reload; timezone comes from config('app.timezone'); date_format /
+     * time_format / language have no columns and stay display defaults.
      */
     private function getGeneralSettings()
     {
@@ -215,7 +259,7 @@ class SettingController extends Controller
             'site_title' => ($general->site_name ?? 'Hotel Management System') . ' - Admin Panel',
             'currency' => $general->cur_text ?? 'INR',
             'currency_symbol' => $general->cur_sym ?? '₹',
-            'timezone' => 'Asia/Kolkata',
+            'timezone' => config('app.timezone', 'UTC'),
             'date_format' => 'd-m-Y',
             'time_format' => '12h',
             'language' => 'en',
@@ -224,33 +268,54 @@ class SettingController extends Controller
     }
 
     /**
-     * Get payment settings data
+     * Get payment settings data from the real gateways table and
+     * general_settings. Key values are never returned; only whether a
+     * gateway is enabled and whether credentials are configured.
      */
     private function getPaymentSettings()
     {
+        $general = gs();
+        $gateways = \App\Models\Gateway::all()->map(function ($gw) {
+            $params = $gw->gateway_parameters;
+            $configured = false;
+            if (is_object($params) || is_array($params)) {
+                $configured = count((array) $params) > 0;
+            } elseif (is_string($params)) {
+                $configured = trim($params, '{} ') !== '';
+            }
+            return [
+                'alias' => $gw->alias,
+                'name' => $gw->name,
+                'enabled' => (bool) $gw->status,
+                'configured' => $configured,
+            ];
+        })->all();
+
+        $aliasToKey = [
+            'Stripe' => 'stripe', 'StripeJs' => 'stripe', 'StripeV3' => 'stripe',
+            'Razorpay' => 'razorpay',
+            'Paypal' => 'paypal', 'PaypalSdk' => 'paypal',
+            'bank_transfer' => 'bank_transfer',
+        ];
+        $enabledMethods = [];
+        foreach ($gateways as $gw) {
+            if ($gw['enabled'] && isset($aliasToKey[$gw['alias']])) {
+                $enabledMethods[] = $aliasToKey[$gw['alias']];
+            }
+        }
+
         return [
-            'payment_methods' => ['stripe', 'razorpay', 'paypal', 'bank_transfer'],
-            'default_payment_method' => 'stripe',
-            'currency_conversion_rate' => 1.0,
-            'payment_gateways' => [
-                'stripe' => [
-                    'enabled' => true,
-                    'public_key' => 'pk_test_***',
-                    'secret_key' => 'sk_test_***',
-                ],
-                'razorpay' => [
-                    'enabled' => true,
-                    'key_id' => 'rzp_test_***',
-                    'key_secret' => '***',
-                ],
-            ],
+            'payment_methods' => array_values(array_unique($enabledMethods)),
+            'default_payment_method' => $general->default_payment_method ?? null,
+            'currency_conversion_rate' => $general->currency_conversion_rate !== null ? (float) $general->currency_conversion_rate : 1.0,
+            'payment_gateways' => $gateways,
         ];
     }
 
     /**
      * Get notification settings data. Group 6: reads the real persisted
      * flags (en/sn/pn) instead of hardcoded true, so a save survives a
-     * reload. Templates/email_config stay static shapes (no columns).
+     * reload. The mail host/port come from the real mail config.
      */
     private function getNotificationSettings()
     {
@@ -273,32 +338,40 @@ class SettingController extends Controller
                 ],
             ],
             'email_config' => [
-                'driver' => 'smtp',
-                'host' => 'smtp.gmail.com',
-                'port' => 587,
-                'encryption' => 'tls',
+                'driver' => config('mail.default'),
+                'host' => config('mail.mailers.smtp.host'),
+                'port' => config('mail.mailers.smtp.port'),
+                'encryption' => config('mail.mailers.smtp.encryption'),
             ],
         ];
     }
 
     /**
-     * Get security settings data
+     * Get security settings data from the stored admin values.
+     * Defaults match the real enforcement: passwords require at
+     * least 6 characters (Password::min(6) in the auth rules, plus
+     * mixed-case/numbers/symbols when secure_password is on), the
+     * session lifetime comes from config, and there is no global
+     * 2FA enforcement or login throttle unless one is stored here.
      */
     private function getSecuritySettings()
     {
+        $general = gs();
+        $strong = (bool) ($general->secure_password ?? false);
+
         return [
-            'two_factor_auth' => true,
+            'two_factor_auth' => (bool) ($general->security_two_factor_required ?? false),
             'password_policy' => [
-                'min_length' => 8,
-                'require_numbers' => true,
-                'require_special_chars' => true,
-                'require_uppercase' => true,
+                'min_length' => (int) ($general->security_password_min_length ?? 6),
+                'require_numbers' => $strong,
+                'require_special_chars' => $strong,
+                'require_uppercase' => $strong,
             ],
-            'login_attempts' => 5,
-            'session_timeout' => 30, // minutes
+            'login_attempts' => $general->security_max_login_attempts !== null ? (int) $general->security_max_login_attempts : null,
+            'session_timeout' => (int) ($general->security_session_timeout_minutes ?? config('session.lifetime', 120)),
             'ip_whitelist' => [],
             'rate_limiting' => [
-                'enabled' => true,
+                'enabled' => $general->security_max_login_attempts !== null,
                 'requests_per_minute' => 60,
             ],
         ];

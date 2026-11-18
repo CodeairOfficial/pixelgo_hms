@@ -13,7 +13,7 @@ use App\Models\Location;
 use App\Models\NotificationLog;
 use App\Models\NotificationTemplate;
 use App\Models\Owner;
-use App\Models\RestaurantOrder;
+use App\Models\Restaurant\RestaurantOrder;
 use App\Models\RoomType;
 use App\Models\Transaction;
 use App\Rules\FileTypeValidate;

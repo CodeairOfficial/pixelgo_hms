@@ -31,8 +31,8 @@ class NotificationEmail extends Mailable
         
         return new Envelope(
             subject: $subject,
-            from: config('mail.from.address', 'noreply@hotel-management.com'),
-            replyTo: config('mail.reply_to.address', 'support@hotel-management.com'),
+            from: config('mail.from.address'),
+            replyTo: config('mail.reply_to.address', config('mail.from.address')),
         );
     }
 

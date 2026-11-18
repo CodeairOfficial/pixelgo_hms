@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Jobs\ProcessWebhookDelivery;
 use App\Jobs\GenerateReport;
 use App\Jobs\SendNotification;
@@ -96,51 +99,64 @@ class QueueService
     }
 
     /**
-     * Get failed jobs count for a queue
+     * Get failed jobs count for a queue from the real failed_jobs table.
+     * Returns 0 when the table does not exist (e.g. sync driver).
      */
     private function getFailedJobsCount(string $queue): int
     {
-        // In a real implementation, you would query the failed_jobs table
-        // For now, return a placeholder
-        return 0;
+        if (!Schema::hasTable('failed_jobs')) {
+            return 0;
+        }
+        return (int) DB::table('failed_jobs')->where('queue', $queue)->count();
     }
 
     /**
-     * Get processed jobs count for today
+     * Get processed jobs count for today. No job-history table exists
+     * in this app, so there is nothing real to count: null means
+     * "not tracked", never an invented number.
      */
-    private function getProcessedTodayCount(string $queue): int
+    private function getProcessedTodayCount(string $queue): ?int
     {
-        // In a real implementation, you would query job history
-        // For now, return a placeholder
-        return rand(10, 100);
+        return null;
     }
 
     /**
-     * Get worker status
+     * Get worker status. With the sync driver jobs run inline and
+     * there is no worker; with any other driver a worker process
+     * cannot be detected from here, so that is reported as unknown.
      */
     private function getWorkerStatus(): string
     {
-        // Check if queue workers are running
-        // This is a simplified check
-        return 'active';
+        return config('queue.default') === 'sync' ? 'sync' : 'unknown';
     }
 
     /**
-     * Retry failed jobs
+     * Retry failed jobs for real via queue:retry. Returns the uuids
+     * actually retried; empty when there is no failed_jobs table.
      */
     public function retryFailedJobs(?string $queue = null, ?int $jobId = null): array
     {
         $retried = [];
 
+        if (!Schema::hasTable('failed_jobs')) {
+            return [
+                'retried_jobs' => $retried,
+                'count' => 0,
+                'message' => 'No failed_jobs table exists for the configured queue driver.',
+            ];
+        }
+
+        $query = DB::table('failed_jobs');
         if ($jobId) {
-            // Retry specific job
-            $retried[] = $jobId;
+            $query->where('id', $jobId);
         } elseif ($queue) {
-            // Retry all failed jobs in a specific queue
-            $retried = range(1, 5); // Placeholder
-        } else {
-            // Retry all failed jobs
-            $retried = range(1, 10); // Placeholder
+            $query->where('queue', $queue);
+        }
+        $uuids = $query->pluck('uuid')->all();
+
+        foreach ($uuids as $uuid) {
+            Artisan::call('queue:retry', ['id' => $uuid]);
+            $retried[] = $uuid;
         }
 
         return [
@@ -151,15 +167,26 @@ class QueueService
     }
 
     /**
-     * Clear queue
+     * Clear a queue for real when the jobs table exists; otherwise
+     * report honestly that there is nothing to clear.
      */
     public function clearQueue(string $queue): array
     {
-        // In a real implementation, you would clear the queue
-        // This is a placeholder
+        if (!Schema::hasTable('jobs')) {
+            return [
+                'queue' => $queue,
+                'cleared' => false,
+                'cleared_count' => 0,
+                'message' => "Queue '{$queue}' has no jobs table for the configured driver; nothing to clear.",
+            ];
+        }
+
+        $cleared = DB::table('jobs')->where('queue', $queue)->delete();
+
         return [
             'queue' => $queue,
             'cleared' => true,
+            'cleared_count' => $cleared,
             'message' => "Queue '{$queue}' has been cleared",
         ];
     }

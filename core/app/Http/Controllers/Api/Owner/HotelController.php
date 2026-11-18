@@ -8,8 +8,11 @@ use App\Models\HotelSetting;
 use App\Models\Country;
 use App\Models\City;
 use App\Models\Location;
+use App\Models\VendorWebsite;
+use App\Models\Plan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class HotelController extends Controller
 {
@@ -107,7 +110,7 @@ class HotelController extends Controller
             $setting = new HotelSetting();
             $setting->owner_id = getOwnerParentId();
             $setting->hotel_id = $hotel->id;
-            $setting->hotel_name = $name;
+            $setting->name = $name;
             if ($request->google_place_id) { $setting->google_place_id = $request->google_place_id; }
             // Apply provided address & rating if present, otherwise copy from base
             if ($request->country_id) { $setting->country_id = (int) $request->country_id; }
@@ -170,7 +173,8 @@ class HotelController extends Controller
             return responseSuccess('success', ['Hotel created successfully']);
         } catch (\Throwable $e) {
             DB::rollBack();
-            return responseError('validation_error', ['Failed to create hotel']);
+            Log::error('Hotel creation failed', ['error' => $e->getMessage()]);
+            return responseError('validation_error', ['Failed to create hotel: ' . $e->getMessage()]);
         }
     }
 
@@ -228,7 +232,7 @@ class HotelController extends Controller
              $setting = new HotelSetting();
              $setting->owner_id = getOwnerParentId();
              $setting->hotel_id = $hotel->id;
-             $setting->hotel_name = $hotel->name;
+             $setting->name = $hotel->name;
         }
         
         if ($request->country_id) { $setting->country_id = (int) $request->country_id; }

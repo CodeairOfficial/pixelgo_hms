@@ -3,13 +3,20 @@
 namespace App\Http\Controllers\Api\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\GenerateReport;
+use App\Models\Booking;
+use App\Models\BookedRoom;
 use App\Models\CustomReport;
-use App\Models\ReportTemplate;
 use App\Models\Hotel;
+use App\Models\ReportTemplate;
+use App\Models\Review;
+use App\Models\Room;
+use App\Models\RoomType;
+use App\Models\Restaurant\RestaurantOrder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
 
 class CustomReportController extends Controller
@@ -100,7 +107,7 @@ class CustomReportController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to create custom report');
@@ -167,7 +174,7 @@ class CustomReportController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to view custom report');
@@ -232,7 +239,7 @@ class CustomReportController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to update custom report');
@@ -269,7 +276,7 @@ class CustomReportController extends Controller
      */
     public function destroy(Request $request, $id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to delete custom report');
@@ -303,7 +310,7 @@ class CustomReportController extends Controller
      */
     public function generate(Request $request, $id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to generate custom report');
@@ -327,20 +334,55 @@ class CustomReportController extends Controller
             'generated_at' => null,
         ]);
 
-        // In a real implementation, this would queue a report generation job
-        // For now, we'll simulate the generation process
-        
-        $generationResult = [
-            'status' => 'generation_started',
+        // Dispatch the real generation job. QUEUE_CONNECTION is sync,
+        // so this runs immediately and storeReportMetadata() flips the
+        // row to completed with the real file path. Map the custom
+        // report type onto a job type the job understands.
+        [$startDate, $endDate] = $this->getPeriodRange($report->parameters);
+
+        $jobType = match ($report->report_type) {
+            'financial_summary' => 'financial',
+            'occupancy_report' => 'occupancy',
+            'staff_performance' => 'staff_performance',
+            default => 'custom',
+        };
+
+        try {
+            GenerateReport::dispatch(
+                $owner->id,
+                $jobType,
+                array_merge($report->parameters ?? [], [
+                    'custom_report_id' => $report->id,
+                    'report_type' => $report->report_type,
+                    'start_date' => $startDate->toDateString(),
+                    'end_date' => $endDate->toDateString(),
+                    'hotel_id' => $report->hotel_id,
+                ]),
+                $report->format
+            );
+        } catch (\Exception $e) {
+            $report->update(['status' => 'failed']);
+
+            return responseError('report_generation_failed', 'Report generation failed: ' . $e->getMessage());
+        }
+
+        // With a sync queue the job has already run; re-read the row
+        // so the response reports the real outcome.
+        $report->refresh();
+
+        $notify = $report->status === 'completed'
+            ? 'Report generated successfully'
+            : 'Report generation started successfully';
+
+        return responseSuccess('report_generation_started', $notify, [
+            'status' => $report->status,
             'report_id' => $report->id,
-            'estimated_completion' => now()->addMinutes(3)->toDateTimeString(),
+            'file_path' => $report->file_path,
+            'file_size' => $report->file_size,
+            'generated_at' => $report->generated_at,
             'format' => $report->format,
             'parameters' => $report->parameters,
-        ];
-
-        $notify = 'Report generation started successfully';
-        
-        return responseSuccess('report_generation_started', $notify, $generationResult);
+        ]);
     }
 
     /**
@@ -348,7 +390,7 @@ class CustomReportController extends Controller
      */
     public function download(Request $request, $id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to download custom report');
@@ -370,21 +412,7 @@ class CustomReportController extends Controller
             return responseError('file_not_found', 'Report file not found. Please regenerate the report.');
         }
 
-        // In a real implementation, you would return a file download response
-        // For API response, we'll return the download URL
-        
-        $downloadUrl = $this->getDownloadUrl($report);
-        
-        $notify = 'Report download URL generated successfully';
-        
-        return responseSuccess('report_download_url', $notify, [
-            'report_id' => $report->id,
-            'download_url' => $downloadUrl,
-            'file_name' => $this->getFileName($report),
-            'file_size' => $report->file_size,
-            'format' => $report->format,
-            'expires_at' => now()->addHours(24)->toDateTimeString(),
-        ]);
+        return Storage::download($report->file_path, $this->getFileName($report));
     }
 
     /**
@@ -450,39 +478,84 @@ class CustomReportController extends Controller
     
     private function getDownloadUrl($report)
     {
-        // In a real implementation, this would generate a signed URL
-        // For now, return a placeholder URL
-        return route('api.owner.custom-reports.download', ['id' => $report->id, 'token' => 'temp_token_' . $report->id]);
+        // Signed URL to the download route, valid 24 hours. The
+        // route is registered in routes/api_owner.php; without it
+        // there is no URL to give.
+        if (!\Illuminate\Support\Facades\Route::has('api.owner.custom-reports.download')) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute(
+            'api.owner.custom-reports.download',
+            now()->addHours(24),
+            ['id' => $report->id]
+        );
     }
 
     private function getFileName($report)
     {
         $timestamp = $report->generated_at ? Carbon::parse($report->generated_at)->format('Ymd_His') : 'pending';
-        $hotelName = $report->hotel ? '_' . str_slug($report->hotel->name) : '';
+        $hotelName = $report->hotel ? '_' . \Illuminate\Support\Str::slug($report->hotel->name) : '';
         
         return "report_{$report->report_type}{$hotelName}_{$timestamp}.{$report->format}";
     }
 
+    /**
+     * Period for preview queries, from the report parameters.
+     * Accepts start_date/end_date, or time_period like
+     * "Last 30 days" / "Last 3 months". Defaults to 30 days.
+     */
+    private function getPeriodRange($parameters): array
+    {
+        $parameters = $parameters ?? [];
+
+        if (!empty($parameters['start_date']) && !empty($parameters['end_date'])) {
+            return [
+                Carbon::parse($parameters['start_date'])->startOfDay(),
+                Carbon::parse($parameters['end_date'])->endOfDay(),
+            ];
+        }
+
+        $period = $parameters['time_period'] ?? 'Last 30 days';
+
+        if (preg_match('/Last (\d+) days?/i', (string) $period, $m)) {
+            return [now()->subDays((int) $m[1])->startOfDay(), now()->endOfDay()];
+        }
+
+        if (preg_match('/Last (\d+) months?/i', (string) $period, $m)) {
+            return [now()->subMonths((int) $m[1])->startOfDay(), now()->endOfDay()];
+        }
+
+        return [now()->subDays(30)->startOfDay(), now()->endOfDay()];
+    }
+
     private function getPreviewData($report)
     {
-        // Generate preview data based on report type
+        // All preview figures come from live tables for this owner
+        // (and hotel, when the report names one) over the report
+        // period. Nothing here is sampled or invented.
         switch ($report->report_type) {
             case 'booking_analysis':
                 return $this->getBookingAnalysisPreview($report);
-                
+
             case 'revenue_report':
                 return $this->getRevenueReportPreview($report);
-                
+
             case 'occupancy_report':
                 return $this->getOccupancyReportPreview($report);
-                
+
             case 'customer_analysis':
                 return $this->getCustomerAnalysisPreview($report);
-                
+
             default:
+                [$start, $end] = $this->getPeriodRange($report->parameters);
+
                 return [
                     'summary' => 'Report generated successfully',
-                    'record_count' => rand(50, 500),
+                    'record_count' => Booking::where('owner_id', $report->owner_id)
+                        ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+                        ->whereBetween('created_at', [$start, $end])
+                        ->count(),
                     'time_period' => $report->parameters['time_period'] ?? 'Last 30 days',
                     'generated_at' => $report->generated_at,
                 ];
@@ -491,77 +564,228 @@ class CustomReportController extends Controller
 
     private function getBookingAnalysisPreview($report)
     {
+        [$start, $end] = $this->getPeriodRange($report->parameters);
+
+        $bookings = Booking::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->whereBetween('created_at', [$start, $end]);
+
+        $total = (clone $bookings)->count();
+        $confirmed = (clone $bookings)->where('status', \App\Constants\Status::BOOKING_ACTIVE)->count();
+        $cancelled = (clone $bookings)->where('status', \App\Constants\Status::BOOKING_CANCELED)->count();
+        $averageValue = (clone $bookings)->avg('paid_amount');
+
+        $topRoomTypes = BookedRoom::whereBetween('created_at', [$start, $end])
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->whereHas('booking', fn ($q) => $q->where('owner_id', $report->owner_id))
+            ->with('roomType')
+            ->selectRaw('room_type_id, COUNT(*) as count, SUM(fare) as revenue')
+            ->groupBy('room_type_id')
+            ->orderByDesc('count')
+            ->limit(3)
+            ->get()
+            ->map(fn ($row) => [
+                'type' => $row->roomType?->name,
+                'count' => (int) $row->count,
+                'revenue' => (float) $row->revenue,
+            ]);
+
+        $bookingCountIn = function ($from, $to) use ($report) {
+            return Booking::where('owner_id', $report->owner_id)
+                ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+                ->whereBetween('created_at', [$from, $to])->count();
+        };
+        $lastWeek = $bookingCountIn(now()->subDays(7), now());
+        $priorWeek = $bookingCountIn(now()->subDays(14), now()->subDays(7));
+        $lastMonth = $bookingCountIn(now()->subDays(30), now());
+        $priorMonth = $bookingCountIn(now()->subDays(60), now()->subDays(30));
+
         return [
             'summary' => 'Booking Analysis Report',
             'time_period' => $report->parameters['time_period'] ?? 'Last 30 days',
-            'total_bookings' => rand(100, 1000),
-            'confirmed_bookings' => rand(80, 800),
-            'cancelled_bookings' => rand(5, 50),
-            'average_booking_value' => rand(150, 500),
-            'top_room_types' => [
-                ['type' => 'Deluxe Room', 'count' => rand(30, 150), 'revenue' => rand(5000, 25000)],
-                ['type' => 'Standard Room', 'count' => rand(20, 100), 'revenue' => rand(3000, 15000)],
-                ['type' => 'Suite', 'count' => rand(5, 30), 'revenue' => rand(2000, 10000)],
-            ],
+            'total_bookings' => $total,
+            'confirmed_bookings' => $confirmed,
+            'cancelled_bookings' => $cancelled,
+            'average_booking_value' => $averageValue !== null ? round((float) $averageValue, 2) : null,
+            'top_room_types' => $topRoomTypes,
             'booking_trends' => [
-                'weekly_growth' => rand(5, 25) . '%',
-                'monthly_growth' => rand(10, 40) . '%',
+                'weekly_growth' => $priorWeek > 0 ? round(($lastWeek - $priorWeek) / $priorWeek * 100, 1) . '%' : null,
+                'monthly_growth' => $priorMonth > 0 ? round(($lastMonth - $priorMonth) / $priorMonth * 100, 1) . '%' : null,
             ],
         ];
     }
 
     private function getRevenueReportPreview($report)
     {
+        [$start, $end] = $this->getPeriodRange($report->parameters);
+        $days = max(1, $start->diffInDays($end) + 1);
+
+        $paidInPeriod = function (string $table, $from, $to) use ($report): float {
+            $q = \Illuminate\Support\Facades\DB::table($table)
+                ->where('owner_id', $report->owner_id)
+                ->whereBetween('created_at', [$from, $to]);
+            if ($report->hotel_id && \Illuminate\Support\Facades\Schema::hasColumn($table, 'hotel_id')) {
+                $q->where('hotel_id', $report->hotel_id);
+            }
+            return (float) $q->sum('paid_amount');
+        };
+
+        $roomRevenue = $paidInPeriod('bookings', $start, $end);
+        $foodBeverage = $paidInPeriod('restaurant_orders', $start, $end) + $paidInPeriod('bar_orders', $start, $end);
+        $otherServices = $paidInPeriod('event_bookings', $start, $end) + $paidInPeriod('resort_bookings', $start, $end);
+        $totalRevenue = $roomRevenue + $foodBeverage + $otherServices;
+
+        $totalRooms = Room::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->count();
+        $roomNights = BookedRoom::whereBetween('booked_for', [$start->toDateString(), $end->toDateString()])
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->whereHas('booking', fn ($q) => $q->where('owner_id', $report->owner_id))
+            ->selectRaw('COUNT(DISTINCT room_id, booked_for) as nights')
+            ->value('nights');
+
+        $priorRevenue = $paidInPeriod('bookings', $start->copy()->subDays($days), $start->copy()->subSecond());
+
         return [
             'summary' => 'Revenue Analysis Report',
             'time_period' => $report->parameters['time_period'] ?? 'Last 30 days',
-            'total_revenue' => rand(50000, 250000),
+            'total_revenue' => round($totalRevenue, 2),
             'revenue_by_source' => [
-                ['source' => 'Room Bookings', 'amount' => rand(30000, 150000), 'percentage' => rand(60, 80)],
-                ['source' => 'Food & Beverage', 'amount' => rand(10000, 50000), 'percentage' => rand(15, 25)],
-                ['source' => 'Additional Services', 'amount' => rand(5000, 25000), 'percentage' => rand(5, 15)],
+                ['source' => 'Room Bookings', 'amount' => round($roomRevenue, 2), 'percentage' => $totalRevenue > 0 ? round($roomRevenue / $totalRevenue * 100, 1) : 0],
+                ['source' => 'Food & Beverage', 'amount' => round($foodBeverage, 2), 'percentage' => $totalRevenue > 0 ? round($foodBeverage / $totalRevenue * 100, 1) : 0],
+                ['source' => 'Additional Services', 'amount' => round($otherServices, 2), 'percentage' => $totalRevenue > 0 ? round($otherServices / $totalRevenue * 100, 1) : 0],
             ],
-            'average_daily_rate' => rand(120, 300),
-            'revenue_per_available_room' => rand(80, 200),
-            'revenue_growth' => rand(5, 30) . '%',
+            'average_daily_rate' => $roomNights > 0 ? round($roomRevenue / (int) $roomNights, 2) : null,
+            'revenue_per_available_room' => $totalRooms > 0 ? round($roomRevenue / ($totalRooms * $days), 2) : null,
+            'revenue_growth' => $priorRevenue > 0 ? round(($totalRevenue - $priorRevenue) / $priorRevenue * 100, 1) . '%' : null,
         ];
     }
 
     private function getOccupancyReportPreview($report)
     {
+        [$start, $end] = $this->getPeriodRange($report->parameters);
+        $days = max(1, $start->diffInDays($end) + 1);
+
+        $totalRooms = Room::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->count();
+
+        $occupiedDays = function ($from, $to) use ($report) {
+            return (int) BookedRoom::whereBetween('booked_for', [$from->toDateString(), $to->toDateString()])
+                ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+                ->whereHas('booking', fn ($q) => $q->where('owner_id', $report->owner_id))
+                ->selectRaw('COUNT(DISTINCT room_id, booked_for) as nights')
+                ->value('nights');
+        };
+        $averageOccupancy = ($totalRooms > 0 && $days > 0)
+            ? round($occupiedDays($start, $end) / ($totalRooms * $days) * 100, 1)
+            : 0;
+
+        // Occupancy by weekday, from real booked room-days.
+        $byWeekday = BookedRoom::whereBetween('booked_for', [$start->toDateString(), $end->toDateString()])
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->whereHas('booking', fn ($q) => $q->where('owner_id', $report->owner_id))
+            ->selectRaw('DAYOFWEEK(booked_for) as weekday, COUNT(DISTINCT room_id, booked_for) as nights')
+            ->groupBy('weekday')
+            ->pluck('nights', 'weekday');
+        $weekdayNames = [1 => 'Sunday', 2 => 'Monday', 3 => 'Tuesday', 4 => 'Wednesday', 5 => 'Thursday', 6 => 'Friday', 7 => 'Saturday'];
+        $peakDays = $byWeekday->sortDesc()->take(3)->keys()->map(fn ($d) => $weekdayNames[$d] ?? null)->filter()->values()->toArray();
+        $lowDays = $byWeekday->sort()->take(2)->keys()->map(fn ($d) => $weekdayNames[$d] ?? null)->filter()->values()->toArray();
+
+        $roomTypeOccupancy = RoomType::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->get()
+            ->map(function ($roomType) use ($start, $end, $days) {
+                $typeRoomIds = Room::where('room_type_id', $roomType->id)->pluck('id');
+                $nights = (int) BookedRoom::whereBetween('booked_for', [$start->toDateString(), $end->toDateString()])
+                    ->whereIn('room_id', $typeRoomIds)
+                    ->selectRaw('COUNT(DISTINCT room_id, booked_for) as nights')
+                    ->value('nights');
+                $roomsOfType = $typeRoomIds->count();
+
+                return [
+                    'type' => $roomType->name,
+                    'occupancy' => ($roomsOfType > 0 && $days > 0)
+                        ? round($nights / ($roomsOfType * $days) * 100, 1) . '%'
+                        : '0%',
+                ];
+            });
+
+        $weekOccupancy = function ($from, $to) use ($report, $totalRooms) {
+            if ($totalRooms === 0) {
+                return null;
+            }
+            $nights = (int) BookedRoom::whereBetween('booked_for', [$from->toDateString(), $to->toDateString()])
+                ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+                ->whereHas('booking', fn ($q) => $q->where('owner_id', $report->owner_id))
+                ->selectRaw('COUNT(DISTINCT room_id, booked_for) as nights')
+                ->value('nights');
+
+            return $nights / ($totalRooms * 7) * 100;
+        };
+        $currentWeek = $weekOccupancy(now()->subDays(7), now());
+        $previousWeek = $weekOccupancy(now()->subDays(14), now()->subDays(7));
+
         return [
             'summary' => 'Occupancy Analysis Report',
             'time_period' => $report->parameters['time_period'] ?? 'Last 30 days',
-            'average_occupancy_rate' => rand(60, 95) . '%',
-            'peak_occupancy_days' => ['Friday', 'Saturday', 'Sunday'],
-            'low_occupancy_days' => ['Monday', 'Tuesday'],
-            'room_type_occupancy' => [
-                ['type' => 'Deluxe Room', 'occupancy' => rand(70, 98) . '%'],
-                ['type' => 'Standard Room', 'occupancy' => rand(65, 95) . '%'],
-                ['type' => 'Suite', 'occupancy' => rand(50, 85) . '%'],
-            ],
+            'average_occupancy_rate' => $averageOccupancy . '%',
+            'peak_occupancy_days' => $peakDays,
+            'low_occupancy_days' => $lowDays,
+            'room_type_occupancy' => $roomTypeOccupancy,
             'occupancy_trends' => [
-                'weekly_trend' => 'Increasing',
-                'month_over_month' => rand(2, 15) . '% increase',
+                'weekly_trend' => ($currentWeek !== null && $previousWeek !== null && $previousWeek > 0)
+                    ? round(($currentWeek - $previousWeek) / $previousWeek * 100, 1) . '% vs prior week'
+                    : null,
+                'month_over_month' => null,
             ],
         ];
     }
 
     private function getCustomerAnalysisPreview($report)
     {
+        [$start, $end] = $this->getPeriodRange($report->parameters);
+
+        $periodBookings = Booking::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->whereBetween('created_at', [$start, $end]);
+
+        $totalCustomers = (clone $periodBookings)->distinct('user_id')->count('user_id');
+        $newCustomers = Booking::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->selectRaw('user_id, MIN(created_at) as first_booking')
+            ->groupBy('user_id')
+            ->havingRaw('MIN(created_at) BETWEEN ? AND ?', [$start, $end])
+            ->get()
+            ->count();
+        $repeatCustomers = (clone $periodBookings)
+            ->selectRaw('user_id, COUNT(*) as booking_count')
+            ->groupBy('user_id')
+            ->havingRaw('COUNT(*) > 1')
+            ->get()
+            ->count();
+
+        $averageRating = Review::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->approved()
+            ->avg('rating');
+        $reviewCount = Review::where('owner_id', $report->owner_id)
+            ->when($report->hotel_id, fn ($q) => $q->where('hotel_id', $report->hotel_id))
+            ->approved()
+            ->count();
+
         return [
             'summary' => 'Customer Analysis Report',
             'time_period' => $report->parameters['time_period'] ?? 'Last 30 days',
-            'total_customers' => rand(200, 1000),
-            'new_customers' => rand(50, 300),
-            'repeat_customers' => rand(30, 200),
-            'customer_segments' => [
-                ['segment' => 'Business Travelers', 'percentage' => rand(40, 60)],
-                ['segment' => 'Tourists', 'percentage' => rand(25, 40)],
-                ['segment' => 'Local Guests', 'percentage' => rand(10, 20)],
-            ],
-            'average_customer_rating' => rand(3.5, 5.0),
-            'customer_satisfaction' => rand(75, 98) . '%',
+            'total_customers' => $totalCustomers,
+            'new_customers' => $newCustomers,
+            'repeat_customers' => $repeatCustomers,
+            // No customer-segment data exists in this app, so no
+            // segment breakdown is shown.
+            'average_customer_rating' => $averageRating !== null ? round((float) $averageRating, 1) : null,
+            'customer_satisfaction' => $reviewCount > 0 && $averageRating !== null
+                ? round((float) $averageRating / 5 * 100, 1) . '%'
+                : null,
         ];
     }
 

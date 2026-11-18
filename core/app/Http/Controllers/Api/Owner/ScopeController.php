@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessOutlet;
 use App\Models\Hotel;
-use App\Models\RestaurantOrder;
+use App\Models\Restaurant\RestaurantOrder;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;

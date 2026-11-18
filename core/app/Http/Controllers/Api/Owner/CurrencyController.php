@@ -8,7 +8,6 @@ use App\Models\CurrencyConfiguration;
 use App\Models\CurrencyExchangeRate;
 use App\Models\CurrencyConversionLog;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
 class CurrencyController extends Controller
@@ -81,7 +80,7 @@ class CurrencyController extends Controller
      */
     public function exchangeRates(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to view exchange rates');
@@ -141,7 +140,7 @@ class CurrencyController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to convert currency');
@@ -215,7 +214,7 @@ class CurrencyController extends Controller
      */
     public function updateRates(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to update exchange rates');

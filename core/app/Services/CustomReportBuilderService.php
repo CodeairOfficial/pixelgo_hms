@@ -91,16 +91,13 @@ class CustomReportBuilderService
                 return $this->fetchRestaurantData();
             case 'bar':
                 return $this->fetchBarData();
-            case 'banquet':
-                return $this->fetchBanquetData();
-            case 'resort':
-                return $this->fetchResortData();
             case 'financial':
                 return $this->fetchFinancialData();
             case 'guest':
                 return $this->fetchGuestData();
-            case 'room':
-                return $this->fetchRoomData();
+            // banquet / resort / room have no fetchers: they fall
+            // through to an empty collection rather than fataling
+            // on a missing method.
             default:
                 return collect();
         }
@@ -121,24 +118,23 @@ class CustomReportBuilderService
             $query->where('hotel_id', $this->hotelId);
         }
 
-        // Apply filters
+        // Apply filters (only real bookings columns: there is no
+        // room_type_id or payment_status column on bookings).
         $this->applyFilters($query, [
             'date_range' => ['check_in', 'check_out'],
             'status' => 'status',
-            'room_type_id' => 'room_type_id',
             'booking_type' => 'booking_type',
-            'payment_status' => 'payment_status',
         ]);
 
-        // Select columns
+        // Select columns (real columns only; total_amount and
+        // due_amount are appended accessors, not columns).
         $selectColumns = $this->getSelectColumns('bookings', [
-            'id', 'booking_number', 'guest_id', 'room_type_id', 'check_in', 'check_out',
-            'total_amount', 'paid_amount', 'due_amount', 'status', 'payment_status',
-            'booking_type', 'created_at'
+            'id', 'booking_number', 'guest_id', 'check_in', 'check_out',
+            'paid_amount', 'status', 'booking_type', 'created_at'
         ]);
 
         $query->select($selectColumns)
-              ->with(['guest:id,name,email,phone', 'roomType:id,name']);
+              ->with(['guest:id,name,email,mobile']);
 
         // Apply sorting
         $this->applyQuerySorting($query);
@@ -165,18 +161,18 @@ class CustomReportBuilderService
 
         $this->applyFilters($query, [
             'date_range' => ['created_at'],
-            'order_type' => 'order_type',
-            'payment_status' => 'payment_status',
             'table_id' => 'table_id',
         ]);
 
+        // Real restaurant_orders columns only (no order_number,
+        // order_type, total_amount or payment_status column).
         $selectColumns = $this->getSelectColumns('restaurant_orders', [
-            'id', 'order_number', 'guest_id', 'table_id', 'order_type', 'total_amount',
-            'paid_amount', 'payment_status', 'status', 'created_at'
+            'id', 'guest_id', 'table_id', 'mode', 'subtotal', 'grand_total',
+            'paid_amount', 'status', 'created_at'
         ]);
 
         $query->select($selectColumns)
-              ->with(['guest:id,name,email', 'table:id,table_number']);
+              ->with(['guest:id,name,email,mobile', 'table:id,name']);
 
         $this->applyQuerySorting($query);
         $query->skip($this->offset)->take($this->limit);
@@ -201,16 +197,16 @@ class CustomReportBuilderService
         $this->applyFilters($query, [
             'date_range' => ['created_at'],
             'payment_status' => 'payment_status',
-            'table_id' => 'table_id',
         ]);
 
+        // Real bar_orders columns only; BarOrder has no guest or
+        // table relation, and no guest_id/table_id column.
         $selectColumns = $this->getSelectColumns('bar_orders', [
-            'id', 'order_number', 'guest_id', 'table_id', 'total_amount',
+            'id', 'order_number', 'table_no', 'subtotal', 'total_amount',
             'paid_amount', 'payment_status', 'status', 'created_at'
         ]);
 
-        $query->select($selectColumns)
-              ->with(['guest:id,name,email', 'table:id,table_number']);
+        $query->select($selectColumns);
 
         $this->applyQuerySorting($query);
         $query->skip($this->offset)->take($this->limit);
@@ -224,24 +220,21 @@ class CustomReportBuilderService
     protected function fetchFinancialData(): Collection
     {
         $query = Transaction::query();
-        
+
         if ($this->ownerId) {
             $query->where('owner_id', $this->ownerId);
         }
-        if ($this->hotelId) {
-            $query->where('hotel_id', $this->hotelId);
-        }
+        // transactions has no hotel_id or payment_method column.
 
         $this->applyFilters($query, [
             'date_range' => ['created_at'],
             'trx_type' => 'trx_type',
             'remark' => 'remark',
-            'payment_method' => 'payment_method',
         ]);
 
         $selectColumns = $this->getSelectColumns('transactions', [
             'id', 'trx', 'trx_type', 'remark', 'amount', 'post_balance',
-            'details', 'payment_method', 'created_at'
+            'details', 'created_at'
         ]);
 
         $query->select($selectColumns);
@@ -257,9 +250,12 @@ class CustomReportBuilderService
     protected function fetchGuestData(): Collection
     {
         $query = Guest::query();
-        
+
+        // guests has no owner_id column; scope an owner through
+        // their hotels instead.
         if ($this->ownerId) {
-            $query->where('owner_id', $this->ownerId);
+            $hotelIds = \App\Models\Hotel::where('owner_id', $this->ownerId)->pluck('id');
+            $query->whereIn('hotel_id', $hotelIds);
         }
         if ($this->hotelId) {
             $query->where('hotel_id', $this->hotelId);
@@ -267,14 +263,14 @@ class CustomReportBuilderService
 
         $this->applyFilters($query, [
             'date_range' => ['created_at'],
-            'country' => 'country',
             'status' => 'status',
         ]);
 
+        // Real guests columns only (no country, total_bookings,
+        // total_spent or loyalty_points column).
         $selectColumns = $this->getSelectColumns('guests', [
-            'id', 'name', 'email', 'phone', 'country', 'id_proof_type',
-            'id_proof_number', 'total_bookings', 'total_spent', 'loyalty_points',
-            'status', 'created_at'
+            'id', 'name', 'mobile', 'email', 'address', 'id_proof_type',
+            'id_proof_number', 'hotel_id', 'status', 'created_at'
         ]);
 
         $query->select($selectColumns);
@@ -528,25 +524,22 @@ class CustomReportBuilderService
             'hotel' => [
                 ['field' => 'booking_number', 'label' => 'Booking Number', 'type' => 'string'],
                 ['field' => 'guest.name', 'label' => 'Guest Name', 'type' => 'string'],
-                ['field' => 'room_type.name', 'label' => 'Room Type', 'type' => 'string'],
                 ['field' => 'check_in', 'label' => 'Check-in Date', 'type' => 'date'],
                 ['field' => 'check_out', 'label' => 'Check-out Date', 'type' => 'date'],
                 ['field' => 'total_amount', 'label' => 'Total Amount', 'type' => 'currency'],
                 ['field' => 'paid_amount', 'label' => 'Paid Amount', 'type' => 'currency'],
                 ['field' => 'due_amount', 'label' => 'Due Amount', 'type' => 'currency'],
                 ['field' => 'status', 'label' => 'Status', 'type' => 'string'],
-                ['field' => 'payment_status', 'label' => 'Payment Status', 'type' => 'string'],
                 ['field' => 'booking_type', 'label' => 'Booking Type', 'type' => 'string'],
                 ['field' => 'created_at', 'label' => 'Created Date', 'type' => 'datetime'],
             ],
             'restaurant' => [
-                ['field' => 'order_number', 'label' => 'Order Number', 'type' => 'string'],
                 ['field' => 'guest.name', 'label' => 'Guest Name', 'type' => 'string'],
-                ['field' => 'table.table_number', 'label' => 'Table Number', 'type' => 'string'],
-                ['field' => 'order_type', 'label' => 'Order Type', 'type' => 'string'],
-                ['field' => 'total_amount', 'label' => 'Total Amount', 'type' => 'currency'],
+                ['field' => 'table.name', 'label' => 'Table', 'type' => 'string'],
+                ['field' => 'mode', 'label' => 'Mode', 'type' => 'string'],
+                ['field' => 'subtotal', 'label' => 'Subtotal', 'type' => 'currency'],
+                ['field' => 'grand_total', 'label' => 'Grand Total', 'type' => 'currency'],
                 ['field' => 'paid_amount', 'label' => 'Paid Amount', 'type' => 'currency'],
-                ['field' => 'payment_status', 'label' => 'Payment Status', 'type' => 'string'],
                 ['field' => 'status', 'label' => 'Status', 'type' => 'string'],
                 ['field' => 'created_at', 'label' => 'Order Date', 'type' => 'datetime'],
             ],
@@ -556,17 +549,12 @@ class CustomReportBuilderService
                 ['field' => 'remark', 'label' => 'Remark', 'type' => 'string'],
                 ['field' => 'amount', 'label' => 'Amount', 'type' => 'currency'],
                 ['field' => 'post_balance', 'label' => 'Post Balance', 'type' => 'currency'],
-                ['field' => 'payment_method', 'label' => 'Payment Method', 'type' => 'string'],
                 ['field' => 'created_at', 'label' => 'Transaction Date', 'type' => 'datetime'],
             ],
             'guest' => [
                 ['field' => 'name', 'label' => 'Name', 'type' => 'string'],
                 ['field' => 'email', 'label' => 'Email', 'type' => 'string'],
-                ['field' => 'phone', 'label' => 'Phone', 'type' => 'string'],
-                ['field' => 'country', 'label' => 'Country', 'type' => 'string'],
-                ['field' => 'total_bookings', 'label' => 'Total Bookings', 'type' => 'number'],
-                ['field' => 'total_spent', 'label' => 'Total Spent', 'type' => 'currency'],
-                ['field' => 'loyalty_points', 'label' => 'Loyalty Points', 'type' => 'number'],
+                ['field' => 'mobile', 'label' => 'Mobile', 'type' => 'string'],
                 ['field' => 'status', 'label' => 'Status', 'type' => 'string'],
                 ['field' => 'created_at', 'label' => 'Registered Date', 'type' => 'datetime'],
             ],

@@ -398,11 +398,23 @@ class GstReportController extends Controller
             $b2csFormatted[] = $b;
         }
 
+        // Gross turnover: cur_gt is the taxable value of this
+        // period's invoices (the same txval summed into b2b/b2cs
+        // above); gt is the taxable value of the previous financial
+        // year (Apr-Mar), from the same invoice sources.
+        $curGt = round(array_sum(array_column($invoices, 'taxable_value')), 2);
+        $fyStartYear = $from->month >= 4 ? $from->year : $from->year - 1;
+        $prevFyInvoices = $this->getPeriodInvoices(
+            Carbon::create($fyStartYear - 1, 4, 1)->startOfDay(),
+            Carbon::create($fyStartYear, 3, 31)->endOfDay()
+        );
+        $gt = round(array_sum(array_column($prevFyInvoices, 'taxable_value')), 2);
+
         $payload = [
             'gstin' => $ownerGstin,
             'fp' => $from->format('mY'),
-            'gt' => 0.0, // Gross turnover placeholder
-            'cur_gt' => 0.0,
+            'gt' => $gt,
+            'cur_gt' => $curGt,
             'b2b' => array_values($b2b),
             'b2cs' => $b2csFormatted
         ];

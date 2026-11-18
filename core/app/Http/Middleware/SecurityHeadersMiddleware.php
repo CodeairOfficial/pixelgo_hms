@@ -65,6 +65,11 @@ class SecurityHeadersMiddleware
      */
     protected function buildContentSecurityPolicy($request): string
     {
+        // Brand origins come from config (APP_BRAND_URL), not a
+        // hardcoded host: the API subdomain and the wss wildcard
+        // follow the brand host.
+        $brandHost = parse_url((string) config('app.brand_url', 'https://pixelgo.live'), PHP_URL_HOST) ?: 'pixelgo.live';
+
         $directives = [
             "default-src 'self'",
             // Razorpay Checkout is the app's own payment flow: checkout.js,
@@ -82,7 +87,7 @@ class SecurityHeadersMiddleware
             // fcmregistrations.googleapis.com + firebaseinstallations.googleapis.com.
             // Without these hosts here, connect-src blocks those fetches in ANY
             // browser and messaging.getToken() can never succeed (2026-11-15 FCM test).
-            "connect-src 'self' https://api.pixelgo.live wss://*.pixelgo.live https://checkout.razorpay.com https://api.razorpay.com https://maps.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com",
+            "connect-src 'self' https://api.{$brandHost} wss://*.{$brandHost} https://checkout.razorpay.com https://api.razorpay.com https://maps.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com",
             "frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com",
             "object-src 'none'",
             "base-uri 'self'",

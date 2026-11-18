@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Booking;
-use App\Models\RestaurantOrder;
+use App\Models\Restaurant\RestaurantOrder;
 use App\Models\BarOrder;
 use App\Models\EventBooking;
 use App\Models\ResortBooking;
 use App\Models\Guest;
+use App\Models\Hotel;
 use App\Lib\TaxHelper;
 
 class MasterGroupInvoiceController extends Controller
@@ -20,14 +21,19 @@ class MasterGroupInvoiceController extends Controller
     public function generateMasterInvoice(Request $request, $guestId)
     {
         $owner_id = getOwnerParentId() ?: (authOwner() ? authOwner()->id : 0);
-        $guest = Guest::where('owner_id', $owner_id)->findOrFail($guestId);
+        // guests has no owner_id column; ownership runs through the
+        // owner's hotels (guests.hotel_id).
+        $guest = Guest::whereIn('hotel_id', Hotel::where('owner_id', $owner_id)->pluck('id'))
+            ->findOrFail($guestId);
 
-        // Fetch all linked charges across 5 outlets for this guest
+        // Fetch all linked charges across 5 outlets for this guest.
+        // bar_orders and resort_bookings have no guest_id column; the
+        // guest link is booking_id -> the guest's hotel bookings.
         $hotelBookings = Booking::where('owner_id', $owner_id)->where('guest_id', $guestId)->get();
-        $restaurantOrders = RestaurantOrder::where('owner_id', $owner_id)->where('guest_id', $guestId)->get();
-        $barOrders = BarOrder::where('owner_id', $owner_id)->where('guest_id', $guestId)->get();
+        $restaurantOrders = RestaurantOrder::where('owner_id', $owner_id)->where('guest_id', $guestId)->with('table')->get();
+        $barOrders = BarOrder::where('owner_id', $owner_id)->whereIn('booking_id', $hotelBookings->pluck('id'))->get();
         $eventBookings = EventBooking::where('owner_id', $owner_id)->where('guest_phone', $guest->mobile)->get();
-        $resortBookings = ResortBooking::where('owner_id', $owner_id)->where('guest_id', $guestId)->get();
+        $resortBookings = ResortBooking::where('owner_id', $owner_id)->whereIn('booking_id', $hotelBookings->pluck('id'))->get();
 
         // Compute Multi-Outlet Line Items & Tax Breakdown
         $lineItems = [];
@@ -45,9 +51,12 @@ class MasterGroupInvoiceController extends Controller
             $totalWaivedOff += ($hb->waived_off_amount ?? 0);
             $totalAdvancePaid += ($hb->paid_amount ?? 0);
 
+            // bookedRooms/roomNumbersText() is the real room source:
+            // Booking has no room_type relation (null->name 500d).
+            $roomText = $hb->roomNumbersText();
             $lineItems[] = [
                 'outlet' => 'Hotel Room Stay',
-                'description' => "Room Stay - {$hb->room_type->name} (Res ID: #{$hb->booking_number})",
+                'description' => 'Room Stay' . ($roomText ? " - Rooms {$roomText}" : '') . " (Res ID: #{$hb->booking_number})",
                 'hsn' => '996311',
                 'amount' => $amt,
                 'tax_rate' => 18.0,
@@ -56,11 +65,14 @@ class MasterGroupInvoiceController extends Controller
         }
 
         foreach ($restaurantOrders as $ro) {
-            $amt = $ro->total_amount;
+            // restaurant_orders has grand_total (no total_amount /
+            // order_number / table_number columns); the table name comes
+            // from the table relation.
+            $amt = $ro->grand_total;
             $restaurantSubtotal += $amt;
             $lineItems[] = [
                 'outlet' => 'Restaurant POS',
-                'description' => "Dine-In F&B Order #{$ro->order_number} (Table {$ro->table_number})",
+                'description' => "Dine-In F&B Order #{$ro->id}" . ($ro->table?->name ? " (Table {$ro->table->name})" : ''),
                 'hsn' => '996331',
                 'amount' => $amt,
                 'tax_rate' => 5.0,

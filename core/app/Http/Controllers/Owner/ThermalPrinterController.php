@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\BarOrder;
-use App\Models\RestaurantOrder;
+use App\Models\Restaurant\RestaurantOrder;
 
 class ThermalPrinterController extends Controller
 {

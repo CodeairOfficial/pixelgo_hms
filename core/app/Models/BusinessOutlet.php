@@ -101,11 +101,13 @@ class BusinessOutlet extends Model
     }
 
     /**
-     * Get the outlet-specific settings from the pivot table.
+     * Get the outlet-specific settings.
+     * There is no OutletBusinessSetting model; outlet settings live on
+     * OwnerBusinessSetting (outlet_id), same as businessSettings().
      */
     public function outletSettings()
     {
-        return $this->hasMany(OutletBusinessSetting::class);
+        return $this->hasMany(OwnerBusinessSetting::class, 'outlet_id');
     }
 
     /**

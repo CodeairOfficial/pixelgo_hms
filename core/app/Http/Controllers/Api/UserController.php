@@ -175,7 +175,7 @@ class UserController extends Controller
 
     public function submitPassword(Request $request)
     {
-        $passwordValidation = Password::min(6);
+        $passwordValidation = Password::min((int) (gs('security_password_min_length') ?: 6));
         if (gs('secure_password')) {
             $passwordValidation = $passwordValidation->mixedCase()->numbers()->symbols()->uncompromised();
         }

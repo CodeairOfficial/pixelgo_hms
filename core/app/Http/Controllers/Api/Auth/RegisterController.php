@@ -37,7 +37,7 @@ class RegisterController extends Controller
      */
     protected function validator(array $data)
     {
-        $passwordValidation = Password::min(6);
+        $passwordValidation = Password::min((int) (gs('security_password_min_length') ?: 6));
         if (gs('secure_password')) {
             $passwordValidation = $passwordValidation->mixedCase()->numbers()->symbols()->uncompromised();
         }
