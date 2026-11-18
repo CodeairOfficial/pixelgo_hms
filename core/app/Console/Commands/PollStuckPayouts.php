@@ -70,11 +70,11 @@ class PollStuckPayouts extends Command
         // fund-account creation). Only rows whose last attempt is
         // older than the backoff window are re-dispatched. updated_at
         // is the last-attempt time: sendPayout() saves the row on
-        // every failed send.
+        // every failed send. Escalation (max attempts reached) is
+        // not a re-send, so it is never delayed by the backoff.
         $backoffSeconds = max((new ExecuteVendorPayout(0))->backoff);
         $failedSends = VendorPayout::where('status', VendorPayout::STATUS_SEND_FAILED)
             ->whereNull('payout_id')
-            ->where('updated_at', '<', now()->subSeconds($backoffSeconds))
             ->get();
 
         $redispatched = 0;
@@ -85,6 +85,9 @@ class PollStuckPayouts extends Command
                 $row->save();
                 Log::error('Vendor payout #' . $row->id . ' reached max send attempts; moved to manual review.');
                 $this->alertStuck($row, 'Vendor payout #' . $row->id . ' (₹' . $row->amount . ') reached max send attempts and needs manual review.');
+                continue;
+            }
+            if ($row->updated_at >= now()->subSeconds($backoffSeconds)) {
                 continue;
             }
             ExecuteVendorPayout::dispatch($row->id);
