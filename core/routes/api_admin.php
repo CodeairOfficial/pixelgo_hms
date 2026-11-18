@@ -5,7 +5,9 @@ use Illuminate\Support\Facades\Route;
 Route::post('login', [\App\Http\Controllers\Api\Admin\Auth\LoginController::class, 'login']);
 
 
-Route::middleware(['auth:sanctum'])->group(function () {
+// E2E A9: auth:sanctum alone lets any Owner/User token read super-admin
+// data — RequireAdminApi (admin.api) 403s every non-Admin tokenable.
+Route::middleware(['auth:sanctum', 'admin.api'])->group(function () {
     Route::controller('AdminController')->group(function () {
         Route::get('dashboard', 'dashboard');
         Route::get('chart/deposit-withdraw', 'depositAndWithdrawReport');
