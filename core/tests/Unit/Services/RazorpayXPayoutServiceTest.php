@@ -167,12 +167,23 @@ class RazorpayXPayoutServiceTest extends TestCase
 
     public function test_idempotency_key_is_reused_across_retries_of_the_same_row(): void
     {
+        // Retry is only legal while no payout exists: a failed send leaves
+        // the row send_failed with no payout_id, so the same key retries.
         $row = $this->makeRow();
         Http::fake([
-            'api.razorpay.com/v1/payouts' => Http::response(['id' => 'pout_test_456', 'status' => 'queued'], 200),
+            'api.razorpay.com/v1/payouts' => Http::sequence()
+                ->push(['error' => ['code' => 'BAD_REQUEST_ERROR', 'description' => 'The fund account is not active.']], 400)
+                ->push(['id' => 'pout_test_456', 'status' => 'queued'], 200),
         ]);
 
-        $this->service->createPayout($this->payoutPayload($row), $row->referenceId(), $row);
+        try {
+            $this->service->createPayout($this->payoutPayload($row), $row->referenceId(), $row);
+            $this->fail('Expected RazorpayXPayoutException on the failed send');
+        } catch (RazorpayXPayoutException $e) {
+            $this->assertSame('send_failed', $row->fresh()->status);
+            $this->assertNull($row->fresh()->payout_id);
+        }
+
         $this->service->createPayout($this->payoutPayload($row), $row->referenceId(), $row);
 
         Http::assertSentCount(2);
@@ -180,7 +191,126 @@ class RazorpayXPayoutServiceTest extends TestCase
             $this->assertTrue($request->hasHeader('X-Payout-Idempotency', $row->referenceId()));
         }
         $row->refresh();
+        $this->assertSame('pout_test_456', $row->payout_id);
+        $this->assertSame('queued', $row->status);
         $this->assertSame(2, (int) $row->attempts);
+    }
+
+    /** QA repro: a processing row retried with a fresh key must throw and POST nothing. */
+    public function test_processing_row_retried_with_fresh_key_is_refused_without_second_post(): void
+    {
+        $row = $this->makeRow();
+        Http::fake([
+            'api.razorpay.com/v1/payouts' => Http::sequence()
+                ->push(['id' => 'pout_qa2', 'status' => 'processing'], 200)
+                ->push(['id' => 'pout_qa2_DUP', 'status' => 'processing'], 200),
+        ]);
+        $payload = $this->payoutPayload($row);
+        $this->service->createPayout($payload, $row->referenceId(), $row);
+        $this->assertSame('processing', $row->fresh()->status);
+        $this->assertSame('pout_qa2', $row->fresh()->payout_id);
+
+        try {
+            $this->service->createPayout($payload, 'vp_fresh_key_999', $row);
+            $this->fail('Expected RazorpayXPayoutException on fresh-key retry of a processing row');
+        } catch (RazorpayXPayoutException $e) {
+            $this->assertStringContainsString('reference_id', $e->getMessage());
+        }
+
+        Http::assertSentCount(1);
+        $row->refresh();
+        $this->assertSame('pout_qa2', $row->payout_id);
+        $this->assertSame('processing', $row->status);
+        $this->assertSame(1, (int) $row->attempts);
+    }
+
+    /** Same-key re-POST on a row that already has a live payout is refused too. */
+    public function test_queued_and_processed_rows_are_never_posted_again(): void
+    {
+        Http::fake();
+
+        $queued = $this->makeRow(900.0, 'queued');
+        $queued->payout_id = 'pout_queued_1';
+        $queued->save();
+        try {
+            $this->service->createPayout($this->payoutPayload($queued), $queued->referenceId(), $queued);
+            $this->fail('Expected RazorpayXPayoutException on queued row');
+        } catch (RazorpayXPayoutException $e) {
+            $this->assertStringContainsString('already exists', $e->getMessage());
+        }
+
+        $processed = $this->makeRow(900.0, 'processed');
+        $processed->payout_id = 'pout_processed_1';
+        $processed->save();
+        try {
+            $this->service->createPayout($this->payoutPayload($processed), $processed->referenceId(), $processed);
+            $this->fail('Expected RazorpayXPayoutException on processed row');
+        } catch (RazorpayXPayoutException $e) {
+            $this->assertStringContainsString('already exists', $e->getMessage());
+        }
+
+        Http::assertNothingSent();
+        $this->assertSame('pout_queued_1', $queued->fresh()->payout_id);
+        $this->assertSame('pout_processed_1', $processed->fresh()->payout_id);
+    }
+
+    /** QA repro: an idempotency key that is not the row's reference_id is refused. */
+    public function test_mismatched_idempotency_key_is_refused_without_calling_api(): void
+    {
+        Http::fake();
+        $row = $this->makeRow();
+
+        try {
+            $this->service->createPayout($this->payoutPayload($row), 'some_other_key_123', $row);
+            $this->fail('Expected RazorpayXPayoutException on mismatched idempotency key');
+        } catch (RazorpayXPayoutException $e) {
+            $this->assertStringContainsString('reference_id', $e->getMessage());
+        }
+
+        Http::assertNothingSent();
+        $row->refresh();
+        $this->assertNull($row->payout_id);
+        $this->assertSame(0, (int) $row->attempts);
+    }
+
+    /** The guard applies to the composite call as well. */
+    public function test_composite_payout_on_processing_row_with_fresh_key_is_refused(): void
+    {
+        Http::fake();
+        $row = $this->makeRow(900.0, 'processing');
+        $row->payout_id = 'pout_comp_1';
+        $row->save();
+        $payload = $this->service->buildCompositePayload($row, [
+            'name' => 'Test Vendor', 'email' => 'vendor@example.com',
+            'contact' => '9000090000', 'type' => 'vendor', 'reference_id' => 'owner_9991',
+        ], [
+            'name' => 'Test Vendor', 'ifsc' => 'HDFC0001234', 'account_number' => '12345678901',
+        ]);
+
+        try {
+            $this->service->createCompositePayout($payload, 'vp_fresh_key_999', $row);
+            $this->fail('Expected RazorpayXPayoutException on composite fresh-key retry');
+        } catch (RazorpayXPayoutException $e) {
+            $this->assertStringContainsString('reference_id', $e->getMessage());
+        }
+        Http::assertNothingSent();
+        $this->assertSame('pout_comp_1', $row->fresh()->payout_id);
+    }
+
+    /** applyRemoteStatus must never overwrite a payout_id that is already set. */
+    public function test_apply_remote_status_never_overwrites_existing_payout_id(): void
+    {
+        $row = $this->makeRow(900.0, 'processing');
+        $row->payout_id = 'pout_orig';
+        $row->save();
+
+        $this->assertTrue($this->service->applyRemoteStatus($row, [
+            'id' => 'pout_other', 'status' => 'processed', 'utr' => 'HDFCN00000000001',
+        ]));
+        $row->refresh();
+        $this->assertSame('processed', $row->status);
+        $this->assertSame('pout_orig', $row->payout_id);
+        $this->assertSame('HDFCN00000000001', $row->utr);
     }
 
     public function test_create_payout_rejects_amount_below_one_rupee_without_calling_api(): void
