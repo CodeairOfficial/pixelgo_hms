@@ -482,7 +482,7 @@ class ResortBookingController extends Controller
 
         // RazorpayX Phase 2a: Route path first; on a Route rejection
         // retry once as a plain order, rows still recorded below.
-        [$rzpOrder, $splitAttached] = \App\Services\RazorpayVerifyService::createOrderWithRouteFallback($api, $orderData);
+        [$rzpOrder, $splitAttached, $fallbackTriggered] = \App\Services\RazorpayVerifyService::createOrderWithRouteFallback($api, $orderData);
 
         // Group 2 (FA-061/X1): persist the order id on the booking so
         // verify can require the presented order id to be this one.
@@ -513,6 +513,7 @@ class ResortBookingController extends Controller
 
         return [
             'order_id'     => $rzpOrder->id,
+            'fallback_triggered' => $fallbackTriggered,
             'amount'       => $amount,
             'currency'     => 'INR',
             'razorpay_key' => $key,

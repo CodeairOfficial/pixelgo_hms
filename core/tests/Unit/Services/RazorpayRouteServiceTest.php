@@ -85,7 +85,7 @@ class RazorpayRouteServiceTest extends TestCase
                     $this->assertArrayHasKey('transfers', $params);
                     $this->assertSame('acc_disabled_route', $params['transfers'][0]['account']);
                     $this->assertSame(90000, $params['transfers'][0]['amount']);
-                    throw new \Exception('Route transfers cannot be processed for this account.');
+                    throw new \Razorpay\Api\Errors\BadRequestError('Route transfers cannot be processed for this account.', 'BAD_REQUEST_ERROR', 400);
                 }
                 $this->assertArrayNotHasKey('transfers', $params);
                 $this->assertSame(1, $params['payment_capture']);
@@ -141,7 +141,7 @@ class RazorpayRouteServiceTest extends TestCase
                     $this->assertSame(72000, $params['transfers'][0]['amount']);
                     $this->assertSame($brand->razorpay_account_id, $params['transfers'][1]['account']);
                     $this->assertSame(18000, $params['transfers'][1]['amount']);
-                    throw new \Exception('Route transfers cannot be processed for this account.');
+                    throw new \Razorpay\Api\Errors\BadRequestError('Route transfers cannot be processed for this account.', 'BAD_REQUEST_ERROR', 400);
                 }
                 $this->assertArrayNotHasKey('transfers', $params);
                 return ['id' => 'order_plain_fran_9205', 'amount' => 100000, 'currency' => 'INR'];
@@ -180,13 +180,15 @@ class RazorpayRouteServiceTest extends TestCase
 
     public function test_plain_order_retry_failure_still_throws_and_records_no_rows(): void
     {
-        // Both attempts fail (split rejected, then plain order fails):
-        // the error surfaces and no split row is recorded — no order
-        // exists and no money moved.
+        // Phase 2b: the first attempt fails with a non-Route error, so
+        // there is no retry at all — the error surfaces and no split
+        // row is recorded (no order exists, no money moved).
         RazorpayTransfer::where('booking_id', 9989)->delete();
 
         $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
-        $mockOrderApi->expects($this->exactly(2))
+        // Phase 2b: a non-Route error (network/5xx-shaped, here a plain
+        // Exception) is NOT retried — one call only, no duplicate order.
+        $mockOrderApi->expects($this->once())
             ->method('create')
             ->willThrowException(new \Exception('Razorpay unavailable.'));
 
@@ -207,6 +209,38 @@ class RazorpayRouteServiceTest extends TestCase
             ], $vendor, 1000.0, 9989, $mockApi);
         } finally {
             $this->assertNull(RazorpayTransfer::where('booking_id', 9989)->latest()->first());
+        }
+    }
+
+    public function test_server_error_is_not_retried_as_plain_order(): void
+    {
+        // Phase 2b QA: a 5xx ServerError is a transient failure, not a
+        // Route rejection — retrying it as a plain order could create
+        // a duplicate of an order that already exists server-side.
+        // create() must be called exactly once and the error rethrown.
+        RazorpayTransfer::where('booking_id', 9988)->delete();
+
+        $mockOrderApi = $this->createMock(\Razorpay\Api\Order::class);
+        $mockOrderApi->expects($this->once())
+            ->method('create')
+            ->willThrowException(new \Razorpay\Api\Errors\ServerError('Something went wrong.', 'SERVER_ERROR', 500));
+
+        $mockApi = $this->createMock(RazorpayApi::class);
+        $mockApi->order = $mockOrderApi;
+
+        $vendor = new Owner();
+        $vendor->id = 9988;
+        $vendor->razorpay_account_id = 'acc_test_vendor_9988';
+
+        try {
+            $this->expectException(\Razorpay\Api\Errors\ServerError::class);
+            $this->service->createOrderWithSplit([
+                'receipt' => 'booking_test_server_error',
+                'amount' => 100000,
+                'currency' => 'INR',
+            ], $vendor, 1000.0, 9988, $mockApi);
+        } finally {
+            $this->assertNull(RazorpayTransfer::where('booking_id', 9988)->latest()->first());
         }
     }
 

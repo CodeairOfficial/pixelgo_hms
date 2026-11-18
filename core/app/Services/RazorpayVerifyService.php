@@ -809,7 +809,9 @@ class RazorpayVerifyService
     /**
      * Plain-order fallback (RazorpayX Phase 2a): create the order with
      * the Route transfers attached; if Razorpay rejects the split
-     * (Route disabled on the merchant), retry once with NO transfers.
+     * with a 4xx client error (Route disabled on the merchant),
+     * retry once with NO transfers. A network failure or 5xx is
+     * never retried — the first order may already exist.
      * The vendor share is not lost: callers still record the split
      * rows (status pending, transfer_id null) from
      * buildSplitTransfers(), and the payout autopilot settles those
@@ -824,7 +826,11 @@ class RazorpayVerifyService
             $order = $api->order->create($orderParams);
             return [$order, $hasTransfers, false];
         } catch (\Throwable $e) {
-            if (!$hasTransfers) {
+            // Retry ONLY a Razorpay client rejection of the split
+            // (400/422, e.g. BAD_REQUEST_ERROR when Route is disabled).
+            // A network failure or 5xx must never retry: the first
+            // order may already exist, and a retry would duplicate it.
+            if (!$hasTransfers || !self::isRouteRejection($e)) {
                 throw $e;
             }
             Log::warning('Razorpay Route split rejected; retrying as plain order (vendor share settles via RazorpayX payouts).', [
@@ -835,6 +841,20 @@ class RazorpayVerifyService
             $order = $api->order->create($orderParams);
             return [$order, false, true];
         }
+    }
+
+    /**
+     * True only when Razorpay itself rejected the request with a
+     * 4xx client error (the SDK surfaces these as
+     * Razorpay\Api\Errors\Error with the HTTP status attached).
+     */
+    private static function isRouteRejection(\Throwable $e): bool
+    {
+        if (!$e instanceof \Razorpay\Api\Errors\Error) {
+            return false;
+        }
+        $status = (int) $e->getHttpStatusCode();
+        return $status >= 400 && $status < 500;
     }
 
     /**
