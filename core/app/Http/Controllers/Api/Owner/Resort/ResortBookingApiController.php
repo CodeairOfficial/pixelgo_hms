@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\Owner\Resort;
 
 use App\Http\Controllers\Controller;
 use App\Models\Owner;
-use App\Models\AdminNotification;
 use App\Models\RazorpayTransfer;
 use App\Models\ResortBooking;
 use App\Models\ResortBookingActivity;
@@ -297,30 +296,9 @@ class ResortBookingApiController extends Controller
             $orderData['transfers'] = $split['transfers'];
         }
 
-        $splitAttached = false;
-        try {
-            $order = $api->order->create($orderData);
-            $splitAttached = isset($orderData['transfers']);
-        } catch (\Throwable $e) {
-            if (isset($orderData['transfers'])) {
-                // Route split rejected: fail loudly, never collect the
-                // vendor's share without the split. No order is created
-                // and no money moves; the admin notification below is
-                // the manual-review task.
-                \Illuminate\Support\Facades\Log::error("Razorpay Route split rejected for " . 'resort booking #' . $booking->id . " (vendor #" . ($vendor->id ?? 0) . "): " . $e->getMessage() . '. Order NOT created.');
-                try {
-                    $adminNotification = new AdminNotification();
-                    $adminNotification->owner_id = $vendor->id ?? 0;
-                    $adminNotification->title = 'Manual review: Razorpay Route split rejected for ' . 'resort booking #' . $booking->id . ' (vendor #' . ($vendor->id ?? 0) . '). Guest must retry after the vendor linked account is fixed.';
-                    $adminNotification->save();
-                } catch (\Throwable $notifyError) {
-                    \Illuminate\Support\Facades\Log::warning('Could not queue Route split manual-review notification: ' . $notifyError->getMessage());
-                }
-                throw $e;
-            } else {
-                throw $e;
-            }
-        }
+        // RazorpayX Phase 2a: Route path first; on a Route rejection
+        // retry once as a plain order, rows still recorded below.
+        [$order, $splitAttached, $fallbackTriggered] = \App\Services\RazorpayVerifyService::createOrderWithRouteFallback($api, $orderData);
 
         // Group 2 (FA-061/X1): persist the order id on the booking so
         // verify can require the presented order id to be this one.
@@ -331,7 +309,7 @@ class ResortBookingApiController extends Controller
         // at creation (same shape as createOrderWithSplit).
         \App\Services\RazorpayVerifyService::storeResortSettlementSnapshot($booking, $split, $splitAttached);
 
-        if ($splitAttached) {
+        if (!empty($split['rows'])) {
             foreach ($split['rows'] as $row) {
                 RazorpayTransfer::create([
                     'payment_log_id' => 0,
@@ -355,6 +333,7 @@ class ResortBookingApiController extends Controller
             'currency'           => 'INR',
             'key'                => $key,
             'split_attached'     => $splitAttached,
+            'fallback_triggered' => $fallbackTriggered,
             'platform_fee'       => $platformFee,
             'vendor_amount'      => $vendorAmount,
             'vendor_linked'      => $vendor && $vendor->razorpay_account_id ? true : false,

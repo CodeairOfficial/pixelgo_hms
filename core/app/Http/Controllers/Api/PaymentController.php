@@ -370,9 +370,10 @@ class PaymentController extends Controller
 
             // Route split via the shared service (single place for the
             // split math, the transfer record, and the Route-rejection
-            // rule: a rejected split fails loudly with no order created
-            // — never a silent non-split order that strands the
-            // vendor's share in PixelGo's account.
+            // rule: a rejected split retries once as a plain order with
+            // the split rows still recorded (pending) for the RazorpayX
+            // payout autopilot — never a silent non-split order that
+            // strands the vendor's share in PixelGo's account.
             $splitResult = $verify->createOrderWithSplit([
                 'receipt'  => 'b_' . $booking->id . '_' . substr((string) now()->timestamp, -8),
                 'amount'   => (int) round($amount * 100),
