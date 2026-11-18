@@ -28,6 +28,14 @@ class CheckStatus
 
         if (Auth::check()) {
             $user = auth()->user();
+            // Owner/Admin API tokens are not user-registration
+            // subjects: they have no ev/sv verification flow (all 23
+            // owners have ev=0, sv=0 yet are active accounts), and the
+            // owner API surface never applies this gate. The ev/sv
+            // gate below is for guest users only.
+            if ($user && !$user instanceof \App\Models\User) {
+                return $next($request);
+            }
             if ($user->status  && $user->ev  && $user->sv) {
                 return $next($request);
             } else {

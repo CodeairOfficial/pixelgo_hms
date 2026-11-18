@@ -7,8 +7,9 @@ use App\Models\Booking;
 use App\Models\Hotel;
 use App\Models\User;
 use App\Models\Owner;
+use App\Models\Admin;
+use App\Constants\Status;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
@@ -19,11 +20,13 @@ class AnalyticsController extends Controller
      */
     public function dashboard(Request $request)
     {
-        $user = Auth::guard('api')->user();
+        $user = auth()->user();
         
-        // Check if user is admin or owner
-        $isAdmin = $user && $user->user_type === 'admin';
-        $isOwner = $user && $user->user_type === 'owner';
+        // auth()->user() is the Sanctum tokenable; the 'api' session
+        // guard is always null for token requests. Admin/owner are
+        // separate models — users has no user_type column.
+        $isAdmin = $user instanceof Admin;
+        $isOwner = $user instanceof Owner;
         
         if (!$isAdmin && !$isOwner) {
             return responseError('permission_denied', 'You do not have permission to view analytics');
@@ -58,7 +61,7 @@ class AnalyticsController extends Controller
             'occupancy_analytics' => $occupancyAnalytics,
             'user_analytics' => $userAnalytics,
             'hotel_analytics' => $hotelAnalytics,
-            'user_type' => $user->user_type,
+            'user_type' => $isAdmin ? 'admin' : ($isOwner ? 'owner' : 'user'),
         ]);
     }
 
@@ -67,11 +70,13 @@ class AnalyticsController extends Controller
      */
     public function performance(Request $request)
     {
-        $user = Auth::guard('api')->user();
+        $user = auth()->user();
         
-        // Check if user is admin or owner
-        $isAdmin = $user && $user->user_type === 'admin';
-        $isOwner = $user && $user->user_type === 'owner';
+        // auth()->user() is the Sanctum tokenable; the 'api' session
+        // guard is always null for token requests. Admin/owner are
+        // separate models — users has no user_type column.
+        $isAdmin = $user instanceof Admin;
+        $isOwner = $user instanceof Owner;
         
         if (!$isAdmin && !$isOwner) {
             return responseError('permission_denied', 'You do not have permission to view performance analytics');
@@ -103,11 +108,13 @@ class AnalyticsController extends Controller
      */
     public function revenue(Request $request)
     {
-        $user = Auth::guard('api')->user();
+        $user = auth()->user();
         
-        // Check if user is admin or owner
-        $isAdmin = $user && $user->user_type === 'admin';
-        $isOwner = $user && $user->user_type === 'owner';
+        // auth()->user() is the Sanctum tokenable; the 'api' session
+        // guard is always null for token requests. Admin/owner are
+        // separate models — users has no user_type column.
+        $isAdmin = $user instanceof Admin;
+        $isOwner = $user instanceof Owner;
         
         if (!$isAdmin && !$isOwner) {
             return responseError('permission_denied', 'You do not have permission to view revenue analytics');
@@ -140,11 +147,13 @@ class AnalyticsController extends Controller
      */
     public function occupancy(Request $request)
     {
-        $user = Auth::guard('api')->user();
+        $user = auth()->user();
         
-        // Check if user is admin or owner
-        $isAdmin = $user && $user->user_type === 'admin';
-        $isOwner = $user && $user->user_type === 'owner';
+        // auth()->user() is the Sanctum tokenable; the 'api' session
+        // guard is always null for token requests. Admin/owner are
+        // separate models — users has no user_type column.
+        $isAdmin = $user instanceof Admin;
+        $isOwner = $user instanceof Owner;
         
         if (!$isAdmin && !$isOwner) {
             return responseError('permission_denied', 'You do not have permission to view occupancy analytics');
@@ -195,7 +204,7 @@ class AnalyticsController extends Controller
     private function getBookingAnalytics($startDate, $ownerId = null)
     {
         $query = Booking::where('created_at', '>=', $startDate)
-            ->where('status', 'confirmed');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             
         if ($ownerId) {
             $query->whereHas('hotel', function($q) use ($ownerId) {
@@ -221,7 +230,7 @@ class AnalyticsController extends Controller
     private function getRevenueAnalytics($startDate, $ownerId = null)
     {
         $query = Booking::where('created_at', '>=', $startDate)
-            ->where('status', 'confirmed');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             
         if ($ownerId) {
             $query->whereHas('hotel', function($q) use ($ownerId) {
@@ -229,7 +238,7 @@ class AnalyticsController extends Controller
             });
         }
         
-        $totalRevenue = $query->sum('total_amount');
+        $totalRevenue = $query->get()->sum('total_amount');
         $previousPeriodRevenue = $this->getPreviousPeriodRevenue($startDate, $ownerId);
         
         $growth = $previousPeriodRevenue > 0 
@@ -259,7 +268,7 @@ class AnalyticsController extends Controller
         
         // Get booked room nights
         $bookedQuery = Booking::where('created_at', '>=', $startDate)
-            ->where('status', 'confirmed');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             
         if ($ownerId) {
             $bookedQuery->whereHas('hotel', function($q) use ($ownerId) {
@@ -314,7 +323,7 @@ class AnalyticsController extends Controller
         $previousStartDate = $startDate->copy()->subDays($startDate->diffInDays(now()));
         
         $query = Booking::whereBetween('created_at', [$previousStartDate, $startDate])
-            ->where('status', 'confirmed');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             
         if ($ownerId) {
             $query->whereHas('hotel', function($q) use ($ownerId) {
@@ -330,7 +339,7 @@ class AnalyticsController extends Controller
         $previousStartDate = $startDate->copy()->subDays($startDate->diffInDays(now()));
         
         $query = Booking::whereBetween('created_at', [$previousStartDate, $startDate])
-            ->where('status', 'confirmed');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             
         if ($ownerId) {
             $query->whereHas('hotel', function($q) use ($ownerId) {
@@ -338,7 +347,7 @@ class AnalyticsController extends Controller
             });
         }
         
-        return $query->sum('total_amount');
+        return $query->get()->sum('total_amount');
     }
 
     private function getBookingGrowth($startDate, $ownerId = null)
@@ -372,7 +381,7 @@ class AnalyticsController extends Controller
     {
         $totalQuery = Booking::where('created_at', '>=', $startDate);
         $cancelledQuery = Booking::where('created_at', '>=', $startDate)
-            ->where('status', 'cancelled');
+            ->where('status', Status::BOOKING_CANCELED);
             
         if ($ownerId) {
             $totalQuery->whereHas('hotel', function($q) use ($ownerId) {
@@ -391,7 +400,8 @@ class AnalyticsController extends Controller
 
     private function getAverageRating($ownerId = null)
     {
-        $query = Hotel::active();
+        // hotels has no rating column; ratings live on reviews.
+        $query = \App\Models\Review::approved();
             
         if ($ownerId) {
             $query->where('owner_id', $ownerId);
@@ -418,7 +428,7 @@ class AnalyticsController extends Controller
     private function getRevenueBreakdown($startDate, $ownerId = null)
     {
         $query = Booking::where('created_at', '>=', $startDate)
-            ->where('status', 'confirmed');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             
         if ($ownerId) {
             $query->whereHas('hotel', function($q) use ($ownerId) {
@@ -426,12 +436,17 @@ class AnalyticsController extends Controller
             });
         }
         
-        $totalRevenue = $query->sum('total_amount');
+        $totalRevenue = $query->get()->sum('total_amount');
         
         // Get revenue by room type (simplified)
-        $roomTypeRevenue = $query->with('roomType')
+        // Booking has no roomType relation; the type comes from its
+        // booked rooms (first room's type; the booking total is
+        // attributed to that type).
+        $roomTypeRevenue = $query->with('bookedRooms.roomType')
             ->get()
-            ->groupBy('roomType.name')
+            ->groupBy(function ($booking) {
+                return $booking->bookedRooms->first()?->roomType?->name ?? 'Unknown';
+            })
             ->map(function($bookings, $roomType) {
                 return [
                     'room_type' => $roomType,
@@ -446,7 +461,7 @@ class AnalyticsController extends Controller
         // Get revenue by payment method
         $paymentMethodRevenue = $query->get()
             ->groupBy('payment_method')
-            ->map(function($bookings, $method) {
+            ->map(function($bookings, $method) use ($totalRevenue) {
                 return [
                     'payment_method' => $method,
                     'revenue' => getAmount($bookings->sum('total_amount')),
@@ -473,7 +488,7 @@ class AnalyticsController extends Controller
             $date = $startDate->copy()->addDays($i);
             
             $query = Booking::whereDate('created_at', $date)
-                ->where('status', 'confirmed');
+                ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
                 
             if ($ownerId) {
                 $query->whereHas('hotel', function($q) use ($ownerId) {
@@ -481,7 +496,7 @@ class AnalyticsController extends Controller
                 });
             }
             
-            $revenue = $query->sum('total_amount');
+            $revenue = $query->get()->sum('total_amount');
             $bookings = $query->count();
             
             $trends[] = [
@@ -499,7 +514,7 @@ class AnalyticsController extends Controller
     {
         $query = Hotel::with(['bookings' => function($q) use ($startDate) {
                 $q->where('created_at', '>=', $startDate)
-                  ->where('status', 'confirmed');
+                  ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             }])
             ->active();
             
@@ -540,7 +555,7 @@ class AnalyticsController extends Controller
             $totalRooms = $query->withCount('rooms')->get()->sum('rooms_count');
             
             $bookedQuery = Booking::whereDate('created_at', $date)
-                ->where('status', 'confirmed');
+                ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
                 
             if ($ownerId) {
                 $bookedQuery->whereHas('hotel', function($q) use ($ownerId) {
@@ -566,8 +581,8 @@ class AnalyticsController extends Controller
     private function getRoomTypeOccupancy($startDate, $ownerId = null)
     {
         $query = Booking::where('created_at', '>=', $startDate)
-            ->where('status', 'confirmed')
-            ->with('roomType');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT])
+            ->with('bookedRooms.roomType');
             
         if ($ownerId) {
             $query->whereHas('hotel', function($q) use ($ownerId) {
@@ -576,7 +591,9 @@ class AnalyticsController extends Controller
         }
         
         return $query->get()
-            ->groupBy('roomType.name')
+            ->groupBy(function ($booking) {
+                return $booking->bookedRooms->first()?->roomType?->name ?? 'Unknown';
+            })
             ->map(function($bookings, $roomType) {
                 return [
                     'room_type' => $roomType,
@@ -594,7 +611,7 @@ class AnalyticsController extends Controller
     {
         // Get bookings grouped by day of week
         $query = Booking::where('created_at', '>=', $startDate)
-            ->where('status', 'confirmed');
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             
         if ($ownerId) {
             $query->whereHas('hotel', function($q) use ($ownerId) {

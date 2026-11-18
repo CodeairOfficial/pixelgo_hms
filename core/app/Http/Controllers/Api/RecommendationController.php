@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Constants\Status;
 use App\Http\Controllers\Controller;
+use App\Models\City;
 use App\Models\Hotel;
 use App\Models\Booking;
 use App\Models\Recommendation;
@@ -19,52 +21,44 @@ class RecommendationController extends Controller
      */
     public function index(Request $request)
     {
-        $user = Auth::guard('api')->user();
+        // auth()->user() is the Sanctum tokenable; the 'api' session
+        // guard is always null for token requests.
+        $user = auth()->user();
         
-        // Get popular hotels based on bookings
-        $popularHotels = Hotel::with(['roomTypes', 'facilities', 'amenities'])
+        // Get popular hotels based on bookings. bookings.status is an
+        // int (1 active, 9 checked out); 'confirmed' matched nothing.
+        $popularHotels = Hotel::with(['roomTypes', 'roomTypes.facilities', 'roomTypes.amenities', 'setting.city', 'setting.country'])
             ->active()
             ->whereHas('bookings', function($query) {
-                $query->where('status', 'confirmed');
+                $query->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             })
             ->withCount(['bookings as booking_count' => function($query) {
-                $query->where('status', 'confirmed');
+                $query->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
             }])
             ->orderBy('booking_count', 'desc')
             ->limit(10)
             ->get()
             ->map(function($hotel) {
-                return [
-                    'id' => $hotel->id,
-                    'name' => $hotel->name,
-                    'slug' => $hotel->slug,
-                    'address' => $hotel->address,
-                    'city' => $hotel->city,
-                    'state' => $hotel->state,
-                    'country' => $hotel->country,
-                    'rating' => $hotel->rating,
-                    'review_count' => $hotel->review_count,
-                    'min_price' => $hotel->roomTypes->min('daily_price') ?? 0,
-                    'image' => $hotel->image ? asset(getFilePath('hotelImage') . '/' . $hotel->image) : null,
-                    'facilities' => $hotel->facilities->take(3)->pluck('name'),
-                    'amenities' => $hotel->amenities->take(3)->pluck('name'),
-                ];
+                return $this->mapHotel($hotel);
             });
 
-        // Get trending destinations
-        $trendingDestinations = Hotel::active()
-            ->select('city', 'state', 'country')
-            ->selectRaw('COUNT(*) as hotel_count')
-            ->groupBy('city', 'state', 'country')
+        // Get trending destinations. hotels has no city/state/country
+        // columns (only city_id, always NULL here); the real city data
+        // lives on hotel_settings, so count settings per city — the
+        // same source AppController::popularCities uses.
+        $trendingDestinations = City::active()
+            ->withCount(['hotelSettings as hotel_count'])
+            ->having('hotel_count', '>', 0)
+            ->with('country:id,name')
             ->orderBy('hotel_count', 'desc')
             ->limit(5)
             ->get()
-            ->map(function($destination) {
+            ->map(function($city) {
                 return [
-                    'city' => $destination->city,
-                    'state' => $destination->state,
-                    'country' => $destination->country,
-                    'hotel_count' => $destination->hotel_count,
+                    'city' => $city->name,
+                    'state' => null, // no state name is stored for a city (no states table)
+                    'country' => $city->country?->name,
+                    'hotel_count' => (int) $city->hotel_count,
                 ];
             });
 
@@ -78,11 +72,45 @@ class RecommendationController extends Controller
     }
 
     /**
+     * Present a hotel for recommendations. hotels has no address /
+     * city / state / country / rating columns; address, city and
+     * country live on its hotel_setting, state name is stored nowhere.
+     */
+    private function mapHotel($hotel, $reason = null)
+    {
+        $setting = $hotel->setting;
+        $data = [
+            'id' => $hotel->id,
+            'name' => $hotel->name,
+            'slug' => $hotel->slug,
+            'address' => $setting?->hotel_address,
+            'city' => $setting?->city?->name,
+            'state' => null,
+            'country' => $setting?->country?->name,
+            'rating' => $hotel->rating,
+            'review_count' => $hotel->review_count,
+            'min_price' => $hotel->roomTypes->min('daily_price') ?? 0,
+            'image' => $hotel->image ? asset(getFilePath('hotelImage') . '/' . $hotel->image) : null,
+            // Hotel has no facilities/amenities relations; they live
+            // on its room types (room_type_facilities/amenities).
+            'facilities' => $hotel->roomTypes->flatMap(fn ($rt) => $rt->facilities->pluck('name'))->filter()->unique()->take(3)->values(),
+            // Amenities are titled, not named (amenities.name is NULL on all 14 rows).
+            'amenities' => $hotel->roomTypes->flatMap(fn ($rt) => $rt->amenities->pluck('title'))->filter()->unique()->take(3)->values(),
+        ];
+        if ($reason !== null) {
+            $data['reason'] = $reason;
+        }
+        return $data;
+    }
+
+    /**
      * Get personalized recommendations for logged-in users
      */
     public function personalized(Request $request)
     {
-        $user = Auth::guard('api')->user();
+        // auth()->user() is the Sanctum tokenable; the 'api' session
+        // guard is always null for token requests.
+        $user = auth()->user();
         
         if (!$user) {
             return responseError('authentication_required', 'Please login to get personalized recommendations');
@@ -90,71 +118,44 @@ class RecommendationController extends Controller
 
         // Get user's booking history
         $userBookings = Booking::where('user_id', $user->id)
-            ->where('status', 'confirmed')
-            ->with('hotel')
+            ->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT])
+            ->with('hotel.setting.city')
             ->get();
 
         $recommendedHotels = collect();
         
         if ($userBookings->count() > 0) {
-            // Get hotels in similar locations
-            $visitedCities = $userBookings->pluck('hotel.city')->unique()->toArray();
-            $visitedStates = $userBookings->pluck('hotel.state')->unique()->toArray();
+            // Get hotels in similar locations (city lives on the
+            // hotel_setting, not on hotels; no state name is stored).
+            $visitedCityIds = $userBookings->pluck('hotel.setting.city_id')->filter()->unique()->toArray();
             
-            $recommendedHotels = Hotel::with(['roomTypes', 'facilities', 'amenities'])
+            $recommendedHotels = Hotel::with(['roomTypes', 'roomTypes.facilities', 'roomTypes.amenities', 'setting.city', 'setting.country'])
                 ->active()
-                ->where(function($query) use ($visitedCities, $visitedStates) {
-                    $query->whereIn('city', $visitedCities)
-                          ->orWhereIn('state', $visitedStates);
+                ->whereHas('setting', function($query) use ($visitedCityIds) {
+                    $query->whereIn('city_id', $visitedCityIds);
                 })
                 ->whereNotIn('id', $userBookings->pluck('hotel_id')->toArray())
                 ->inRandomOrder()
                 ->limit(8)
                 ->get()
                 ->map(function($hotel) {
-                    return [
-                        'id' => $hotel->id,
-                        'name' => $hotel->name,
-                        'slug' => $hotel->slug,
-                        'address' => $hotel->address,
-                        'city' => $hotel->city,
-                        'state' => $hotel->state,
-                        'country' => $hotel->country,
-                        'rating' => $hotel->rating,
-                        'review_count' => $hotel->review_count,
-                        'min_price' => $hotel->roomTypes->min('daily_price') ?? 0,
-                        'image' => $hotel->image ? asset(getFilePath('hotelImage') . '/' . $hotel->image) : null,
-                        'reason' => 'Similar to your previous bookings',
-                    ];
+                    return $this->mapHotel($hotel, 'Similar to your previous bookings');
                 });
         }
 
         // If no booking history or not enough recommendations, add popular hotels
         if ($recommendedHotels->count() < 5) {
-            $popularHotels = Hotel::with(['roomTypes', 'facilities', 'amenities'])
+            $popularHotels = Hotel::with(['roomTypes', 'roomTypes.facilities', 'roomTypes.amenities', 'setting.city', 'setting.country'])
                 ->active()
                 ->whereNotIn('id', $userBookings->pluck('hotel_id')->toArray())
                 ->withCount(['bookings as booking_count' => function($query) {
-                    $query->where('status', 'confirmed');
+                    $query->whereIn('status', [Status::BOOKING_ACTIVE, Status::BOOKING_CHECKOUT]);
                 }])
                 ->orderBy('booking_count', 'desc')
                 ->limit(8 - $recommendedHotels->count())
                 ->get()
                 ->map(function($hotel) {
-                    return [
-                        'id' => $hotel->id,
-                        'name' => $hotel->name,
-                        'slug' => $hotel->slug,
-                        'address' => $hotel->address,
-                        'city' => $hotel->city,
-                        'state' => $hotel->state,
-                        'country' => $hotel->country,
-                        'rating' => $hotel->rating,
-                        'review_count' => $hotel->review_count,
-                        'min_price' => $hotel->roomTypes->min('daily_price') ?? 0,
-                        'image' => $hotel->image ? asset(getFilePath('hotelImage') . '/' . $hotel->image) : null,
-                        'reason' => 'Popular among other travelers',
-                    ];
+                    return $this->mapHotel($hotel, 'Popular among other travelers');
                 });
             
             $recommendedHotels = $recommendedHotels->merge($popularHotels);
