@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 
 class AdminController extends Controller
 {
@@ -59,22 +60,65 @@ class AdminController extends Controller
 
 
 
+    /**
+     * Chart date range shared by the deposit/withdraw and transaction
+     * charts. The admin dashboard always sends start/end, but a bare
+     * call must not 500: missing dates default to the dashboard's own
+     * range (last 15 days: today-14d .. today, dashboard.blade.php).
+     * Invalid or reversed dates are a 422, not a 500. Returns
+     * [$startDate, $endDate] (Y-m-d) or a 422 JsonResponse.
+     */
+    private function chartDateRange(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'remark' => 'validation_error',
+                'status' => 'error',
+                'message' => ['error' => $validator->errors()->all()],
+            ], 422);
+        }
+
+        $startDate = $request->start_date ?: now()->subDays(14)->toDateString();
+        $endDate = $request->end_date ?: now()->toDateString();
+
+        if ($endDate < $startDate) {
+            return response()->json([
+                'remark' => 'validation_error',
+                'status' => 'error',
+                'message' => ['error' => ['end_date must be on or after start_date.']],
+            ], 422);
+        }
+
+        return [$startDate, $endDate];
+    }
+
     public function depositAndWithdrawReport(Request $request) {
 
-        $diffInDays = Carbon::parse($request->start_date)->diffInDays(Carbon::parse($request->end_date));
+        $range = $this->chartDateRange($request);
+        if ($range instanceof \Illuminate\Http\JsonResponse) {
+            return $range;
+        }
+        [$startDate, $endDate] = $range;
+
+        $diffInDays = Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate));
 
         $groupBy = $diffInDays > 30 ? 'months' : 'days';
         $format = $diffInDays > 30 ? '%M-%Y'  : '%d-%M-%Y';
 
         if ($groupBy == 'days') {
-            $dates = $this->getAllDates($request->start_date, $request->end_date);
+            $dates = $this->getAllDates($startDate, $endDate);
         } else {
-            $dates = $this->getAllMonths($request->start_date, $request->end_date);
+            $dates = $this->getAllMonths($startDate, $endDate);
         }
 
         $deposits = Deposit::successful()
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->where('pay_for_month', '>', 0)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
@@ -84,8 +128,8 @@ class AdminController extends Controller
 
 
         $withdrawals = Withdrawal::approved()
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
             ->latest()
@@ -122,20 +166,26 @@ class AdminController extends Controller
 
     public function transactionReport(Request $request) {
 
-        $diffInDays = Carbon::parse($request->start_date)->diffInDays(Carbon::parse($request->end_date));
+        $range = $this->chartDateRange($request);
+        if ($range instanceof \Illuminate\Http\JsonResponse) {
+            return $range;
+        }
+        [$startDate, $endDate] = $range;
+
+        $diffInDays = Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate));
 
         $groupBy = $diffInDays > 30 ? 'months' : 'days';
         $format = $diffInDays > 30 ? '%M-%Y'  : '%d-%M-%Y';
 
         if ($groupBy == 'days') {
-            $dates = $this->getAllDates($request->start_date, $request->end_date);
+            $dates = $this->getAllDates($startDate, $endDate);
         } else {
-            $dates = $this->getAllMonths($request->start_date, $request->end_date);
+            $dates = $this->getAllMonths($startDate, $endDate);
         }
 
         $plusTransactions   = Transaction::where('trx_type','+')
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
             ->latest()
@@ -143,8 +193,8 @@ class AdminController extends Controller
             ->get();
 
         $minusTransactions  = Transaction::where('trx_type','-')
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
             ->latest()

@@ -26,6 +26,16 @@ class Hotel extends Model
         return $this->belongsTo(Owner::class);
     }
 
+    public function city()
+    {
+        return $this->belongsTo(City::class);
+    }
+
+    public function location()
+    {
+        return $this->belongsTo(Location::class);
+    }
+
     /**
      * All outlets/branches belonging to this property.
      */

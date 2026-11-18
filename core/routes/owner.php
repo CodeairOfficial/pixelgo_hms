@@ -1305,12 +1305,14 @@ Route::middleware('owner')->group(function () {
 
     });
 
-});
-
-    // In-Room Guest Service Requests
+    // In-Room Guest Service Requests — inside the `owner` middleware
+    // group, so unauthenticated callers redirect to owner login instead
+    // of rendering the owner layout with a null owner (500 on topnav).
     Route::controller('GuestRequestController')->prefix('guest-requests')->name('guest_requests.')->group(function(){
         Route::get('/', 'index')->name('index');
         Route::get('/live-api', 'liveApi')->name('live_api');
         Route::post('/{id}/status', 'updateStatus')->name('status');
     });
+
+});
 

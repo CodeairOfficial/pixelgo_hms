@@ -22,7 +22,16 @@ class ScopeController extends Controller
     {
         $owner = authOwner();
         if (!$owner) {
-            return responseError('unauthenticated', ['User is not authenticated.']);
+            // A valid token of the wrong role (e.g. admin/guest) is
+            // authenticated but not authorised for this owner-only
+            // endpoint: 403, not 200. The no-token case is already 401
+            // via the auth middleware; responseError() always returns
+            // HTTP 200, so the envelope is built explicitly here.
+            return response()->json([
+                'remark' => 'unauthenticated',
+                'status' => 'error',
+                'message' => ['error' => ['User is not authenticated.']],
+            ], 403);
         }
 
         $vendorId = getOwnerParentId();
@@ -386,7 +395,12 @@ class ScopeController extends Controller
     {
         $owner = authOwner();
         if (!$owner) {
-            return responseError('unauthenticated', ['User is not authenticated.']);
+            // Same wrong-role case as getScope(): 403, same envelope.
+            return response()->json([
+                'remark' => 'unauthenticated',
+                'status' => 'error',
+                'message' => ['error' => ['User is not authenticated.']],
+            ], 403);
         }
 
         $vendorId = getOwnerParentId();

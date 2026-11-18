@@ -13,6 +13,16 @@ class EventVenue extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * Active venues are the bookable ones: the venues table carries a
+     * plain `status` flag (1 = active), used the same way by the owner
+     * EventVenue/EventPackage/EventBooking controllers.
+     */
+    public function scopeActive($query)
+    {
+        $query->where('status', 1);
+    }
+
     public function outlet(): BelongsTo
     {
         return $this->belongsTo(BusinessOutlet::class);
