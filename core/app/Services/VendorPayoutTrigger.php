@@ -50,59 +50,75 @@ class VendorPayoutTrigger
             ->get();
 
         foreach ($transfers as $transfer) {
-            // Vendor-gateway gate: no platform Route account on the
-            // row means the platform never collected this money.
-            if (empty($transfer->razorpay_account_id)) {
-                Log::warning('Vendor payout skipped: transfer #' . $transfer->id . ' has no platform Razorpay account (vendor-owned gateway or unlinked).', [
-                    'booking_id' => $entityId, 'owner_id' => $transfer->owner_id,
-                ]);
-                continue;
+            $row = $this->createPayoutForTransfer($transfer, $paymentId, $entityType);
+            if ($row) {
+                $created[] = $row;
             }
-            // Any payout row already exists for this transfer: the
-            // webhook is a duplicate (or the row was already retried)
-            // — never create a second row from the trigger.
-            if (VendorPayout::where('razorpay_transfer_id', $transfer->id)->exists()) {
-                continue;
-            }
-
-            $owner = $transfer->owner_id ? Owner::find($transfer->owner_id) : null;
-            $row = VendorPayout::create([
-                'razorpay_transfer_id' => $transfer->id,
-                'booking_id' => $entityId,
-                'entity_type' => $entityType,
-                'owner_id' => $transfer->owner_id,
-                'transfer_role' => $transfer->transfer_role ?: 'vendor',
-                'amount' => $transfer->amount,
-                'platform_fee_retained' => $transfer->platform_fee_retained,
-                'currency' => 'INR',
-                'mode' => $this->payouts->modeForAmount((float) $transfer->amount, $owner?->upi_id),
-                'purpose' => RazorpayXPayoutService::PURPOSE,
-                // Spec §7 Q4: Razorpay minimum is ₹1 — a smaller share
-                // cannot be sent; surface it for manual review instead
-                // of leaving it silently pending.
-                'status' => ((float) $transfer->amount < 1)
-                    ? VendorPayout::STATUS_MANUAL_REVIEW
-                    : VendorPayout::STATUS_PENDING,
-                'last_error' => ((float) $transfer->amount < 1)
-                    ? 'Vendor share below the ₹1 Razorpay minimum; held for manual review.'
-                    : null,
-                'reference_id' => 'vp_tmp_' . uniqid(),
-                'payment_id' => $paymentId,
-            ]);
-            $row->reference_id = $row->referenceId();
-            $row->save();
-
-            if ($row->status === VendorPayout::STATUS_MANUAL_REVIEW) {
-                $this->notifyAdmin($row, 'Manual review: vendor payout #' . $row->id . ' for transfer #' . $transfer->id . ' is below the ₹1 Razorpay minimum.');
-            } else {
-                Log::info('Vendor payout row created for transfer #' . $transfer->id . '.', [
-                    'payout_id' => $row->id, 'owner_id' => $row->owner_id, 'amount' => $row->amount,
-                ]);
-            }
-            $created[] = $row;
         }
 
         return $created;
+    }
+
+    /**
+     * Create the one pending payout row for a single pending split
+     * row (or null when it must not be created). Shared by the
+     * webhook trigger and the payouts:reconcile-missing scan, so both
+     * paths have the same idempotency: a transfer that already has
+     * ANY payout row never gets a second one from here — retries of
+     * terminal failures go only through retryFailedPayout().
+     */
+    public function createPayoutForTransfer(RazorpayTransfer $transfer, string $paymentId, string $entityType): ?VendorPayout
+    {
+        // Vendor-gateway gate: no platform Route account on the
+        // row means the platform never collected this money.
+        if (empty($transfer->razorpay_account_id)) {
+            Log::warning('Vendor payout skipped: transfer #' . $transfer->id . ' has no platform Razorpay account (vendor-owned gateway or unlinked).', [
+                'booking_id' => $transfer->booking_id, 'owner_id' => $transfer->owner_id,
+            ]);
+            return null;
+        }
+        // Any payout row already exists for this transfer: the
+        // webhook is a duplicate (or the row was already retried)
+        // — never create a second row from the trigger.
+        if (VendorPayout::where('razorpay_transfer_id', $transfer->id)->exists()) {
+            return null;
+        }
+
+        $owner = $transfer->owner_id ? Owner::find($transfer->owner_id) : null;
+        $row = VendorPayout::create([
+            'razorpay_transfer_id' => $transfer->id,
+            'booking_id' => $transfer->booking_id,
+            'entity_type' => $entityType,
+            'owner_id' => $transfer->owner_id,
+            'transfer_role' => $transfer->transfer_role ?: 'vendor',
+            'amount' => $transfer->amount,
+            'platform_fee_retained' => $transfer->platform_fee_retained,
+            'currency' => 'INR',
+            'mode' => $this->payouts->modeForAmount((float) $transfer->amount, $owner?->upi_id),
+            'purpose' => RazorpayXPayoutService::PURPOSE,
+            // Spec §7 Q4: Razorpay minimum is ₹1 — a smaller share
+            // cannot be sent; surface it for manual review instead
+            // of leaving it silently pending.
+            'status' => ((float) $transfer->amount < 1)
+                ? VendorPayout::STATUS_MANUAL_REVIEW
+                : VendorPayout::STATUS_PENDING,
+            'last_error' => ((float) $transfer->amount < 1)
+                ? 'Vendor share below the ₹1 Razorpay minimum; held for manual review.'
+                : null,
+            'reference_id' => 'vp_tmp_' . uniqid(),
+            'payment_id' => $paymentId,
+        ]);
+        $row->reference_id = $row->referenceId();
+        $row->save();
+
+        if ($row->status === VendorPayout::STATUS_MANUAL_REVIEW) {
+            $this->notifyAdmin($row, 'Manual review: vendor payout #' . $row->id . ' for transfer #' . $transfer->id . ' is below the ₹1 Razorpay minimum.');
+        } else {
+            Log::info('Vendor payout row created for transfer #' . $transfer->id . '.', [
+                'payout_id' => $row->id, 'owner_id' => $row->owner_id, 'amount' => $row->amount,
+            ]);
+        }
+        return $row;
     }
 
     /**
