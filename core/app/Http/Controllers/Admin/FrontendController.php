@@ -18,14 +18,13 @@ class FrontendController extends Controller
 
     public function templates()
     {
-        abort(404);
         $pageTitle = 'Templates';
-        $temPaths = array_filter(glob('core/resources/views/templates/*'), 'is_dir');
+        $templates = [];
+        $temPaths = array_filter(glob(resource_path('views/templates/*')), 'is_dir');
         foreach ($temPaths as $key => $temp) {
-            $arr = explode('/', $temp);
-            $tempname = end($arr);
+            $tempname = basename($temp);
             $templates[$key]['name'] = $tempname;
-            $templates[$key]['image'] = asset($temp) . '/preview.jpg';
+            $templates[$key]['image'] = asset('resources/views/templates/' . $tempname) . '/preview.jpg';
         }
         $extraTemplates = json_decode(getTemplates(), true);
         return view('admin.frontend.templates', compact('pageTitle', 'templates', 'extraTemplates'));
