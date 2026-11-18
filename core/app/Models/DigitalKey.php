@@ -61,6 +61,7 @@ class DigitalKey extends Model
 
         $key = new static();
         $key->booking_id = $booking->id;
+        $key->booked_room_id = $bookedRoom->id;
         $key->room_id = $bookedRoom->room_id;
         $key->guest_id = $booking->guest_id ?? 0;
         $key->key_type = $keyType;

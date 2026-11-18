@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Owner;
 
+use App\Http\Controllers\Concerns\HandlesPricingScope;
 use App\Http\Controllers\Controller;
 use App\Models\SeasonalPricingRule;
 use App\Models\RoomType;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Validator;
 
 class SeasonalPricingController extends Controller
 {
+    use HandlesPricingScope;
     /**
      * Display a listing of seasonal pricing rules.
      */
@@ -60,18 +62,19 @@ class SeasonalPricingController extends Controller
             return back()->withNotify($notify)->withInput();
         }
 
-        SeasonalPricingRule::create([
-            'owner_id' => auth()->guard('owner')->id(),
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        // S5: same column mapping as the Api copy — adjustment_type /
+        // adjustment_value have no columns; the value is normalised
+        // into daily/hourly/monthly_adjustment by the trait.
+        SeasonalPricingRule::create(array_merge([
+            'owner_id'     => auth()->guard('owner')->id(),
+            'name'         => $request->name,
+            'description'  => $request->description,
+            'start_date'   => $request->start_date,
+            'end_date'     => $request->end_date,
+            'pricing_type' => $this->normalisePricingType($request->adjustment_type),
+            'priority'     => $request->priority,
+            'is_active'    => $request->has('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request), $this->pricingAdjustments($request)));
 
         $notify[] = ['success', 'Seasonal pricing rule created successfully'];
         return redirect()->route('owner.pricing.seasonal.index')->withNotify($notify);
@@ -130,17 +133,16 @@ class SeasonalPricingController extends Controller
             return back()->withNotify($notify)->withInput();
         }
 
-        $rule->update([
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        // S5: same mapping as store (see above).
+        $rule->update(array_merge([
+            'name'         => $request->name,
+            'description'  => $request->description,
+            'start_date'   => $request->start_date,
+            'end_date'     => $request->end_date,
+            'pricing_type' => $this->normalisePricingType($request->adjustment_type),
+            'priority'     => $request->priority,
+            'is_active'    => $request->has('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request), $this->pricingAdjustments($request)));
 
         $notify[] = ['success', 'Seasonal pricing rule updated successfully'];
         return redirect()->route('owner.pricing.seasonal.index')->withNotify($notify);
@@ -174,13 +176,13 @@ class SeasonalPricingController extends Controller
             'data' => [
                 'rule' => $rule,
                 'preview' => [
-                    'base_price' => $rule->roomType->daily_fare,
-                    'adjusted_price' => $rule->adjustment_type === 'percentage' 
-                        ? $rule->roomType->daily_fare * (1 + $rule->adjustment_value / 100)
-                        : $rule->roomType->daily_fare + $rule->adjustment_value,
-                    'adjustment_amount' => $rule->adjustment_type === 'percentage'
-                        ? $rule->roomType->daily_fare * ($rule->adjustment_value / 100)
-                        : $rule->adjustment_value
+                    'base_price' => $rule->roomType->daily_price,
+                    'adjusted_price' => $rule->pricing_type === 'percentage' 
+                        ? $rule->roomType->daily_price * (1 + $rule->daily_adjustment / 100)
+                        : $rule->roomType->daily_price + $rule->daily_adjustment,
+                    'adjustment_amount' => $rule->pricing_type === 'percentage'
+                        ? $rule->roomType->daily_price * ($rule->daily_adjustment / 100)
+                        : $rule->daily_adjustment
                 ]
             ]
         ]);
@@ -329,12 +331,12 @@ class SeasonalPricingController extends Controller
                 'title' => $rule->name,
                 'start' => $rule->start_date,
                 'end' => $rule->end_date,
-                'backgroundColor' => $rule->adjustment_type === 'percentage' ? '#28a745' : '#007bff',
-                'borderColor' => $rule->adjustment_type === 'percentage' ? '#28a745' : '#007bff',
+                'backgroundColor' => $rule->pricing_type === 'percentage' ? '#28a745' : '#007bff',
+                'borderColor' => $rule->pricing_type === 'percentage' ? '#28a745' : '#007bff',
                 'extendedProps' => [
                     'room_type' => $rule->roomType->name,
-                    'adjustment_type' => $rule->adjustment_type,
-                    'adjustment_value' => $rule->adjustment_value,
+                    'adjustment_type' => $rule->pricing_type,
+                    'adjustment_value' => $rule->daily_adjustment,
                     'priority' => $rule->priority
                 ]
             ];

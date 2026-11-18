@@ -356,6 +356,9 @@ class PwaController extends Controller
 
         $task = HousekeepingTask::findOrFail($id);
         $task->status = $request->status;
+        // S5: completed_at exists on housekeeping_tasks — stamp it when
+        // the task completes (AdminDashboard reads it for staff stats).
+        $task->completed_at = $request->status === 'completed' ? now() : null;
         $task->save();
 
         if ($request->ajax()) {
@@ -368,7 +371,7 @@ class PwaController extends Controller
 
     public function toggleChecklistItem($taskId, $itemId)
     {
-        $cl = \App\Models\HousekeepingTaskChecklist::where('task_id', $taskId)
+        $cl = \App\Models\HousekeepingTaskChecklist::where('housekeeping_task_id', $taskId)
             ->where('checklist_item_id', $itemId)
             ->firstOrFail();
 

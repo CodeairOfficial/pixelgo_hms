@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RecommendationTrainingData extends Model
 {
+    // A2: the live table is the singular `recommendation_training_data`
+    // (2026_04_21_152000); Laravel would pluralise to the missing
+    // `recommendation_training_datas`.
+    protected $table = 'recommendation_training_data';
+
     protected $fillable = [
         'model_id',
         'user_id',

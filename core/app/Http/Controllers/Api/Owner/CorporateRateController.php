@@ -107,7 +107,7 @@ class CorporateRateController extends Controller
             'contract_start_date'  => $request->contract_start_date,
             'contract_end_date'    => $request->contract_end_date,
             'requires_approval'    => $request->boolean('requires_approval') ? 1 : 0,
-            'special_conditions'   => $request->special_conditions,
+            'terms_and_conditions' => $request->special_conditions,
             'notes'                => $request->notes,
             'is_active'            => $request->boolean('is_active') ? 1 : 0,
         ], $this->pricableColumns($request)));
@@ -226,7 +226,7 @@ class CorporateRateController extends Controller
             'contract_start_date'  => $request->contract_start_date,
             'contract_end_date'    => $request->contract_end_date,
             'requires_approval'    => $request->boolean('requires_approval') ? 1 : 0,
-            'special_conditions'   => $request->special_conditions,
+            'terms_and_conditions' => $request->special_conditions,
             'notes'                => $request->notes,
             'is_active'            => $request->boolean('is_active') ? 1 : 0,
         ], $this->pricableColumns($request)));
@@ -257,7 +257,7 @@ class CorporateRateController extends Controller
             ->with(['roomType'])
             ->findOrFail($id);
 
-        $basePrice = $rate->roomType ? $rate->roomType->daily_fare : 100; // Default base price
+        $basePrice = $rate->roomType ? $rate->roomType->daily_price : 100; // Default base price
 
         $corporatePrice = $this->calculateCorporatePrice($rate, $basePrice);
 
@@ -323,17 +323,14 @@ class CorporateRateController extends Controller
             })
             ->when($request->rooms_count, function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
-                    $q->whereNull('min_rooms')
-                      ->orWhere('min_rooms', '<=', $request->rooms_count);
-                })->where(function ($q) use ($request) {
-                    $q->whereNull('max_rooms')
-                      ->orWhere('max_rooms', '>=', $request->rooms_count);
+                    $q->whereNull('minimum_rooms')
+                      ->orWhere('minimum_rooms', '<=', $request->rooms_count);
                 });
             })
             ->when($request->nights_count, function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
-                    $q->whereNull('min_nights')
-                      ->orWhere('min_nights', '<=', $request->nights_count);
+                    $q->whereNull('minimum_nights')
+                      ->orWhere('minimum_nights', '<=', $request->nights_count);
                 });
             })
             ->with(['roomType'])
@@ -552,16 +549,12 @@ class CorporateRateController extends Controller
             ->where('contract_start_date', '<=', $request->checkin_date)
             ->where('contract_end_date', '>=', $request->checkin_date)
             ->where(function ($query) use ($roomsCount) {
-                $query->whereNull('min_rooms')
-                      ->orWhere('min_rooms', '<=', $roomsCount);
-            })
-            ->where(function ($query) use ($roomsCount) {
-                $query->whereNull('max_rooms')
-                      ->orWhere('max_rooms', '>=', $roomsCount);
+                $query->whereNull('minimum_rooms')
+                      ->orWhere('minimum_rooms', '<=', $roomsCount);
             })
             ->where(function ($query) use ($nightsCount) {
-                $query->whereNull('min_nights')
-                      ->orWhere('min_nights', '<=', $nightsCount);
+                $query->whereNull('minimum_nights')
+                      ->orWhere('minimum_nights', '<=', $nightsCount);
             })
             ->orderBy('priority', 'desc')
             ->first();

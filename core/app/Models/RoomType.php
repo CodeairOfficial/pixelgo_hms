@@ -39,7 +39,6 @@ class RoomType extends Model
     protected $fillable = [
         'name',
         'slug',
-        'total_room',
         'daily_price',
         'single_occupancy_price',
         'double_occupancy_price',
@@ -47,10 +46,8 @@ class RoomType extends Model
         'channex_rate_plan_id',
         'hourly_price',
         'monthly_price',
-        'discount',
         'cancellation_fee',
         'description',
-        'amenities',
         'keywords',
         'is_hourly_enabled',
         'is_daily_enabled',
@@ -177,11 +174,6 @@ class RoomType extends Model
     public function bookedRooms()
     {
         return $this->hasMany(BookedRoom::class)->active();
-    }
-
-    public function category()
-    {
-        return $this->belongsTo(Category::class);
     }
 
     public function owner()

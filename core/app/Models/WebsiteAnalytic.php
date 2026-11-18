@@ -9,19 +9,29 @@ class WebsiteAnalytic extends Model
 {
     protected $table = 'website_analytics';
 
+    // B3: the live table is the AGGREGATE shape (one row per owner/hotel/
+    // outlet/date/page_url with summed counters), not per-visit rows.
+    // WebsiteBuilderController already reads it this way (SUM of
+    // unique_visitors); the per-visit columns never existed live.
     protected $fillable = [
-        'website_id', 'module_type', 'page_url', 'visitor_ip',
-        'user_agent', 'referrer', 'country', 'device_type', 'visited_at'
+        'owner_id', 'hotel_id', 'outlet_id', 'date', 'page_url',
+        'page_views', 'unique_visitors', 'bounce_rate',
+        'avg_session_duration', 'bookings_initiated', 'bookings_completed',
     ];
 
     protected $casts = [
-        'visited_at' => 'datetime',
+        'date' => 'date',
+        'page_views' => 'integer',
+        'unique_visitors' => 'integer',
+        'bounce_rate' => 'decimal:2',
+        'avg_session_duration' => 'decimal:2',
+        'bookings_initiated' => 'integer',
+        'bookings_completed' => 'integer',
     ];
-
-    public $timestamps = false;
 
     public function website(): BelongsTo
     {
-        return $this->belongsTo(VendorWebsite::class, 'website_id');
+        // C14: website_analytics has no website_id; it is keyed by hotel.
+        return $this->belongsTo(VendorWebsite::class, 'hotel_id', 'hotel_id');
     }
 }

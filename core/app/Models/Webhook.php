@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Webhook extends Model
 {
@@ -30,6 +31,8 @@ class Webhook extends Model
         'method',
         'verify_ssl',
         'filters',
+        'last_test_at',
+        'last_success_at',
     ];
 
     /**
@@ -72,6 +75,14 @@ class Webhook extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(WebhookDelivery::class);
+    }
+
+    /**
+     * The most recent delivery (used by the API index response).
+     */
+    public function latestDelivery(): HasOne
+    {
+        return $this->hasOne(WebhookDelivery::class)->latestOfMany();
     }
 
     /**

@@ -63,21 +63,9 @@ class UpsellingOpportunity extends Model
         return $this->belongsTo(Booking::class, 'booking_id');
     }
 
-    /**
-     * Relationship with base product
-     */
-    public function baseProduct(): BelongsTo
-    {
-        return $this->belongsTo(Product::class, 'base_product_id');
-    }
-
-    /**
-     * Relationship with upsell product
-     */
-    public function upsellProduct(): BelongsTo
-    {
-        return $this->belongsTo(Product::class, 'upsell_product_id');
-    }
+    // C10: baseProduct()/upsellProduct() were removed — there is no
+    // App\Models\Product class and no products table; the FK columns are
+    // kept (migration) for the values createFromRecommendation stores.
 
     /**
      * Get active opportunities for a user

@@ -11,7 +11,7 @@ class HousekeepingTaskChecklist extends Model
 
     public function task()
     {
-        return $this->belongsTo(HousekeepingTask::class, 'task_id');
+        return $this->belongsTo(HousekeepingTask::class, 'housekeeping_task_id');
     }
 
     public function checklistItem()

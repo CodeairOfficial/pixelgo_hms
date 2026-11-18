@@ -7,7 +7,7 @@ use App\Models\Testimonial;
 use App\Models\WebsiteSlider;
 use App\Models\WebsiteFaq;
 use App\Models\WebsiteBrand;
-use App\Models\Feature;
+use App\Models\HotelFeature;
 use App\Models\WebsitePage;
 use App\Models\VendorWebsite;
 use Illuminate\Http\Request;
@@ -212,7 +212,10 @@ class WebsiteApiController extends Controller
 
     public function features()
     {
-        $data = Feature::where('owner_id', getOwnerParentId())->latest()->paginate(getPaginate());
+        // S5: Feature is the global catalog (code/name/description/
+        // price_amount/unit_label/enabled, no owner_id) — the owner's
+        // website features live in hotel_features.
+        $data = HotelFeature::where('owner_id', getOwnerParentId())->latest()->paginate(getPaginate());
         return responseSuccess('features', ['Features fetched'], ['features' => $data]);
     }
 
@@ -224,12 +227,18 @@ class WebsiteApiController extends Controller
         ]);
         if ($validator->fails()) return responseError('validation_error', $validator->errors());
 
-        $item = new Feature();
+        // S5: hotel_features.hotel_id is NOT NULL — resolve the owner's
+        // default (first) hotel; map title -> name, status -> is_active.
+        $hotel = \App\Models\Hotel::currentOwner()->orderByDesc('is_default')->orderBy('id')->first();
+        if (!$hotel) return responseError('validation_error', ['No hotel found for this owner'], 422);
+
+        $item = new HotelFeature();
         $item->owner_id = getOwnerParentId();
-        $item->title = $request->title;
+        $item->hotel_id = $hotel->id;
+        $item->name = $request->title;
         $item->description = $request->description;
         $item->icon = $request->icon;
-        $item->status = $request->status ?? 1;
+        $item->is_active = $request->status ?? 1;
         $item->save();
 
         return responseSuccess('feature_created', ['Feature created'], ['feature' => $item]);
@@ -237,15 +246,20 @@ class WebsiteApiController extends Controller
 
     public function updateFeature(Request $request, $id)
     {
-        $item = Feature::where('owner_id', getOwnerParentId())->find($id);
+        $item = HotelFeature::where('owner_id', getOwnerParentId())->find($id);
         if (!$item) return responseError('not_found', ['Feature not found'], 404);
-        $item->update($request->only(['title', 'description', 'icon', 'status']));
+        $item->update([
+            'name' => $request->input('title', $item->name),
+            'description' => $request->input('description', $item->description),
+            'icon' => $request->input('icon', $item->icon),
+            'is_active' => $request->input('status', $item->is_active),
+        ]);
         return responseSuccess('feature_updated', ['Feature updated'], ['feature' => $item]);
     }
 
     public function destroyFeature($id)
     {
-        $item = Feature::where('owner_id', getOwnerParentId())->find($id);
+        $item = HotelFeature::where('owner_id', getOwnerParentId())->find($id);
         if (!$item) return responseError('not_found', ['Feature not found'], 404);
         $item->delete();
         return responseSuccess('feature_deleted', ['Feature deleted']);

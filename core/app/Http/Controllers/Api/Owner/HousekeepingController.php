@@ -144,7 +144,7 @@ class HousekeepingController extends Controller
             if ($request->checklist_items) {
                 foreach ($request->checklist_items as $itemId) {
                      $cl = new HousekeepingTaskChecklist();
-                     $cl->task_id = $task->id;
+                     $cl->housekeeping_task_id = $task->id;
                      $cl->checklist_item_id = $itemId;
                      $cl->is_completed = 0;
                      $cl->save();
@@ -156,7 +156,7 @@ class HousekeepingController extends Controller
                     $qty = $request->product_quantities[$index] ?? 0;
                     if ($qty > 0) {
                         $cons = new HousekeepingTaskConsumable();
-                        $cons->task_id = $task->id;
+                        $cons->housekeeping_task_id = $task->id;
                         $cons->product_id = $prodId;
                         $cons->quantity = $qty;
                         $cons->save();
@@ -188,6 +188,9 @@ class HousekeepingController extends Controller
             return responseSuccess('duplicate', ['Status already applied under this key'], ['duplicate' => true]);
         }
         $task->status = $status;
+        // S5: completed_at exists on housekeeping_tasks — stamp it when
+        // the task completes (AdminDashboard reads it for staff stats).
+        $task->completed_at = $status === 'completed' ? now() : null;
         $task->save();
         if ($idempotencyKey !== '') {
             OfflineSyncService::record($ownerId, $idempotencyKey, 'housekeeping', '/housekeeping/status/' . $id, ['status' => $status], 'applied');
@@ -198,8 +201,8 @@ class HousekeepingController extends Controller
     public function show($id)
     {
         $task = HousekeepingTask::currentOwner()->with('room', 'staff')->findOrFail($id);
-        $checklists = HousekeepingTaskChecklist::where('task_id', $task->id)->with('checklistItem')->orderBy('id')->get();
-        $consumables = HousekeepingTaskConsumable::where('task_id', $task->id)->with('product')->orderBy('id')->get();
+        $checklists = HousekeepingTaskChecklist::where('housekeeping_task_id', $task->id)->with('checklistItem')->orderBy('id')->get();
+        $consumables = HousekeepingTaskConsumable::where('housekeeping_task_id', $task->id)->with('product')->orderBy('id')->get();
 
         return responseSuccess('success', ['Data fetched successfully'], [
             'task' => $task,
@@ -227,6 +230,8 @@ class HousekeepingController extends Controller
         $task->scheduled_for = $request->has('scheduled_for') ? $request->scheduled_for : $task->scheduled_for;
         if ($request->filled('status')) {
             $task->status = $request->status;
+            // S5: keep completed_at in sync with the status (see updateStatus).
+            $task->completed_at = $request->status === 'completed' ? now() : null;
         }
         $task->save();
 
@@ -238,7 +243,7 @@ class HousekeepingController extends Controller
         $task = HousekeepingTask::currentOwner()->findOrFail($id);
 
         DB::transaction(function () use ($task) {
-            $consumables = HousekeepingTaskConsumable::where('task_id', $task->id)->get();
+            $consumables = HousekeepingTaskConsumable::where('housekeeping_task_id', $task->id)->get();
             foreach ($consumables as $c) {
                 $prod = HousekeepingProduct::currentOwner()->find($c->product_id);
                 if ($prod) {
@@ -246,8 +251,8 @@ class HousekeepingController extends Controller
                 }
             }
 
-            HousekeepingTaskChecklist::where('task_id', $task->id)->delete();
-            HousekeepingTaskConsumable::where('task_id', $task->id)->delete();
+            HousekeepingTaskChecklist::where('housekeeping_task_id', $task->id)->delete();
+            HousekeepingTaskConsumable::where('housekeeping_task_id', $task->id)->delete();
             $task->delete();
         });
 
@@ -257,7 +262,7 @@ class HousekeepingController extends Controller
     public function toggleChecklistItem($id, $checklistId)
     {
         $task = HousekeepingTask::currentOwner()->findOrFail($id);
-        $row = HousekeepingTaskChecklist::where('task_id', $task->id)
+        $row = HousekeepingTaskChecklist::where('housekeeping_task_id', $task->id)
             ->where('checklist_item_id', $checklistId)
             ->firstOrFail();
         $row->is_completed = !$row->is_completed;
@@ -289,7 +294,7 @@ class HousekeepingController extends Controller
         }
 
         DB::transaction(function () use ($task, $desired) {
-            $existing = HousekeepingTaskConsumable::where('task_id', $task->id)->get()->keyBy('product_id');
+            $existing = HousekeepingTaskConsumable::where('housekeeping_task_id', $task->id)->get()->keyBy('product_id');
 
             foreach ($desired as $productId => $newQty) {
                 $oldQty = $existing->has($productId) ? (int) $existing[$productId]->quantity : 0;
@@ -310,7 +315,7 @@ class HousekeepingController extends Controller
                     $existing[$productId]->save();
                 } else {
                     HousekeepingTaskConsumable::create([
-                        'task_id' => $task->id,
+                        'housekeeping_task_id' => $task->id,
                         'product_id' => $productId,
                         'quantity' => $newQty,
                     ]);

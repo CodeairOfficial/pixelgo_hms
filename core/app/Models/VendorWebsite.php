@@ -127,7 +127,9 @@ class VendorWebsite extends Model
 
     public function customDomain(): HasMany
     {
-        return $this->hasMany(CustomDomain::class, 'owner_id', 'owner_id');
+        // C13: custom_domains is keyed by hotel_id (owner_id was dropped
+        // by a later migration); a VendorWebsite is per-hotel.
+        return $this->hasMany(CustomDomain::class, 'hotel_id', 'hotel_id');
     }
 
     public function tenantCustomDomains(): HasMany
@@ -143,7 +145,8 @@ class VendorWebsite extends Model
 
     public function analytics(): HasMany
     {
-        return $this->hasMany(WebsiteAnalytic::class, 'website_id');
+        // C14: website_analytics has no website_id; it is keyed by hotel.
+        return $this->hasMany(WebsiteAnalytic::class, 'hotel_id', 'hotel_id');
     }
 
     public function getDomainUrl(?string $module = null): string

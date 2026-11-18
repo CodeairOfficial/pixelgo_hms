@@ -51,10 +51,9 @@ class User extends Authenticatable
         return $this->hasMany(Deposit::class)->where('status', '!=', Status::PAYMENT_INITIATE);
     }
 
-    public function withdrawals()
-    {
-        return $this->hasMany(Withdrawal::class)->where('status', '!=', Status::PAYMENT_INITIATE);
-    }
+    // C12: withdrawals() was removed — withdrawals are keyed by owner_id,
+    // not user_id (see Owner::withdrawals()); a User has no owner link
+    // to join on.
 
     public function tickets()
     {

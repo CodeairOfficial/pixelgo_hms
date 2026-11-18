@@ -27,7 +27,7 @@ class HousekeepingController extends Controller
             ->where('assigned_staff_id', auth()->id())
             ->findOrFail($id);
 
-        $checklists = HousekeepingTaskChecklist::where('task_id', $task->id)->with('checklistItem')->orderBy('id')->get();
+        $checklists = HousekeepingTaskChecklist::where('housekeeping_task_id', $task->id)->with('checklistItem')->orderBy('id')->get();
 
         return responseSuccess('success', ['Data fetched successfully'], [
             'task' => $task,
@@ -44,6 +44,9 @@ class HousekeepingController extends Controller
             ->findOrFail($id);
 
         $task->status = $request->status;
+        // S5: completed_at exists on housekeeping_tasks — stamp it when
+        // the task completes (AdminDashboard reads it for staff stats).
+        $task->completed_at = $request->status === 'completed' ? now() : null;
         $task->save();
 
         return responseSuccess('success', ['Status updated successfully'], ['task' => $task]);
@@ -55,7 +58,7 @@ class HousekeepingController extends Controller
             ->where('assigned_staff_id', auth()->id())
             ->findOrFail($id);
 
-        $row = HousekeepingTaskChecklist::where('task_id', $task->id)
+        $row = HousekeepingTaskChecklist::where('housekeeping_task_id', $task->id)
             ->where('checklist_item_id', $checklistId)
             ->firstOrFail();
 

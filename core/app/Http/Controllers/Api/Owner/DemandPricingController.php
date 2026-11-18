@@ -95,15 +95,20 @@ class DemandPricingController extends Controller
         }
 
         // Group 9 (FA-336): trigger_condition / trigger_value /
-        // trigger_value_max / demand_type / start_date / end_date /
-        // days_of_week have no columns and were silently dropped, so
+        // trigger_value_max have no columns and were silently dropped, so
         // the thresholds never applied. Write the mapped occupancy
-        // band instead; the date window has no column (recorded limit).
+        // band instead. S5: demand_type / start_date / end_date /
+        // applicable_days (from days_of_week) now have columns and
+        // are stored, so the read side + stats can filter on them.
         $payload = array_merge([
             'owner_id'          => (int) (getOwnerParentId() ?? auth()->guard('owner')->id()),
             'name'              => $request->name,
             'description'       => $request->description,
             'pricing_type'      => $this->normalisePricingType($request->adjustment_type),
+            'demand_type'       => $request->demand_type,
+            'start_date'        => $request->start_date,
+            'end_date'          => $request->end_date,
+            'applicable_days'   => $request->days_of_week,
             'priority'          => (int) $request->priority,
             'is_active'         => $request->boolean('is_active') ? 1 : 0,
         ], $this->pricableColumns($request), $this->pricingAdjustments($request), $this->demandThresholds($request));
@@ -177,6 +182,10 @@ class DemandPricingController extends Controller
             'name'              => $request->name,
             'description'       => $request->description,
             'pricing_type'      => $this->normalisePricingType($request->adjustment_type),
+            'demand_type'       => $request->demand_type,
+            'start_date'        => $request->start_date,
+            'end_date'          => $request->end_date,
+            'applicable_days'   => $request->days_of_week,
             'priority'          => (int) $request->priority,
             'is_active'         => $request->boolean('is_active') ? 1 : 0,
         ], $this->pricableColumns($request), $this->pricingAdjustments($request), $this->demandThresholds($request));
@@ -213,13 +222,13 @@ class DemandPricingController extends Controller
             'data' => [
                 'rule' => $rule,
                 'preview' => [
-                    'base_price' => $rule->roomType->daily_fare,
-                    'adjusted_price' => $rule->adjustment_type === 'percentage' 
-                        ? $rule->roomType->daily_fare * (1 + $rule->adjustment_value / 100)
-                        : $rule->roomType->daily_fare + $rule->adjustment_value,
-                    'adjustment_amount' => $rule->adjustment_type === 'percentage'
-                        ? $rule->roomType->daily_fare * ($rule->adjustment_value / 100)
-                        : $rule->adjustment_value
+                    'base_price' => $rule->roomType->daily_price,
+                    'adjusted_price' => $rule->pricing_type === 'percentage' 
+                        ? $rule->roomType->daily_price * (1 + $rule->daily_adjustment / 100)
+                        : $rule->roomType->daily_price + $rule->daily_adjustment,
+                    'adjustment_amount' => $rule->pricing_type === 'percentage'
+                        ? $rule->roomType->daily_price * ($rule->daily_adjustment / 100)
+                        : $rule->daily_adjustment
                 ]
             ]
         ]);
@@ -268,30 +277,18 @@ class DemandPricingController extends Controller
                         $subQ->whereNull('end_date')
                              ->orWhere('end_date', '>=', $request->date);
                     })->where(function ($subQ) use ($dayOfWeek) {
-                        $subQ->whereNull('days_of_week')
-                             ->orWhereJsonContains('days_of_week', $dayOfWeek);
+                        $subQ->whereNull('applicable_days')
+                             ->orWhereJsonContains('applicable_days', $dayOfWeek);
                     });
                 });
             })
             ->when($request->occupancy_rate, function ($query) use ($request) {
+                // S5: the trigger is stored as the occupancy band
+                // (HandlesPricingScope::demandThresholds), not as
+                // trigger_condition/value columns.
                 $query->where('demand_type', 'occupancy_based')
-                      ->where(function ($q) use ($request) {
-                          $occupancy = $request->occupancy_rate;
-                          $q->where(function ($subQ) use ($occupancy) {
-                              $subQ->where('trigger_condition', 'greater_than')
-                                   ->where('trigger_value', '<', $occupancy);
-                          })->orWhere(function ($subQ) use ($occupancy) {
-                              $subQ->where('trigger_condition', 'less_than')
-                                   ->where('trigger_value', '>', $occupancy);
-                          })->orWhere(function ($subQ) use ($occupancy) {
-                              $subQ->where('trigger_condition', 'equal_to')
-                                   ->where('trigger_value', '=', $occupancy);
-                          })->orWhere(function ($subQ) use ($occupancy) {
-                              $subQ->where('trigger_condition', 'between')
-                                   ->where('trigger_value', '<=', $occupancy)
-                                   ->where('trigger_value_max', '>=', $occupancy);
-                          });
-                      });
+                      ->where('occupancy_threshold_min', '<=', $request->occupancy_rate)
+                      ->where('occupancy_threshold_max', '>=', $request->occupancy_rate);
             })
             ->with(['roomType'])
             ->orderBy('priority', 'desc')
@@ -497,8 +494,8 @@ class DemandPricingController extends Controller
                     $q->whereNull('end_date')
                       ->orWhere('end_date', '>=', $date);
                 })->where(function ($q) use ($dayOfWeek) {
-                    $q->whereNull('days_of_week')
-                      ->orWhereJsonContains('days_of_week', $dayOfWeek);
+                    $q->whereNull('applicable_days')
+                      ->orWhereJsonContains('applicable_days', $dayOfWeek);
                 });
 
                 // Apply occupancy-based rules
@@ -506,46 +503,20 @@ class DemandPricingController extends Controller
                     $occupancy = $request->occupancy_rate;
                     $query->orWhere(function ($q) use ($occupancy) {
                         $q->where('demand_type', 'occupancy_based')
-                          ->where(function ($subQ) use ($occupancy) {
-                              $subQ->where(function ($condQ) use ($occupancy) {
-                                  $condQ->where('trigger_condition', 'greater_than')
-                                        ->where('trigger_value', '<', $occupancy);
-                              })->orWhere(function ($condQ) use ($occupancy) {
-                                  $condQ->where('trigger_condition', 'less_than')
-                                        ->where('trigger_value', '>', $occupancy);
-                              })->orWhere(function ($condQ) use ($occupancy) {
-                                  $condQ->where('trigger_condition', 'equal_to')
-                                        ->where('trigger_value', '=', $occupancy);
-                              })->orWhere(function ($condQ) use ($occupancy) {
-                                  $condQ->where('trigger_condition', 'between')
-                                        ->where('trigger_value', '<=', $occupancy)
-                                        ->where('trigger_value_max', '>=', $occupancy);
-                              });
-                          });
+                          ->where('occupancy_threshold_min', '<=', $occupancy)
+                          ->where('occupancy_threshold_max', '>=', $occupancy);
                     });
                 }
 
                 // Apply booking velocity rules
                 if ($request->booking_velocity !== null) {
                     $velocity = $request->booking_velocity;
+                    // S5: velocity thresholds are not stored
+                    // (HandlesPricingScope keeps non-occupancy rules on
+                    // the open 0/100 band), so a velocity rule matches
+                    // on type alone.
                     $query->orWhere(function ($q) use ($velocity) {
-                        $q->where('demand_type', 'booking_velocity')
-                          ->where(function ($subQ) use ($velocity) {
-                              $subQ->where(function ($condQ) use ($velocity) {
-                                  $condQ->where('trigger_condition', 'greater_than')
-                                        ->where('trigger_value', '<', $velocity);
-                              })->orWhere(function ($condQ) use ($velocity) {
-                                  $condQ->where('trigger_condition', 'less_than')
-                                        ->where('trigger_value', '>', $velocity);
-                              })->orWhere(function ($condQ) use ($velocity) {
-                                  $condQ->where('trigger_condition', 'equal_to')
-                                        ->where('trigger_value', '=', $velocity);
-                              })->orWhere(function ($condQ) use ($velocity) {
-                                  $condQ->where('trigger_condition', 'between')
-                                        ->where('trigger_value', '<=', $velocity)
-                                        ->where('trigger_value_max', '>=', $velocity);
-                              });
-                          });
+                        $q->where('demand_type', 'booking_velocity');
                     });
                 }
             })
@@ -556,17 +527,17 @@ class DemandPricingController extends Controller
         $appliedRules = [];
 
         foreach ($applicableRules as $rule) {
-            $adjustmentAmount = $rule->adjustment_type === 'percentage'
-                ? $request->base_price * ($rule->adjustment_value / 100)
-                : $rule->adjustment_value;
+            $adjustmentAmount = $rule->pricing_type === 'percentage'
+                ? $request->base_price * ($rule->daily_adjustment / 100)
+                : $rule->daily_adjustment;
 
             $totalAdjustment += $adjustmentAmount;
             $appliedRules[] = [
                 'id' => $rule->id,
                 'name' => $rule->name,
                 'demand_type' => $rule->demand_type,
-                'adjustment_type' => $rule->adjustment_type,
-                'adjustment_value' => $rule->adjustment_value,
+                'adjustment_type' => $rule->pricing_type,
+                'adjustment_value' => $rule->daily_adjustment,
                 'adjustment_amount' => $adjustmentAmount
             ];
         }
@@ -706,16 +677,16 @@ class DemandPricingController extends Controller
                 ->get();
 
             foreach ($seasonal as $rule) {
-                $amount = $rule->adjustment_type === 'percentage'
-                    ? $price * ((float) $rule->adjustment_value / 100)
-                    : (float) $rule->adjustment_value;
+                $amount = $rule->pricing_type === 'percentage'
+                    ? $price * ((float) $rule->daily_adjustment / 100)
+                    : (float) $rule->daily_adjustment;
                 $price += $amount;
                 $appliedRules[] = [
                     'source' => 'seasonal',
                     'id' => $rule->id,
                     'name' => $rule->name,
-                    'adjustment_type' => $rule->adjustment_type,
-                    'adjustment_value' => $rule->adjustment_value,
+                    'adjustment_type' => $rule->pricing_type,
+                    'adjustment_value' => $rule->daily_adjustment,
                     'adjustment_amount' => round($amount, 2),
                 ];
             }
@@ -731,7 +702,7 @@ class DemandPricingController extends Controller
                 })->where(function ($sub) use ($date) {
                     $sub->whereNull('end_date')->orWhere('end_date', '>=', $date);
                 })->where(function ($sub) use ($dayOfWeek) {
-                    $sub->whereNull('days_of_week')->orWhereJsonContains('days_of_week', $dayOfWeek);
+                    $sub->whereNull('applicable_days')->orWhereJsonContains('applicable_days', $dayOfWeek);
                 });
             })
             ->orderByDesc('priority')
@@ -741,16 +712,16 @@ class DemandPricingController extends Controller
             if ($rule->demand_type === 'occupancy_based' && $request->occupancy_rate === null) {
                 continue;
             }
-            $amount = $rule->adjustment_type === 'percentage'
-                ? $price * ((float) $rule->adjustment_value / 100)
-                : (float) $rule->adjustment_value;
+            $amount = $rule->pricing_type === 'percentage'
+                ? $price * ((float) $rule->daily_adjustment / 100)
+                : (float) $rule->daily_adjustment;
             $price += $amount;
             $appliedRules[] = [
                 'source' => 'demand',
                 'id' => $rule->id,
                 'name' => $rule->name,
-                'adjustment_type' => $rule->adjustment_type,
-                'adjustment_value' => $rule->adjustment_value,
+                'adjustment_type' => $rule->pricing_type,
+                'adjustment_value' => $rule->daily_adjustment,
                 'adjustment_amount' => round($amount, 2),
             ];
         }
@@ -767,7 +738,7 @@ class DemandPricingController extends Controller
                     $q->whereNull('valid_from')->orWhere('valid_from', '<=', $date);
                 })
                 ->where(function ($q) use ($date) {
-                    $q->whereNull('valid_to')->orWhere('valid_to', '>=', $date);
+                    $q->whereNull('valid_until')->orWhere('valid_until', '>=', $date);
                 })
                 ->orderByDesc('priority')
                 ->get();

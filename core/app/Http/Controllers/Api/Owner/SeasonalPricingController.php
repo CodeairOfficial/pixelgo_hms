@@ -213,13 +213,13 @@ class SeasonalPricingController extends Controller
             'data' => [
                 'rule' => $rule,
                 'preview' => [
-                    'base_price' => $rule->roomType->daily_fare,
-                    'adjusted_price' => $rule->adjustment_type === 'percentage' 
-                        ? $rule->roomType->daily_fare * (1 + $rule->adjustment_value / 100)
-                        : $rule->roomType->daily_fare + $rule->adjustment_value,
-                    'adjustment_amount' => $rule->adjustment_type === 'percentage'
-                        ? $rule->roomType->daily_fare * ($rule->adjustment_value / 100)
-                        : $rule->adjustment_value
+                    'base_price' => $rule->roomType->daily_price,
+                    'adjusted_price' => $rule->pricing_type === 'percentage' 
+                        ? $rule->roomType->daily_price * (1 + $rule->daily_adjustment / 100)
+                        : $rule->roomType->daily_price + $rule->daily_adjustment,
+                    'adjustment_amount' => $rule->pricing_type === 'percentage'
+                        ? $rule->roomType->daily_price * ($rule->daily_adjustment / 100)
+                        : $rule->daily_adjustment
                 ]
             ]
         ]);
@@ -367,12 +367,12 @@ class SeasonalPricingController extends Controller
                 'title' => $rule->name,
                 'start' => $rule->start_date,
                 'end' => $rule->end_date,
-                'backgroundColor' => $rule->adjustment_type === 'percentage' ? '#28a745' : '#007bff',
-                'borderColor' => $rule->adjustment_type === 'percentage' ? '#28a745' : '#007bff',
+                'backgroundColor' => $rule->pricing_type === 'percentage' ? '#28a745' : '#007bff',
+                'borderColor' => $rule->pricing_type === 'percentage' ? '#28a745' : '#007bff',
                 'extendedProps' => [
                     'room_type' => $rule->roomType->name,
-                    'adjustment_type' => $rule->adjustment_type,
-                    'adjustment_value' => $rule->adjustment_value,
+                    'adjustment_type' => $rule->pricing_type,
+                    'adjustment_value' => $rule->daily_adjustment,
                     'priority' => $rule->priority
                 ]
             ];

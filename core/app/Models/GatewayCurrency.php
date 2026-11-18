@@ -19,7 +19,7 @@ class GatewayCurrency extends Model
     // working unchanged. Existing rows are re-encrypted in place by
     // migration 2026_11_13_000001_encrypt_gateway_credentials_at_rest
     // (0 rows at the time of the change; this protects future rows).
-    protected $casts = ['status' => 'boolean', 'gateway_parameter' => 'encrypted'];
+    protected $casts = ['gateway_parameter' => 'encrypted'];
 
     // Relation
     public function method()

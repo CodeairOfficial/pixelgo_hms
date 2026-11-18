@@ -20,10 +20,7 @@ class Reseller extends Authenticatable
     ];
 
     protected $casts = [
-        'email_verified_at' => 'datetime',
         'address' => 'object',
-        'social_links' => 'object',
-        'bank_details' => 'object',
         'ver_code_send_at' => 'datetime',
         'ts' => 'datetime',
     ];

@@ -15,10 +15,12 @@ class WebhookDelivery extends Model
     protected $fillable = [
         'webhook_id',
         'event',
+        'event_log_id',
         'payload',
         'response_status',
         'response_body',
         'response_headers',
+        'response_time_ms',
         'is_successful',
         'attempt',
         'error_message',
@@ -45,6 +47,14 @@ class WebhookDelivery extends Model
     public function webhook(): BelongsTo
     {
         return $this->belongsTo(Webhook::class);
+    }
+
+    /**
+     * The event log this delivery was created for, if any.
+     */
+    public function eventLog(): BelongsTo
+    {
+        return $this->belongsTo(WebhookEventLog::class, 'event_log_id');
     }
 
     /**
