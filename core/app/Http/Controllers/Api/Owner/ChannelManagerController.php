@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\ChannelManager\ChannelManagerSyncService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Sprint 8.3 — vendor-facing OTA channel manager endpoints.

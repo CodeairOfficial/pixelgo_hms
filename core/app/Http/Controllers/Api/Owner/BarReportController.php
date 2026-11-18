@@ -26,8 +26,10 @@ class BarReportController extends Controller
             ->selectRaw('DATE(created_at) as date,
                 COUNT(*) as orders,
                 COALESCE(SUM(subtotal),0)     as gross_total,
-                COALESCE(SUM(tax_amount),0)   as tax_total,
+                COALESCE(SUM(tax),0)          as tax_total,
                 COALESCE(SUM(total_amount),0) as net_total')
+            // There is no tax_amount column on bar_orders; the `tax`
+            // column holds the GST amount (see BarOrderController).
             ->groupBy(DB::raw('DATE(created_at)'))
             ->orderBy('date', 'desc')
             ->get();

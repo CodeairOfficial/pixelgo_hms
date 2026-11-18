@@ -9,10 +9,36 @@ use Illuminate\Support\Facades\Log;
 class PrinterController extends Controller
 {
     /**
+     * shell_exec() may not exist at all when it is disabled in
+     * php.ini (disable_functions): a call then fatals, so every
+     * OS-detection path in this controller goes through this gate.
+     */
+    private function shellExecAvailable(): bool
+    {
+        if (!function_exists('shell_exec')) {
+            return false;
+        }
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        return !in_array('shell_exec', $disabled, true);
+    }
+
+    /**
      * Detect available network printers
      */
     public function detectPrinters(Request $request)
     {
+        // shell_exec() is disabled on some hosts (e.g. live shared
+        // hosting): calling it there is a fatal Error, not an
+        // Exception, so guard before any OS detection runs.
+        if (!$this->shellExecAvailable()) {
+            return response()->json([
+                'success' => true,
+                'printers' => [],
+                'count' => 0,
+                'message' => 'Server OS printer detection is unavailable on this server (shell_exec is disabled).',
+            ]);
+        }
+
         try {
             $printers = [];
             
