@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RecommendationFeedback extends Model
 {
+    // A1: the live table is the singular `recommendation_feedback`
+    // (2026_04_21_152000); Laravel would pluralise to the missing
+    // `recommendation_feedbacks`.
+    protected $table = 'recommendation_feedback';
+
     protected $fillable = [
         'recommendation_id',
         'user_id',

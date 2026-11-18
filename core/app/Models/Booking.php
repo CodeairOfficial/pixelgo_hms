@@ -24,6 +24,7 @@ class Booking extends Model
 
     protected $casts = [
         'contact_info' => 'object',
+        'checked_in_at' => 'datetime',
         'checked_out_at' => 'datetime',
         'price_breakup' => 'array',
         'cancellation_policy_snapshot' => 'array',

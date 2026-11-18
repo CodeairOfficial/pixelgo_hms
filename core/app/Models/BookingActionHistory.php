@@ -11,8 +11,6 @@ class BookingActionHistory extends Model
 
     protected $fillable = [
         'booking_id',
-        'room_id', 
-        'action_type',
         'remark',
         'action_by'
     ];
@@ -25,11 +23,6 @@ class BookingActionHistory extends Model
     public function booking()
     {
         return $this->belongsTo(Booking::class);
-    }
-
-    public function room()
-    {
-        return $this->belongsTo(Room::class);
     }
 
     public function actionBy()

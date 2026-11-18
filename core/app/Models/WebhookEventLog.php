@@ -21,6 +21,7 @@ class WebhookEventLog extends Model
         'source',
         'entity_type',
         'entity_id',
+        'status',
     ];
 
     /**

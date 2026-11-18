@@ -7,7 +7,6 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -62,15 +61,11 @@ class GuestAccount extends Authenticatable
         return $this->hasMany(Booking::class, 'guest_account_id');
     }
 
-    public function preferences(): HasOne
-    {
-        return $this->hasOne(GuestPreference::class);
-    }
-
-    public function wishlist(): HasMany
-    {
-        return $this->hasMany(GuestWishlist::class, 'guest_account_id');
-    }
+    // C3: preferences()/wishlist() were removed — guest_preferences and
+    // guest_wishlist are keyed by guest_id since the 2026-11-13
+    // GuestAccount-vs-Guest unification, and this legacy archive table
+    // has no guest_id. The live relations are Guest::preferences() /
+    // Guest::wishlist().
 
     public function testimonials(): HasMany
     {

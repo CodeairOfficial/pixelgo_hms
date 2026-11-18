@@ -175,16 +175,19 @@ class CurrencyController extends Controller
             return responseError('conversion_failed', 'Currency conversion failed. Please try again.');
         }
 
-        // Log the conversion
+        // Log the conversion (S5: currency_conversion_logs has
+        // from_amount / to_amount / exchange_rate, not amount / rate /
+        // converted_amount; provider lives in metadata).
         CurrencyConversionLog::create([
             'owner_id' => $owner->id,
-            'amount' => $request->amount,
+            'from_amount' => $request->amount,
             'from_currency' => $request->from_currency,
             'to_currency' => $request->to_currency,
-            'rate' => $result['rate'],
-            'converted_amount' => $result['converted_amount'],
-            'provider' => $config->provider,
+            'exchange_rate' => $result['rate'],
+            'to_amount' => $result['converted_amount'],
+            'total_converted' => $result['converted_amount'],
             'metadata' => [
+                'provider' => $config->provider,
                 'request' => $request->all(),
                 'options' => $options,
             ],

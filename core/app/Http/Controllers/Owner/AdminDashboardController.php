@@ -161,7 +161,7 @@ class AdminDashboardController extends Controller
                         'today_guests' => ResortBooking::currentOwner()->whereDate('date', today())->sum(DB::raw('total_adults + total_kids')),
                         'today_revenue' => ResortBooking::currentOwner()->whereDate('date', today())->sum('paid_amount'),
                         'month_revenue' => ResortBooking::currentOwner()->whereMonth('date', now()->month)->sum('paid_amount'),
-                        'total_capacity' => \App\Models\ResortPackage::currentOwner()->sum('max_capacity'),
+                        'total_capacity' => \App\Models\ResortPackage::currentOwner()->sum('capacity'),
                         'occupancy_rate' => $this->calculateResortOccupancy(),
                     ];
                     break;
@@ -355,20 +355,20 @@ class AdminDashboardController extends Controller
         foreach ($staffMembers as $staff) {
             // Tasks completed
             $tasksCompleted = \App\Models\HousekeepingTask::currentOwner()
-                ->where('assigned_to', $staff->id)
+                ->where('assigned_staff_id', $staff->id)
                 ->whereBetween('completed_at', [$startDate, $endDate])
                 ->where('status', 'completed')
                 ->count();
             
             // Tasks assigned
             $tasksAssigned = \App\Models\HousekeepingTask::currentOwner()
-                ->where('assigned_to', $staff->id)
+                ->where('assigned_staff_id', $staff->id)
                 ->whereBetween('created_at', [$startDate, $endDate])
                 ->count();
             
             // Average completion time
             $avgCompletionTime = \App\Models\HousekeepingTask::currentOwner()
-                ->where('assigned_to', $staff->id)
+                ->where('assigned_staff_id', $staff->id)
                 ->where('status', 'completed')
                 ->whereBetween('completed_at', [$startDate, $endDate])
                 ->avg(DB::raw('TIMESTAMPDIFF(MINUTE, created_at, completed_at)')) ?? 0;
@@ -565,16 +565,17 @@ class AdminDashboardController extends Controller
             'closed' => MaintenanceTicket::currentOwner()->where('status', 'closed')->count(),
         ];
         
-        // Average resolution time
+        // Average resolution time (S5: maintenance_tickets has closed_at,
+        // not resolved_at — resolution time is measured to closure).
         $resolvedTickets = MaintenanceTicket::currentOwner()
             ->where('status', 'resolved')
-            ->whereNotNull('resolved_at')
+            ->whereNotNull('closed_at')
             ->whereNotNull('created_at')
             ->get();
-        
+
         $totalResolutionTime = 0;
         foreach ($resolvedTickets as $ticket) {
-            $totalResolutionTime += $ticket->created_at->diffInHours($ticket->resolved_at);
+            $totalResolutionTime += $ticket->created_at->diffInHours($ticket->closed_at);
         }
         
         $avgResolutionTime = $resolvedTickets->count() > 0 ? $totalResolutionTime / $resolvedTickets->count() : 0;
@@ -620,15 +621,22 @@ class AdminDashboardController extends Controller
         
         // Revenue by service type
         $revenueByService = [];
+        // S5: bookings has no room_type / total_amount columns — group
+        // booked_rooms by room_type_id and sum bookings.base_total_amount
+        // (joining room_types directly would make currentOwner()'s
+        // unqualified owner_id ambiguous, since room_types has owner_id).
         if ($mode === 'hotel') {
-            $revenueByService = Booking::currentOwner()
-                ->selectRaw('room_type, SUM(total_amount) as revenue')
-                ->whereBetween('created_at', [$startDate, $endDate])
-                ->groupBy('room_type')
+            $rows = Booking::currentOwner()
+                ->join('booked_rooms', 'booked_rooms.booking_id', '=', 'bookings.id')
+                ->selectRaw('booked_rooms.room_type_id as room_type_id, SUM(bookings.base_total_amount) as revenue')
+                ->whereBetween('bookings.created_at', [$startDate, $endDate])
+                ->groupBy('booked_rooms.room_type_id')
                 ->orderBy('revenue', 'desc')
-                ->get()
-                ->pluck('revenue', 'room_type')
-                ->toArray();
+                ->get();
+            $names = \App\Models\RoomType::whereIn('id', $rows->pluck('room_type_id'))->pluck('name', 'id');
+            $revenueByService = $rows->mapWithKeys(function ($row) use ($names) {
+                return [($names[$row->room_type_id] ?? 'Room Type #' . $row->room_type_id) => $row->revenue];
+            })->toArray();
         } elseif ($mode === 'restaurant') {
             $revenueByService = RestaurantOrder::currentOwner()
                 ->selectRaw('order_type, SUM(paid_amount) as revenue')
@@ -972,7 +980,7 @@ class AdminDashboardController extends Controller
     private function calculateResortOccupancy(): float
     {
         try {
-            $totalCapacity = \App\Models\ResortPackage::currentOwner()->sum('max_capacity');
+            $totalCapacity = \App\Models\ResortPackage::currentOwner()->sum('capacity');
             $todayGuests = ResortBooking::currentOwner()
                 ->whereDate('date', today())
                 ->sum(DB::raw('total_adults + total_kids'));

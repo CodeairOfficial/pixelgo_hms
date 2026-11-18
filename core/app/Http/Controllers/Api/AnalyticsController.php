@@ -282,7 +282,9 @@ class AnalyticsController extends Controller
     private function getUserAnalytics($startDate)
     {
         $totalUsers = User::where('created_at', '>=', $startDate)->count();
-        $activeUsers = User::where('last_login', '>=', $startDate)->count();
+        // S5: users has no last_login — active users are the distinct
+        // users with a login row since $startDate.
+        $activeUsers = \App\Models\UserLogin::where('created_at', '>=', $startDate)->distinct('user_id')->count('user_id');
         $newUsers = User::where('created_at', '>=', $startDate)->count();
         
         return [

@@ -355,11 +355,12 @@ class MobileAppController extends Controller
             ], 400);
         }
 
-        // Update booking status
-        $booking->update([
-            'status' => 'checked_in',
-            'actual_check_in' => now(),
-        ]);
+        // Update booking status (S5: bookings has checked_in_at, not
+        // actual_check_in — and neither key is in Booking::$fillable,
+        // so assign directly instead of update()).
+        $booking->status = 'checked_in';
+        $booking->checked_in_at = now();
+        $booking->save();
 
         // Record check-in log
         $logData = [
@@ -417,11 +418,12 @@ class MobileAppController extends Controller
             ], 400);
         }
 
-        // Update booking status
-        $booking->update([
-            'status' => 'checked_out',
-            'actual_check_out' => now(),
-        ]);
+        // Update booking status (S5: bookings has checked_out_at, not
+        // actual_check_out — and neither key is in Booking::$fillable,
+        // so assign directly instead of update()).
+        $booking->status = 'checked_out';
+        $booking->checked_out_at = now();
+        $booking->save();
 
         // Record check-out log
         $logData = [

@@ -118,7 +118,7 @@ class HousekeepingController extends Controller
             if ($request->checklist_items) {
                 foreach ($request->checklist_items as $itemId) {
                      $cl = new HousekeepingTaskChecklist();
-                     $cl->task_id = $task->id;
+                     $cl->housekeeping_task_id = $task->id;
                      $cl->checklist_item_id = $itemId;
                      $cl->is_completed = 0;
                      $cl->save();
@@ -130,7 +130,7 @@ class HousekeepingController extends Controller
                     $qty = $request->product_quantities[$index] ?? 0;
                     if ($qty > 0) {
                         $cons = new HousekeepingTaskConsumable();
-                        $cons->task_id = $task->id;
+                        $cons->housekeeping_task_id = $task->id;
                         $cons->product_id = $prodId;
                         $cons->quantity = $qty;
                         $cons->save();
@@ -156,6 +156,9 @@ class HousekeepingController extends Controller
         if (!in_array($status, ['pending','in_progress','completed'])) { abort(422); }
         $task = HousekeepingTask::currentOwner()->findOrFail($id);
         $task->status = $status;
+        // S5: completed_at exists on housekeeping_tasks — stamp it when
+        // the task completes (AdminDashboard reads it for staff stats).
+        $task->completed_at = $status === 'completed' ? now() : null;
         $task->save();
         $notify[] = ['success', 'Status updated'];
         return back()->withNotify($notify);

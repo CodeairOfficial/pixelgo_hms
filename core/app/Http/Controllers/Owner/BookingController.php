@@ -562,6 +562,9 @@ class BookingController extends Controller
             
             // Update booking with late checkout charge
             $booking->late_checkout_type = $checkoutType;
+            // S5: persist the charge itself — ReportController sums
+            // this column, and it was always 0 before.
+            $booking->late_checkout_charge = $lateCharge;
             $booking->extra_charge += $lateCharge;
             $booking->save();
             

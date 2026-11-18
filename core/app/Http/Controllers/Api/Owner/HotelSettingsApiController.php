@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Models\Hotel;
 use App\Models\HotelSetting;
 use App\Models\PaymentSystem;
 use App\Models\CustomDomain;
@@ -87,7 +88,10 @@ class HotelSettingsApiController extends Controller
 
     public function domains()
     {
-        $data = CustomDomain::where('owner_id', getOwnerParentId())->latest()->paginate(getPaginate());
+        // S5: custom_domains has hotel_id, no owner_id — scope through the hotel.
+        $data = CustomDomain::whereHas('hotel', function ($q) {
+            $q->where('owner_id', getOwnerParentId());
+        })->latest()->paginate(getPaginate());
         return responseSuccess('domains', ['Domains fetched'], ['domains' => $data]);
     }
 
@@ -98,8 +102,13 @@ class HotelSettingsApiController extends Controller
         ]);
         if ($validator->fails()) return responseError('validation_error', $validator->errors());
 
+        // S5: custom_domains.hotel_id is NOT NULL, so resolve the owner's
+        // default (first) hotel; a domain cannot be stored without one.
+        $hotel = Hotel::currentOwner()->orderByDesc('is_default')->orderBy('id')->first();
+        if (!$hotel) return responseError('validation_error', ['No hotel found for this owner'], 422);
+
         $item = new CustomDomain();
-        $item->owner_id = getOwnerParentId();
+        $item->hotel_id = $hotel->id;
         $item->domain = $request->domain;
         $item->type = $request->type ?? 'subdomain';
         $item->status = $request->status ?? 1;
@@ -110,7 +119,9 @@ class HotelSettingsApiController extends Controller
 
     public function destroyDomain($id)
     {
-        $item = CustomDomain::where('owner_id', getOwnerParentId())->find($id);
+        $item = CustomDomain::whereHas('hotel', function ($q) {
+            $q->where('owner_id', getOwnerParentId());
+        })->find($id);
         if (!$item) return responseError('not_found', ['Domain not found'], 404);
         $item->delete();
         return responseSuccess('domain_deleted', ['Domain deleted']);

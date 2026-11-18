@@ -31,6 +31,7 @@ class GeneralSetting extends Model
         'google_maps_api_key' => 'encrypted',
         'openweather_api_key' => 'encrypted',
         'remind_before_days' => 'array',
+        'pwa_install_prompt' => 'boolean',
     ];
 
     protected $hidden = ['email_template','mail_config','sms_config','system_info'];

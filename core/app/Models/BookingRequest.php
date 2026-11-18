@@ -14,7 +14,6 @@ class BookingRequest extends Model
     protected $fillable = ['id'];
 
     protected $casts = [
-        'room_type_details' => 'object',
         'contact_info' => 'object'
     ];
 

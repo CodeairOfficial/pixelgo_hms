@@ -20,7 +20,10 @@ class MasterGroupInvoiceController extends Controller
     public function generateMasterInvoice(Request $request, $guestId)
     {
         $owner_id = getOwnerParentId() ?: (authOwner() ? authOwner()->id : 0);
-        $guest = Guest::where('owner_id', $owner_id)->findOrFail($guestId);
+        // S5: guests has no owner_id (hotel_id, outlet_id) — scope through the hotel.
+        $guest = Guest::whereHas('hotel', function ($q) use ($owner_id) {
+            $q->where('owner_id', $owner_id);
+        })->findOrFail($guestId);
 
         // Fetch all linked charges across 5 outlets for this guest
         $hotelBookings = Booking::where('owner_id', $owner_id)->where('guest_id', $guestId)->get();

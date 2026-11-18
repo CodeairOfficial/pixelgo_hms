@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Owner;
 
+use App\Http\Controllers\Concerns\HandlesPricingScope;
 use App\Http\Controllers\Controller;
 use App\Models\DiscountRule;
 use App\Models\RoomType;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Validator;
 
 class DiscountController extends Controller
 {
+    use HandlesPricingScope;
     /**
      * Display a listing of discount rules.
      */
@@ -66,24 +68,26 @@ class DiscountController extends Controller
             return back()->withNotify($notify)->withInput();
         }
 
-        DiscountRule::create([
-            'owner_id' => auth()->guard('owner')->id(),
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'discount_type' => $request->discount_type,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'min_days_advance' => $request->min_days_advance,
-            'max_days_advance' => $request->max_days_advance,
-            'min_stay_duration' => $request->min_stay_duration,
-            'min_group_size' => $request->min_group_size,
-            'max_group_size' => $request->max_group_size,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        // S5: same column mapping as the Api copy — the request keys
+        // min_days_advance / max_days_advance / min_stay_duration /
+        // min_group_size / adjustment_type / adjustment_value have no
+        // columns; max_group_size is dropped (no column).
+        DiscountRule::create(array_merge([
+            'owner_id'            => auth()->guard('owner')->id(),
+            'name'                => $request->name,
+            'description'         => $request->description,
+            'discount_type'       => $request->discount_type,
+            'pricing_type'        => $this->normalisePricingType($request->adjustment_type),
+            'discount_value'      => (float) $request->adjustment_value,
+            'days_in_advance_min' => $request->min_days_advance,
+            'days_in_advance_max' => $request->max_days_advance,
+            'minimum_nights'      => $request->min_stay_duration,
+            'minimum_rooms'       => $request->min_group_size,
+            'valid_from'          => $request->start_date,
+            'valid_until'         => $request->end_date,
+            'priority'            => $request->priority,
+            'is_active'           => $request->has('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request)));
 
         $notify[] = ['success', 'Discount rule created successfully'];
         return redirect()->route('owner.pricing.discounts.index')->withNotify($notify);
@@ -148,23 +152,22 @@ class DiscountController extends Controller
             return back()->withNotify($notify)->withInput();
         }
 
-        $rule->update([
-            'room_type_id' => $request->room_type_id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'discount_type' => $request->discount_type,
-            'adjustment_type' => $request->adjustment_type,
-            'adjustment_value' => $request->adjustment_value,
-            'min_days_advance' => $request->min_days_advance,
-            'max_days_advance' => $request->max_days_advance,
-            'min_stay_duration' => $request->min_stay_duration,
-            'min_group_size' => $request->min_group_size,
-            'max_group_size' => $request->max_group_size,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'priority' => $request->priority,
-            'is_active' => $request->has('is_active') ? 1 : 0
-        ]);
+        // S5: same mapping as store (see above).
+        $rule->update(array_merge([
+            'name'                => $request->name,
+            'description'         => $request->description,
+            'discount_type'       => $request->discount_type,
+            'pricing_type'        => $this->normalisePricingType($request->adjustment_type),
+            'discount_value'      => (float) $request->adjustment_value,
+            'days_in_advance_min' => $request->min_days_advance,
+            'days_in_advance_max' => $request->max_days_advance,
+            'minimum_nights'      => $request->min_stay_duration,
+            'minimum_rooms'       => $request->min_group_size,
+            'valid_from'          => $request->start_date,
+            'valid_until'         => $request->end_date,
+            'priority'            => $request->priority,
+            'is_active'           => $request->has('is_active') ? 1 : 0,
+        ], $this->pricableColumns($request)));
 
         $notify[] = ['success', 'Discount rule updated successfully'];
         return redirect()->route('owner.pricing.discounts.index')->withNotify($notify);
@@ -193,7 +196,7 @@ class DiscountController extends Controller
             ->with(['roomType'])
             ->findOrFail($id);
 
-        $basePrice = $rule->roomType ? $rule->roomType->daily_fare : 100; // Default base price
+        $basePrice = $rule->roomType ? $rule->roomType->daily_price : 100; // Default base price
 
         return response()->json([
             'success' => true,
@@ -201,12 +204,12 @@ class DiscountController extends Controller
                 'rule' => $rule,
                 'preview' => [
                     'base_price' => $basePrice,
-                    'discount_amount' => $rule->adjustment_type === 'percentage' 
-                        ? $basePrice * ($rule->adjustment_value / 100)
-                        : $rule->adjustment_value,
-                    'final_price' => $rule->adjustment_type === 'percentage'
-                        ? $basePrice * (1 - $rule->adjustment_value / 100)
-                        : $basePrice - $rule->adjustment_value
+                    'discount_amount' => $rule->pricing_type === 'percentage' 
+                        ? $basePrice * ($rule->discount_value / 100)
+                        : $rule->discount_value,
+                    'final_price' => $rule->pricing_type === 'percentage'
+                        ? $basePrice * (1 - $rule->discount_value / 100)
+                        : $basePrice - $rule->discount_value
                 ]
             ]
         ]);
@@ -254,28 +257,25 @@ class DiscountController extends Controller
                 $daysAdvance = now()->parse($request->booking_date)->diffInDays($request->checkin_date);
                 $query->where(function ($q) use ($daysAdvance) {
                     $q->where(function ($subQ) use ($daysAdvance) {
-                        $subQ->whereNotNull('min_days_advance')
-                             ->where('min_days_advance', '<=', $daysAdvance);
+                        $subQ->whereNotNull('days_in_advance_min')
+                             ->where('days_in_advance_min', '<=', $daysAdvance);
                     })->where(function ($subQ) use ($daysAdvance) {
-                        $subQ->whereNull('max_days_advance')
-                             ->orWhere('max_days_advance', '>=', $daysAdvance);
+                        $subQ->whereNull('days_in_advance_max')
+                             ->orWhere('days_in_advance_max', '>=', $daysAdvance);
                     });
                 });
             })
             ->when($request->stay_duration, function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
-                    $q->whereNull('min_stay_duration')
-                      ->orWhere('min_stay_duration', '<=', $request->stay_duration);
+                    $q->whereNull('minimum_nights')
+                      ->orWhere('minimum_nights', '<=', $request->stay_duration);
                 });
             })
             ->when($request->group_size, function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
                     $q->where(function ($subQ) use ($request) {
-                        $subQ->whereNotNull('min_group_size')
-                             ->where('min_group_size', '<=', $request->group_size);
-                    })->where(function ($subQ) use ($request) {
-                        $subQ->whereNull('max_group_size')
-                             ->orWhere('max_group_size', '>=', $request->group_size);
+                        $subQ->whereNotNull('minimum_rooms')
+                             ->where('minimum_rooms', '<=', $request->group_size);
                     });
                 });
             })
@@ -476,24 +476,21 @@ class DiscountController extends Controller
             })
             ->where(function ($query) use ($daysAdvance) {
                 $query->where(function ($q) use ($daysAdvance) {
-                    $q->whereNull('min_days_advance')
-                      ->orWhere('min_days_advance', '<=', $daysAdvance);
+                    $q->whereNull('days_in_advance_min')
+                      ->orWhere('days_in_advance_min', '<=', $daysAdvance);
                 })->where(function ($q) use ($daysAdvance) {
-                    $q->whereNull('max_days_advance')
-                      ->orWhere('max_days_advance', '>=', $daysAdvance);
+                    $q->whereNull('days_in_advance_max')
+                      ->orWhere('days_in_advance_max', '>=', $daysAdvance);
                 });
             })
             ->where(function ($query) use ($stayDuration) {
-                $query->whereNull('min_stay_duration')
-                      ->orWhere('min_stay_duration', '<=', $stayDuration);
+                $query->whereNull('minimum_nights')
+                      ->orWhere('minimum_nights', '<=', $stayDuration);
             })
             ->where(function ($query) use ($groupSize) {
                 $query->where(function ($q) use ($groupSize) {
-                    $q->whereNull('min_group_size')
-                      ->orWhere('min_group_size', '<=', $groupSize);
-                })->where(function ($q) use ($groupSize) {
-                    $q->whereNull('max_group_size')
-                      ->orWhere('max_group_size', '>=', $groupSize);
+                    $q->whereNull('minimum_rooms')
+                      ->orWhere('minimum_rooms', '<=', $groupSize);
                 });
             })
             ->orderBy('priority', 'desc')
@@ -503,17 +500,17 @@ class DiscountController extends Controller
         $appliedRules = [];
 
         foreach ($applicableRules as $rule) {
-            $discountAmount = $rule->adjustment_type === 'percentage'
-                ? $request->base_price * ($rule->adjustment_value / 100)
-                : $rule->adjustment_value;
+            $discountAmount = $rule->pricing_type === 'percentage'
+                ? $request->base_price * ($rule->discount_value / 100)
+                : $rule->discount_value;
 
             $totalDiscount += $discountAmount;
             $appliedRules[] = [
                 'id' => $rule->id,
                 'name' => $rule->name,
                 'discount_type' => $rule->discount_type,
-                'adjustment_type' => $rule->adjustment_type,
-                'adjustment_value' => $rule->adjustment_value,
+                'adjustment_type' => $rule->pricing_type,
+                'adjustment_value' => $rule->discount_value,
                 'discount_amount' => $discountAmount
             ];
         }
@@ -570,24 +567,21 @@ class DiscountController extends Controller
             })
             ->where(function ($query) use ($daysAdvance) {
                 $query->where(function ($q) use ($daysAdvance) {
-                    $q->whereNull('min_days_advance')
-                      ->orWhere('min_days_advance', '<=', $daysAdvance);
+                    $q->whereNull('days_in_advance_min')
+                      ->orWhere('days_in_advance_min', '<=', $daysAdvance);
                 })->where(function ($q) use ($daysAdvance) {
-                    $q->whereNull('max_days_advance')
-                      ->orWhere('max_days_advance', '>=', $daysAdvance);
+                    $q->whereNull('days_in_advance_max')
+                      ->orWhere('days_in_advance_max', '>=', $daysAdvance);
                 });
             })
             ->where(function ($query) use ($stayDuration) {
-                $query->whereNull('min_stay_duration')
-                      ->orWhere('min_stay_duration', '<=', $stayDuration);
+                $query->whereNull('minimum_nights')
+                      ->orWhere('minimum_nights', '<=', $stayDuration);
             })
             ->where(function ($query) use ($rooms) {
                 $query->where(function ($q) use ($rooms) {
-                    $q->whereNull('min_group_size')
-                      ->orWhere('min_group_size', '<=', $rooms);
-                })->where(function ($q) use ($rooms) {
-                    $q->whereNull('max_group_size')
-                      ->orWhere('max_group_size', '>=', $rooms);
+                    $q->whereNull('minimum_rooms')
+                      ->orWhere('minimum_rooms', '<=', $rooms);
                 });
             })
             ->orderBy('priority', 'desc')
@@ -598,18 +592,18 @@ class DiscountController extends Controller
         $appliedDiscounts = [];
 
         foreach ($applicableRules as $rule) {
-            $discountAmount = $rule->adjustment_type === 'percentage'
-                ? $originalTotal * ($rule->adjustment_value / 100)
-                : $rule->adjustment_value;
+            $discountAmount = $rule->pricing_type === 'percentage'
+                ? $originalTotal * ($rule->discount_value / 100)
+                : $rule->discount_value;
 
             $totalDiscount += $discountAmount;
             $appliedDiscounts[] = [
                 'id' => $rule->id,
                 'name' => $rule->name,
                 'type' => $rule->discount_type,
-                'discount_display' => $rule->adjustment_type === 'percentage' 
-                    ? $rule->adjustment_value . '%' 
-                    : '$' . $rule->adjustment_value,
+                'discount_display' => $rule->pricing_type === 'percentage' 
+                    ? $rule->discount_value . '%' 
+                    : '$' . $rule->discount_value,
                 'amount' => $discountAmount
             ];
         }
