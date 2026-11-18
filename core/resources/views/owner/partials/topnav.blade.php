@@ -19,9 +19,9 @@
     <div class="navbar__left d-flex align-items-center gap-2">
         @if(!isset($is_launcher) || !$is_launcher)
             <button class="res-sidebar-open-btn me-2" type="button"><i class="las la-bars"></i></button>
-            @if(authOwner()->logo)
+            @if($owner?->logo)
                 <a href="{{ route('owner.dashboard') }}" class="d-flex align-items-center text-decoration-none ms-1">
-                    <img src="{{ getImage(getFilePath('ownerProfile') . '/' . authOwner()->logo) }}" alt="Logo" class="vendor-header-logo">
+                    <img src="{{ getImage(getFilePath('ownerProfile') . '/' . $owner->logo) }}" alt="Logo" class="vendor-header-logo">
                 </a>
                 <style>
                     .vendor-header-logo {

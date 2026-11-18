@@ -252,7 +252,7 @@ class ChatController extends Controller
         
         $staff = \App\Models\Staff::find($userId);
         if ($staff) {
-            return ['id' => $staff->id, 'name' => $staff->fullname ?? 'Staff', 'role' => 'staff'];
+            return ['id' => $staff->id, 'name' => $staff->name ?? 'Staff', 'role' => 'staff'];
         }
         
         return ['id' => $userId, 'name' => 'Support Team', 'role' => 'support'];

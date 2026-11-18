@@ -90,18 +90,22 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         
-        // Get featured hotels (simplified - in real app you'd have a featured flag)
+        // Featured hotels: the featured flag lives on the vendor, not on
+        // hotels — Owner::is_featured (scopeFeatured), the same source
+        // Api\AppController::featuredHotels() and Api\UserController use.
+        // hotels has no featured/is_featured column at all.
         $featuredHotels = \App\Models\Hotel::where('status', 1)
-            ->where('featured', 1)
+            ->whereHas('owner', fn ($q) => $q->owner()->active()->notExpired()->featured())
             ->with(['owner', 'roomTypes'])
             ->limit(6)
             ->get();
 
-        // Get upcoming bookings
+        // Get upcoming bookings. Booking has no roomType relation (see
+        // index() above); bookedRooms carries the room assignment.
         $upcomingBookings = Booking::where('user_id', $user->id)
             ->whereIn('status', ['confirmed', 'pending'])
             ->whereDate('check_in', '>=', now())
-            ->with(['hotel', 'roomType'])
+            ->with(['hotel', 'bookedRooms'])
             ->orderBy('check_in', 'asc')
             ->limit(3)
             ->get();
@@ -163,7 +167,9 @@ class DashboardController extends Controller
                 'email_verified' => !is_null($user->email_verified_at),
                 'phone_verified' => !is_null($user->phone_verified_at),
                 'kyc_status' => $user->kyc_status ?? 'not_submitted',
-                'join_date' => $user->created_at->format('Y-m-d'),
+                // created_at is nullable in the DB (Admin #1 has NULL), so
+                // a bare format() call 500s for that account.
+                'join_date' => $user->created_at?->format('Y-m-d'),
             ]
         ]);
     }

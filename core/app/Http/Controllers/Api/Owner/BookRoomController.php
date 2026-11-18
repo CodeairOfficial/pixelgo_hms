@@ -173,7 +173,7 @@ class BookRoomController extends Controller
                 return response()->json([
                     'status' => false,
                     'error' => $responseData->error
-                ]);
+                ], $response->getStatusCode());
             }
 
             // 6️⃣ Store booking info in session
@@ -267,7 +267,7 @@ class BookRoomController extends Controller
                 return response()->json([
                     'status' => false,
                     'error' => $responseData->error
-                ]);
+                ], $response->getStatusCode());
             }
 
             // Update booking session
@@ -349,7 +349,7 @@ class BookRoomController extends Controller
                 return response()->json([
                     'status' => false,
                     'error' => $responseData->error
-                ]);
+                ], $response->getStatusCode());
             }
 
             // Prepare session data for monthly booking
@@ -1006,6 +1006,20 @@ if ($isMonthly) {
     public function getRooms(Request $request)
         {
             \Log::info('getRooms called with parameters:', $request->all());
+
+            // Dates are required: without them createFromFormat() throws
+            // (was a 500 on a bare call). Invalid/missing input is a 422.
+            $validator = Validator::make($request->all(), [
+                'checkin_date' => 'required|date_format:m/d/Y',
+                'checkout_date' => 'required|date_format:m/d/Y|after_or_equal:checkin_date',
+                'room_type' => 'required|integer|exists:room_types,id',
+            ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'status' => false,
+                    'error' => $validator->errors()->all()
+                ], 422);
+            }
 
             $checkIn = Carbon::createFromFormat('m/d/Y', $request->checkin_date)->startOfDay();
             $checkOut = Carbon::createFromFormat('m/d/Y', $request->checkout_date)->endOfDay();
