@@ -80,7 +80,7 @@
             <h2>Ready to scale your property management?</h2>
             <p>Set up your PixelGo HMS workspace today with zero upfront hardware costs.</p>
         </div>
-        <a href="{{ route('vendor.request') }}" class="btn">Start your 14-day free trial</a>
+        <a href="{{ route('vendor.request') }}" class="btn">Start Free Trial</a>
     </div>
 </section>
 @endsection

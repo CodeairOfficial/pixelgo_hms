@@ -35,7 +35,7 @@
                     <input type="checkbox" name="remember" id="remember"> Remember session on this device
                 </label>
             </div>
-            <button type="submit" class="btn btn-block">Sign In to Portal</button>
+            <button type="submit" class="btn btn-block">Sign In</button>
         </form>
 
         <div class="auth-links">
