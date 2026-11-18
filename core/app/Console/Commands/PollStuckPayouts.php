@@ -63,8 +63,18 @@ class PollStuckPayouts extends Command
             }
         }
 
+        // Phase 4: the job retries with backoff 60/300/900s, so a
+        // send_failed row younger than the longest backoff may still
+        // have its own Laravel retry pending — re-dispatching it now
+        // would run two jobs for one row (duplicate contact /
+        // fund-account creation). Only rows whose last attempt is
+        // older than the backoff window are re-dispatched. updated_at
+        // is the last-attempt time: sendPayout() saves the row on
+        // every failed send.
+        $backoffSeconds = max((new ExecuteVendorPayout(0))->backoff);
         $failedSends = VendorPayout::where('status', VendorPayout::STATUS_SEND_FAILED)
             ->whereNull('payout_id')
+            ->where('updated_at', '<', now()->subSeconds($backoffSeconds))
             ->get();
 
         $redispatched = 0;
