@@ -180,6 +180,10 @@ Route::post('webhook/payment/{gateway}/{owner_id}', [\App\Http\Controllers\Gatew
 // Unified Razorpay Webhook
 Route::post('webhook/razorpay/global', [\App\Http\Controllers\Webhook\RazorpayWebhookController::class, 'handle'])->name('webhook.razorpay.global');
 
+// RazorpayX payout webhooks (Phase 3): separate endpoint + secret
+// from the gateway webhook above.
+Route::post('webhook/razorpayx', [\App\Http\Controllers\Webhook\RazorpayXPayoutWebhookController::class, 'handle'])->name('webhook.razorpayx');
+
 // Signed public KYC file download — used by the mobile app via launchUrl.
 // The API endpoint mints a temporarySignedRoute pointing here.
 Route::get('/kyc-file/{guest}/{type}', function ($guestId, $type) {

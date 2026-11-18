@@ -298,11 +298,14 @@ class RazorpayXPayoutService
     }
 
     /**
-     * Row-level double-pay guard. A row that already has a live payout
-     * (queued/processing/processed) is never POSTed again — the caller
-     * should fetch that payout's status instead. The idempotency key
-     * must always be the row's own reference_id. Rows with no payout
-     * yet (pending, or send_failed after a failed attempt) pass.
+     * Row-level double-pay guard. A row that already has a payout id
+     * (pout_…) is never POSTed again, whatever its status — a
+     * still-processing payout must never be re-POSTed with a fresh
+     * key, and a genuinely failed payout is re-paid only as a NEW
+     * row (VendorPayoutTrigger::retryFailedPayout), never by
+     * re-POSTing this one. The idempotency key must always be the
+     * row's own reference_id. Rows with no payout yet (pending, or
+     * send_failed after a failed attempt) pass.
      */
     private function guardRowPayout(?VendorPayout $row, string $idempotencyKey): void
     {
@@ -316,7 +319,10 @@ class RazorpayXPayoutService
         if ($idempotencyKey !== $row->referenceId()) {
             throw new RazorpayXPayoutException('Idempotency key must be the payout row reference_id (' . $row->referenceId() . ').');
         }
-        if (!empty($row->payout_id) && in_array($row->status, [VendorPayout::STATUS_QUEUED, VendorPayout::STATUS_PROCESSING, VendorPayout::STATUS_PROCESSED], true)) {
+        // Gap 1 (Phase 3 re-QA): payout_id non-empty means Razorpay
+        // already has a payout for this row — refuse the re-POST in
+        // every status, including pending.
+        if (!empty($row->payout_id)) {
             throw new RazorpayXPayoutException('Payout ' . $row->payout_id . ' already exists for this row; fetch its status instead of creating another payout.');
         }
     }

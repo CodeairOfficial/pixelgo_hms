@@ -24,4 +24,9 @@ return [
     // All env-backed, empty by default — no live values in code.
     'x_account_number' => env('RAZORPAYX_ACCOUNT_NUMBER'),
     'x_webhook_secret' => env('RAZORPAYX_WEBHOOK_SECRET'),
+    // Phase 3: polling window for stuck payouts (queued/processing
+    // older than this are re-fetched) and the max same-key send
+    // attempts before a send_failed row goes to manual review.
+    'x_poll_stuck_after_hours' => env('RAZORPAYX_POLL_STUCK_AFTER_HOURS', 24),
+    'x_max_send_attempts' => env('RAZORPAYX_MAX_SEND_ATTEMPTS', 3),
 ];

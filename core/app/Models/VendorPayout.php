@@ -37,6 +37,44 @@ class VendorPayout extends Model
         self::STATUS_CANCELLED,
     ];
 
+    /**
+     * Active states: at most one active row may exist per transfer.
+     * A failed/reversed row is terminal, so its retry is a NEW row
+     * (retry_of) — never a re-POST of the dead row.
+     */
+    public const ACTIVE_STATUSES = [
+        self::STATUS_PENDING,
+        self::STATUS_QUEUED,
+        self::STATUS_PROCESSING,
+        self::STATUS_SEND_FAILED,
+        self::STATUS_MANUAL_REVIEW,
+    ];
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true);
+    }
+
+    /** The active payout row for a transfer, if any (trigger/retry idempotency). */
+    public static function activeForTransfer(int $transferId): ?self
+    {
+        return static::where('razorpay_transfer_id', $transferId)
+            ->whereIn('status', self::ACTIVE_STATUSES)
+            ->latest('id')
+            ->first();
+    }
+
+    /** The failed row this row retries (null for first-attempt rows). */
+    public function retryOf()
+    {
+        return $this->belongsTo(self::class, 'retry_of');
+    }
+
+    public function retries()
+    {
+        return $this->hasMany(self::class, 'retry_of');
+    }
+
     protected $casts = [
         'status_details' => 'array',
         'processed_at' => 'datetime',
