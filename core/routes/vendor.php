@@ -92,9 +92,12 @@ $vendorRoutes = function () {
     // path on the subdomain (/booking/kyc, /booking/checkout, /booking)
     // before web.php's routes were reached, so the KYC form 404d and
     // the guest checkout flow was unreachable. [^/]+ keeps it to
-    // single-segment CMS page slugs only.
+    // single-segment CMS page slugs only. The lookahead also spares the
+    // single-segment web.php vendor routes (/offers, /stories,
+    // /experiences, /booking), which the catch-all would otherwise
+    // swallow and 404 on every vendor subdomain.
     Route::get('/{slug}', [VendorWebsiteController::class, 'page'])
-        ->where('slug', '^(?!sw\.js$|manifest\.json$)[^/]+$')
+        ->where('slug', '^(?!sw\.js$|manifest\.json$|offers$|stories$|experiences$|booking$)[^/]+$')
         ->name('vendor.page');
 };
 

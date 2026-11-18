@@ -995,18 +995,19 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 Route::get('', 'index');
                 Route::get('create', 'create');
                 Route::post('store', 'store');
+                // Single-segment literals must precede {id}: Laravel matches in registration order.
+                Route::get('products', 'productIndex');
+                Route::get('checklist', 'checklistIndex');
                 Route::get('{id}', 'show');
                 Route::post('{id}/checklist/{checklistId}', 'toggleChecklistItem');
                 // Route::post('status/{id}', 'status');
 
                 // Products
-                Route::get('products', 'productIndex');
                 Route::post('products/store', 'productStore');
                 Route::post('products/update/{id}', 'productUpdate');
                 Route::post('products/delete/{id}', 'productDelete');
 
                 // Checklist
-                Route::get('checklist', 'checklistIndex');
                 Route::post('checklist/store', 'checklistStore');
                 Route::post('checklist/update/{id}', 'checklistUpdate');
                 Route::post('checklist/delete/{id}', 'checklistDelete');

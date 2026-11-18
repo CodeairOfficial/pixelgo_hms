@@ -306,6 +306,10 @@ Route::redirect('/owner', '/vendor', 302);
 Route::redirect('/owner/dashboard', '/vendor', 302);
 Route::redirect('/vendor/login', '/vendor', 302);
 
+// Guest dashboard - accessible from any domain. Must precede the /{slug}
+// catch-all below: it would otherwise swallow /guest-preview and 404.
+Route::get('/guest-preview', [GuestDashboardController::class, 'index'])->middleware('auth:guest')->name('guest.preview');
+
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     // Group 10: the vendor contact blade posts to route('contact.store'),
@@ -393,9 +397,6 @@ Route::group([
     Route::post('/payment/initiate', [\App\Http\Controllers\EventPaymentController::class, 'initiatePayment'])->name('payment.initiate');
     Route::post('/payment/verify', [\App\Http\Controllers\EventPaymentController::class, 'verifyPayment'])->name('payment.verify');
 });
-
-// Guest dashboard - accessible from any domain
-Route::get('/guest-preview', [GuestDashboardController::class, 'index'])->middleware('auth:guest')->name('guest.preview');
 
 // 🇮🇳 Digital Personal Data Protection Act (DPDP 2023, India) Compliance Routes
 use App\Http\Controllers\Privacy\DpdpController;
