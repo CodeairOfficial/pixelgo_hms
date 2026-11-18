@@ -224,6 +224,33 @@ class RazorpayXPayoutServiceTest extends TestCase
         $this->assertSame(1, (int) $row->attempts);
     }
 
+    /** Re-QA repro: a stale copy loaded while pending must not double-POST after the row already paid. */
+    public function test_stale_model_copy_of_processing_row_is_refused_without_second_post(): void
+    {
+        $row = $this->makeRow();
+        $stale = VendorPayout::find($row->id); // loaded while pending, payout_id null
+        Http::fake([
+            'api.razorpay.com/v1/payouts' => Http::sequence()
+                ->push(['id' => 'pout_qa2', 'status' => 'processing'], 200)
+                ->push(['id' => 'pout_qa2_DUP', 'status' => 'processing'], 200),
+        ]);
+        $payload = $this->payoutPayload($row);
+        $this->service->createPayout($payload, $row->referenceId(), $row);
+        $this->assertSame('pout_qa2', $row->fresh()->payout_id);
+
+        try {
+            $this->service->createPayout($payload, $row->referenceId(), $stale);
+            $this->fail('Expected RazorpayXPayoutException on stale-copy retry of a processing row');
+        } catch (RazorpayXPayoutException $e) {
+            $this->assertStringContainsString('already exists', $e->getMessage());
+        }
+
+        Http::assertSentCount(1);
+        $row->refresh();
+        $this->assertSame('pout_qa2', $row->payout_id);
+        $this->assertSame('processing', $row->status);
+        $this->assertSame(1, (int) $row->attempts);
+    }
     /** Same-key re-POST on a row that already has a live payout is refused too. */
     public function test_queued_and_processed_rows_are_never_posted_again(): void
     {
