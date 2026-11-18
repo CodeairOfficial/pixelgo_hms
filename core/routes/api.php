@@ -203,6 +203,9 @@ Route::name('api.')->group(function () {
                     Route::get('download/{attachment_id}', 'ticketDownload');
                 });
 
+                // B8: plural alias — clients using /api/tickets get the same list.
+                Route::get('tickets', 'App\Http\Controllers\Api\TicketController@supportTicket');
+
                 // KYC API Routes
                 Route::controller('App\Http\Controllers\Api\KycController')->prefix('kyc')->group(function () {
                     Route::get('/', 'index');                    // GET /api/kyc - Get KYC information

@@ -300,6 +300,12 @@ Route::controller(\App\Http\Controllers\BlogController::class)->prefix('blog')->
     Route::get('/{slug}/details', 'detail')->name('details');
 });
 
+// A3/A8: legacy vendor login URLs redirect to the canonical /vendor login page.
+// Registered BEFORE the /{slug} catch-all below so they are not swallowed by it.
+Route::redirect('/owner', '/vendor', 302);
+Route::redirect('/owner/dashboard', '/vendor', 302);
+Route::redirect('/vendor/login', '/vendor', 302);
+
 Route::controller(\App\Http\Controllers\SiteController::class)->group(function () {
     Route::get('/contact', 'contact')->name('contact');
     // Group 10: the vendor contact blade posts to route('contact.store'),
@@ -400,6 +406,8 @@ Route::prefix('privacy')->group(function () {
     Route::get('/my-data', [DpdpController::class, 'myDataDashboard'])->name('dpdp.mydata');
     Route::get('/export', [DpdpController::class, 'exportData'])->name('dpdp.export');
     Route::post('/erasure-request', [DpdpController::class, 'requestErasure'])->name('dpdp.erasure.request');
+    // P4: human-readable Facebook data-deletion instructions (Meta compliance).
+    Route::get('/facebook-data-deletion', [FacebookDataDeletionController::class, 'show'])->name('facebook.data-deletion.page');
 });
 
 // Facebook data-deletion callback (NOT the DPDP erasure flow): Facebook

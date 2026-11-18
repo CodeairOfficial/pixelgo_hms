@@ -29,6 +29,17 @@ use Illuminate\Support\Str;
  */
 class FacebookDataDeletionController extends Controller
 {
+    /**
+     * GET /privacy/facebook-data-deletion — human-readable instructions
+     * page (Meta/Facebook App compliance). Distinct from handle() below,
+     * which is the POST signed_request callback Facebook calls.
+     */
+    public function show()
+    {
+        $pageTitle = 'Facebook Data Deletion';
+        return view('privacy.facebook_data_deletion', compact('pageTitle'));
+    }
+
     public function handle(Request $request)
     {
         $signedRequest = (string) $request->input('signed_request', '');
