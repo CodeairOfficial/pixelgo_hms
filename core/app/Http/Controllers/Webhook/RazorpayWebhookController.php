@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use App\Jobs\ExecuteVendorPayout;
 use App\Models\Deposit;
 use App\Models\Booking;
 use App\Models\ResortBooking;
@@ -15,10 +16,13 @@ use App\Models\BarOrder;
 use App\Models\RazorpayTransfer;
 use App\Models\EventBooking;
 use App\Models\OwnerFeature;
+use App\Services\VendorPayoutTrigger;
 use Razorpay\Api\Api;
 
 class RazorpayWebhookController extends Controller
 {
+    /** Payout rows created by this webhook; jobs dispatch only after the transaction commits. */
+    private array $triggeredPayoutIds = [];
     public function handle(Request $request)
     {
         $payload = $request->getContent();
@@ -166,9 +170,48 @@ class RazorpayWebhookController extends Controller
                 $this->processDeposit($receipt, $paymentId, $amount);
             }
             DB::commit();
+            // Autopilot (Phase 3): payout execution never ran inside
+            // the webhook transaction — dispatch only now that the
+            // payout rows are committed.
+            foreach ($this->triggeredPayoutIds as $payoutId) {
+                ExecuteVendorPayout::dispatch($payoutId);
+            }
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;
+        }
+    }
+
+    /**
+     * Phase 3 autopilot: after syncPaymentTransfers() confirms the
+     * payment, create one pending payout row per pending platform
+     * split row and remember it for dispatch after commit. Never
+     * calls Razorpay and never dispatches inline.
+     */
+    private function triggerVendorPayouts(string $paymentId, int $entityId, string $entityType): void
+    {
+        try {
+            foreach (app(VendorPayoutTrigger::class)->triggerForPayment($paymentId, $entityId, $entityType) as $row) {
+                if ($row->status === \App\Models\VendorPayout::STATUS_PENDING) {
+                    $this->triggeredPayoutIds[] = $row->id;
+                }
+            }
+        } catch (\Throwable $e) {
+            // A trigger failure must never turn a confirmed payment
+            // into a 500 (Razorpay would retry and re-mark the
+            // booking); log loudly + notify — the hourly
+            // payouts:reconcile-missing scan recreates the missing
+            // row (the poller only scans vendor_payouts rows, never
+            // transfers, so it could not surface this).
+            Log::error('Vendor payout trigger failed for entity #' . $entityId . ' (' . $entityType . '): ' . $e->getMessage());
+            try {
+                $note = new \App\Models\AdminNotification();
+                $note->owner_id = 0;
+                $note->title = 'Vendor payout trigger failed for entity #' . $entityId . ' (' . $entityType . '): ' . $e->getMessage() . ' — the hourly reconciliation scan will retry it.';
+                $note->save();
+            } catch (\Throwable $notifyError) {
+                Log::warning('Could not queue vendor-payout trigger-failure notification: ' . $notifyError->getMessage());
+            }
         }
     }
 
@@ -200,6 +243,7 @@ class RazorpayWebhookController extends Controller
             }
             $order->save();
             app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $order->id);
+            $this->triggerVendorPayouts($paymentId, $order->id, 'restaurant_order');
         }
     }
 
@@ -217,6 +261,7 @@ class RazorpayWebhookController extends Controller
         $order->save();
 
         app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $order->id);
+        $this->triggerVendorPayouts($paymentId, $order->id, 'bar_order');
     }
 
     private function processResortBooking($receipt, $paymentId, $amount)
@@ -237,6 +282,7 @@ class RazorpayWebhookController extends Controller
         $booking->save();
 
         app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $booking->id);
+        $this->triggerVendorPayouts($paymentId, $booking->id, 'resort_booking');
     }
 
     private function processHotelBooking($receipt, $orderId, $paymentId, $amount)
@@ -278,6 +324,7 @@ class RazorpayWebhookController extends Controller
         );
 
         app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $booking->id);
+        $this->triggerVendorPayouts($paymentId, $booking->id, 'booking');
     }
 
     private function processEventBooking($receipt, $paymentId, $amount)
@@ -296,6 +343,7 @@ class RazorpayWebhookController extends Controller
         $booking->save();
 
         app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers($paymentId, $booking->id);
+        $this->triggerVendorPayouts($paymentId, $booking->id, 'event_booking');
     }
     
     private function processOwnerFeature($receipt, $paymentId, $amount)

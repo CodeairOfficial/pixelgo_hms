@@ -281,6 +281,13 @@ Route::middleware('admin')->group(function () {
     });
 
 
+    // VENDOR PAYOUTS (RazorpayX, Phase 4): one list page + one retry action.
+    Route::controller('VendorPayoutController')->prefix('payouts')->name('payouts.')->group(function () {
+        Route::get('/', 'index')->name('list');
+        Route::post('retry/{id}', 'retry')->name('retry');
+    });
+
+
     // WITHDRAW SYSTEM
     Route::name('withdraw.')->prefix('withdraw')->group(function () {
 

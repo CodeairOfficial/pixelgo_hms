@@ -25,3 +25,9 @@ Schedule::command('reminders:outstanding')->dailyAt('09:00');
 Schedule::command('ical:sync')->everyTwoHours();
 // Phase 1: retry pending Razorpay Route transfer proof every 15 min.
 Schedule::command('transfers:sync-pending')->everyFifteenMinutes();
+// Phase 3: reconcile stuck RazorpayX payouts (queued/processing beyond
+// the poll window) and retry failed sends, hourly.
+Schedule::command('payouts:poll-stuck')->hourly();
+// Phase 4: recreate payout rows the webhook trigger never made
+// (pending transfers with no payout row), hourly.
+Schedule::command('payouts:reconcile-missing')->hourly();
