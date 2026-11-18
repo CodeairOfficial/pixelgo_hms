@@ -46,9 +46,30 @@ class _PrinterScreenState extends State<PrinterScreen> {
   }
 
   Future<void> _testPrint(dynamic printer) async {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Test print queued to ${printer['name'] ?? printer['ip'] ?? 'printer'}')),
-    );
+    final ip = printer['ip']?.toString();
+    if (ip == null || ip.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This printer has no IP address to print to.')),
+      );
+      return;
+    }
+    try {
+      await _api.post('/printer/test-print', {
+        'ip': ip,
+        if (printer['port'] != null) 'port': printer['port'],
+        if (printer['name'] != null) 'name': printer['name'].toString(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Test print sent to ${printer['name'] ?? ip}'),
+          backgroundColor: MistralColors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Test print failed: $e')));
+    }
   }
 
   Color _statusColor(String? s) {

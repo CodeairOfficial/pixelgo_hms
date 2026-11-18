@@ -166,6 +166,13 @@ Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
         Route::get('import-history', 'importHistoryList');
     });
 
+    // S3 audit fix: DPDP privacy actions for the vendor app (the
+    // Privacy Dashboard buttons previously only showed snackbars).
+    Route::controller(\App\Http\Controllers\Api\Owner\PrivacyController::class)->prefix('privacy')->group(function () {
+        Route::post('export-url', 'exportUrl');
+        Route::post('erasure-request', 'requestErasure');
+    });
+
     // C13 light general ledger.
     Route::controller(\App\Http\Controllers\Api\Owner\LedgerController::class)->prefix('ledger')->group(function () {
         Route::get('accounts', 'accounts');
@@ -708,7 +715,14 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
                 // "submit" means ready-to-file, never a verified filing.
                 Route::controller(\App\Http\Controllers\Api\Owner\ExciseRegisterController::class)
                     ->prefix('excise-register')->middleware('check.permission:bar.excise')->group(function () {
+                        // S3 audit fix: index/generate/submit were implemented
+                        // in the controller but never registered, so the app's
+                        // list + "Generate today" + "Mark ready to file"
+                        // all 404d. Only physical + export-url were routed.
+                        Route::get('', 'index');
+                        Route::post('generate', 'generate');
                         Route::post('{id}/physical', 'physical');
+                        Route::post('{id}/submit', 'submit');
                         Route::post('export-url', 'exportUrl');
                     });
                 
@@ -785,6 +799,7 @@ Route::middleware(['auth:sanctum', 'owner.api', 'outlet.resolve:strict'])->group
             
             // Printer detection route (outside booking group)
             Route::post('printer/detect', [PrinterController::class, 'detectPrinters'])->middleware('check.permission:settings.view');
+            Route::post('printer/test-print', [PrinterController::class, 'testPrint'])->middleware('check.permission:settings.view');
 
             Route::controller(BookingController::class)->prefix('booking')->middleware('check.permission:bookings.view')->group(function () {
                 Route::get('upcoming/check-in', 'upcomingCheckIn');

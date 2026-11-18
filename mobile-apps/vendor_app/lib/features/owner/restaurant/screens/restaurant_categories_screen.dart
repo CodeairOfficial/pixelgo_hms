@@ -282,7 +282,7 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
                 style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text(
-              'Categories group your menu items.₹nAdd one with + or seed common ones with Generate.',
+              'Categories group your menu items.\nAdd one with + or seed common ones with Generate.',
               textAlign: TextAlign.center,
               style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),

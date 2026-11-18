@@ -211,7 +211,7 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
                 style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text(
-              'Add suppliers you buy inventory from so you can₹nlink them to Purchase Receipts later.',
+              'Add suppliers you buy inventory from so you can\nlink them to Purchase Receipts later.',
               textAlign: TextAlign.center,
               style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),

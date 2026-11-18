@@ -33,7 +33,7 @@ class OutletProvider with ChangeNotifier {
 
     try {
       // Fetch outlets for the current business module
-      final data = await _api.get('/business-outlets');
+      final data = await _api.get('/features/business-outlets');
       _outlets = List<Map<String, dynamic>>.from(data['outlets'] ?? []);
       
       // Load current outlet from storage
@@ -89,7 +89,7 @@ class OutletProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _api.post('/business-outlets/store', data);
+      final result = await _api.post('/features/business-outlets/store', data);
       await refreshOutlets();
       return result;
     } catch (e) {
@@ -106,7 +106,7 @@ class OutletProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _api.post('/business-outlets/$id/update', data);
+      final result = await _api.post('/features/business-outlets/$id/update', data);
       await refreshOutlets();
       return result;
     } catch (e) {
@@ -123,7 +123,7 @@ class OutletProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      await _api.post('/business-outlets/$id/delete', {});
+      await _api.post('/features/business-outlets/$id/delete', {});
       await refreshOutlets();
     } catch (e) {
       _error = e.toString();
@@ -139,7 +139,7 @@ class OutletProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      await _api.post('/business-outlets/$id/toggle-status', {});
+      await _api.post('/features/business-outlets/$id/toggle-status', {});
       await refreshOutlets();
     } catch (e) {
       _error = e.toString();

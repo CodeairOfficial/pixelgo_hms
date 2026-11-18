@@ -48,7 +48,7 @@ class _GoogleMapsIntegrationScreenState extends State<GoogleMapsIntegrationScree
                   return ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.location_pin)),
                     title: Text(h['hotel']?['name'] ?? 'Hotel'),
-                    subtitle: Text('Lat: ${h['latitude'] ?? 'N/A'}  •  Lng: ${h['longitude'] ?? 'N/A'}₹nPlace ID: ${h['google_place_id'] ?? 'N/A'}'),
+                    subtitle: Text('Lat: ${h['latitude'] ?? 'N/A'}  •  Lng: ${h['longitude'] ?? 'N/A'}\nPlace ID: ${h['google_place_id'] ?? 'N/A'}'),
                   );
                 },
               ),

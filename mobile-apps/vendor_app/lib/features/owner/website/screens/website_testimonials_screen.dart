@@ -226,7 +226,7 @@ class _WebsiteTestimonialsScreenState extends State<WebsiteTestimonialsScreen> {
                           child: Icon(Icons.comment, color: isApproved ? MistralColors.green : MistralColors.orange),
                         ),
                         title: Text(t['title'] ?? 'No Title'),
-                        subtitle: Text("${t['guest_name'] ?? 'Anonymous'} • ${t['rating']} Stars₹n${t['review_text']}"),
+                        subtitle: Text("${t['guest_name'] ?? 'Anonymous'} • ${t['rating']} Stars\n${t['review_text']}"),
                         isThreeLine: true,
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,

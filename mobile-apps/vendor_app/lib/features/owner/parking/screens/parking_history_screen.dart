@@ -168,7 +168,7 @@ class _ParkingHistoryScreenState extends State<ParkingHistoryScreen> {
                   return ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.history)),
                     title: Text('$plate • $slot'),
-                    subtitle: Text('In: ${h['entry_time'] ?? ''}₹nOut: ${h['exit_time'] ?? ''}₹nFee: ${h['fee'] ?? 0}'),
+                    subtitle: Text('In: ${h['entry_time'] ?? ''}\nOut: ${h['exit_time'] ?? ''}\nFee: ${h['fee'] ?? 0}'),
                   );
                 },
               ),

@@ -80,18 +80,14 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
     );
     if (ok != true) return;
     try {
-      await _api.delete('/webhooks/$id');
-    } catch (_) {
-      // Try raw fallback — base URL for owner is /api/owner, but webhooks live at /api/v1/owner.
-      // Re-invoke via raw to be safe.
-      try {
-        await _api.postRaw('/api/v1/owner/webhooks/$id', {'_method': 'DELETE'});
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
-        }
-        return;
+      // Webhooks live under /api/v1/owner, not the /api/owner role base —
+      // delete there directly instead of burning a 404 first.
+      await _api.deleteRaw('/api/v1/owner/webhooks/$id');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
       }
+      return;
     }
     _load();
   }

@@ -114,6 +114,7 @@ import '../../restaurant/screens/order_channels_screen.dart';
 import '../../other/screens/currency_screen.dart';
 import '../../other/screens/printer_screen.dart';
 import '../../other/screens/webhooks_screen.dart';
+import '../../../privacy/privacy_dashboard_screen.dart';
 import '../../other/screens/website_templates_screen.dart';
 import '../../other/screens/recommendations_screen.dart';
 import '../../other/screens/staff_performance_screen.dart';
@@ -411,6 +412,9 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
       case 'Other|Currencies': bodyContent = const CurrencyScreen(); break;
       case 'Other|Printers': bodyContent = const PrinterScreen(); break;
       case 'Other|Webhooks': bodyContent = const WebhooksScreen(); break;
+      // S3 audit fix: the Privacy Dashboard existed but had zero
+      // navigation references, so it could never be opened.
+      case 'Other|Privacy': bodyContent = const PrivacyDashboardScreen(); break;
       case 'Other|Website Themes': bodyContent = const WebsiteTemplatesScreen(); break;
       case 'Other|Recommendations': bodyContent = const RecommendationsScreen(); break;
       case 'Other|Staff Performance': bodyContent = const StaffPerformanceScreen(); break;
@@ -716,6 +720,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             'Currencies',
             'Printers',
             'Webhooks',
+            'Privacy',
             'Website Themes',
             'Recommendations',
             'Staff Performance',

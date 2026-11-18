@@ -83,7 +83,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
       final res = await _api.post('/restaurant/pos/order', payload);
       final orderId = (res is Map) ? res['order_id'] : null;
       if (orderId == null) return false;
-      await _api.post('/restaurant/order/$orderId/status', {'status': 'hold'});
+      await _api.post('/restaurant/order/status/$orderId', {'status': 'hold'});
       if (!mounted) return true;
       setState(() => _cart.clear());
       _syncPosScopeState();
@@ -752,7 +752,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         _items.isEmpty
-                            ? 'No menu items yet.₹nAdd categories and items from₹nManage Restaurant → Items.'
+                            ? 'No menu items yet.\nAdd categories and items from\nManage Restaurant → Items.'
                             : 'No items match your filter.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: MistralColors.muted),
