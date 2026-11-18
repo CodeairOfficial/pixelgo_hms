@@ -309,6 +309,10 @@ class RazorpayXPayoutService
         if ($row === null) {
             return;
         }
+        // Re-read the row: a stale in-memory copy (loaded while pending)
+        // must not bypass the guard after another call already POSTed.
+        // refresh() throws if the row was deleted; let it throw.
+        $row->refresh();
         if ($idempotencyKey !== $row->referenceId()) {
             throw new RazorpayXPayoutException('Idempotency key must be the payout row reference_id (' . $row->referenceId() . ').');
         }
