@@ -200,6 +200,14 @@ class MarketplaceSearchController extends Controller
      */
     public function availability(Request $request, $id)
     {
+        // C13: reject past check-ins and inverted ranges instead of
+        // silently rewriting check_out. Validated only when supplied, so
+        // dateless availability calls keep working as before.
+        $request->validate([
+            'check_in' => ['sometimes', 'date', 'after_or_equal:today'],
+            'check_out' => ['sometimes', 'date', 'after:check_in'],
+        ]);
+
         $outlet = BusinessOutlet::findOrFail($id);
         $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
         if (!$hotel && $outlet->property_id) {
