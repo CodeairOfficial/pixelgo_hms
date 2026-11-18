@@ -192,7 +192,7 @@ class BarOrderController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'tax')) {
                 $order->tax = $totalTax;
             }
-            $order->tax_amount   = $totalTax;
+            // No tax_amount column on bar_orders — `tax` above holds the GST amount.
             $order->cgst_amount  = $cgstAmount;
             $order->sgst_amount  = $sgstAmount;
             $order->igst_amount  = 0;
