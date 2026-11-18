@@ -68,9 +68,9 @@ class DigitalKeyController extends Controller
             }
 
             // Activate the key
-            $key->status = 'active';
-            $key->activated_at = now();
-            $key->expires_at = now()->addDays(1);
+            $key->is_active = true;
+            $key->valid_from = now();
+            $key->valid_until = now()->addDays(1);
             $key->save();
 
             $notify[] = 'Digital key activated successfully';
@@ -98,8 +98,7 @@ class DigitalKeyController extends Controller
             }
 
             // Deactivate the key
-            $key->status = 'inactive';
-            $key->deactivated_at = now(); // Model might not have this, we'll just set status
+            $key->is_active = false;
             $key->save();
 
             $notify[] = 'Digital key deactivated successfully';
@@ -156,48 +155,55 @@ class DigitalKeyController extends Controller
     }
 
     /**
-     * Helper methods
+     * Helper methods. digital_keys has no user_id column (migration
+     * 2026_04_21 keys off booking/room/guest), so every lookup scopes
+     * through the user's own bookings. Active = usable now; expired =
+     * past its valid_until window.
      */
+    private function userBookingIds($user)
+    {
+        return \App\Models\Booking::where('user_id', $user->id)->pluck('id');
+    }
+
     private function getDigitalKeys($user)
     {
         // If the user has active bookings but no key, generate one automatically.
         $activeBookings = \App\Models\Booking::where('user_id', $user->id)
             ->whereIn('status', [\App\Constants\Status::BOOKING_ACTIVE])
             ->get();
-            
+
         foreach ($activeBookings as $booking) {
-            \App\Models\DigitalKey::firstOrCreate(
-                ['booking_id' => $booking->id, 'user_id' => $user->id],
-                [
-                    'key_code' => 'DK-' . strtoupper(\Illuminate\Support\Str::random(8)),
-                    'status' => 'inactive'
-                ]
-            );
+            if (!\App\Models\DigitalKey::where('booking_id', $booking->id)->exists()) {
+                app(\App\Services\DigitalKeyService::class)->generateKeysForBooking($booking);
+            }
         }
 
-        return \App\Models\DigitalKey::where('user_id', $user->id)
+        return \App\Models\DigitalKey::whereIn('booking_id', $this->userBookingIds($user))
             ->with('booking', 'shares')
             ->get();
     }
 
     private function getActiveKeys($user)
     {
-        return \App\Models\DigitalKey::where('user_id', $user->id)
-            ->where('status', 'active')
+        return \App\Models\DigitalKey::whereIn('booking_id', $this->userBookingIds($user))
+            ->where('is_active', true)
+            ->where(function ($q) {
+                $q->whereNull('valid_until')->orWhere('valid_until', '>', now());
+            })
             ->get();
     }
 
     private function getExpiredKeys($user)
     {
-        return \App\Models\DigitalKey::where('user_id', $user->id)
-            ->where('status', 'expired')
+        return \App\Models\DigitalKey::whereIn('booking_id', $this->userBookingIds($user))
+            ->where('valid_until', '<', now())
             ->get();
     }
 
     private function getDigitalKeyForBooking($user, $bookingId)
     {
-        return \App\Models\DigitalKey::where('user_id', $user->id)
-            ->where('booking_id', $bookingId)
+        return \App\Models\DigitalKey::where('booking_id', $bookingId)
+            ->whereIn('booking_id', $this->userBookingIds($user))
             ->first();
     }
 }
