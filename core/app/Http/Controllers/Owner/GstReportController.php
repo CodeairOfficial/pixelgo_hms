@@ -164,7 +164,11 @@ class GstReportController extends Controller
 
     private function ownerId(): int
     {
-        return (int) auth()->guard('owner')->id();
+        // Web requests authenticate via the session 'owner' guard;
+        // API requests authenticate via a Sanctum token whose
+        // tokenable is the Owner model (guard('owner') is null there).
+        // authOwner() covers both, in that order.
+        return (int) (authOwner()?->id ?? 0);
     }
 
     private function getPeriodInvoices(Carbon $from, Carbon $to): array
@@ -243,7 +247,9 @@ class GstReportController extends Controller
                 $bOrders->where('owner_id', $ownerId);
             }
             foreach ($bOrders->get() as $bo) {
-                $tax = (float) $bo->tax_total;
+                // bar_orders has no tax_total column; the tax column
+                // is `tax` (cgst/sgst/igst are split out separately).
+                $tax = (float) $bo->tax;
                 $taxable = (float) $bo->subtotal;
                 $gross = (float) $bo->total_amount;
                 $invoices[] = [

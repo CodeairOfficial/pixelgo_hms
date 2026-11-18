@@ -622,22 +622,25 @@ class AdminDashboardController extends Controller
         
         // Revenue by service type
         $revenueByService = [];
-        // S5: bookings has no room_type / total_amount columns — group
-        // booked_rooms by room_type_id and sum bookings.base_total_amount
-        // (joining room_types directly would make currentOwner()'s
-        // unqualified owner_id ambiguous, since room_types has owner_id).
         if ($mode === 'hotel') {
-            $rows = Booking::currentOwner()
-                ->join('booked_rooms', 'booked_rooms.booking_id', '=', 'bookings.id')
-                ->selectRaw('booked_rooms.room_type_id as room_type_id, SUM(bookings.base_total_amount) as revenue')
-                ->whereBetween('bookings.created_at', [$startDate, $endDate])
-                ->groupBy('booked_rooms.room_type_id')
+            // bookings has no room_type or total_amount column;
+            // revenue by room type comes from the booked_rooms join,
+            // summed on the booking's base_total_amount. The booking
+            // ids are scoped first so the scope's unqualified
+            // owner_id/hotel_id wheres never meet the join.
+            $bookingIds = Booking::currentOwner()
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->pluck('id');
+            $revenueByService = \Illuminate\Support\Facades\DB::table('booked_rooms')
+                ->join('bookings', 'bookings.id', '=', 'booked_rooms.booking_id')
+                ->leftJoin('room_types', 'room_types.id', '=', 'booked_rooms.room_type_id')
+                ->whereIn('booked_rooms.booking_id', $bookingIds)
+                ->selectRaw('room_types.name as room_type, SUM(bookings.base_total_amount) as revenue')
+                ->groupBy('room_types.name')
                 ->orderBy('revenue', 'desc')
-                ->get();
-            $names = \App\Models\RoomType::whereIn('id', $rows->pluck('room_type_id'))->pluck('name', 'id');
-            $revenueByService = $rows->mapWithKeys(function ($row) use ($names) {
-                return [($names[$row->room_type_id] ?? 'Room Type #' . $row->room_type_id) => $row->revenue];
-            })->toArray();
+                ->get()
+                ->pluck('revenue', 'room_type')
+                ->toArray();
         } elseif ($mode === 'restaurant') {
             // restaurant_orders has no order_type column; mode is
             // the real grouping (dine_in / takeaway / room_delivery).
