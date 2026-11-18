@@ -1,18 +1,191 @@
 import 'package:flutter/material.dart';
-import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../auth/providers/auth_provider.dart';
 import '../../providers/booking_lookup_provider.dart';
-import '../booking/lookup_booking_screen.dart';
+import '../../providers/discovery_provider.dart';
 
-class MyStayScreen extends StatelessWidget {
+/// My Stay — the active-booking dashboard (S4-03/S4-09/S4-21/S4-36/S4-41).
+///
+/// Every value comes from the active booking map or a live endpoint:
+/// status is derived from the real status + dates (never hardcoded
+/// "Checked In"), rows with no server value are omitted (no 'Standard
+/// Room' / 'TBD' inventions), loyalty points come from
+/// GET /api/v1/user/loyalty, and every quick action opens a real screen:
+/// Room Service / Restaurant Menu -> in-stay order (charge-to-room),
+/// Digital Key -> the digital-key screen, Loyalty -> loyalty screen,
+/// Hotel Info -> the property detail (when the booking names a property),
+/// Call Reception -> tel: with an honest fallback when no dialer exists.
+/// Folio is fetched from GET /api/v1/user/bookings/{id}/folio.
+class MyStayScreen extends StatefulWidget {
   const MyStayScreen({super.key});
 
   @override
+  State<MyStayScreen> createState() => _MyStayScreenState();
+}
+
+class _MyStayScreenState extends State<MyStayScreen> {
+  int? _loyaltyPoints;
+  bool _loyaltyFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLoyalty();
+  }
+
+  Future<void> _loadLoyalty() async {
+    try {
+      final res = await ApiClient().getRaw('/api/v1/user/loyalty');
+      if (!mounted) return;
+      final map = res is Map ? res : <String, dynamic>{};
+      final data = map['data'] is Map ? map['data'] as Map : map;
+      final points = data['available_points'] ?? data['total_points'];
+      setState(() => _loyaltyPoints = (points as num?)?.toInt());
+    } on UnauthorizedException {
+      // Logged-out guest: no loyalty to show; handled by the login gate.
+      if (mounted) setState(() => _loyaltyFailed = true);
+    } catch (_) {
+      if (mounted) setState(() => _loyaltyFailed = true);
+    }
+  }
+
+  // S4-21: derive the stay status from the real booking status + dates.
+  String _stayStatus(Map<String, dynamic> booking) {
+    final raw = (booking['status']?.toString() ?? '').toLowerCase();
+    if (raw == 'cancelled' || raw == 'canceled') return 'Cancelled';
+    if (raw == 'completed' || raw == 'checked_out' || raw == 'checked-out') {
+      return 'Completed';
+    }
+    final checkIn = DateTime.tryParse(booking['check_in']?.toString() ?? '');
+    final checkOut = DateTime.tryParse(booking['check_out']?.toString() ?? '');
+    final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+    if (raw == 'checked_in' || raw == 'checked-in') return 'Checked In';
+    if (checkIn != null && checkOut != null) {
+      if (!today.isBefore(checkIn) && today.isBefore(checkOut)) return 'Checked In';
+      if (today.isAfter(checkOut) || today.isAtSameMomentAs(checkOut)) return 'Completed';
+      return 'Upcoming';
+    }
+    if (raw.isNotEmpty) {
+      return raw.replaceAll('_', ' ').replaceFirstMapped(
+            RegExp(r'^.'),
+            (m) => m.group(0)!.toUpperCase(),
+          );
+    }
+    return 'Booked';
+  }
+
+  // S4-36: email the hotel only when a real address exists; when the
+  // device has no mail app, say so instead of a silent no-op.
+  Future<void> _emailHotel(String? email) async {
+    if (email == null || email.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No email address is listed for this stay.')),
+      );
+      return;
+    }
+    final uri = Uri(scheme: 'mailto', path: email.trim());
+    final ok = await canLaunchUrl(uri);
+    if (!ok || !await launchUrl(uri)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No email app is available on this device. Hotel email: $email')),
+        );
+      }
+    }
+  }
+
+  // S4-36: call the hotel only when a real phone number exists; when the
+  // device has no dialer, say so instead of a silent no-op.
+  Future<void> _callReception(String? phone) async {
+    if (phone == null || phone.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No reception number is listed for this stay.')),
+      );
+      return;
+    }
+    final uri = Uri(scheme: 'tel', path: phone.trim());
+    final ok = await canLaunchUrl(uri);
+    if (!ok || !await launchUrl(uri)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cannot place calls on this device. Reception: $phone')),
+        );
+      }
+    }
+  }
+
+  Future<void> _showFolio(int bookingId) async {
+    try {
+      final folio = await context.read<DiscoveryProvider>().fetchFolio(bookingId);
+      if (!mounted) return;
+      final lines = (folio['folio_lines'] as List?) ?? const [];
+      final due = (folio['due_amount'] as num?)?.toDouble();
+      final total = (folio['folio_total'] as num?)?.toDouble();
+      final paid = (folio['paid_amount'] as num?)?.toDouble();
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => DraggableScrollableSheet(
+          expand: false,
+          builder: (ctx, controller) => ListView(
+            controller: controller,
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text('Your folio', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              if (lines.isEmpty)
+                const Text('No charges posted to your folio yet.')
+              else
+                ...lines.map((l) {
+                  final m = l is Map ? Map<String, dynamic>.from(l) : <String, dynamic>{};
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(m['description']?.toString() ?? m['label']?.toString() ?? 'Charge'),
+                    trailing: Text('₹${(m['amount'] as num?)?.toStringAsFixed(0) ?? '—'}'),
+                  );
+                }),
+              const Divider(),
+              if (total != null) _folioRow('Total', total),
+              if (paid != null) _folioRow('Paid', paid),
+              if (due != null) _folioRow('Balance due', due),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load folio: ${e.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
+  Widget _folioRow(String label, double value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text('₹${value.toStringAsFixed(0)}'),
+          ],
+        ),
+      );
+
+  void _requireLogin(VoidCallback action) {
+    if (context.read<AuthProvider>().isAuthenticated) {
+      action();
+    } else {
+      context.push('/login');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final provider = context.watch<BookingLookupProvider>();
-    final booking = provider.activeBooking;
-    final theme = Theme.of(context);
+    final booking = context.watch<BookingLookupProvider>().activeBooking;
 
     if (booking == null) {
       return Scaffold(
@@ -23,37 +196,19 @@ class MyStayScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.hotel_outlined,
-                  size: 64,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                const Icon(Icons.hotel_outlined, size: 64, color: MistralColors.muted),
                 const SizedBox(height: 16),
-                Text(
-                  'No active booking',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text('No active booking', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text(
-                  'Find your booking to access your stay dashboard.',
+                const Text(
+                  'Look up a booking by its number to make it your active stay.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
                 ),
                 const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const LookupBookingScreen(),
-                      ),
-                    );
-                  },
+                ElevatedButton.icon(
                   icon: const Icon(Icons.search),
-                  label: const Text('Find My Booking'),
+                  label: const Text('Look up a booking'),
+                  onPressed: () => context.push('/lookup-booking'),
                 ),
               ],
             ),
@@ -62,474 +217,152 @@ class MyStayScreen extends StatelessWidget {
       );
     }
 
-    final number = booking['booking_number']?.toString() ?? 'N/A';
-    final checkIn = booking['check_in']?.toString() ?? '';
-    final checkOut = booking['check_out']?.toString() ?? '';
-    final roomType = booking['room_type']?.toString() ??
-        booking['room_type_name']?.toString() ?? 'Standard Room';
-    final roomNumber = booking['room_number']?.toString() ??
-        booking['room_no']?.toString() ?? 'TBD';
-    final hotelName = _extractHotelName(booking);
-    final hotelPhone = _extractHotelPhone(booking);
-    final hotelEmail = _extractHotelEmail(booking);
-    final loyaltyPoints = booking['loyalty_points']?.toString() ??
-        booking['points']?.toString() ?? '0';
-    final guestName = booking['guest_name']?.toString() ??
-        '${booking['first_name'] ?? booking['firstname'] ?? ''} ${booking['last_name'] ?? booking['lastname'] ?? ''}';
-    final nights = _calculateNights(checkIn, checkOut);
+    final propertyName = booking['hotel_name']?.toString() ??
+        booking['property_name']?.toString() ??
+        booking['outlet_name']?.toString();
+    final bookingNumber = booking['booking_number']?.toString() ?? '';
+    final guestName = booking['guest_name']?.toString() ?? booking['name']?.toString();
+    final roomType = booking['room_type']?.toString() ?? booking['room_type_name']?.toString();
+    final roomNumber = booking['room_number']?.toString();
+    final checkIn = booking['check_in']?.toString();
+    final checkOut = booking['check_out']?.toString();
+    final status = _stayStatus(booking);
+    final numericId = (booking['id'] as num?)?.toInt();
+    final outletId = (booking['outlet_id'] as num?)?.toInt();
+    final hotelId = (booking['hotel_id'] as num?)?.toInt();
+    final receptionPhone = booking['hotel_phone']?.toString() ?? booking['phone']?.toString();
+    final owner = booking['owner'];
+    final hotelInfo = booking['hotel'] ?? booking['hotel_info'];
+    final hotelEmail = booking['hotel_email']?.toString() ??
+        (owner is Map ? owner['email']?.toString() : null) ??
+        (hotelInfo is Map ? hotelInfo['email']?.toString() : null);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Stay'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: 'Find Another Booking',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const LookupBookingScreen(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          final p = context.read<BookingLookupProvider>();
-          await p.loadSavedBookings();
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildBookingStatusCard(theme, hotelName, roomNumber,
-                  roomType, checkIn, checkOut, nights, number, guestName),
-              const SizedBox(height: 24),
-              Text('Quick Actions',
-                  style: theme.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 14),
-              _buildQuickActionsGrid(context, theme, hotelPhone, hotelEmail),
-              const SizedBox(height: 24),
-              _buildInfoSection(theme, hotelName, hotelPhone,
-                  hotelEmail, loyaltyPoints),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => provider.setActiveBooking(null),
-                icon: const Icon(Icons.meeting_room_outlined),
-                label: const Text('Remove Booking'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                  foregroundColor: theme.colorScheme.error,
-                  side: BorderSide(color: theme.colorScheme.error),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBookingStatusCard(
-    ThemeData theme,
-    String hotelName,
-    String roomNumber,
-    String roomType,
-    String checkIn,
-    String checkOut,
-    int nights,
-    String number,
-    String guestName,
-  ) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
+      appBar: AppBar(title: const Text('My Stay')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: MistralColors.green.withOpacity(0.08),
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: MistralColors.green.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.meeting_room,
-                    color: MistralColors.green,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Checked In',
-                        style: TextStyle(
-                          color: MistralColors.greenDeep,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                      Expanded(
+                        child: Text(
+                          propertyName ?? (bookingNumber.isNotEmpty ? 'Booking #$bookingNumber' : 'Your stay'),
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Booking #$number',
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontSize: 13,
-                        ),
+                      Chip(
+                        label: Text(status),
+                        backgroundColor: status == 'Checked In'
+                            ? MistralColors.green.withValues(alpha: 0.15)
+                            : MistralColors.surface,
                       ),
                     ],
                   ),
-                ),
-                Column(
-                  children: [
-                    Text(
-                      '$nights',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      nights == 1 ? 'night' : 'nights',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
+                  if (bookingNumber.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text('Booking #$bookingNumber', style: const TextStyle(color: MistralColors.muted)),
                   ],
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  if (guestName != null && guestName.isNotEmpty) _row('Guest', guestName),
+                  if (checkIn != null && checkIn.isNotEmpty) _row('Check-in', checkIn.split('T').first),
+                  if (checkOut != null && checkOut.isNotEmpty) _row('Check-out', checkOut.split('T').first),
+                  if (roomType != null && roomType.isNotEmpty) _row('Room type', roomType),
+                  if (roomNumber != null && roomNumber.isNotEmpty) _row('Room', roomNumber),
+                  if (_loyaltyPoints != null)
+                    _row('Loyalty points', _loyaltyPoints.toString())
+                  else if (_loyaltyFailed)
+                    _row('Loyalty points', '—'),
+                ],
+              ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                _stayDetailRow(Icons.hotel, 'Hotel', hotelName, theme),
-                const Divider(height: 16),
-                _stayDetailRow(Icons.meeting_room, 'Room', '$roomNumber - $roomType', theme),
-                const Divider(height: 16),
-                if (guestName.trim().isNotEmpty)
-                  _stayDetailRow(Icons.person, 'Guest', guestName.trim(), theme),
-                if (guestName.trim().isNotEmpty) const Divider(height: 16),
-                _stayDetailRow(
-                  Icons.calendar_today,
-                  'Check-in',
-                  _formatDisplayDate(checkIn),
-                  theme,
-                ),
-                const SizedBox(height: 12),
-                _stayDetailRow(
-                  Icons.calendar_today,
-                  'Check-out',
-                  _formatDisplayDate(checkOut),
-                  theme,
-                ),
-              ],
-            ),
+          const SizedBox(height: 16),
+          Text('Quick actions', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 3,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1.05,
+            children: [
+              _action(Icons.room_service_outlined, 'Room Service', () {
+                _requireLogin(() => context.push('/guest/in-stay-order'));
+              }),
+              _action(Icons.restaurant_menu, 'Restaurant Menu', () {
+                _requireLogin(() => context.push('/guest/in-stay-order'));
+              }),
+              _action(Icons.key_outlined, 'Digital Key', () {
+                _requireLogin(() => context.push('/guest/digital-key'));
+              }),
+              _action(Icons.workspace_premium_outlined, 'Loyalty Points', () {
+                context.push('/guest/loyalty');
+              }),
+              _action(
+                Icons.info_outline,
+                'Hotel Info',
+                (outletId != null || hotelId != null)
+                    ? () => context.push('/guest/hotel/${outletId ?? hotelId}')
+                    : null,
+              ),
+              _action(Icons.call_outlined, 'Call Reception', () => _callReception(receptionPhone)),
+              _action(Icons.email_outlined, 'Email Hotel', () => _emailHotel(hotelEmail)),
+            ],
           ),
+          if (numericId != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: const Text('View folio'),
+              onPressed: () => _showFolio(numericId),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _stayDetailRow(
-      IconData icon, String label, String value, ThemeData theme) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: theme.colorScheme.primary),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 80,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontSize: 13,
-            ),
-          ),
+  Widget _row(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: const TextStyle(color: MistralColors.muted)),
+            Flexible(child: Text(value, textAlign: TextAlign.right)),
+          ],
         ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-        ),
-      ],
-    );
-  }
+      );
 
-  Widget _buildQuickActionsGrid(BuildContext context, ThemeData theme,
-      String hotelPhone, String hotelEmail) {
-    final actions = [
-      _ActionItem(
-          'Room Service', Icons.room_service, MistralColors.orange),
-      _ActionItem(
-          'Restaurant Menu', Icons.restaurant_menu, MistralColors.red),
-      _ActionItem('Digital Key', Icons.key, MistralColors.blue),
-      _ActionItem(
-          'Call Reception', Icons.call, MistralColors.green,
-          phone: hotelPhone),
-      _ActionItem('Loyalty Points', Icons.stars, MistralColors.yellow),
-      _ActionItem('Hotel Info', Icons.info_outline, MistralColors.steel950),
-    ];
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 1.0,
-      ),
-      itemCount: actions.length,
-      itemBuilder: (context, index) {
-        final action = actions[index];
-        return GestureDetector(
-          onTap: () => _handleAction(context, action, hotelPhone, hotelEmail),
-          child: Container(
-            decoration: BoxDecoration(
-              color: action.color.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: action.color.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    action.icon,
-                    color: action.color,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  action.label,
+  Widget _action(IconData icon, String label, VoidCallback? onTap) => Card(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: onTap == null ? MistralColors.muted : MistralColors.orange),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  label,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: action.color.withOpacity(0.9),
+                    color: onTap == null ? MistralColors.muted : null,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        );
-      },
-    );
-  }
-
-  void _handleAction(BuildContext context, _ActionItem action,
-      String hotelPhone, String hotelEmail) {
-    switch (action.label) {
-      case 'Call Reception':
-        if (action.phone?.isNotEmpty == true || hotelPhone.isNotEmpty) {
-          _launchPhone(action.phone ?? hotelPhone);
-        } else {
-          _showUnavailable(context, 'Phone number not available');
-        }
-        break;
-      case 'Room Service':
-      case 'Restaurant Menu':
-      case 'Digital Key':
-      case 'Loyalty Points':
-      case 'Hotel Info':
-        _showComingSoon(context, action.label);
-        break;
-    }
-  }
-
-  Widget _buildInfoSection(ThemeData theme, String hotelName,
-      String hotelPhone, String hotelEmail, String loyaltyPoints) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Hotel Information',
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 14),
-            if (hotelName.isNotEmpty)
-              _infoSectionRow(
-                  Icons.business, hotelName, theme),
-            if (hotelPhone.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              GestureDetector(
-                onTap: () => _launchPhone(hotelPhone),
-                child: _infoSectionRow(
-                    Icons.phone, hotelPhone, theme,
-                    trailing: const Icon(Icons.call, size: 18)),
-              ),
-            ],
-            if (hotelEmail.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              GestureDetector(
-                onTap: () => _launchEmail(hotelEmail),
-                child: _infoSectionRow(
-                    Icons.email, hotelEmail, theme,
-                    trailing: const Icon(Icons.email, size: 18)),
-              ),
-            ],
-            const SizedBox(height: 10),
-            _infoSectionRow(
-              Icons.stars,
-              '$loyaltyPoints Loyalty Points',
-              theme,
-            ),
-          ],
         ),
-      ),
-    );
-  }
-
-  Widget _infoSectionRow(IconData icon, String text, ThemeData theme,
-      {Widget? trailing}) {
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: theme.colorScheme.primary),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(text,
-              style: const TextStyle(fontSize: 14)),
-        ),
-        if (trailing != null) trailing,
-      ],
-    );
-  }
-
-  void _launchPhone(String phone) async {
-    final uri = Uri.parse('tel:$phone');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
-  void _launchEmail(String email) async {
-    final uri = Uri.parse('mailto:$email');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
-  void _showUnavailable(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature — coming soon'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  String _extractHotelName(Map<String, dynamic> booking) {
-    final owner = booking['owner'];
-    if (owner is Map) {
-      final setting = owner['hotel_setting'] ?? owner['hotelSetting'] ?? {};
-      if (setting is Map && setting['name'] != null) {
-        return setting['name'].toString();
-      }
-      return (owner['company_name'] ?? owner['name'] ??
-              '${owner['firstname'] ?? ''} ${owner['lastname'] ?? ''}')
-          .toString()
-          .trim();
-    }
-    final hotelInfo = booking['hotel'] ?? booking['hotel_info'];
-    if (hotelInfo is Map) {
-      return (hotelInfo['name'] ?? '').toString();
-    }
-    return '';
-  }
-
-  String _extractHotelPhone(Map<String, dynamic> booking) {
-    final owner = booking['owner'];
-    if (owner is Map) {
-      return (owner['mobile'] ?? owner['phone'] ?? '').toString();
-    }
-    final hotelInfo = booking['hotel'] ?? booking['hotel_info'];
-    if (hotelInfo is Map) {
-      return (hotelInfo['phone'] ?? hotelInfo['mobile'] ?? '').toString();
-    }
-    return '';
-  }
-
-  String _extractHotelEmail(Map<String, dynamic> booking) {
-    final owner = booking['owner'];
-    if (owner is Map) {
-      return (owner['email'] ?? '').toString();
-    }
-    final hotelInfo = booking['hotel'] ?? booking['hotel_info'];
-    if (hotelInfo is Map) {
-      return (hotelInfo['email'] ?? '').toString();
-    }
-    return '';
-  }
-
-  int _calculateNights(String checkIn, String checkOut) {
-    final inDate = DateTime.tryParse(checkIn);
-    final outDate = DateTime.tryParse(checkOut);
-    if (inDate == null || outDate == null) return 0;
-    return outDate.difference(inDate).inDays;
-  }
-
-  String _formatDisplayDate(String raw) {
-    final dt = DateTime.tryParse(raw);
-    if (dt == null) return raw;
-    final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return '${weekdays[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} ${dt.year}';
-  }
-}
-
-class _ActionItem {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final String? phone;
-
-  const _ActionItem(this.label, this.icon, this.color, {this.phone});
+      );
 }

@@ -51,7 +51,7 @@ class _DemoRequestScreenState extends State<DemoRequestScreen> {
       _error = null;
     });
     try {
-      await ApiClient().postPublic('/api/demo-request', {
+      await ApiClient().postPublic('demo-request', {
         'name': _nameCtrl.text.trim(),
         'phone': _phoneCtrl.text.trim(),
         'property_name': _propertyCtrl.text.trim().isEmpty ? null : _propertyCtrl.text.trim(),

@@ -43,7 +43,9 @@ class VendorDiscoveryController extends Controller
     {
         $cities = BusinessOutlet::where('is_active', true)
             ->whereNotNull('city')
-            ->select('city', 'state', 'country', DB::raw('COUNT(*) as vendor_count'))
+            // S4-10: average outlet coordinates per city so the guest
+            // app can match "use current location" to the nearest city.
+            ->select('city', 'state', 'country', DB::raw('COUNT(*) as vendor_count'), DB::raw('AVG(latitude) as latitude'), DB::raw('AVG(longitude) as longitude'))
             ->groupBy('city', 'state', 'country')
             ->orderByDesc('vendor_count')
             ->limit(50)
@@ -55,6 +57,8 @@ class VendorDiscoveryController extends Controller
                     'country' => $item->country,
                     'label' => $item->city . ($item->state ? ', ' . $item->state : ''),
                     'vendor_count' => (int) $item->vendor_count,
+                    'latitude' => $item->latitude !== null ? (float) $item->latitude : null,
+                    'longitude' => $item->longitude !== null ? (float) $item->longitude : null,
                 ];
             });
 
@@ -73,7 +77,9 @@ class VendorDiscoveryController extends Controller
                 $q->where('city', 'like', "%{$query}%")
                     ->orWhere('state', 'like', "%{$query}%");
             })
-            ->select('city', 'state', 'country', DB::raw('COUNT(*) as vendor_count'))
+            // S4-10: average outlet coordinates per city so the guest
+            // app can match "use current location" to the nearest city.
+            ->select('city', 'state', 'country', DB::raw('COUNT(*) as vendor_count'), DB::raw('AVG(latitude) as latitude'), DB::raw('AVG(longitude) as longitude'))
             ->groupBy('city', 'state', 'country')
             ->orderByDesc('vendor_count')
             ->limit(20)

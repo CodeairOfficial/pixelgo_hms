@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/config/app_config.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -71,7 +72,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _launchVendorRegistration() async {
-    final url = Uri.parse('https://pixelgo.live/register-your-hotel');
+    final url = Uri.parse('${AppConfig.baseDomain}/register-your-hotel');
     if (!await launchUrl(url)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

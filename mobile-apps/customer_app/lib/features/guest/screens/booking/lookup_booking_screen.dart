@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../../providers/booking_lookup_provider.dart';
 
 class LookupBookingScreen extends StatefulWidget {
@@ -45,9 +46,10 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
   void _setAsActive(Map<String, dynamic> booking) {
     final provider = context.read<BookingLookupProvider>();
     provider.setActiveBooking(booking);
+    context.push('/guest/my-stay');
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Booking set as active. Check the Bookings tab for your stay dashboard.'),
+        content: Text('Booking set as active. Opening your stay dashboard.'),
         backgroundColor: MistralColors.green,
       ),
     );
@@ -277,7 +279,7 @@ class _LookupBookingScreenState extends State<LookupBookingScreen> {
         if (isActive) ...[
           FilledButton.tonalIcon(
             onPressed: () {
-              Navigator.of(context).pushNamed('/guest/my-stay');
+              context.push('/guest/my-stay');
             },
             icon: const Icon(Icons.meeting_room),
             label: const Text('Stay Dashboard'),

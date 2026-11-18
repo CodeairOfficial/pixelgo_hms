@@ -81,6 +81,9 @@ Route::name('api.')->group(function () {
 
     // ── Booking Lookup & Creation API (no auth required for guest checkout) ──
     Route::post('bookings/lookup', [\App\Http\Controllers\Api\BookingLookupController::class, 'lookup']);
+    // S4-19: public existence check for a booking number (confirmation
+    // screen deep links / typed URLs). No guest identity is returned.
+    Route::get('bookings/verify/{number}', [\App\Http\Controllers\Api\BookingLookupController::class, 'verify']);
     // Group 5: stateless app availability API (daily/hourly/monthly). The
     // web twin is session-based; this one takes outlet_id/hotel_id, so the
     // app can call it without a login.

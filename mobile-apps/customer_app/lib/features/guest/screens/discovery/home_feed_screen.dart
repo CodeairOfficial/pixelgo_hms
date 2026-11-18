@@ -6,7 +6,9 @@ import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/discovery_provider.dart';
+import '../../providers/booking_lookup_provider.dart';
 import 'location_picker_screen.dart';
+import '../../banquet_venues_screen.dart';
 
 /// Marketplace home, built to the binding spec in the marketplace R&D doc
 /// §3.2 (user quality bar 2026-11-11): zero AI slop. Every block names its
@@ -146,6 +148,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           slivers: [
             SliverToBoxAdapter(child: _buildHeader(provider)),
             SliverToBoxAdapter(child: _buildSearchPill(provider)),
+            SliverToBoxAdapter(child: _buildBookChooserEntry()),
             SliverToBoxAdapter(child: _buildVerticalTabs(provider)),
             if (provider.upcomingBooking != null)
               SliverToBoxAdapter(child: _buildUpcomingTrip(provider)),
@@ -241,6 +244,41 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     );
   }
 
+  // S4-05: entry point for the "What to book" chooser (hotel / resort /
+  // banquet). The banquet card is the only in-app path to banquet venues.
+  Widget _buildBookChooserEntry() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Material(
+        color: MistralColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: MistralColors.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/guest/book'),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Icon(Icons.celebration_outlined, color: MistralColors.orange),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'What to book? Hotels, resorts & banquets',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: MistralColors.muted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildVerticalTabs(DiscoveryProvider provider) {
     final active = provider.activeModule;
     return SizedBox(
@@ -318,7 +356,14 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.push('/guest/bookings'),
+          onTap: () {
+            // S4-03: the upcoming trip IS the stay — make it active and
+            // open My Stay instead of the account bookings list.
+            context.read<BookingLookupProvider>().setActiveBooking(
+                  Map<String, dynamic>.from(booking),
+                );
+            context.push('/guest/my-stay');
+          },
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -562,6 +607,14 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () {
+                    // S4-06: the Wedding tile is the banquet flow — venues,
+                    // not a generic search of banquet outlets.
+                    if (tile['module'] == 'banquet') {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const BanquetVenuesScreen()),
+                      );
+                      return;
+                    }
                     context.read<DiscoveryProvider>().setModuleFilter(tile['module'] as String);
                     context.push('/guest/search');
                   },

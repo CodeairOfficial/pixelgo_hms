@@ -21,6 +21,7 @@ class GuestProfileScreen extends StatefulWidget {
 class _GuestProfileScreenState extends State<GuestProfileScreen> {
   final ApiClient _api = ApiClient();
   bool _loading = true;
+  String? _error;
   Map<String, dynamic>? _user;
 
   @override
@@ -30,7 +31,10 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
   }
 
   Future<void> _fetch() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final res = await _api.get('/user-info');
       if (!mounted) return;
@@ -40,18 +44,23 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
             : null;
         _loading = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString().replaceFirst('Exception: ', '');
+          _loading = false;
+        });
+      }
     }
   }
 
   String _displayName() {
-    if (_user == null) return 'Guest';
+    if (_user == null) return '';
     final first = _user!['firstname']?.toString() ?? '';
     final last = _user!['lastname']?.toString() ?? '';
     final full = '$first $last'.trim();
     if (full.isNotEmpty) return full;
-    return _user!['username']?.toString() ?? 'Guest';
+    return _user!['username']?.toString() ?? '';
   }
 
   String? _displayEmail() => _user?['email']?.toString();
@@ -68,7 +77,27 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
+                        const SizedBox(height: 12),
+                        Text('Could not load your profile: $_error', textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Retry'),
+                          onPressed: _fetch,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : SingleChildScrollView(
               child: Column(
                 children: [
                   const SizedBox(height: 24),
@@ -109,9 +138,29 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                   ),
                   _menuItem(
                     context,
+                    Icons.hotel_outlined,
+                    'My Stay',
+                    subtitle: 'Your active booking — room service, digital key, folio.',
+                    onTap: () => context.push('/guest/my-stay'),
+                  ),
+                  _menuItem(
+                    context,
                     Icons.workspace_premium_outlined,
                     'Loyalty & Rewards',
                     onTap: () => context.push('/guest/loyalty'),
+                  ),
+                  _menuItem(
+                    context,
+                    Icons.lock_outline,
+                    'Change password',
+                    onTap: () => context.push('/guest/change-password'),
+                  ),
+                  _menuItem(
+                    context,
+                    Icons.support_agent_outlined,
+                    'Support',
+                    subtitle: 'Open a ticket — our team replies here.',
+                    onTap: () => context.push('/guest/support'),
                   ),
                   _menuItem(
                     context,
@@ -161,6 +210,13 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                   const Divider(height: 24),
                   _menuItem(
                     context,
+                    Icons.delete_forever_outlined,
+                    'Delete account',
+                    isDestructive: true,
+                    onTap: () => _deleteAccount(context),
+                  ),
+                  _menuItem(
+                    context,
                     Icons.logout,
                     AppStrings.t(context, 'auth.logout'),
                     isDestructive: true,
@@ -173,6 +229,40 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
               ),
             ),
     );
+  }
+
+  // S4-39: delete account — POST /api/delete-account (no body; the
+  // routed UserController action needs no password), then sign out.
+  Future<void> _deleteAccount(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: const Text(
+          'Your account will be permanently deleted. Your bookings stay on record with the hotels.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep account')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
+    try {
+      await _api.post('/delete-account', {});
+      if (!context.mounted) return;
+      await context.read<AuthProvider>().logout();
+      if (context.mounted) context.go('/login');
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete account: ${e.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
   }
 
   String _langLabel(String code) {

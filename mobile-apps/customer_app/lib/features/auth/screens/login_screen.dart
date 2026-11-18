@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +16,6 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _usernameCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  final UserRole _selectedRole = UserRole.guest;
   bool _obscure = true;
 
   @override
@@ -101,7 +101,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           final success = await context.read<AuthProvider>().login(
                                 _usernameCtrl.text.trim(),
                                 _passwordCtrl.text,
-                                _selectedRole,
                               );
                           if (success && mounted) {
                             context.go('/guest/dashboard');
@@ -112,6 +111,51 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: 20, height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                       : Text(AppStrings.t(context, 'auth.login').toUpperCase()),
+                ),
+                const SizedBox(height: 16),
+                // S4-39: Google sign-in — id token verified server-side
+                // by POST /api/social-login. Facebook is not offered:
+                // no Facebook app is configured for this client.
+                OutlinedButton.icon(
+                  onPressed: auth.isLoading
+                      ? null
+                      : () async {
+                          try {
+                            final account = await GoogleSignIn().signIn();
+                            if (account == null) return; // user cancelled
+                            final authn = await account.authentication;
+                            final idToken = authn.idToken;
+                            if (idToken == null || idToken.isEmpty) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Google sign-in did not return a token. Please try again.')),
+                                );
+                              }
+                              return;
+                            }
+                            final success = await context
+                                .read<AuthProvider>()
+                                .socialLogin('google', idToken);
+                            if (success && mounted) {
+                              context.go('/guest/dashboard');
+                            } else if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text((auth.error ?? 'Google sign-in failed').replaceFirst('Exception: ', ''))),
+                              );
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Google sign-in failed: ${e.toString().replaceFirst('Exception: ', '')}')),
+                              );
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.g_mobiledata, size: 28),
+                  label: const Text('Continue with Google'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(

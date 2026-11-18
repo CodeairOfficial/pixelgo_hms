@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../providers/discovery_provider.dart';
 import 'package:shared_core/core/utils/marketplace_accessibility.dart';
 import 'package:shared_core/core/widgets/marketplace_action_button.dart';
 
@@ -36,7 +38,7 @@ class OfferScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Use this code at checkout to apply the offer to your booking.',
+              'Saved for checkout — it will be prefilled on the booking screen.',
               textAlign: TextAlign.center,
               style: TextStyle(color: MistralColors.muted),
             ),
@@ -65,7 +67,11 @@ class OfferScreen extends StatelessWidget {
             MarketplaceActionButton(
               label: 'Find a stay',
               semanticLabel: 'Find a stay to use this offer',
-              onPressed: () => context.go('/guest/search'),
+              onPressed: () async {
+                // S4-18: save the code so checkout can prefill it.
+                await context.read<DiscoveryProvider>().saveOfferCode(code);
+                if (context.mounted) context.go('/guest/search');
+              },
             ),
           ],
         ),

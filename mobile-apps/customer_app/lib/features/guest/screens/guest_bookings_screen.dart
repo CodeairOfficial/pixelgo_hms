@@ -5,6 +5,7 @@ import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../providers/discovery_provider.dart';
+import '../../../auth/providers/auth_provider.dart';
 
 class GuestBookingsScreen extends StatefulWidget {
   const GuestBookingsScreen({super.key});
@@ -21,6 +22,12 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
   @override
   void initState() {
     super.initState();
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.go('/login');
+      });
+      return;
+    }
     _fetch();
   }
 
@@ -280,12 +287,21 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
     final bookingId = (booking['id'] as num?)?.toInt() ?? 0;
     final hotelId = (booking['hotel_id'] as num?)?.toInt() ?? 0;
     final outletId = (booking['outlet_id'] as num?)?.toInt() ?? 0;
-    final propId = outletId > 0 ? outletId : (hotelId > 0 ? hotelId : 1);
+    // S4-25: a review without a real property id would file against the
+    // wrong property — the caller hides the Review button in that case,
+    // and this guard is the backstop.
+    final propId = outletId > 0 ? outletId : (hotelId > 0 ? hotelId : null);
+    if (propId == null) return;
     final isOutlet = outletId > 0;
 
     final owner = booking['owner'] ?? {};
     final setting = owner is Map ? (owner['hotel_setting'] ?? owner['hotelSetting'] ?? {}) : {};
-    final hotelName = setting is Map ? (setting['name'] ?? 'Hotel').toString() : 'Hotel';
+    final hotelName = setting is Map ? (setting['name'] ?? '').toString() : '';
+    final displayName = hotelName.isNotEmpty
+        ? hotelName
+        : (booking['booking_number']?.toString().isNotEmpty == true
+            ? 'Booking #${booking['booking_number']}'
+            : 'Your stay');
 
     showModalBottomSheet(
       context: context,
@@ -311,7 +327,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                 ],
               ),
               const SizedBox(height: 6),
-              Text(hotelName, style: const TextStyle(fontSize: 14, color: MistralColors.muted)),
+              Text(displayName, style: const TextStyle(fontSize: 14, color: MistralColors.muted)),
               const SizedBox(height: 16),
               const Text('How was your experience?', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
@@ -399,6 +415,41 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
     );
   }
 
+  Future<void> _modifyBooking(dynamic booking) async {
+    final bookingId = (booking['id'] as num?)?.toInt() ?? 0;
+    if (bookingId <= 0) return;
+    final now = DateTime.now();
+    final currentIn = DateTime.tryParse((booking['check_in'] ?? '').toString()) ?? now;
+    final currentOut = DateTime.tryParse((booking['check_out'] ?? '').toString()) ??
+        currentIn.add(const Duration(days: 1));
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      initialDateRange: DateTimeRange(start: currentIn, end: currentOut),
+    );
+    if (picked == null || !mounted) return;
+    final fmt = (DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    try {
+      await context.read<DiscoveryProvider>().modifyBooking(
+            bookingId: bookingId,
+            checkIn: fmt(picked.start),
+            checkOut: fmt(picked.end),
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking dates updated')),
+      );
+      _fetch();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not modify booking: ${e.toString().replaceFirst('Exception: ', '')}')),
+      );
+    }
+  }
+
   Widget _buildList(String type) {
     final list = _filterByTab(type);
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -413,11 +464,22 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
           final b = list[index];
           final owner = b['owner'] ?? {};
           final setting = owner is Map ? (owner['hotel_setting'] ?? owner['hotelSetting'] ?? {}) : {};
-          final hotelName = setting is Map ? (setting['name'] ?? 'Hotel').toString() : 'Hotel';
+          final hotelNameRaw = setting is Map ? (setting['name'] ?? '').toString() : '';
+          final bookingNumber = (b['booking_number'] ?? '').toString();
+          final hotelName = hotelNameRaw.isNotEmpty
+              ? hotelNameRaw
+              : (bookingNumber.isNotEmpty ? 'Booking #$bookingNumber' : 'Your stay');
           final status = (b['status'] ?? '').toString();
           final checkIn = (b['check_in'] ?? '').toString();
           final checkOut = (b['check_out'] ?? '').toString();
           final total = (b['total_amount'] ?? '').toString();
+          final dueAmount = (b['due_amount'] as num?)?.toDouble() ?? 0;
+          final bookingId = (b['id'] as num?)?.toInt() ?? 0;
+          final hasPropertyId = ((b['outlet_id'] as num?)?.toInt() ?? 0) > 0 ||
+              ((b['hotel_id'] as num?)?.toInt() ?? 0) > 0;
+          final canModify = type == 'Upcoming' &&
+              (status.toLowerCase() == 'confirmed' || status == '1' || status.toLowerCase().contains('active')) &&
+              bookingId > 0;
 
           return Card(
             child: Padding(
@@ -462,7 +524,48 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (type == 'Completed') ...[
+                          // S4-04: pay the outstanding balance for an unpaid
+                          // booking — the payment screen's real entry point.
+                          if (type == 'Upcoming' && dueAmount > 0 && bookingId > 0)
+                            ElevatedButton.icon(
+                              onPressed: () => context.push(
+                                '/guest/payment/$bookingId',
+                                extra: <String, dynamic>{
+                                  'totalAmount': dueAmount,
+                                  'guestName': b['guest_name'] ?? b['name'],
+                                  'guestPhone': b['guest_phone'] ?? b['phone'],
+                                  'guestEmail': b['guest_email'] ?? b['email'],
+                                },
+                              ),
+                              icon: const Icon(Icons.payment_outlined, size: 14),
+                              label: Text('Pay ₹${dueAmount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: MistralColors.green,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          if (type == 'Upcoming' && dueAmount > 0 && bookingId > 0)
+                            const SizedBox(width: 8),
+                          if (type == 'Upcoming' && canModify) ...[
+                            OutlinedButton.icon(
+                              onPressed: () => _modifyBooking(b),
+                              icon: const Icon(Icons.edit_calendar_outlined, size: 14),
+                              label: const Text('Modify', style: TextStyle(fontSize: 12)),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          // S4-25: Review only when the booking names a
+                          // property to review against; Rebook stays
+                          // available regardless.
+                          if (type == 'Completed' && hasPropertyId) ...[
                             ElevatedButton.icon(
                               onPressed: () => _openReviewDialog(b),
                               icon: const Icon(Icons.star_outline, size: 14),
@@ -476,6 +579,8 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
+                          ],
+                          if (type == 'Completed') ...[
                             // A4: one-tap rebook from a completed booking.
                             Semantics(
                               button: true,

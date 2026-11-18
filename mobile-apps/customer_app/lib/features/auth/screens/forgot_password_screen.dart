@@ -226,7 +226,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               : Text(AppStrings.t(context, 'auth.verify')),
         ),
         TextButton(
-          onPressed: _busy ? null : () => setState(() => _step = 0),
+          onPressed: _busy ? null : _requestCode,
           child: Text(AppStrings.t(context, 'auth.resend')),
         ),
       ];

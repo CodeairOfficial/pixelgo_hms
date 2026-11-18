@@ -14,7 +14,9 @@ class _GuestLoyaltyScreenState extends State<GuestLoyaltyScreen> {
   final ApiClient _api = ApiClient();
 
   bool _loading = true;
-  String? _error;
+  String? _pointsError;
+  String? _rewardsError;
+  String? _historyError;
 
   Map<String, dynamic> _points = const {};
   List<dynamic> _availableRewards = const [];
@@ -30,37 +32,57 @@ class _GuestLoyaltyScreenState extends State<GuestLoyaltyScreen> {
   Future<void> _loadAll() async {
     setState(() {
       _loading = true;
-      _error = null;
+      _pointsError = null;
+      _rewardsError = null;
+      _historyError = null;
     });
+    Map<String, dynamic>? points;
+    Map<String, dynamic>? rewards;
+    Map<String, dynamic>? history;
     try {
-      final points = await _api.getRaw('/api/v1/user/loyalty');
-      final rewards = await _api.getRaw('/api/v1/user/loyalty/rewards');
-      final history = await _api.getRaw('/api/v1/user/loyalty/history');
-
-      setState(() {
-        _points = (points is Map<String, dynamic>) ? points : <String, dynamic>{};
-        _availableRewards = (rewards is Map && rewards['available_rewards'] is List)
+      final res = await _api.getRaw('/api/v1/user/loyalty');
+      if (res is Map<String, dynamic>) points = res;
+    } on UnauthorizedException {
+      if (mounted) setState(() => _loading = false);
+      return;
+    } catch (e) {
+      _pointsError = e.toString().replaceFirst('Exception: ', '');
+    }
+    try {
+      final res = await _api.getRaw('/api/v1/user/loyalty/rewards');
+      if (res is Map) rewards = Map<String, dynamic>.from(res);
+    } on UnauthorizedException {
+      // handled globally
+    } catch (e) {
+      _rewardsError = e.toString().replaceFirst('Exception: ', '');
+    }
+    try {
+      final res = await _api.getRaw('/api/v1/user/loyalty/history');
+      if (res is Map) history = Map<String, dynamic>.from(res);
+    } on UnauthorizedException {
+      // handled globally
+    } catch (e) {
+      _historyError = e.toString().replaceFirst('Exception: ', '');
+    }
+    if (!mounted) return;
+    setState(() {
+      if (points != null) _points = points;
+      if (rewards != null) {
+        _availableRewards = (rewards['available_rewards'] is List)
             ? rewards['available_rewards'] as List
             : const [];
-        _redeemedRewards = (rewards is Map && rewards['redeemed_rewards'] is List)
+        _redeemedRewards = (rewards['redeemed_rewards'] is List)
             ? rewards['redeemed_rewards'] as List
             : const [];
-        final histPayload = (history is Map && history['history'] is Map)
+      }
+      if (history != null) {
+        final histPayload = (history['history'] is Map)
             ? history['history'] as Map
             : const <String, dynamic>{};
         _history = (histPayload['data'] is List) ? histPayload['data'] as List : const [];
-        _loading = false;
-      });
-    } on UnauthorizedException {
-      // global handler redirects; just stop spinning
-      if (mounted) setState(() => _loading = false);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _loading = false;
-      });
-    }
+      }
+      _loading = false;
+    });
   }
 
   Future<void> _redeem(int rewardId) async {
@@ -98,19 +120,21 @@ class _GuestLoyaltyScreenState extends State<GuestLoyaltyScreen> {
         ),
         body: _loading
             ? const ListSkeleton(itemCount: 5, itemHeight: 90)
-            : _error != null
-                ? ErrorState(message: _error!, onRetry: _loadAll)
+            : (_pointsError != null && _rewardsError != null && _historyError != null)
+                ? ErrorState(message: _pointsError!, onRetry: _loadAll)
                 : RefreshIndicator(
                     onRefresh: _loadAll,
                     child: TabBarView(
                       children: [
-                        _OverviewTab(points: _points),
+                        _OverviewTab(points: _points, error: _pointsError, onRetry: _loadAll),
                         _RewardsTab(
                           available: _availableRewards,
                           redeemed: _redeemedRewards,
+                          error: _rewardsError,
+                          onRetry: _loadAll,
                           onRedeem: _redeem,
                         ),
-                        _HistoryTab(history: _history),
+                        _HistoryTab(history: _history, error: _historyError, onRetry: _loadAll),
                       ],
                     ),
                   ),
@@ -121,13 +145,16 @@ class _GuestLoyaltyScreenState extends State<GuestLoyaltyScreen> {
 
 class _OverviewTab extends StatelessWidget {
   final Map<String, dynamic> points;
-  const _OverviewTab({required this.points});
+  final String? error;
+  final VoidCallback? onRetry;
+  const _OverviewTab({required this.points, this.error, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
     final total = points['total_points'] ?? 0;
     final available = points['available_points'] ?? 0;
-    final tier = (points['tier'] ?? 'bronze').toString();
+    // S4-27: no invented tier — an unknown tier shows as "—".
+    final tier = (points['tier'] ?? '').toString();
     final nextTier = (points['next_tier'] ?? '').toString();
     final toNext = points['points_to_next_tier'] ?? 0;
     final expiring = (points['points_expiring_soon'] is Map)
@@ -140,6 +167,18 @@ class _OverviewTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (error != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Could not load loyalty points: $error')),
+                  TextButton(onPressed: onRetry, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -151,7 +190,7 @@ class _OverviewTab extends StatelessWidget {
                     Icon(Icons.workspace_premium, color: _tierColor(tier), size: 32),
                     const SizedBox(width: 12),
                     Text(
-                      tier.toUpperCase(),
+                      tier.isEmpty ? '—' : tier.toUpperCase(),
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ],
@@ -235,15 +274,34 @@ class _RewardsTab extends StatelessWidget {
   final List<dynamic> available;
   final List<dynamic> redeemed;
   final Future<void> Function(int rewardId) onRedeem;
+  final String? error;
+  final VoidCallback? onRetry;
 
   const _RewardsTab({
     required this.available,
     required this.redeemed,
     required this.onRedeem,
+    this.error,
+    this.onRetry,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (error != null && available.isEmpty && redeemed.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Could not load rewards: $error', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      );
+    }
     if (available.isEmpty && redeemed.isEmpty) {
       return const EmptyState(
         icon: Icons.card_giftcard_outlined,
@@ -253,6 +311,18 @@ class _RewardsTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (error != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(child: Text('Could not refresh rewards: $error')),
+                  TextButton(onPressed: onRetry, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ),
         if (available.isNotEmpty) ...[
           Text('Available', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -333,10 +403,27 @@ class _RewardsTab extends StatelessWidget {
 
 class _HistoryTab extends StatelessWidget {
   final List<dynamic> history;
-  const _HistoryTab({required this.history});
+  final String? error;
+  final VoidCallback? onRetry;
+  const _HistoryTab({required this.history, this.error, this.onRetry});
 
   @override
   Widget build(BuildContext context) {
+    if (error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Could not load history: $error', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(onPressed: onRetry, child: const Text('Retry')),
+            ],
+          ),
+        ),
+      );
+    }
     if (history.isEmpty) {
       return const EmptyState(
         icon: Icons.history,

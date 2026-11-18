@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:shared_core/core/services/deep_link_service.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/notification_service.dart';
 import 'package:shared_core/core/theme/theme_provider.dart';
@@ -15,7 +17,6 @@ import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'core/routes/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
-import 'features/guest/providers/cart_provider.dart';
 import 'features/guest/providers/discovery_provider.dart';
 import 'features/guest/providers/booking_lookup_provider.dart';
 
@@ -90,6 +91,11 @@ void main() async {
     // the first frame so home renders from it without a network round-trip.
     final discoveryProvider = DiscoveryProvider();
     await discoveryProvider.bootstrap();
+
+    // S4-20: persisted active/saved bookings load once at startup, so
+    // My Stay shows the active booking without a pull-to-refresh.
+    final bookingLookupProvider = BookingLookupProvider();
+    await bookingLookupProvider.loadSavedBookings();
     // ignore: discarded_futures
     discoveryProvider.fetchUpcomingBooking();
 
@@ -99,8 +105,7 @@ void main() async {
           Provider(create: (_) => ApiClient()),
           ChangeNotifierProvider.value(value: authProvider),
           ChangeNotifierProvider.value(value: discoveryProvider),
-          ChangeNotifierProvider(create: (_) => BookingLookupProvider()),
-          ChangeNotifierProvider(create: (_) => CartProvider()),
+          ChangeNotifierProvider.value(value: bookingLookupProvider),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
           ChangeNotifierProvider.value(value: localeProvider),
         ],
@@ -121,12 +126,36 @@ class PixelGoCustomerApp extends StatefulWidget {
 
 class _PixelGoCustomerAppState extends State<PixelGoCustomerApp> {
   StreamSubscription? _notifSubscription;
-  
+  StreamSubscription<Uri>? _linkSubscription;
+  late final AppLinks _appLinks;
+
   @override
   void initState() {
     super.initState();
     _requestPermissionsAndLog();
     _setupNotificationListener();
+    _setupDeepLinkListener();
+  }
+
+  // S4-12: cold start + warm links route through DeepLinkService into
+  // go_router. Unknown links are ignored (app stays on its current page).
+  Future<void> _setupDeepLinkListener() async {
+    _appLinks = AppLinks();
+    try {
+      final initial = await _appLinks.getInitialLink();
+      if (initial != null) _routeDeepLink(initial.toString());
+    } catch (e) {
+      debugPrint('Deep link initial check failed: $e');
+    }
+    _linkSubscription = _appLinks.uriLinkStream.listen(
+      (uri) => _routeDeepLink(uri.toString()),
+      onError: (Object e) => debugPrint('Deep link stream error: $e'),
+    );
+  }
+
+  void _routeDeepLink(String link) {
+    final route = DeepLinkService.parseToRoute(link);
+    if (route != null) router.push(route);
   }
 
   void _setupNotificationListener() {
@@ -141,6 +170,7 @@ class _PixelGoCustomerAppState extends State<PixelGoCustomerApp> {
   @override
   void dispose() {
     _notifSubscription?.cancel();
+    _linkSubscription?.cancel();
     super.dispose();
   }
 
