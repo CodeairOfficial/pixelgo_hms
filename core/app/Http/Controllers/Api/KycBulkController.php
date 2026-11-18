@@ -186,17 +186,18 @@ class KycBulkController extends Controller
     }
 
     /**
-     * Get bulk operation status/progress
+     * Get bulk operation status/progress. Bulk operations in this
+     * controller run synchronously inside bulk() and return their
+     * counts directly — no operation id is ever issued and no
+     * operation is tracked — so any id looked up here is unknown.
      */
     public function status(string $operationId): JsonResponse
     {
-        // This would typically check a job queue or cache for operation status
-        // For now, return a simple response
         return response()->json([
-            'success' => true,
+            'success' => false,
             'operation_id' => $operationId,
-            'status' => 'completed',
-            'message' => 'Operation completed successfully'
-        ]);
+            'status' => 'unknown',
+            'message' => 'Unknown bulk operation. Bulk KYC operations run synchronously and do not issue operation ids; their result is returned directly by the bulk endpoint.'
+        ], 404);
     }
 }

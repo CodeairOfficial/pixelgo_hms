@@ -100,19 +100,19 @@
                                     </a>
                                 </div>
                                 <div class="col-md-3 col-sm-6">
-                                    <a href="#" class="btn btn-outline-success w-100 p-3">
+                                    <a href="{{ route('owner.report.payments.received') }}" class="btn btn-outline-success w-100 p-3">
                                         <i class="las la-file-invoice-dollar fs-3 mb-2 d-block"></i>
                                         @lang('Received Payments')
                                     </a>
                                 </div>
                                 <div class="col-md-3 col-sm-6">
-                                    <a href="#" class="btn btn-outline-warning w-100 p-3">
+                                    <a href="{{ route('owner.report.payments.returned') }}" class="btn btn-outline-warning w-100 p-3">
                                         <i class="las la-undo fs-3 mb-2 d-block"></i>
                                         @lang('Returned Payments')
                                     </a>
                                 </div>
                                 <div class="col-md-3 col-sm-6">
-                                    <a href="#" class="btn btn-outline-info w-100 p-3">
+                                    <a href="{{ route('owner.custom.report.builder') }}" class="btn btn-outline-info w-100 p-3">
                                         <i class="las la-chart-bar fs-3 mb-2 d-block"></i>
                                         @lang('Custom Reports')
                                     </a>

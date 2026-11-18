@@ -609,14 +609,15 @@ class AdminDashboardController extends Controller
             ->pluck('revenue', 'date')
             ->toArray();
         
-        // Revenue by payment method
+        // Revenue by payment method. payment_logs has no
+        // payment_method column; gateway_name is the real grouping.
         $revenueByMethod = PaymentLog::currentOwner()
-            ->selectRaw('payment_method, SUM(amount) as revenue')
+            ->selectRaw('gateway_name, SUM(amount) as revenue')
             ->whereBetween('created_at', [$startDate, $endDate])
-            ->groupBy('payment_method')
+            ->groupBy('gateway_name')
             ->orderBy('revenue', 'desc')
             ->get()
-            ->pluck('revenue', 'payment_method')
+            ->pluck('revenue', 'gateway_name')
             ->toArray();
         
         // Revenue by service type
@@ -638,33 +639,46 @@ class AdminDashboardController extends Controller
                 return [($names[$row->room_type_id] ?? 'Room Type #' . $row->room_type_id) => $row->revenue];
             })->toArray();
         } elseif ($mode === 'restaurant') {
+            // restaurant_orders has no order_type column; mode is
+            // the real grouping (dine_in / takeaway / room_delivery).
             $revenueByService = RestaurantOrder::currentOwner()
-                ->selectRaw('order_type, SUM(paid_amount) as revenue')
+                ->selectRaw('mode, SUM(paid_amount) as revenue')
                 ->whereBetween('created_at', [$startDate, $endDate])
-                ->groupBy('order_type')
+                ->groupBy('mode')
                 ->orderBy('revenue', 'desc')
                 ->get()
-                ->pluck('revenue', 'order_type')
+                ->pluck('revenue', 'mode')
                 ->toArray();
         }
         
         // Top revenue sources
         $topRevenueSources = [];
         if ($mode === 'hotel') {
-            $topRevenueSources = Booking::currentOwner()
-                ->with(['room', 'room.roomType'])
-                ->selectRaw('room_id, SUM(total_amount) as revenue, COUNT(*) as bookings')
+            // bookings has no room_id or total_amount column, and
+            // Booking has no room relation; revenue per room comes
+            // from the booked_rooms join, summed on the booking's
+            // base_total_amount. The booking ids are scoped first so
+            // the scope's unqualified owner_id/hotel_id wheres never
+            // meet the join.
+            $bookingIds = Booking::currentOwner()
                 ->whereBetween('created_at', [$startDate, $endDate])
-                ->groupBy('room_id')
+                ->pluck('id');
+            $topRevenueSources = \Illuminate\Support\Facades\DB::table('booked_rooms')
+                ->join('bookings', 'bookings.id', '=', 'booked_rooms.booking_id')
+                ->join('rooms', 'rooms.id', '=', 'booked_rooms.room_id')
+                ->leftJoin('room_types', 'room_types.id', '=', 'booked_rooms.room_type_id')
+                ->whereIn('booked_rooms.booking_id', $bookingIds)
+                ->selectRaw('rooms.id as room_id, rooms.room_number as room_number, room_types.name as type_name, SUM(bookings.base_total_amount) as revenue, COUNT(DISTINCT bookings.id) as bookings')
+                ->groupBy('rooms.id', 'rooms.room_number', 'room_types.name')
                 ->orderBy('revenue', 'desc')
                 ->limit(10)
                 ->get()
-                ->map(function ($booking) {
+                ->map(function ($row) {
                     return [
-                        'room' => $booking->room->room_number ?? 'Unknown',
-                        'type' => $booking->room->roomType->name ?? 'Unknown',
-                        'revenue' => $booking->revenue,
-                        'bookings' => $booking->bookings,
+                        'room' => $row->room_number ?? 'Unknown',
+                        'type' => $row->type_name ?? 'Unknown',
+                        'revenue' => (float) $row->revenue,
+                        'bookings' => (int) $row->bookings,
                     ];
                 })
                 ->toArray();
@@ -746,29 +760,27 @@ class AdminDashboardController extends Controller
     {
         try {
             $recommendations = Recommendation::whereBetween('created_at', [$startDate, $endDate])->get();
-            
+
             $total = $recommendations->count();
-            $clicked = $recommendations->whereNotNull('clicked_at')->count();
-            $converted = $recommendations->whereNotNull('converted_at')->count();
-            
+            $clicked = $recommendations->whereNotNull('displayed_at')->count();
+            $converted = $recommendations->whereNotNull('accepted_at')->count();
+
             return [
                 'total_recommendations' => $total,
                 'clicked' => $clicked,
                 'converted' => $converted,
                 'click_rate' => $total > 0 ? ($clicked / $total) * 100 : 0,
                 'conversion_rate' => $clicked > 0 ? ($converted / $clicked) * 100 : 0,
-                'average_score' => $recommendations->avg('score') ?? 0,
-                'average_confidence' => $recommendations->avg('confidence') ?? 0,
+                'average_confidence' => $recommendations->avg('confidence_score') ?? 0,
                 'by_model' => Recommendation::whereBetween('created_at', [$startDate, $endDate])
                     ->with('model')
-                    ->selectRaw('model_id, COUNT(*) as count, AVG(score) as avg_score, AVG(confidence) as avg_confidence')
+                    ->selectRaw('model_id, COUNT(*) as count, AVG(confidence_score) as avg_confidence')
                     ->groupBy('model_id')
                     ->get()
                     ->map(function ($item) {
                         return [
                             'model' => $item->model->name ?? 'Unknown',
                             'count' => $item->count,
-                            'avg_score' => $item->avg_score,
                             'avg_confidence' => $item->avg_confidence,
                         ];
                     })

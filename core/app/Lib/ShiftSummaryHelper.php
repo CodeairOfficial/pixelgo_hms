@@ -3,7 +3,7 @@
 namespace App\Lib;
 
 use App\Models\Booking;
-use App\Models\RestaurantOrder;
+use App\Models\Restaurant\RestaurantOrder;
 use App\Models\BarOrder;
 use App\Models\Owner;
 use Illuminate\Support\Facades\DB;

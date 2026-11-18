@@ -115,6 +115,21 @@ Route::middleware(['auth:sanctum', 'owner.api'])->group(function () {
         Route::post('bookings/{id}/short-link', 'storeShortLink');
     });
 
+    // S2 B10: the Api custom-reports controller had no routes at all,
+    // so getDownloadUrl() called a route name that did not exist and
+    // every call would 500. Registered here with the names it uses.
+    Route::controller(\App\Http\Controllers\Api\Owner\CustomReportController::class)
+        ->prefix('custom-reports')->name('api.owner.custom-reports.')->group(function () {
+        Route::get('', 'index')->name('index');
+        Route::post('', 'create')->name('create');
+        Route::get('templates', 'templates')->name('templates');
+        Route::get('{id}', 'show')->name('show');
+        Route::put('{id}', 'update')->name('update');
+        Route::delete('{id}', 'destroy')->name('destroy');
+        Route::post('{id}/generate', 'generate')->name('generate');
+        Route::get('{id}/download', 'download')->middleware('signed')->name('download');
+    });
+
     // C9 Form C submission half.
     Route::controller(\App\Http\Controllers\Api\Owner\FormCController::class)->prefix('form-c')->group(function () {
         Route::get('', 'index');

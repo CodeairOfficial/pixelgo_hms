@@ -68,6 +68,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Public brand URL (vendor-site credit link, CSP origins).
+    // Defaults to the production site; override with APP_BRAND_URL.
+    'brand_url' => env('APP_BRAND_URL', 'https://pixelgo.live'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

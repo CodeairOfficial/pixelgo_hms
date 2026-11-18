@@ -229,7 +229,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         'remark' => 'unauthenticated',
                         'status' => 'error',
                         'message' => ['error' => $notify]
-                    ]);
+                    ], 401);
                 }
             }
             return $response;

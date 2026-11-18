@@ -174,16 +174,13 @@ class HotelSettingController extends Controller
 
     public function delete($id)
     {
-        $owner = Owner::findOrFail(getOwnerParentId());
+        // Deletes ONLY the hotel setting row identified by {id}, scoped to the
+        // authenticated owner. Never the hotel, room types, bookings, reviews,
+        // cover photos, or the owner row itself.
+        $hotelSetting = HotelSetting::currentOwner()->findOrFail($id);
+        $hotelSetting->delete();
 
-        $owner->hotelSetting()->delete();
-        $owner->roomTypes()->delete();
-        $owner->bookings()->delete();
-        $owner->reviews()->delete();
-        $owner->coverPhotos()->delete();
-        $owner->delete();
-
-        return responseSuccess('success', ['Hotel deleted successfully']);
+        return responseSuccess('success', ['Hotel setting deleted successfully']);
     }
 
     private function validation($request)

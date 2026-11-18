@@ -125,7 +125,7 @@ class Booking extends Model
 
     public function restaurantOrders()
     {
-        return $this->hasMany(\App\Models\RestaurantOrder::class, 'booking_id');
+        return $this->hasMany(\App\Models\Restaurant\RestaurantOrder::class, 'booking_id');
     }
 
     public function barOrders()

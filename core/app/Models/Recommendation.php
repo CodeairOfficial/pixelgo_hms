@@ -8,30 +8,43 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Recommendation extends Model
 {
+    // Fillable/casts match the real `recommendations` table
+    // (model_id, owner_id, target_id/target_type, title, description,
+    // items, expected_revenue, confidence_score, priority,
+    // trigger_conditions, displayed_at/accepted_at/rejected_at,
+    // expires_at, is_active, metadata).
     protected $fillable = [
         'model_id',
-        'user_id',
-        'target_entity_id',
-        'target_entity_type',
+        'owner_id',
+        'target_id',
+        'target_type',
         'recommendation_type',
-        'score',
-        'confidence',
-        'reasoning',
+        'title',
+        'description',
+        'items',
+        'expected_revenue',
+        'confidence_score',
+        'priority',
+        'trigger_conditions',
+        'displayed_at',
+        'accepted_at',
+        'rejected_at',
+        'expires_at',
+        'is_active',
         'metadata',
-        'presented_at',
-        'clicked_at',
-        'converted_at',
-        'status'
     ];
 
     protected $casts = [
-        'score' => 'decimal:4',
-        'confidence' => 'decimal:4',
-        'reasoning' => 'array',
+        'expected_revenue' => 'decimal:2',
+        'confidence_score' => 'decimal:2',
+        'items' => 'array',
+        'trigger_conditions' => 'array',
         'metadata' => 'array',
-        'presented_at' => 'datetime',
-        'clicked_at' => 'datetime',
-        'converted_at' => 'datetime'
+        'displayed_at' => 'datetime',
+        'accepted_at' => 'datetime',
+        'rejected_at' => 'datetime',
+        'expires_at' => 'datetime',
+        'is_active' => 'boolean',
     ];
 
     /**
@@ -43,11 +56,11 @@ class Recommendation extends Model
     }
 
     /**
-     * Relationship with user
+     * Relationship with owner
      */
-    public function user(): BelongsTo
+    public function owner(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(Owner::class, 'owner_id');
     }
 
     /**
@@ -59,13 +72,13 @@ class Recommendation extends Model
     }
 
     /**
-     * Get recommendations for a user
+     * Get recommendations for an owner
      */
-    public static function getForUser(int $userId, string $type = null, int $limit = 10): \Illuminate\Database\Eloquent\Collection
+    public static function getForOwner(int $ownerId, string $type = null, int $limit = 10): \Illuminate\Database\Eloquent\Collection
     {
-        $query = self::where('user_id', $userId)
-            ->where('status', 'active')
-            ->orderBy('score', 'desc')
+        $query = self::where('owner_id', $ownerId)
+            ->where('is_active', true)
+            ->orderBy('confidence_score', 'desc')
             ->limit($limit);
 
         if ($type) {
@@ -76,39 +89,56 @@ class Recommendation extends Model
     }
 
     /**
-     * Mark recommendation as clicked
+     * Mark recommendation as clicked. Clicks have no column on this
+     * table; they are recorded as feedback rows (action=clicked).
      */
     public function markAsClicked(): bool
     {
-        $this->clicked_at = now();
-        $this->status = 'clicked';
-        return $this->save();
+        if (!$this->displayed_at) {
+            $this->displayed_at = now();
+        }
+        $this->save();
+        RecommendationFeedback::create([
+            'recommendation_id' => $this->id,
+            'owner_id' => $this->owner_id,
+            'action' => 'clicked',
+            'metadata' => [],
+        ]);
+
+        return true;
     }
 
     /**
-     * Mark recommendation as converted
+     * Mark recommendation as converted (accepted).
      */
     public function markAsConverted(): bool
     {
-        $this->converted_at = now();
-        $this->status = 'converted';
-        return $this->save();
+        $this->accepted_at = now();
+        $this->save();
+        RecommendationFeedback::create([
+            'recommendation_id' => $this->id,
+            'owner_id' => $this->owner_id,
+            'action' => 'accepted',
+            'metadata' => [],
+        ]);
+
+        return true;
     }
 
     /**
-     * Get conversion rate for a model
+     * Get conversion rate for a model (accepted / displayed).
      */
     public static function getConversionRate(int $modelId): float
     {
-        $totalPresented = self::where('model_id', $modelId)
-            ->whereNotNull('presented_at')
+        $totalDisplayed = self::where('model_id', $modelId)
+            ->whereNotNull('displayed_at')
             ->count();
 
         $totalConverted = self::where('model_id', $modelId)
-            ->whereNotNull('converted_at')
+            ->whereNotNull('accepted_at')
             ->count();
 
-        return $totalPresented > 0 ? ($totalConverted / $totalPresented) * 100 : 0;
+        return $totalDisplayed > 0 ? ($totalConverted / $totalDisplayed) * 100 : 0;
     }
 
     /**
@@ -116,10 +146,10 @@ class Recommendation extends Model
      */
     public static function getByEntity(string $entityType, int $entityId, int $limit = 20): \Illuminate\Database\Eloquent\Collection
     {
-        return self::where('target_entity_type', $entityType)
-            ->where('target_entity_id', $entityId)
-            ->where('status', 'active')
-            ->orderBy('score', 'desc')
+        return self::where('target_type', $entityType)
+            ->where('target_id', $entityId)
+            ->where('is_active', true)
+            ->orderBy('confidence_score', 'desc')
             ->limit($limit)
             ->get();
     }
@@ -130,10 +160,10 @@ class Recommendation extends Model
     public static function getTopPerforming(int $days = 30, int $limit = 10): \Illuminate\Database\Eloquent\Collection
     {
         return self::where('created_at', '>=', now()->subDays($days))
-            ->where('status', 'converted')
+            ->whereNotNull('accepted_at')
             ->with('model')
-            ->selectRaw('target_entity_type, target_entity_id, COUNT(*) as conversion_count')
-            ->groupBy('target_entity_type', 'target_entity_id')
+            ->selectRaw('target_type, target_id, COUNT(*) as conversion_count')
+            ->groupBy('target_type', 'target_id')
             ->orderBy('conversion_count', 'desc')
             ->limit($limit)
             ->get();

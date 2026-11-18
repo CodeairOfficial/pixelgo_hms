@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Restaurant\RestaurantItem;
 use App\Models\Restaurant\RestaurantOrder;
+use App\Models\Restaurant\RestaurantOrderItem;
+use App\Models\Restaurant\RestaurantItem;
+use App\Models\Restaurant\RestaurantItemVariant;
 use App\Models\Restaurant\RestaurantTable;
 use App\Models\HousekeepingTask;
 use App\Events\KotOrderCreated;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class MobileStaffSyncController extends Controller
 {
@@ -26,70 +30,73 @@ class MobileStaffSyncController extends Controller
         ]);
 
         $syncedOrders = [];
+        $ownerId = getOwnerParentId();
 
         foreach ($request->orders as $orderData) {
             try {
-                // S5: the top-level App\Models\RestaurantOrder is an empty
-                // class — the real order model (items()/table() relations)
-                // is App\Models\Restaurant\RestaurantOrder. restaurant_orders
-                // has no table_number / items_json / source columns: the
-                // table is resolved by name within the outlet, items become
-                // RestaurantOrderItem rows (as PosController does), and the
-                // origin is recorded in source_channel.
-                $table = RestaurantTable::where('outlet_id', $orderData['outlet_id'])
-                    ->where('name', $orderData['table_number'])
-                    ->first();
-
-                $order = new RestaurantOrder();
-                $order->vendor_id = getOwnerParentId();
-                $order->owner_id = getOwnerParentId();
-                $order->outlet_id = $orderData['outlet_id'];
-                $order->table_id = $table ? $table->id : null;
-                $order->mode = 'dine_in';
-                $order->subtotal = 0;
-                $order->tax_total = 0;
-                $order->discount_total = 0;
-                $order->grand_total = 0;
-                $order->paid_amount = 0;
-                $order->status = 'in_kitchen';
-                $order->kitchen_status = 'received';
-                $order->in_kitchen_at = now();
-                $order->source_channel = 'mobile_waiter_offline_sync';
-                $order->save();
-
-                $totalAmount = 0;
-                foreach ($orderData['items'] as $itemData) {
-                    $item = RestaurantItem::currentOwner()->find($itemData['id'] ?? null);
-                    if (!$item) {
-                        continue;
+                $order = DB::transaction(function () use ($orderData, $ownerId) {
+                    $order = new RestaurantOrder();
+                    $order->owner_id = $ownerId;
+                    $order->vendor_id = $ownerId;
+                    $order->outlet_id = $orderData['outlet_id'];
+                    if (Schema::hasColumn($order->getTable(), 'hotel_id')) {
+                        $order->hotel_id = getCurrentHotelId();
                     }
-                    $price = $item->price;
-                    $variantId = null;
-                    if (!empty($itemData['variant_id'])) {
-                        $variant = \App\Models\Restaurant\RestaurantItemVariant::find($itemData['variant_id']);
-                        if ($variant && $variant->item_id == $item->id) {
-                            $price = $variant->price;
-                            $variantId = $variant->id;
+                    // The mobile client sends a table name (e.g. "T1"); the
+                    // table is a real column (table_id) on restaurant_orders.
+                    $table = RestaurantTable::forCurrentVendor()
+                        ->where('name', $orderData['table_number'])
+                        ->first();
+                    $order->table_id = $table?->id;
+                    $order->mode = 'dine_in';
+                    $order->source_channel = 'mobile_waiter_offline_sync';
+                    $order->channel_payload = json_encode($orderData);
+                    $order->status = 'in_kitchen';
+                    $order->kitchen_status = 'received';
+                    $order->in_kitchen_at = now();
+                    $order->guest_name_snapshot = $orderData['guest_name'] ?? null;
+                    $order->booking_id = $orderData['booking_id'] ?? null;
+                    $order->subtotal = 0;
+                    $order->tax_total = 0;
+                    $order->discount_total = 0;
+                    $order->grand_total = 0;
+                    $order->paid_amount = 0;
+                    $order->save();
+
+                    $subtotal = 0;
+                    foreach ($orderData['items'] as $itemData) {
+                        $itemId = $itemData['id'] ?? $itemData['item_id'] ?? null;
+                        $item = $itemId ? RestaurantItem::currentOwner()->find($itemId) : null;
+                        if (!$item) {
+                            continue;
                         }
+                        $qty = max(1, (int) ($itemData['quantity'] ?? $itemData['qty'] ?? 1));
+                        $price = (float) $item->price;
+                        if (!empty($itemData['variant_id'])) {
+                            $variant = RestaurantItemVariant::currentOwner()->find($itemData['variant_id']);
+                            if ($variant && $variant->item_id == $item->id) {
+                                $price = (float) $variant->price;
+                            }
+                        }
+                        $lineTotal = $price * $qty;
+                        RestaurantOrderItem::create([
+                            'order_id' => $order->id,
+                            'item_id' => $item->id,
+                            'variant_id' => $itemData['variant_id'] ?? null,
+                            'qty' => $qty,
+                            'price' => $price,
+                            'total' => $lineTotal,
+                        ]);
+                        $subtotal += $lineTotal;
                     }
-                    $lineTotal = (float) $price * (int) ($itemData['quantity'] ?? 1);
-                    $order->items()->create([
-                        'item_id' => $item->id,
-                        'variant_id' => $variantId,
-                        'qty' => (int) ($itemData['quantity'] ?? 1),
-                        'price' => $price,
-                        'total' => $lineTotal,
-                    ]);
-                    $totalAmount += $lineTotal;
-                }
+                    $order->subtotal = $subtotal;
+                    $order->grand_total = $subtotal;
+                    $order->save();
 
-                // Tax is computed at billing time; the synced order carries
-                // the line sum so totals are never silently zero.
-                $order->subtotal = $totalAmount;
-                $order->grand_total = $totalAmount;
-                $order->save();
+                    return $order;
+                });
 
-                event(new KotOrderCreated($order->id, (string) $orderData['table_number'], $orderData['items'], (int) $order->outlet_id));
+                event(new KotOrderCreated($order->id, (string) $orderData['table_number'], $orderData['items'], (int) $orderData['outlet_id']));
 
                 $syncedOrders[] = [
                     'local_client_id' => $orderData['client_id'] ?? null,

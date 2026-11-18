@@ -66,7 +66,7 @@ class PublicWebsiteController extends Controller
         $transient->currency_code = 'INR';
         $transient->logo_height = 54;
         $transient->mandatory_credit = 'Designed & Engineered by PixelGo HMS OS';
-        $transient->mandatory_credit_url = 'https://pixelgo.live';
+        $transient->mandatory_credit_url = config('app.brand_url');
         $transient->hotel_stay_instructions = [
             'Original Govt photo ID / Passport & Visa is mandatory for check-in.',
         ];

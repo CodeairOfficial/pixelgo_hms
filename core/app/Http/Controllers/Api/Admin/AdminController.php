@@ -310,7 +310,7 @@ class AdminController extends Controller
             Mail::raw(
                 "New support request ({$report->type}):\n\n{$report->message}",
                 function ($message) {
-                    $message->to('sunmughan@gmail.com')->subject('PixelGo support request');
+                    $message->to(config('mail.support_address'))->subject('PixelGo support request');
                 }
             );
         } catch (\Throwable $e) {
