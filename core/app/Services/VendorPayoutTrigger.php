@@ -122,20 +122,28 @@ class VendorPayoutTrigger
     }
 
     /**
-     * Failed-payout retry (Phase 3 decision): a genuinely failed or
-     * reversed Razorpay payout is re-paid as a NEW vendor_payouts
-     * row for the same transfer (retry_of links the dead row), with
-     * its own reference_id / idempotency key. Only one active row
-     * per transfer may exist. Returns the new pending row; the
-     * caller dispatches ExecuteVendorPayout for it.
+     * Failed-payout retry (Phase 3 decision, extended Phase 4):
+     * a genuinely failed, reversed, or manual-review payout is
+     * re-paid as a NEW vendor_payouts row for the same transfer
+     * (retry_of links the dead row), with its own reference_id /
+     * idempotency key. Only one active row per transfer may exist.
+     * A manual-review row is still active, so it is superseded as
+     * cancelled first — otherwise it would stay active beside the
+     * new row and could be retried again. Returns the new pending
+     * row; the caller dispatches ExecuteVendorPayout for it.
      *
      * @throws RazorpayXPayoutException when the row is not a
      *   retryable terminal failure, or an active row already exists.
      */
     public function retryFailedPayout(VendorPayout $failed): VendorPayout
     {
-        if (!in_array($failed->status, [VendorPayout::STATUS_FAILED, VendorPayout::STATUS_REVERSED], true)) {
-            throw new RazorpayXPayoutException('Only a failed or reversed payout can be retried; payout #' . $failed->id . ' is ' . $failed->status . '.');
+        if (!in_array($failed->status, [VendorPayout::STATUS_FAILED, VendorPayout::STATUS_REVERSED, VendorPayout::STATUS_MANUAL_REVIEW], true)) {
+            throw new RazorpayXPayoutException('Only a failed, reversed or manual-review payout can be retried; payout #' . $failed->id . ' is ' . $failed->status . '.');
+        }
+        if ($failed->status === VendorPayout::STATUS_MANUAL_REVIEW) {
+            $failed->status = VendorPayout::STATUS_CANCELLED;
+            $failed->last_error = ($failed->last_error ?? '') . ' Superseded by manual retry.';
+            $failed->save();
         }
         if ($failed->razorpay_transfer_id && VendorPayout::activeForTransfer((int) $failed->razorpay_transfer_id)) {
             throw new RazorpayXPayoutException('Transfer #' . $failed->razorpay_transfer_id . ' already has an active payout row; retry is refused.');
