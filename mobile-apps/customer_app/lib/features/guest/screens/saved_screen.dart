@@ -36,10 +36,18 @@ class _SavedScreenState extends State<SavedScreen> {
   Future<void> _removeItem(Map<String, dynamic> item) async {
     final outletId = (item['outlet_id'] as num?)?.toInt();
     final hotelId = (item['hotel_id'] as num?)?.toInt();
-    await context.read<DiscoveryProvider>().toggleWishlist(
-      outletId: outletId,
-      hotelId: hotelId,
-    );
+    try {
+      await context.read<DiscoveryProvider>().toggleWishlist(
+        outletId: outletId,
+        hotelId: hotelId,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not remove — try again')),
+        );
+      }
+    }
   }
 
   @override

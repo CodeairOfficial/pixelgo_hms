@@ -24,7 +24,9 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
   // A2: packages + live availability from the server.
   List<dynamic> _packages = [];
   bool _loadingPackages = false;
+  String? _packagesError;
   String? _availabilityMessage;
+  String? _availabilityError;
   String? _alternativeDate;
   bool _checkingAvailability = false;
 
@@ -41,7 +43,10 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
   Future<void> _loadPackages() async {
     final venueId = widget.venue['id'];
     if (venueId == null) return;
-    setState(() => _loadingPackages = true);
+    setState(() {
+      _loadingPackages = true;
+      _packagesError = null;
+    });
     try {
       final res = await _api
           .getRaw('/api/user/banquets/venues/$venueId/packages');
@@ -53,8 +58,13 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
             : [];
         _loadingPackages = false;
       });
-    } catch (_) {
-      if (mounted) setState(() => _loadingPackages = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _packagesError = e.toString().replaceFirst('Exception: ', '');
+          _loadingPackages = false;
+        });
+      }
     }
   }
 
@@ -71,13 +81,15 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
       if (!mounted) return;
       setState(() {
         _availabilityMessage = data?['message']?.toString();
+        _availabilityError = null;
         _alternativeDate = data?['alternative_date']?.toString();
         _checkingAvailability = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _availabilityMessage = null;
+          _availabilityError = e.toString().replaceFirst('Exception: ', '');
           _alternativeDate = null;
           _checkingAvailability = false;
         });
@@ -85,26 +97,41 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
     }
   }
 
-  void _calculateTotal() {
-    double basePrice = double.tryParse(widget.venue['base_price']?.toString() ?? '0') ?? 0;
-    double packagePrice = _selectedPackage != null ? double.tryParse(_selectedPackage!['price']?.toString() ?? '0') ?? 0 : 0;
-    
-    // Apply duration multiplier
-    double durationMultiplier = 1.0;
-    if (_selectedDuration == 'half_day') durationMultiplier = 0.6;
-    if (_selectedDuration == 'full_day') durationMultiplier = 1.0;
-    if (_selectedDuration == 'custom') durationMultiplier = 1.5;
-    
-    // Calculate guest surcharge (if any)
-    double guestSurcharge = 0;
-    final baseGuestCount = widget.venue['base_guest_count'] ?? 50;
-    if (_guestCount > baseGuestCount) {
-      final extraGuests = _guestCount - baseGuestCount;
-      final surchargePerGuest = double.tryParse(widget.venue['surcharge_per_guest']?.toString() ?? '0') ?? 0;
-      guestSurcharge = extraGuests * surchargePerGuest;
+  int get _days {
+    if (_selectedDate == null) return 1;
+    final end = _endDate ?? _selectedDate!;
+    return end.difference(_selectedDate!).inDays + 1;
+  }
+
+  int get _hoursForDuration {
+    switch (_selectedDuration) {
+      case 'half_day':
+        return 4; // 10:00-14:00, see _timesForDuration in the confirm screen
+      case 'custom':
+        return 5; // 18:00-23:00
+      case 'full_day':
+      default:
+        return 12; // 10:00-22:00
     }
-    
-    _totalPrice = (basePrice + packagePrice) * durationMultiplier + guestSurcharge;
+  }
+
+  double get _hallPrice {
+    final daily = double.tryParse(widget.venue['daily_price']?.toString() ?? '0') ?? 0;
+    if (daily > 0) return daily * _days;
+    final hourly = double.tryParse(widget.venue['hourly_price']?.toString() ?? '0') ?? 0;
+    return hourly * _hoursForDuration * _days;
+  }
+
+  double get _packagePrice {
+    if (_selectedPackage == null) return 0;
+    final price = double.tryParse(_selectedPackage!['price']?.toString() ?? '0') ?? 0;
+    return _selectedPackage!['pricing_type']?.toString() == 'per_guest'
+        ? price * _guestCount
+        : price;
+  }
+
+  void _calculateTotal() {
+    _totalPrice = _hallPrice + _packagePrice;
   }
 
   Future<void> _selectDate(BuildContext context) async {
@@ -167,18 +194,26 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Venue Image
-            Container(
-              height: 200,
-              width: double.infinity,
-              decoration: BoxDecoration(
+            // Venue Image (S4-37): EventVenue has no image column, so
+            // most venues carry no URL — show a placeholder, never an
+            // empty NetworkImage.
+            Builder(builder: (context) {
+              final imageUrl = (widget.venue['image']?.toString() ??
+                      widget.venue['photo']?.toString() ??
+                      '')
+                  .trim();
+              if (imageUrl.isEmpty) return _venueImagePlaceholder();
+              return ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                image: DecorationImage(
-                  image: NetworkImage(widget.venue['image'] ?? ''),
+                child: Image.network(
+                  imageUrl,
+                  height: 200,
+                  width: double.infinity,
                   fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => _venueImagePlaceholder(),
                 ),
-              ),
-            ),
+              );
+            }),
             const SizedBox(height: 16),
 
             // Venue Information
@@ -246,6 +281,26 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                 child: Text('Checking availability…',
                     style: TextStyle(color: MistralColors.muted)),
               ),
+            if (!_checkingAvailability && _availabilityError != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: MistralColors.errorTint,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Could not check availability: $_availabilityError')),
+                    TextButton(
+                      onPressed: _selectedDate == null ? null : () => _checkAvailability(_selectedDate!),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             if (!_checkingAvailability && _availabilityMessage != null) ...[
               Semantics(
                 label: 'Availability: $_availabilityMessage',
@@ -397,6 +452,13 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                         IconButton(
                           icon: const Icon(Icons.add_circle_outline, size: 32),
                           onPressed: () {
+                            final capacity = (widget.venue['capacity'] as num?)?.toInt();
+                            if (capacity != null && capacity > 0 && _guestCount + 5 > capacity) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('This venue seats at most $capacity guests.')),
+                              );
+                              return;
+                            }
                             setState(() {
                               _guestCount += 5;
                               _calculateTotal();
@@ -434,6 +496,18 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                 child: Text('Loading packages…',
                     style: TextStyle(color: MistralColors.muted)),
               ),
+            if (!_loadingPackages && _packagesError != null)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('Could not load packages: $_packagesError')),
+                      TextButton(onPressed: _loadPackages, child: const Text('Retry')),
+                    ],
+                  ),
+                ),
+              ),
             ...(_packages.isNotEmpty
                     ? _packages
                     : (widget.venue['packages'] as List? ?? []))
@@ -470,17 +544,14 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 12),
-                    _buildPriceRow('Venue Base Price', '₹${widget.venue['base_price'] ?? '0'}'),
-                    if (_selectedPackage != null)
-                      _buildPriceRow('${_selectedPackage!['name']} Package', '₹${_selectedPackage!['price'] ?? '0'}'),
                     _buildPriceRow(
-                      'Duration (${_selectedDuration == 'half_day' ? 'Half Day' : _selectedDuration == 'full_day' ? 'Full Day' : 'Custom'})',
-                      _selectedDuration == 'half_day' ? '-40%' : _selectedDuration == 'custom' ? '+50%' : 'Base',
+                      'Venue · ${_selectedDuration == 'half_day' ? 'Half Day (4h)' : _selectedDuration == 'full_day' ? 'Full Day' : 'Custom (5h)'}${_days > 1 ? ' × $_days days' : ''}',
+                      '₹${_hallPrice.toStringAsFixed(2)}',
                     ),
-                    if (_guestCount > (widget.venue['base_guest_count'] ?? 50))
+                    if (_selectedPackage != null)
                       _buildPriceRow(
-                        'Extra Guests (${_guestCount - (widget.venue['base_guest_count'] ?? 50)})',
-                        '₹${((_guestCount - (widget.venue['base_guest_count'] ?? 50)) * (double.tryParse(widget.venue['surcharge_per_guest']?.toString() ?? '0') ?? 0)).toStringAsFixed(2)}',
+                        '${_selectedPackage!['name']} Package${_selectedPackage!['pricing_type'] == 'per_guest' ? ' × $_guestCount guests' : ''}',
+                        '₹${_packagePrice.toStringAsFixed(2)}',
                       ),
                     const Divider(height: 24),
                     Row(
@@ -497,8 +568,10 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      'Price updates live as you change duration or guest count',
+                    const Text(
+                      // The server confirms the final price at booking —
+                      // this mirrors its formula and is an estimate.
+                      'Estimate — the venue confirms the final price at booking.',
                       style: TextStyle(fontSize: 12, color: MistralColors.blue),
                     ),
                   ],
@@ -547,6 +620,25 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
     );
   }
 
+  Widget _venueImagePlaceholder() {
+    return Container(
+      height: 200,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: MistralColors.bgSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.celebration_outlined, size: 48, color: MistralColors.muted),
+          SizedBox(height: 8),
+          Text('No venue photo available', style: TextStyle(color: MistralColors.muted)),
+        ],
+      ),
+    );
+  }
+
   Widget _buildFeatureChip(IconData icon, String label) {
     return Chip(
       avatar: Icon(icon, size: 16),
@@ -583,10 +675,23 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
   final _formKey = GlobalKey<FormState>();
   final ApiClient _api = ApiClient();
   bool _isSubmitting = false;
+  final TextEditingController _eventNameController = TextEditingController();
+  final TextEditingController _contactPersonController = TextEditingController();
   final TextEditingController _contactPhoneController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Pre-fill the contact person from the signed-in guest's name when
+    // the booking flow passed one; otherwise the guest types it.
+    final preset = widget.bookingData['contactPerson']?.toString() ?? '';
+    if (preset.isNotEmpty) _contactPersonController.text = preset;
+  }
+
+  @override
   void dispose() {
+    _eventNameController.dispose();
+    _contactPersonController.dispose();
     _contactPhoneController.dispose();
     super.dispose();
   }
@@ -623,15 +728,16 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
             : null;
 
         final requestData = {
-          'event_name': widget.bookingData['eventName'] ?? 'Banquet Event',
-          'event_type': widget.bookingData['eventType'] ?? 'general',
+          // S4-22: real values from the form. event_type is not sent —
+          // EventBooking has no such column.
+          'event_name': _eventNameController.text.trim(),
           'event_date': eventDateStr,
           if (endDateStr != null) 'end_date': endDateStr,
           'start_time': times.start,
           'end_time': times.end,
-          'guest_count': int.tryParse(widget.bookingData['guestCount'].toString()) ?? 50,
-          'contact_person': widget.bookingData['contactPerson'] ?? 'Guest',
-          'contact_phone': _contactPhoneController.text,
+          'guest_count': (widget.bookingData['guestCount'] as num?)?.toInt() ?? 1,
+          'contact_person': _contactPersonController.text.trim(),
+          'contact_phone': _contactPhoneController.text.trim(),
           'venue_id': widget.bookingData['venue']?['id'],
           if (widget.bookingData['package']?['id'] != null)
             'package_id': widget.bookingData['package']['id'],
@@ -664,28 +770,9 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
           });
           return;
         }
-        // Fallback: no booking number came back — keep the old
-        // "awaiting quotation" hand-off.
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Enquiry sent'),
-            content: const Text(
-              'We\'ve held your slot. The venue will send a quotation soon — '
-              'you\'ll get a notification to complete payment when it\'s ready.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  context.go('/guest/bookings');
-                },
-                child: const Text('View my bookings'),
-              ),
-            ],
-          ),
-        );
+        // S4-23: no booking number means the booking did not complete
+        // — never present it as a held slot / enquiry.
+        throw Exception('Booking was not confirmed — no booking number came back. Please try again or check My Bookings.');
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -721,15 +808,42 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
             
             Form(
               key: _formKey,
-              child: TextFormField(
-                controller: _contactPhoneController,
-                decoration: const InputDecoration(
-                  labelText: 'Contact Phone Number',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.phone),
-                ),
-                keyboardType: TextInputType.phone,
-                validator: (value) => value?.isEmpty ?? true ? 'Phone number is required' : null,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _eventNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Event name *',
+                      hintText: 'e.g. Wedding reception',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.celebration_outlined),
+                    ),
+                    validator: (value) =>
+                        (value == null || value.trim().isEmpty) ? 'Event name is required' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _contactPersonController,
+                    decoration: const InputDecoration(
+                      labelText: 'Contact person *',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (value) =>
+                        (value == null || value.trim().isEmpty) ? 'Contact person is required' : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _contactPhoneController,
+                    decoration: const InputDecoration(
+                      labelText: 'Contact Phone Number',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.phone),
+                    ),
+                    keyboardType: TextInputType.phone,
+                    validator: (value) => value?.isEmpty ?? true ? 'Phone number is required' : null,
+                  ),
+                ],
               ),
             ),
             

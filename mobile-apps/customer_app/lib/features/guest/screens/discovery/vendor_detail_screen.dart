@@ -19,6 +19,22 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
   late TabController _tabController;
   List<String> _tabLabels = [];
   List<String> _tabCodes = [];
+  String? _tabsForSlug;
+
+  @override
+  void didUpdateWidget(VendorDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.slug != widget.slug) {
+      // S4-34: a new slug starts from a clean slate — the provider
+      // clears _selectedVendor too, so the old vendor never shows.
+      _tabLabels = [];
+      _tabCodes = [];
+      _tabsForSlug = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<DiscoveryProvider>().fetchVendorDetail(widget.slug);
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -100,7 +116,14 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
       );
     }
 
-    if (_tabLabels.isEmpty) _rebuildTabs(vendor);
+    // S4-34: tabs are rebuilt once per loaded slug, scheduled after
+    // the build — never setState/dispose a controller inside build.
+    if (_tabsForSlug != widget.slug) {
+      _tabsForSlug = widget.slug;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _rebuildTabs(vendor);
+      });
+    }
 
     final name = vendorDisplayName(vendor);
     final cover = vendor['cover']?.toString() ??
@@ -225,7 +248,8 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
           const SizedBox(height: 12),
           ...testimonials.take(5).map((t) {
             if (t is! Map) return const SizedBox.shrink();
-            final name = t['name']?.toString() ?? 'Guest';
+            // S4-27: an unnamed testimonial shows no author, not 'Guest'.
+            final name = (t['name']?.toString() ?? '').trim();
             final text = t['text']?.toString() ?? t['comment']?.toString() ?? '';
             final rating = (t['rating'] is int ? t['rating'] as int : int.tryParse(t['rating']?.toString() ?? '0')) ?? 0;
             return Card(
@@ -242,8 +266,10 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                           size: 18,
                           color: MistralColors.yellow,
                         )),
-                        const SizedBox(width: 8),
-                        Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        if (name.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ],
                       ],
                     ),
                     if (text.isNotEmpty) ...[

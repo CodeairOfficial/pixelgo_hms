@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
+import '../../../auth/providers/auth_provider.dart';
 
 class ResortCheckoutScreen extends StatefulWidget {
   final int ownerId;
@@ -103,7 +105,19 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
     }
   }
 
+  // S4-13/S4-31: resort checkout. Login is required before booking.
+  // Payment runs on the Razorpay order the server pre-created for this
+  // resort booking (PaymentScreen is hotel-booking-only and must never
+  // see a resort booking id). A failed or cancelled payment offers a
+  // retry that re-launches Razorpay with the SAME stored order id — the
+  // booking already exists, so no new booking is created. A verification
+  // failure offers a verification retry with the same payment data.
+  // Missing payment data routes to My Bookings naming the booking number.
   void _submitBooking() async {
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      context.push('/login');
+      return;
+    }
     if (_selectedDate == null) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a date')));
       return;
@@ -155,15 +169,11 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
 
       if (!mounted) return;
 
-      // Backend (Api/ResortBookingController::book) returns the booking +
-      // a pre-created Razorpay order. Launch native Razorpay immediately —
-      // no need to redirect to /guest/payment for a flow that already has
-      // the order. Previously this just showed a snackbar and popped to
-      // root, leaving the customer with no way to pay.
       final booking = response is Map && response['booking'] is Map
           ? Map<String, dynamic>.from(response['booking'])
           : <String, dynamic>{};
       final bookingId = booking['id'];
+      final bookingNumber = booking['booking_number']?.toString() ?? '';
       final rzpOrderId = response is Map ? response['rzp_order_id']?.toString() : null;
       final amount = response is Map
           ? (response['amount'] as num?)?.toDouble() ?? _calculateTotal()
@@ -172,74 +182,25 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
 
       if (bookingId == null || rzpOrderId == null || key == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Booking saved, but payment data missing. Contact support.')),
+          SnackBar(
+            content: Text(
+              'Booking${bookingNumber.isNotEmpty ? ' #$bookingNumber' : ''} is saved, but payment could not start. '
+              'You can pay from My Bookings.',
+            ),
+          ),
         );
-        Navigator.of(context).popUntil((route) => route.isFirst);
+        context.go('/guest/bookings');
         return;
       }
 
-      final result = await RazorpayService.launchOnce(
+      await _launchRazorpay(
+        bookingId: bookingId,
+        bookingNumber: bookingNumber,
+        booking: booking,
+        rzpOrderId: rzpOrderId,
         key: key,
-        orderId: rzpOrderId,
-        amountInPaise: (amount * 100).round(),
-        currency: 'INR',
-        name: widget.package['name']?.toString() ?? 'Resort Package',
-        description: 'Resort booking for ${_selectedDate!.toIso8601String().split('T')[0]}',
-        notes: {'resort_booking_id': bookingId.toString()},
+        amount: amount,
       );
-
-      if (!mounted) return;
-
-      switch (result.status) {
-        case RazorpayResultStatus.success:
-          try {
-            await _api.post('/resorts/verify-payment', {
-              'resort_booking_id': bookingId,
-              'razorpay_order_id': result.orderId,
-              'razorpay_payment_id': result.paymentId,
-              'razorpay_signature': result.signature,
-            });
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Payment successful — booking confirmed.'),
-                backgroundColor: MistralColors.green,
-              ),
-            );
-            // A1/A2: land on the dedicated confirmation screen with the
-            // real resort booking number.
-            final bookingNumber = booking['booking_number']?.toString() ?? '';
-            if (bookingNumber.isNotEmpty) {
-              context.go('/guest/booking/$bookingNumber', extra: <String, dynamic>{
-                'hotel_name': widget.package['name'],
-                'check_in': _dateStr(_selectedDate!),
-                if (_checkoutDate != null) 'check_out': _dateStr(_checkoutDate!),
-                'total_amount': amount,
-              });
-            } else {
-              context.go('/guest/bookings');
-            }
-          } catch (e) {
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Verification failed: $e')),
-            );
-          }
-          break;
-        case RazorpayResultStatus.failure:
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Payment failed: ${result.errorMessage ?? "cancelled"}'),
-              backgroundColor: MistralColors.red,
-            ),
-          );
-          break;
-        case RazorpayResultStatus.externalWallet:
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('External wallet selected: ${result.walletName ?? ""}')),
-          );
-          break;
-      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -250,6 +211,133 @@ class _ResortCheckoutScreenState extends State<ResortCheckoutScreen> {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
+
+  Future<void> _launchRazorpay({
+    required dynamic bookingId,
+    required String bookingNumber,
+    required Map<String, dynamic> booking,
+    required String rzpOrderId,
+    required String key,
+    required double amount,
+  }) async {
+    final result = await RazorpayService.launchOnce(
+      key: key,
+      orderId: rzpOrderId,
+      amountInPaise: (amount * 100).round(),
+      currency: 'INR',
+      name: widget.package['name']?.toString() ?? 'Resort Package',
+      description: 'Resort booking for ${_selectedDate!.toIso8601String().split('T')[0]}',
+      notes: {'resort_booking_id': bookingId.toString()},
+    );
+
+    if (!mounted) return;
+
+    switch (result.status) {
+      case RazorpayResultStatus.success:
+        final verified = await _verifyPayment(bookingId, result);
+        if (!mounted) return;
+        if (verified) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Payment successful — booking confirmed.'),
+              backgroundColor: MistralColors.green,
+            ),
+          );
+          if (bookingNumber.isNotEmpty) {
+            context.go('/guest/booking/$bookingNumber', extra: <String, dynamic>{
+              'hotel_name': widget.package['name'],
+              'check_in': _dateStr(_selectedDate!),
+              if (_checkoutDate != null) 'check_out': _dateStr(_checkoutDate!),
+              'total_amount': amount,
+            });
+          } else {
+            context.go('/guest/bookings');
+          }
+        } else {
+          final retry = await _showRetryDialog(
+            title: 'Payment verification failed',
+            message:
+                'Your payment went through but we could not confirm it yet. Retry verification, or check My Bookings — do not pay again.',
+            retryLabel: 'Retry verification',
+          );
+          if (retry == true && mounted) {
+            await _verifyPayment(bookingId, result);
+            if (mounted) context.go('/guest/bookings');
+          } else if (mounted) {
+            context.go('/guest/bookings');
+          }
+        }
+        break;
+      case RazorpayResultStatus.failure:
+      case RazorpayResultStatus.externalWallet:
+        final reason = result.status == RazorpayResultStatus.failure
+            ? (result.errorMessage ?? 'cancelled')
+            : 'external wallet selected';
+        final retry = await _showRetryDialog(
+          title: 'Payment did not go through',
+          message: 'Payment failed ($reason). Your booking'
+              '${bookingNumber.isNotEmpty ? ' #$bookingNumber' : ''} is held — retry payment with the same order, or view My Bookings.',
+          retryLabel: 'Retry payment',
+        );
+        if (retry == true && mounted) {
+          await _launchRazorpay(
+            bookingId: bookingId,
+            bookingNumber: bookingNumber,
+            booking: booking,
+            rzpOrderId: rzpOrderId,
+            key: key,
+            amount: amount,
+          );
+        } else if (mounted) {
+          context.go('/guest/bookings');
+        }
+        break;
+    }
+  }
+
+  Future<bool> _verifyPayment(dynamic bookingId, RazorpayResult result) async {
+    try {
+      await _api.post('/resorts/verify-payment', {
+        'resort_booking_id': bookingId,
+        'razorpay_order_id': result.orderId,
+        'razorpay_payment_id': result.paymentId,
+        'razorpay_signature': result.signature,
+      });
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Verification failed: $e')),
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<bool?> _showRetryDialog({
+    required String title,
+    required String message,
+    required String retryLabel,
+  }) {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('View My Bookings'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(retryLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
 
   double _calculateTotal() {
     // A2: per-night resolved price when the availability check returned

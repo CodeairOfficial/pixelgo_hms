@@ -47,11 +47,17 @@ class AuthProvider with ChangeNotifier {
     final token = await _storage.read(key: 'auth_token');
     final roleStr = await _storage.read(key: 'user_role');
 
-    _isAuthenticated = token != null;
-    if (roleStr == 'admin') _role = UserRole.admin;
-    else if (roleStr == 'owner') _role = UserRole.owner;
-    else if (roleStr == 'staff') _role = UserRole.staff;
-    else if (roleStr == 'guest') _role = UserRole.guest;
+    // S4-42: guest app — only the guest role is valid. A missing role
+    // string predates role storage and means a guest token; a stored
+    // admin/owner/staff role is stale (another app's login) and must not
+    // authenticate here.
+    if (roleStr == null || roleStr == 'guest') {
+      _role = UserRole.guest;
+      _isAuthenticated = token != null;
+    } else {
+      _role = UserRole.none;
+      _isAuthenticated = false;
+    }
 
     notifyListeners();
   }
@@ -86,19 +92,15 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> login(String loginId, String password, UserRole loginRole) async {
+  // S4-42: guest-only login. The admin/owner/staff endpoints belong to
+  // the owner/staff apps; this app never had a role picker.
+  Future<bool> login(String loginId, String password) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
-    String endpoint = '';
-    if (loginRole == UserRole.admin) endpoint = '/api/admin/login';
-    if (loginRole == UserRole.owner) endpoint = '/api/owner/login';
-    if (loginRole == UserRole.staff) endpoint = '/api/staff/login';
-    if (loginRole == UserRole.guest) endpoint = '/api/user/login';
-
     try {
-      final response = await _api.postRaw(endpoint, {
+      final response = await _api.postRaw('/api/user/login', {
         'username': loginId, // Laravel expects 'username' in the payload
         'password': password,
       });
@@ -106,7 +108,7 @@ class AuthProvider with ChangeNotifier {
       final token = response['access_token'] ?? response['token'];
       if (token != null) {
         await _storage.write(key: 'auth_token', value: token);
-        await _storage.write(key: 'user_role', value: loginRole.name);
+        await _storage.write(key: 'user_role', value: UserRole.guest.name);
 
         // Register this device with the backend for push notifications.
         // NotificationService.initialize() runs at boot before user_role
@@ -117,12 +119,46 @@ class AuthProvider with ChangeNotifier {
 
         _applyUser(response);
         _isAuthenticated = true;
-        _role = loginRole;
+        _role = UserRole.guest;
         _isLoading = false;
         notifyListeners();
         return true;
       }
       _error = 'Login failed. Please try again.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> socialLogin(String provider, String token) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final response = await _api.postRaw('/api/social-login', {
+        'provider': provider,
+        'token': token,
+      });
+      final accessToken = response['access_token'] ?? response['token'];
+      if (accessToken != null) {
+        await _storage.write(key: 'auth_token', value: accessToken);
+        await _storage.write(key: 'user_role', value: UserRole.guest.name);
+        // ignore: discarded_futures
+        NotificationService().syncTokenNow();
+        _applyUser(response);
+        _isAuthenticated = true;
+        _role = UserRole.guest;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _error = 'Social sign-in failed. Please try again.';
       _isLoading = false;
       notifyListeners();
       return false;

@@ -32,6 +32,10 @@ class MarketplaceSearchController extends Controller
         $maxPrice = $request->has('max_price') ? (float) $request->max_price : null;
         $sort = $request->get('sort', 'popular');
         $perPage = min((int) $request->get('per_page', 20), 50);
+        // S4-17: free-text query from the search box — property name,
+        // hotel name, landmark/address or city.
+        $query = $request->get('search', $request->get('q', ''));
+        $query = is_string($query) ? trim($query) : '';
 
         [$checkIn, $rangeEnd] = $this->parseDateRange($checkInStr, $checkOutStr);
 
@@ -53,6 +57,8 @@ class MarketplaceSearchController extends Controller
 
         $outlets = $outletsQuery->get();
         $results = [];
+        // S4-40: owner_id -> vendor subdomain, filled lazily per owner.
+        $vendorSlugs = [];
 
         foreach ($outlets as $outlet) {
             $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
@@ -123,6 +129,21 @@ class MarketplaceSearchController extends Controller
             // Rating
             $ratingData = $this->getOutletRating($outlet, $hotel);
 
+            // S4-40: vendor identity for the search screen's vendor
+            // grouping — the vendor slug is the VendorWebsite subdomain
+            // for the hotel's owner (cached per owner, one query each).
+            $vendorSlug = null;
+            $vendorName = null;
+            $ownerId = $hotel ? (int) $hotel->owner_id : (int) $outlet->owner_id;
+            if ($ownerId > 0) {
+                if (!isset($vendorSlugs[$ownerId])) {
+                    $website = \App\Models\VendorWebsite::where('owner_id', $ownerId)->first(['subdomain']);
+                    $vendorSlugs[$ownerId] = $website?->subdomain;
+                }
+                $vendorSlug = $vendorSlugs[$ownerId];
+                $vendorName = $hotel ? $hotel->name : $outlet->name;
+            }
+
             // Images
             $logoUrl = $outlet->logo ? (str_starts_with($outlet->logo, 'http') ? $outlet->logo : asset('storage/' . $outlet->logo)) : null;
 
@@ -131,6 +152,8 @@ class MarketplaceSearchController extends Controller
                 'hotel_id' => $hotel?->id,
                 'name' => $hotel ? $hotel->name : $outlet->name,
                 'branch_name' => $outlet->name,
+                '_vendor_slug' => $vendorSlug,
+                '_vendor_name' => $vendorName,
                 'module' => $outlet->module,
                 'city' => $outlet->city ?? '',
                 'state' => $outlet->state ?? '',
@@ -149,6 +172,22 @@ class MarketplaceSearchController extends Controller
                 'free_cancellation' => true,
                 'pay_at_property' => true,
             ];
+        }
+
+        // S4-17: free-text match against the names the guest actually
+        // sees (property/hotel name, branch, address, city). Applied
+        // after the per-outlet build because the hotel name lives on the
+        // related Hotel row, not on the outlet query.
+        if ($query !== '') {
+            $needle = mb_strtolower($query);
+            $results = array_values(array_filter($results, function ($r) use ($needle) {
+                foreach (['name', 'branch_name', 'address', 'city'] as $field) {
+                    if (str_contains(mb_strtolower((string) ($r[$field] ?? '')), $needle)) {
+                        return true;
+                    }
+                }
+                return false;
+            }));
         }
 
         // Sorting

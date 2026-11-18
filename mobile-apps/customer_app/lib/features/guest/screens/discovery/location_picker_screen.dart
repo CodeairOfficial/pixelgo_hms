@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../../providers/discovery_provider.dart';
@@ -51,17 +53,63 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     Navigator.of(context).pop();
   }
 
-  void _useCurrentLocation() {
-    // No GPS plugin is wired in yet: say so plainly instead of faking a
-    // detection delay. (TODO: geolocator + reverse-geocode via /public/locations.)
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Location detection is not available yet. '
-          'Please search or select a city manually.',
-        ),
-      ),
-    );
+  // S4-10: real GPS via geolocator, matched to the nearest city the
+  // backend serves (locations carry average outlet coordinates). On
+  // denial / no service / no city with coordinates, the screen says so
+  // honestly instead of pretending to detect anything.
+  bool _locating = false;
+
+  Future<void> _useCurrentLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      final serviceOn = await Geolocator.isLocationServiceEnabled();
+      if (!serviceOn) {
+        _showLocationNote('Location services are off. Please turn them on, or pick a city manually.');
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        _showLocationNote('Location permission is off. Please pick a city manually, or enable it in Settings.');
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.city),
+      );
+      final provider = context.read<DiscoveryProvider>();
+      if (provider.locations.isEmpty) await provider.fetchLocations();
+      String? nearest;
+      var nearestKm = double.infinity;
+      for (final loc in provider.locations) {
+        final lat = (loc['latitude'] as num?)?.toDouble();
+        final lng = (loc['longitude'] as num?)?.toDouble();
+        if (lat == null || lng == null) continue;
+        final km = Geolocator.distanceBetween(position.latitude, position.longitude, lat, lng) / 1000;
+        if (km < nearestKm) {
+          nearestKm = km;
+          nearest = loc['city']?.toString();
+        }
+      }
+      if (nearest == null || nearest.isEmpty) {
+        _showLocationNote('No nearby city with stays was found. Please pick a city manually.');
+        return;
+      }
+      if (!mounted) return;
+      _selectCity(nearest);
+    } catch (e) {
+      _showLocationNote('Could not detect your location. Please pick a city manually.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _showLocationNote(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -88,9 +136,11 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   children: [
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
-                      onPressed: _useCurrentLocation,
-                      icon: const Icon(Icons.my_location),
-                      label: const Text('Use Current Location'),
+                      onPressed: _locating ? null : _useCurrentLocation,
+                      icon: _locating
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.my_location),
+                      label: Text(_locating ? 'Detecting…' : 'Use Current Location'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(double.infinity, 52),
                         shape: RoundedRectangleBorder(

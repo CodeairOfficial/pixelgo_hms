@@ -69,6 +69,35 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
 
   bool _submittingBooking = false;
 
+  // S4-18: coupon + loyalty burn, both validated by the server.
+  final _couponCtrl = TextEditingController();
+  double _couponDiscount = 0;
+  String? _couponError;
+  bool _couponApplying = false;
+  bool _couponApplied = false;
+
+  Map<String, dynamic>? _loyaltyQuote;
+  bool _loyaltyLoading = false;
+  String? _loyaltyError;
+  int _pointsToBurn = 0;
+  final _pointsCtrl = TextEditingController();
+
+  double get _preDiscountTotal {
+    final breakupTotal = (_priceBreakup?['total_amount'] as num?)?.toDouble();
+    if (breakupTotal != null) return breakupTotal;
+    final base = widget.fare.toDouble() * _totalRooms * _nights;
+    final tax = (_priceBreakup?['tax_amount'] as num?)?.toDouble() ?? 0;
+    return base + tax;
+  }
+
+  double get _loyaltyValue {
+    if (_loyaltyQuote == null || _pointsToBurn <= 0) return 0;
+    final pointValue = (_loyaltyQuote!['point_value_rs'] as num?)?.toDouble() ?? 0;
+    return _pointsToBurn * pointValue;
+  }
+
+  double get _payableTotal => (_preDiscountTotal - _couponDiscount - _loyaltyValue).clamp(0, double.infinity);
+
   @override
   void initState() {
     super.initState();
@@ -102,12 +131,18 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
       if (email.isNotEmpty) _contactEmailCtrl.text = email;
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => _placeInventoryHold());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _placeInventoryHold();
+      final saved = await context.read<DiscoveryProvider>().loadSavedOfferCode();
+      if (saved != null && mounted) setState(() => _couponCtrl.text = saved);
+    });
   }
 
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    _couponCtrl.dispose();
+    _pointsCtrl.dispose();
     _contactNameCtrl.dispose();
     _contactNumberCtrl.dispose();
     _contactEmailCtrl.dispose();
@@ -215,6 +250,66 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
     }
   }
 
+  Future<void> _applyCoupon() async {
+    final code = _couponCtrl.text.trim();
+    if (code.isEmpty) {
+      setState(() => _couponError = 'Enter a coupon code first.');
+      return;
+    }
+    setState(() {
+      _couponApplying = true;
+      _couponError = null;
+    });
+    try {
+      final res = await context.read<DiscoveryProvider>().applyCoupon(
+            code: code,
+            amount: _preDiscountTotal,
+            ownerId: widget.ownerId,
+          );
+      if (!mounted) return;
+      setState(() {
+        _couponDiscount = (res['discount'] as num?)?.toDouble() ?? 0;
+        _couponApplied = true;
+        _couponApplying = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _couponError = e.toString().replaceFirst('Exception: ', '');
+        _couponApplied = false;
+        _couponDiscount = 0;
+        _couponApplying = false;
+      });
+    }
+  }
+
+  Future<void> _fetchLoyaltyQuote() async {
+    setState(() {
+      _loyaltyLoading = true;
+      _loyaltyError = null;
+    });
+    try {
+      final quote = await context.read<DiscoveryProvider>().loyaltyQuote(_preDiscountTotal);
+      if (!mounted) return;
+      setState(() {
+        _loyaltyQuote = quote;
+        _loyaltyLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loyaltyError = e.toString().replaceFirst('Exception: ', '');
+        _loyaltyLoading = false;
+      });
+    }
+  }
+
+  void _setPointsToBurn(String text) {
+    final max = (_loyaltyQuote?['max_burnable_points'] as num?)?.toInt() ?? 0;
+    final parsed = int.tryParse(text.trim()) ?? 0;
+    setState(() => _pointsToBurn = parsed.clamp(0, max));
+  }
+
   Future<void> _submitInstantBooking() async {
     if (!_formKey.currentState!.validate()) return;
     if (_holdToken == null || _secondsRemaining <= 0) {
@@ -235,13 +330,18 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
         contactEmail: _contactEmailCtrl.text.trim().isEmpty ? null : _contactEmailCtrl.text.trim(),
         customerGstin: _gstinCtrl.text.trim().isEmpty ? null : _gstinCtrl.text.trim(),
         paymentMethod: 'pay_at_hotel',
+        couponCode: _couponApplied && _couponCtrl.text.trim().isNotEmpty ? _couponCtrl.text.trim() : null,
+        loyaltyPointsToBurn: _pointsToBurn,
       );
 
       _countdownTimer?.cancel();
       if (!mounted) return;
 
-      final bookingNumber = result['booking_number']?.toString() ?? 'CONFIRMED';
-      final totalPaid = result['total_amount'] ?? _priceBreakup?['total_amount'] ?? (widget.fare * _totalRooms * _nights);
+      final bookingNumber = result['booking_number']?.toString();
+      if (bookingNumber == null || bookingNumber.isEmpty) {
+        throw Exception('Booking was saved but no booking number came back. Please check My Bookings.');
+      }
+      final totalPaid = result['total_amount'] ?? _payableTotal;
 
       _showSuccessVoucherDialog(bookingNumber, totalPaid, result);
     } catch (e) {
@@ -418,6 +518,10 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
 
             // Price Breakdown Card
             _buildPriceBreakdownCard(),
+            const SizedBox(height: 12),
+
+            // S4-18: coupon + loyalty burn, validated by the server.
+            _buildOffersCard(),
             const SizedBox(height: 12),
 
             // Guest Details Card
@@ -658,11 +762,117 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
     );
   }
 
+  Widget _buildOffersCard() {
+    final maxBurn = (_loyaltyQuote?['max_burnable_points'] as num?)?.toInt() ?? 0;
+    final available = (_loyaltyQuote?['available_points'] as num?)?.toInt() ?? 0;
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: MistralColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Offers & Loyalty', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _couponCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      labelText: 'Coupon code',
+                      border: OutlineInputBorder(),
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _couponApplying ? null : _applyCoupon,
+                  child: _couponApplying
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text(_couponApplied ? 'Applied' : 'Apply'),
+                ),
+              ],
+            ),
+            if (_couponError != null) ...[
+              const SizedBox(height: 6),
+              Text(_couponError!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
+            ],
+            if (_couponApplied && _couponDiscount > 0) ...[
+              const SizedBox(height: 6),
+              Text('Coupon applied — you save ₹${_couponDiscount.toStringAsFixed(0)}.',
+                  style: const TextStyle(color: MistralColors.green, fontSize: 12, fontWeight: FontWeight.w600)),
+            ],
+            const Divider(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Loyalty points', style: TextStyle(fontWeight: FontWeight.w600)),
+                TextButton(
+                  onPressed: _loyaltyLoading ? null : _fetchLoyaltyQuote,
+                  child: Text(_loyaltyQuote == null ? 'Check my points' : 'Refresh'),
+                ),
+              ],
+            ),
+            if (_loyaltyLoading) const LinearProgressIndicator(),
+            if (_loyaltyError != null)
+              Text(_loyaltyError!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
+            if (_loyaltyQuote != null) ...[
+              Text('You have $available points · up to $maxBurn points usable on this booking '
+                  '(worth ₹${(_loyaltyQuote!['discount_for_max_burn'] as num?)?.toStringAsFixed(0) ?? '0'}).',
+                  style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _pointsCtrl,
+                      keyboardType: TextInputType.number,
+                      onChanged: _setPointsToBurn,
+                      decoration: InputDecoration(
+                        labelText: 'Points to use (max $maxBurn)',
+                        border: const OutlineInputBorder(),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: maxBurn <= 0
+                        ? null
+                        : () {
+                            _pointsCtrl.text = '$maxBurn';
+                            _setPointsToBurn('$maxBurn');
+                          },
+                    child: const Text('Use max'),
+                  ),
+                ],
+              ),
+              if (_loyaltyValue > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('$_pointsToBurn points = ₹${_loyaltyValue.toStringAsFixed(0)} off.',
+                      style: const TextStyle(color: MistralColors.green, fontSize: 12, fontWeight: FontWeight.w600)),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPriceBreakdownCard() {
     final base = _priceBreakup?['base_amount'] ?? (widget.fare * _totalRooms * _nights);
     final tax = _priceBreakup?['tax_amount'] ?? 0;
     final taxRate = _priceBreakup?['tax_rate'] ?? 0;
-    final total = _priceBreakup?['total_amount'] ?? (base + tax);
+    // Total shown is _payableTotal (server breakup minus applied coupon
+    // and loyalty discounts); see the rows above the total row.
 
     return Card(
       elevation: 1,
@@ -692,17 +902,46 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 Text('₹$tax', style: const TextStyle(fontWeight: FontWeight.w600)),
               ],
             ),
+            if (_couponApplied && _couponDiscount > 0) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Coupon ${_couponCtrl.text.trim()}', style: const TextStyle(color: MistralColors.green, fontWeight: FontWeight.w600)),
+                  Text('-₹${_couponDiscount.toStringAsFixed(0)}', style: const TextStyle(color: MistralColors.green, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ],
+            if (_loyaltyValue > 0) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Loyalty points', style: TextStyle(color: MistralColors.green, fontWeight: FontWeight.w600)),
+                  Text('-₹${_loyaltyValue.toStringAsFixed(0)}', style: const TextStyle(color: MistralColors.green, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ],
             const Divider(height: 20),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('Total Amount Payable', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 Text(
-                  '₹$total',
+                  '₹${_payableTotal.toStringAsFixed(0)}',
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: MistralColors.steel950),
                 ),
               ],
             ),
+            if (_priceBreakup == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                // S4-38: no server breakup — this is an estimate, not a quote.
+                child: Text(
+                  'Approx. total — taxes are calculated at confirmation.',
+                  style: TextStyle(fontSize: 11, color: MistralColors.muted),
+                ),
+              ),
             const SizedBox(height: 6),
             const Text(
               'No advance payment required. Pay at property on check-in.',

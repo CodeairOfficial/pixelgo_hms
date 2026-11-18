@@ -32,6 +32,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
   List<Map<String, dynamic>> _countries = [];
   Map<String, dynamic>? _selectedCountry;
   bool _countriesLoading = true;
+  // S4-26: true when the countries list failed to load — the dropdown
+  // must not silently shrink to a hardcoded India-only list.
+  bool _countriesError = false;
   bool _codeRequested = false;
   String? _localError;
   String? _notice;
@@ -55,6 +58,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
   }
 
   Future<void> _loadCountries() async {
+    setState(() {
+      _countriesLoading = true;
+      _countriesError = false;
+    });
     try {
       final res = await ApiClient().getPublic('get-countries');
       final list = res is Map ? (res['countries'] as List<dynamic>? ?? []) : [];
@@ -63,6 +70,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
       setState(() {
         _countries = countries;
         _countriesLoading = false;
+        // India is only the *default selection* over the full list,
+        // never the only option.
         _selectedCountry = countries.firstWhere(
           (c) => (c['code']?.toString() ?? '').toUpperCase() == 'IN',
           orElse: () => countries.isNotEmpty ? countries.first : {},
@@ -72,7 +81,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
       if (!mounted) return;
       setState(() {
         _countriesLoading = false;
-        _selectedCountry = {'name': 'India', 'code': 'IN', 'dial_code': '91'};
+        _countriesError = true;
+        _selectedCountry = null;
       });
     }
   }
@@ -228,6 +238,22 @@ class _VerificationScreenState extends State<VerificationScreen> {
                   const SizedBox(height: 20),
                   if (_countriesLoading)
                     const LinearProgressIndicator(color: MistralColors.orange)
+                  else if (_countriesError)
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Could not load the country list. Check your connection and try again.',
+                            style: TextStyle(color: MistralColors.red),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: _loadCountries,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    )
                   else
                     DropdownButtonFormField<Map<String, dynamic>>(
                       initialValue: _selectedCountry,

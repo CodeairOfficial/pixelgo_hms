@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../providers/discovery_provider.dart';
+import '../../../auth/providers/auth_provider.dart';
+import '../../search/vendor_grouping.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import 'discovery/location_picker_screen.dart';
 
@@ -86,8 +88,11 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
       checkOut: outStr,
     );
 
+    // S4-17: the typed query is sent to the server (search param) —
+    // the box was decorative before, the text never left the screen.
     await provider.searchMarketplace(
       city: provider.selectedCity,
+      query: _searchCtrl.text,
       vertical: _selectedVertical.isEmpty ? null : _selectedVertical,
       checkIn: inStr,
       checkOut: outStr,
@@ -141,6 +146,10 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
   /// 10% below the current starting price; the guest is notified when
   /// the price drops to or below it.
   Future<void> _createPriceAlert(int outletId, double currentPrice) async {
+    if (!context.read<AuthProvider>().isAuthenticated) {
+      context.push('/login');
+      return;
+    }
     final target = (currentPrice * 0.9).roundToDouble();
     try {
       final provider = context.read<DiscoveryProvider>();
@@ -229,6 +238,17 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildSearchBar(),
+                if (_searchCtrl.text.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                    child: InputChip(
+                      label: Text('Searching for "${_searchCtrl.text.trim()}"'),
+                      onDeleted: () {
+                        _searchCtrl.clear();
+                        _executeSearch();
+                      },
+                    ),
+                  ),
                 _buildFilterBar(),
                 _buildVerticalChips(),
                 // A6: honest offline banner when showing cached results.
@@ -370,7 +390,42 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
     );
   }
 
+  // S4-40: results carry _vendor_slug/_vendor_name from the server, so
+  // a city served by one vendor renders one row per vendor (tap opens the
+  // vendor page) instead of N near-identical outlet rows. Falls back to
+  // the flat outlet list when rows carry no vendor slug.
   Widget _buildResultsList(List<Map<String, dynamic>> results) {
+    final groups = groupOutletsByVendor(results);
+    final allGrouped = groups.isNotEmpty &&
+        groups.fold<int>(0, (sum, g) => sum + g.outletCount) == results.length;
+    if (allGrouped) {
+      return ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: groups.length,
+        itemBuilder: (context, index) {
+          final group = groups[index];
+          final modules = group.moduleCounts.entries
+              .map((e) => '${e.key} ×${e.value}')
+              .join(' · ');
+          return Card(
+            margin: const EdgeInsets.only(bottom: 14),
+            child: ListTile(
+              leading: const Icon(Icons.storefront_outlined, color: MistralColors.orange),
+              title: Text(group.name.isEmpty ? group.slug : group.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(
+                '${group.outletCount} outlet${group.outletCount == 1 ? '' : 's'}'
+                '${group.city.isNotEmpty ? ' · ${group.city}' : ''}'
+                '${modules.isNotEmpty ? '\n$modules' : ''}',
+              ),
+              isThreeLine: modules.isNotEmpty,
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/discover/vendor/${group.slug}'),
+            ),
+          );
+        },
+      );
+    }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: results.length,

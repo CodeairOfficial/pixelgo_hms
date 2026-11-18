@@ -26,6 +26,11 @@ import '../../features/guest/screens/discovery/vendor_detail_screen.dart';
 import '../../features/guest/screens/discovery/outlet_detail_screen.dart';
 import '../../features/guest/screens/booking/lookup_booking_screen.dart';
 import '../../features/guest/screens/stay/my_stay_screen.dart';
+import '../../features/guest/screens/booking_options_screen.dart';
+import '../../features/guest/screens/order_options_screen.dart';
+import '../../features/guest/screens/change_password_screen.dart';
+import '../../features/guest/screens/support_tickets_screen.dart';
+import '../../features/guest/screens/digital_key_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/discover',
@@ -199,6 +204,31 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/my-stay',
       builder: (context, state) => const MyStayScreen(),
+    ),
+    // S4-05/S4-06: "What to book" chooser — the entry point for the
+    // banquet flow (venues -> booking -> confirm).
+    GoRoute(
+      path: '/guest/book',
+      builder: (context, state) => const BookingOptionsScreen(),
+    ),
+    // S4-07: in-stay ordering (charge-to-room), opened from My Stay.
+    GoRoute(
+      path: '/guest/in-stay-order',
+      builder: (context, state) => const OrderOptionsScreen(),
+    ),
+    // S4-09: digital room key for the active booking.
+    GoRoute(
+      path: '/guest/digital-key',
+      builder: (context, state) => const DigitalKeyScreen(),
+    ),
+    // S4-39: account management — change password, support tickets.
+    GoRoute(
+      path: '/guest/change-password',
+      builder: (context, state) => const ChangePasswordScreen(),
+    ),
+    GoRoute(
+      path: '/guest/support',
+      builder: (context, state) => const SupportTicketsScreen(),
     ),
     GoRoute(
       path: '/guest/payment/:bookingId',

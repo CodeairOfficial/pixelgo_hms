@@ -16,6 +16,7 @@ class ResortPackagesScreen extends StatefulWidget {
 class _ResortPackagesScreenState extends State<ResortPackagesScreen> with SingleTickerProviderStateMixin {
   final ApiClient _api = ApiClient();
   bool _isLoading = true;
+  String? _error;
   List<dynamic> _dayOutingPackages = [];
   List<dynamic> _stayPackages = [];
   List<dynamic> _activities = [];
@@ -28,7 +29,13 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
     _fetchPackages();
   }
 
+  // S4-30: a failed fetch shows an error with Retry instead of an
+  // empty "No packages available" that looks like the resort has none.
   Future<void> _fetchPackages() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final response = await _api.get('/resorts/${widget.ownerId}/packages');
       if (mounted) {
@@ -42,7 +49,10 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _error = e.toString().replaceFirst('Exception: ', '');
+          _isLoading = false;
+        });
       }
     }
   }
@@ -182,7 +192,27 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
+                        const SizedBox(height: 12),
+                        Text('Could not load packages: $_error', textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Retry'),
+                          onPressed: _fetchPackages,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : TabBarView(
               controller: _tabController,
               children: [
                 _buildPackageList(_dayOutingPackages),

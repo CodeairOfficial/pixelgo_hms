@@ -33,6 +33,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _isVendorMethod = false;
   File? _paymentProof;
 
+  // S4-33: the amount to pay. The route usually carries totalAmount, but
+  // a deep-linked /guest/payment/:id has none — derive it from the
+  // booking the methods endpoint returns (due_amount, else total_amount)
+  // instead of submitting with a null/zero amount.
+  double? _resolvedAmount;
+
+  double? get _amount {
+    if (_resolvedAmount != null) return _resolvedAmount;
+    final raw = widget.bookingData['totalAmount'];
+    final parsed = raw is num ? raw.toDouble() : double.tryParse(raw?.toString() ?? '');
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -49,9 +62,20 @@ class _PaymentScreenState extends State<PaymentScreen> {
     try {
       final res = await _api.get('/payment/methods/${widget.bookingId}');
       if (res != null) {
+        final booking = res['booking'] is Map ? Map<String, dynamic>.from(res['booking']) : <String, dynamic>{};
+        final due = (booking['due_amount'] as num?)?.toDouble();
+        final total = (booking['total_amount'] as num?)?.toDouble();
         setState(() {
           _methods = res['methods'] ?? [];
           _vendorGateways = res['vendor_gateways'] ?? [];
+          // Prefer the caller's amount; fall back to the server booking.
+          final caller = widget.bookingData['totalAmount'];
+          final callerAmount = caller is num
+              ? caller.toDouble()
+              : double.tryParse(caller?.toString() ?? '');
+          _resolvedAmount = (callerAmount != null && callerAmount > 0)
+              ? callerAmount
+              : ((due != null && due > 0) ? due : total);
           // Phase 1 defect (f): the server returns the outlet UPI id
           // as its own top-level field. Never read credentials (the
           // server never sends them); never launch with an empty payee.
@@ -112,6 +136,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
       );
       return;
     }
+    final amount = _amount;
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No amount is due for this booking, or it could not be loaded. Please check My Bookings.')),
+      );
+      return;
+    }
 
     if (_isRazorpaySelected) {
       await _payWithRazorpayNative();
@@ -122,7 +153,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
     try {
       Map<String, String> body = {
-        'amount': widget.bookingData['totalAmount'].toString(),
+        'amount': _amount!.toStringAsFixed(2),
         'method_code': _selectedMethod!,
         'currency': 'INR', // Example
         'booking_id': widget.bookingId,
@@ -160,7 +191,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           actions: [
             TextButton(
               onPressed: () {
-                context.go('/');
+                context.go('/discover');
               },
               child: Text(AppStrings.t(context, 'common.back_home')),
             )
@@ -176,11 +207,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   /// Razorpay native sheet path: create an order via the split-aware backend
   /// endpoint, open the checkout, then POST the signature back to verify.
   Future<void> _payWithRazorpayNative() async {
-    final amountStr = widget.bookingData['totalAmount'].toString();
-    final amount = double.tryParse(amountStr) ?? 0;
-    if (amount <= 0) {
+    final amount = _amount;
+    if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid amount.')),
+        const SnackBar(content: Text('No amount is due for this booking, or it could not be loaded. Please check My Bookings.')),
       );
       return;
     }
@@ -271,7 +301,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               content: Text(AppStrings.t(context, 'pay.success_body')),
               actions: [
                 TextButton(
-                  onPressed: () => context.go('/'),
+                  onPressed: () => context.go('/discover'),
                   child: Text(AppStrings.t(context, 'common.back_home')),
                 ),
               ],
@@ -320,7 +350,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${AppStrings.t(context, 'pay.amount_due')}: ${widget.bookingData['totalAmount']}',
+            Text(
+                _amount != null
+                    ? '${AppStrings.t(context, 'pay.amount_due')}: ₹${_amount!.toStringAsFixed(0)}'
+                    : '${AppStrings.t(context, 'pay.amount_due')}: —',
                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 24),
             Text(AppStrings.t(context, 'pay.vendor_gateways'),
@@ -346,7 +379,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ),
                   trailing: gwName == 'upi' && _selectedMethod == gwName
                       ? TextButton(
-                          onPressed: () => _launchUPI(_upiId, _upiName, widget.bookingData['totalAmount'].toString()),
+                          onPressed: _amount == null ? null : () => _launchUPI(_upiId, _upiName, _amount!.toStringAsFixed(2)),
                           child: const Text('Pay via App'),
                         )
                       : null,
@@ -432,7 +465,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: _isProcessing ? null : _submitPayment,
+                onPressed: (_isProcessing || _amount == null || _amount! <= 0) ? null : _submitPayment,
                 child: _isProcessing
                     ? const CircularProgressIndicator(color: Colors.white)
                     : Text(AppStrings.t(context, 'pay.submit')),

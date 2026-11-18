@@ -236,6 +236,7 @@ class DiscoveryProvider extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>?> fetchVendorDetail(String slug) async {
+    _selectedVendor = null; // S4-34: never show the previous vendor.
     _isLoading = true; notifyListeners();
     try {
       final response = await _api.getPublic('public/vendors/$slug');
@@ -371,6 +372,7 @@ class DiscoveryProvider extends ChangeNotifier {
   /// Queries properties with date availability, capacity, pricing, and ratings
   Future<void> searchMarketplace({
     String? city,
+    String? query,
     String? vertical,
     String? checkIn,
     String? checkOut,
@@ -409,6 +411,7 @@ class DiscoveryProvider extends ChangeNotifier {
       if (minPrice != null && minPrice > 0) qParams['min_price'] = minPrice.toString();
       if (maxPrice != null && maxPrice > 0) qParams['max_price'] = maxPrice.toString();
       if (sort != null && sort.isNotEmpty) qParams['sort'] = sort;
+      if (query != null && query.trim().isNotEmpty) qParams['search'] = query.trim();
 
       final qs = qParams.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
       cacheKey = qs;
@@ -687,22 +690,22 @@ class DiscoveryProvider extends ChangeNotifier {
       fetchWishlist();
       notifyListeners();
       return isSaved;
-    } catch (_) {
-      return false;
+    } catch (e) {
+      // S4-29: the caller must show "Could not save — try again" and
+      // leave local state alone; returning false would lie about it.
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
   /// Phase 4: Fetch verified reviews for an outlet or hotel (GET /api/public/outlets/{id}/reviews)
+  /// S4-30: throws on failure — the caller shows an error state with Retry
+  /// instead of silently pretending there are no reviews.
   Future<Map<String, dynamic>> fetchOutletReviews(int propertyId) async {
-    try {
-      final res = await _api.getPublic('public/outlets/$propertyId/reviews');
-      if (res is Map) {
-        return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
-      }
-      return {'summary': {'total': 0, 'average': 0}, 'reviews': []};
-    } catch (_) {
-      return {'summary': {'total': 0, 'average': 0}, 'reviews': []};
+    final res = await _api.getPublic('public/outlets/$propertyId/reviews');
+    if (res is Map) {
+      return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
     }
+    throw Exception('Failed to load reviews.');
   }
 
   /// Phase 4: Submit a verified guest review (POST /api/v1/user/hotels/{id}/review)
@@ -729,29 +732,42 @@ class DiscoveryProvider extends ChangeNotifier {
   }
 
   /// Phase 5: Fetch restaurant menu (GET /api/public/restaurants/{outletId}/menu)
+  /// S4-30: throws on failure so the caller can show an error state.
   Future<Map<String, dynamic>> fetchRestaurantMenu(int outletId) async {
-    try {
-      final res = await _api.getPublic('public/restaurants/$outletId/menu');
-      if (res is Map) {
-        return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
-      }
-      return {'categories': [], 'items': []};
-    } catch (_) {
-      return {'categories': [], 'items': []};
+    final res = await _api.getPublic('public/restaurants/$outletId/menu');
+    if (res is Map) {
+      return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
     }
+    throw Exception('Failed to load menu.');
   }
 
   /// Phase 5: Fetch bar menu (GET /api/public/bars/{outletId}/menu)
   Future<Map<String, dynamic>> fetchBarMenu(int outletId) async {
-    try {
-      final res = await _api.getPublic('public/bars/$outletId/menu');
-      if (res is Map) {
-        return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
-      }
-      return {'categories': [], 'items': []};
-    } catch (_) {
-      return {'categories': [], 'items': []};
+    final res = await _api.getPublic('public/bars/$outletId/menu');
+    if (res is Map) {
+      return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
     }
+    throw Exception('Failed to load menu.');
+  }
+
+  /// S4-24: outlet time slots for a date
+  /// (GET /api/public/restaurants|bars/{outletId}/slots?date=YYYY-MM-DD&type=restaurant|bar).
+  /// Returns the slot list; an empty list means the venue has not
+  /// configured slots (the caller must say so, not invent times).
+  Future<List<Map<String, dynamic>>> fetchOutletSlots({
+    required int outletId,
+    required String date,
+    required String type,
+  }) async {
+    final res = await _api.getPublic(
+      'public/${type == 'bar' ? 'bars' : 'restaurants'}/$outletId/slots?date=$date&type=$type',
+    );
+    if (res is Map) {
+      final data = res['data'] is Map ? res['data'] as Map : res;
+      final raw = data['slots'];
+      if (raw is List) return List<Map<String, dynamic>>.from(raw);
+    }
+    return [];
   }
 
   /// Phase 5: Book a dining or bar table (POST /api/v1/user/dining/{outletId}/table-reservations)
@@ -765,6 +781,9 @@ class DiscoveryProvider extends ChangeNotifier {
     String? guestEmail,
     String? specialRequests,
     String reservationType = 'restaurant',
+    int? outletSlotId,
+    String? dateOfBirth,
+    bool? ageConfirmed,
   }) async {
     final body = {
       'guest_name': guestName,
@@ -775,6 +794,9 @@ class DiscoveryProvider extends ChangeNotifier {
       'time_slot': timeSlot,
       if (specialRequests != null && specialRequests.isNotEmpty) 'special_requests': specialRequests,
       'reservation_type': reservationType,
+      if (outletSlotId != null) 'outlet_slot_id': outletSlotId,
+      if (dateOfBirth != null && dateOfBirth.isNotEmpty) 'date_of_birth': dateOfBirth,
+      if (ageConfirmed != null) 'age_confirmed': ageConfirmed,
     };
     final res = await _api.postRaw('/api/v1/user/dining/$outletId/table-reservations', body);
     if (res is Map) {
@@ -806,6 +828,54 @@ class DiscoveryProvider extends ChangeNotifier {
       return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
     }
     throw Exception('Failed to place food order.');
+  }
+
+  Future<Map<String, dynamic>> placeBarOrder({
+    required int outletId,
+    required List<Map<String, dynamic>> items,
+    required String guestName,
+    required String guestMobile,
+    String mode = 'dine_in',
+    int? tableId,
+    String? roomNo,
+    String? dateOfBirth,
+    bool? ageConfirmed,
+  }) async {
+    final body = {
+      'items': items,
+      'guest_name': guestName,
+      'guest_mobile': guestMobile,
+      'mode': mode,
+      if (tableId != null) 'table_id': tableId,
+      if (roomNo != null && roomNo.isNotEmpty) 'room_no': roomNo,
+      if (dateOfBirth != null && dateOfBirth.isNotEmpty) 'date_of_birth': dateOfBirth,
+      if (ageConfirmed != null) 'age_confirmed': ageConfirmed,
+    };
+    final res = await _api.postRaw('/api/v1/user/bars/$outletId/orders', body);
+    if (res is Map) {
+      return Map<String, dynamic>.from(res['data'] is Map ? res['data'] : res);
+    }
+    throw Exception('Failed to place bar order.');
+  }
+
+  static const _kSavedOfferCode = 'saved_offer_code';
+
+  /// S4-18: the code a guest saved from an offer deep link, prefilled at
+  /// checkout. SharedPreferences so it survives the search flow.
+  Future<void> saveOfferCode(String code) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kSavedOfferCode, code.trim());
+  }
+
+  Future<String?> loadSavedOfferCode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final code = prefs.getString(_kSavedOfferCode);
+    return code != null && code.trim().isNotEmpty ? code.trim() : null;
+  }
+
+  Future<void> clearSavedOfferCode() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_kSavedOfferCode);
   }
 
   void clearSelection() {
