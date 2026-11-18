@@ -7,7 +7,7 @@ use App\Models\Room;
 use App\Models\HousekeepingTask;
 use App\Models\HousekeepingTaskChecklist;
 use App\Models\Restaurant\RestaurantTable;
-use App\Models\RestaurantOrder;
+use App\Models\Restaurant\RestaurantOrder;
 use App\Models\Restaurant\RestaurantCategory;
 use App\Models\Restaurant\RestaurantItem;
 use App\Models\BarOrder;
