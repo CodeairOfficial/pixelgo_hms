@@ -220,7 +220,7 @@ return new class extends Migration
             Schema::create('resort_package_activities', function (Blueprint $table) {
                 $table->unsignedBigInteger('resort_package_id');
                 $table->unsignedBigInteger('resort_activity_id');
-                $table->unique(['resort_package_id', 'resort_activity_id']);
+                $table->unique(['resort_package_id', 'resort_activity_id'], 'rpa_pkg_act_unique');
                 $table->foreign('resort_package_id')->references('id')->on('resort_packages')->cascadeOnDelete();
                 $table->foreign('resort_activity_id')->references('id')->on('resort_activities')->cascadeOnDelete();
             });
