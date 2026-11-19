@@ -61,7 +61,7 @@
 
 
                 @if(false)
-                @can(['owner.hotel.setting.index', 'owner.hotel.setting.payment.systems', 'owner.hotel.room.type.all', 'owner.hotel.room.all', 'owner.hotel.extra_services.all'])
+                @can(['owner.hotel.setting.index', 'owner.hotel.room.type.all', 'owner.hotel.room.all', 'owner.hotel.extra_services.all'])
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.hotel*', 3) }}" href="javascript:void(0)">
                             <i class="menu-icon las la-city"></i>
