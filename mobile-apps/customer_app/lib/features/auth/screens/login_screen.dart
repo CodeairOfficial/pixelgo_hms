@@ -124,7 +124,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? null
                       : () async {
                           try {
-                            final account = await GoogleSignIn().signIn();
+                            final googleSignIn = GoogleSignIn(
+                              serverClientId: '459057773742-gikg7o7vq0rm3vafb8a8mr59cs86c3d2.apps.googleusercontent.com',
+                              scopes: ['email', 'profile'],
+                            );
+                            final account = await googleSignIn.signIn();
                             if (account == null) return; // user cancelled
                             final authn = await account.authentication;
                             final idToken = authn.idToken;
@@ -148,8 +152,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             }
                           } catch (e) {
                             if (mounted) {
+                              final msg = e.toString().contains('ApiException: 10')
+                                  ? 'Google Sign-In configuration error (ApiException: 10). Please ensure SHA-1 certificate fingerprint is registered in Firebase Console.'
+                                  : 'Google sign-in failed: ${e.toString().replaceFirst('Exception: ', '')}';
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Google sign-in failed: ${e.toString().replaceFirst('Exception: ', '')}')),
+                                SnackBar(content: Text(msg)),
                               );
                             }
                           }
