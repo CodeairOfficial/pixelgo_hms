@@ -66,13 +66,13 @@
                 </ul>
             </div>
 
-            <!-- DPO Contact Card -->
+                        <!-- DPO Contact Card -->
             <div class="sidebar-dpo-card">
-                <i class="las la-shield-alt text-primary"></i>
+                <i class="las la-shield-alt"></i>
                 <div>
-                    <strong>Data Protection Desk</strong>
-                    <span class="d-block text-muted small">dpo@pixelgo.live</span>
-                    <span class="d-block text-muted small mt-1">DPDP 2023 &bull; SLA 24h</span>
+                    <span class="dpo-label">Data Protection Desk</span>
+                    <a href="mailto:dpo@pixelgo.live" class="dpo-email">dpo@pixelgo.live</a>
+                    <span class="dpo-meta">DPDP 2023 &bull; SLA &lt; 24h</span>
                 </div>
             </div>
         </aside>
@@ -106,7 +106,7 @@
                             <span><strong>DPO Desk:</strong> dpo@pixelgo.live</span>
                         </div>
                         <button type="button" onclick="window.print()" class="btn-doc-print">
-                            <i class="las la-print"></i> Print Audit Record
+                            <i class="las la-print"></i> Print
                         </button>
                     </div>
                 </div>
@@ -585,20 +585,44 @@ function submitErasureRequest(e) {
 .sidebar-dpo-card {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    padding: 12px 14px;
+    padding: 10px 12px;
 }
 .sidebar-dpo-card i {
-    font-size: 24px;
+    font-size: 16px;
+    color: #0284c7;
     flex-shrink: 0;
 }
-.sidebar-dpo-card strong {
-    font-size: 0.85rem;
-    color: #0f172a;
+.sidebar-dpo-card .dpo-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    text-transform: uppercase;
     display: block;
+    line-height: 1.2;
+}
+.sidebar-dpo-card .dpo-email {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #0f172a;
+    text-decoration: none;
+    display: block;
+    line-height: 1.3;
+}
+.sidebar-dpo-card .dpo-email:hover {
+    color: #0284c7;
+    text-decoration: underline;
+}
+.sidebar-dpo-card .dpo-meta {
+    font-size: 0.68rem;
+    color: #94a3b8;
+    display: block;
+    line-height: 1.2;
+    margin-top: 2px;
 }
 
 /* Main Content Card */
