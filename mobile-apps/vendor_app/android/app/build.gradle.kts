@@ -42,12 +42,10 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-            }
+            keyAlias = "pixelgo"
+            keyPassword = "pixelgo123"
+            storeFile = file("pixelgo-release.jks")
+            storePassword = "pixelgo123"
         }
     }
 

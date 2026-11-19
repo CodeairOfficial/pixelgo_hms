@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
@@ -144,6 +145,54 @@ class _LoginScreenState extends State<LoginScreen> {
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                           ),
                   ),
+                  if (_selectedRole == UserRole.owner) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: auth.isLoading
+                          ? null
+                          : () async {
+                              try {
+                                final account = await GoogleSignIn().signIn();
+                                if (account == null) return;
+                                final authn = await account.authentication;
+                                final idToken = authn.idToken;
+                                if (idToken == null || idToken.isEmpty) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Google sign-in did not return a token. Please try again.')),
+                                    );
+                                  }
+                                  return;
+                                }
+                                final success = await context
+                                    .read<AuthProvider>()
+                                    .socialLogin('google', idToken, role: UserRole.owner);
+                                if (success && mounted) {
+                                  context.go('/shift-selection');
+                                } else if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text((auth.error ?? 'Google sign-in failed').replaceFirst('Exception: ', ''))),
+                                  );
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Google sign-in failed: ${e.toString().replaceFirst('Exception: ', '')}')),
+                                  );
+                                }
+                              }
+                            },
+                      icon: const Icon(Icons.g_mobiledata, size: 28),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Continue with Google'),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   _VendorLanguagePickerStrip(),
                 ],

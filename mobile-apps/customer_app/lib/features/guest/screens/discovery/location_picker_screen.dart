@@ -17,6 +17,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   final _searchController = TextEditingController();
   List<Map<String, dynamic>> _searchResults = [];
   Timer? _debounce;
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -35,15 +36,23 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
   void _onSearchChanged(String query) {
     _debounce?.cancel();
-    if (query.trim().length < 2) {
-      setState(() => _searchResults = []);
+    final q = query.trim();
+    if (q.length < 2) {
+      setState(() {
+        _isSearching = false;
+        _searchResults = [];
+      });
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
+    setState(() => _isSearching = true);
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
       final provider = context.read<DiscoveryProvider>();
-      final results = await provider.searchCities(query.trim());
+      final results = await provider.searchCities(q);
       if (!mounted) return;
-      setState(() => _searchResults = results);
+      setState(() {
+        _isSearching = false;
+        _searchResults = results;
+      });
     });
   }
 
@@ -201,16 +210,45 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   }
 
   Widget _buildSearchResultsList(ThemeData theme) {
-    if (_searchResults.isEmpty) {
+    if (_isSearching) {
       return const SliverFillRemaining(
         child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    final query = _searchController.text.trim();
+
+    if (_searchResults.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.location_city, size: 48, color: MistralColors.muted),
-              SizedBox(height: 12),
-              Text('No cities found',
-                  style: TextStyle(color: MistralColors.muted)),
+              Card(
+                elevation: 0,
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.3)),
+                ),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: theme.colorScheme.primary,
+                    child: const Icon(Icons.check, color: Colors.white, size: 20),
+                  ),
+                  title: Text('Use "$query"', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text('Search all venues & hotels in $query'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => _selectCity(query),
+                ),
+              ),
+              const SizedBox(height: 32),
+              const Icon(Icons.location_city, size: 48, color: MistralColors.muted),
+              const SizedBox(height: 12),
+              Text('No matching pre-indexed cities for "$query"',
+                  style: const TextStyle(color: MistralColors.muted)),
             ],
           ),
         ),

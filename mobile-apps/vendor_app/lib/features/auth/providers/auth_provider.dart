@@ -123,6 +123,39 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> socialLogin(String provider, String token, {UserRole role = UserRole.owner}) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final response = await _api.postRaw('/api/social-login', {
+        'provider': provider,
+        'token': token,
+        'user_type': role.name,
+      });
+
+      final accessToken = response['access_token'] ?? response['token'];
+      if (accessToken != null) {
+        await _storage.write(key: 'auth_token', value: accessToken);
+        await _storage.write(key: 'user_role', value: role.name);
+        // ignore: discarded_futures
+        NotificationService().syncTokenNow();
+        _isAuthenticated = true;
+        _role = role;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> registerGuest(String firstName, String lastName, String email, String password) async {
     _isLoading = true;
     _error = null;

@@ -114,7 +114,7 @@ class VendorDiscoveryController extends Controller
                     'components' => 'country:in',
                     'key' => $apiKey,
                 ]);
-                $resp = \Illuminate\Support\Facades\Http::timeout(5)->get($googleUrl);
+                $resp = \Illuminate\Support\Facades\Http::timeout(3)->get($googleUrl);
                 if ($resp->successful()) {
                     $json = $resp->json();
                     if (!empty($json['predictions'])) {
@@ -151,7 +151,101 @@ class VendorDiscoveryController extends Controller
             }
         }
 
-        $combined = array_merge($dbCities, $googleResults);
+        // 3. Photon (OpenStreetMap) Fallback if Google returns 0 or fails/billing-restricted
+        $geoResults = [];
+        if (empty($googleResults)) {
+            try {
+                $photonUrl = 'https://photon.komoot.io/api/?' . http_build_query([
+                    'q' => $query,
+                    'limit' => 6,
+                ]);
+                $photonResp = \Illuminate\Support\Facades\Http::timeout(3)
+                    ->withHeaders(['User-Agent' => 'PixelGo-HMS/5.1.0'])
+                    ->get($photonUrl);
+
+                if ($photonResp->successful()) {
+                    $features = $photonResp->json('features') ?? [];
+                    foreach ($features as $f) {
+                        $props = $f['properties'] ?? [];
+                        $name = $props['name'] ?? null;
+                        if (!$name || in_array(strtolower($name), $matchedNames)) continue;
+
+                        $matchedNames[] = strtolower($name);
+                        $state = $props['state'] ?? '';
+                        $country = $props['country'] ?? 'India';
+                        $coords = $f['geometry']['coordinates'] ?? [null, null];
+
+                        $geoResults[] = [
+                            'city' => $name,
+                            'name' => $name,
+                            'state' => $state,
+                            'country' => $country,
+                            'label' => $name . ($state ? ', ' . $state : '') . ', ' . $country,
+                            'vendor_count' => 0,
+                            'latitude' => isset($coords[1]) ? (float) $coords[1] : null,
+                            'longitude' => isset($coords[0]) ? (float) $coords[0] : null,
+                            'is_local' => false,
+                        ];
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Photon fallback error: ' . $e->getMessage());
+            }
+        }
+
+        // 4. Built-in Indian Cities Directory (Guarantees Indore, Bhopal, etc. are ALWAYS found)
+        $directoryMatches = [];
+        $indianCities = [
+            ['city' => 'Indore', 'state' => 'Madhya Pradesh', 'lat' => 22.7196, 'lng' => 75.8577],
+            ['city' => 'Bhopal', 'state' => 'Madhya Pradesh', 'lat' => 23.2599, 'lng' => 77.4126],
+            ['city' => 'Ujjain', 'state' => 'Madhya Pradesh', 'lat' => 23.1765, 'lng' => 75.7885],
+            ['city' => 'Jabalpur', 'state' => 'Madhya Pradesh', 'lat' => 23.1815, 'lng' => 79.9864],
+            ['city' => 'Gwalior', 'state' => 'Madhya Pradesh', 'lat' => 26.2183, 'lng' => 78.1828],
+            ['city' => 'Mumbai', 'state' => 'Maharashtra', 'lat' => 19.0760, 'lng' => 72.8777],
+            ['city' => 'Pune', 'state' => 'Maharashtra', 'lat' => 18.5204, 'lng' => 73.8567],
+            ['city' => 'Nagpur', 'state' => 'Maharashtra', 'lat' => 21.1458, 'lng' => 79.0882],
+            ['city' => 'Nashik', 'state' => 'Maharashtra', 'lat' => 19.9975, 'lng' => 73.7898],
+            ['city' => 'Delhi', 'state' => 'Delhi', 'lat' => 28.7041, 'lng' => 77.1025],
+            ['city' => 'New Delhi', 'state' => 'Delhi', 'lat' => 28.6139, 'lng' => 77.2090],
+            ['city' => 'Bengaluru', 'state' => 'Karnataka', 'lat' => 12.9716, 'lng' => 77.5946],
+            ['city' => 'Hyderabad', 'state' => 'Telangana', 'lat' => 17.3850, 'lng' => 78.4867],
+            ['city' => 'Ahmedabad', 'state' => 'Gujarat', 'lat' => 23.0225, 'lng' => 72.5714],
+            ['city' => 'Surat', 'state' => 'Gujarat', 'lat' => 21.1702, 'lng' => 72.8311],
+            ['city' => 'Chennai', 'state' => 'Tamil Nadu', 'lat' => 13.0827, 'lng' => 80.2707],
+            ['city' => 'Kolkata', 'state' => 'West Bengal', 'lat' => 22.5726, 'lng' => 88.3639],
+            ['city' => 'Jaipur', 'state' => 'Rajasthan', 'lat' => 26.9124, 'lng' => 75.7873],
+            ['city' => 'Udaipur', 'state' => 'Rajasthan', 'lat' => 24.5854, 'lng' => 73.7125],
+            ['city' => 'Lucknow', 'state' => 'Uttar Pradesh', 'lat' => 26.8467, 'lng' => 80.9462],
+            ['city' => 'Kanpur', 'state' => 'Uttar Pradesh', 'lat' => 26.4499, 'lng' => 80.3319],
+            ['city' => 'Varanasi', 'state' => 'Uttar Pradesh', 'lat' => 25.3176, 'lng' => 82.9739],
+            ['city' => 'Agra', 'state' => 'Uttar Pradesh', 'lat' => 27.1767, 'lng' => 78.0081],
+            ['city' => 'Chandigarh', 'state' => 'Chandigarh', 'lat' => 30.7333, 'lng' => 76.7794],
+            ['city' => 'Goa', 'state' => 'Goa', 'lat' => 15.2993, 'lng' => 74.1240],
+            ['city' => 'Kochi', 'state' => 'Kerala', 'lat' => 9.9312, 'lng' => 76.2673],
+            ['city' => 'Patna', 'state' => 'Bihar', 'lat' => 25.5941, 'lng' => 85.1376],
+        ];
+
+        $qLower = strtolower($query);
+        foreach ($indianCities as $c) {
+            if (str_contains(strtolower($c['city']), $qLower) || str_contains(strtolower($c['state']), $qLower)) {
+                if (!in_array(strtolower($c['city']), $matchedNames)) {
+                    $matchedNames[] = strtolower($c['city']);
+                    $directoryMatches[] = [
+                        'city' => $c['city'],
+                        'name' => $c['city'],
+                        'state' => $c['state'],
+                        'country' => 'India',
+                        'label' => $c['city'] . ', ' . $c['state'] . ', India',
+                        'vendor_count' => 0,
+                        'latitude' => $c['lat'],
+                        'longitude' => $c['lng'],
+                        'is_local' => false,
+                    ];
+                }
+            }
+        }
+
+        $combined = array_merge($dbCities, $googleResults, $geoResults, $directoryMatches);
         return response()->json(['status' => 'success', 'data' => $combined]);
     }
 
@@ -167,13 +261,14 @@ class VendorDiscoveryController extends Controller
         $apiKey = gs('google_maps_api_key');
         $resolved = null;
 
+        // 1. Google Reverse Geocode
         if ($apiKey) {
             try {
                 $geoUrl = 'https://maps.googleapis.com/maps/api/geocode/json?' . http_build_query([
                     'latlng' => "{$lat},{$lng}",
                     'key' => $apiKey,
                 ]);
-                $resp = \Illuminate\Support\Facades\Http::timeout(5)->get($geoUrl);
+                $resp = \Illuminate\Support\Facades\Http::timeout(3)->get($geoUrl);
                 if ($resp->successful()) {
                     $json = $resp->json();
                     if (!empty($json['results'])) {
@@ -218,7 +313,39 @@ class VendorDiscoveryController extends Controller
             }
         }
 
-        // Database nearest outlet fallback if Google Geocoding did not resolve
+        // 2. OpenStreetMap Nominatim Fallback (Free, Global, Highly accurate)
+        if (!$resolved) {
+            try {
+                $nomUrl = "https://nominatim.openstreetmap.org/reverse?lat={$lat}&lon={$lng}&format=json";
+                $nomResp = \Illuminate\Support\Facades\Http::timeout(4)
+                    ->withHeaders(['User-Agent' => 'PixelGo-HMS/5.1.0 (contact@pixelgo.live)'])
+                    ->get($nomUrl);
+
+                if ($nomResp->successful()) {
+                    $nomData = $nomResp->json();
+                    $addr = $nomData['address'] ?? [];
+                    $city = $addr['city'] ?? $addr['town'] ?? $addr['city_district'] ?? $addr['county'] ?? $addr['state_district'] ?? null;
+                    $state = $addr['state'] ?? '';
+                    $country = $addr['country'] ?? 'India';
+
+                    if ($city) {
+                        $resolved = [
+                            'city' => $city,
+                            'name' => $city,
+                            'state' => $state,
+                            'country' => $country,
+                            'formatted_address' => $nomData['display_name'] ?? ($city . ', ' . $state),
+                            'latitude' => (float) $lat,
+                            'longitude' => (float) $lng,
+                        ];
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Nominatim Reverse Geocode error: ' . $e->getMessage());
+            }
+        }
+
+        // 3. Database nearest outlet fallback if geocoding did not resolve
         if (!$resolved) {
             $nearest = BusinessOutlet::where('is_active', true)
                 ->whereNotNull('city')

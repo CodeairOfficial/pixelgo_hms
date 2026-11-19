@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_core/core/config/app_config.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -205,6 +206,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             fit: BoxFit.scaleDown,
                             child: Text(AppStrings.t(context, 'auth.register').toUpperCase()),
                           ),
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: auth.isLoading
+                        ? null
+                        : () async {
+                            try {
+                              final account = await GoogleSignIn().signIn();
+                              if (account == null) return;
+                              final authn = await account.authentication;
+                              final idToken = authn.idToken;
+                              if (idToken == null || idToken.isEmpty) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Google sign-in did not return a token. Please try again.')),
+                                  );
+                                }
+                                return;
+                              }
+                              final success = await context
+                                  .read<AuthProvider>()
+                                  .socialLogin('google', idToken);
+                              if (success && mounted) {
+                                context.go('/guest/dashboard');
+                              } else if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text((auth.error ?? 'Google sign-up failed').replaceFirst('Exception: ', ''))),
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Google sign-up failed: ${e.toString().replaceFirst('Exception: ', '')}')),
+                                );
+                              }
+                            }
+                          },
+                    icon: const Icon(Icons.g_mobiledata, size: 28),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Continue with Google'),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 50),
+                    ),
                   ),
                   const SizedBox(height: 24),
                   const Divider(),

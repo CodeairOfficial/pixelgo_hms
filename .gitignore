@@ -44,3 +44,6 @@ gif.zip
 !core/public/**/*.js
 !core/resources/**/*.js
 !assets/**/*.js
+*.jks
+*.keystore
+*key.properties

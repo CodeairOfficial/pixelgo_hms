@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/marketplace_analytics.dart';
 import 'package:shared_core/core/services/offline_cache_service.dart';
@@ -192,26 +193,168 @@ class DiscoveryProvider extends ChangeNotifier {
     _isLoading = false; notifyListeners();
   }
 
+  static const List<Map<String, dynamic>> _kIndianCities = [
+    {'city': 'Indore', 'state': 'Madhya Pradesh', 'country': 'India', 'latitude': 22.7196, 'longitude': 75.8577},
+    {'city': 'Bhopal', 'state': 'Madhya Pradesh', 'country': 'India', 'latitude': 23.2599, 'longitude': 77.4126},
+    {'city': 'Ujjain', 'state': 'Madhya Pradesh', 'country': 'India', 'latitude': 23.1765, 'longitude': 75.7885},
+    {'city': 'Jabalpur', 'state': 'Madhya Pradesh', 'country': 'India', 'latitude': 23.1815, 'longitude': 79.9864},
+    {'city': 'Gwalior', 'state': 'Madhya Pradesh', 'country': 'India', 'latitude': 26.2183, 'longitude': 78.1828},
+    {'city': 'Mumbai', 'state': 'Maharashtra', 'country': 'India', 'latitude': 19.0760, 'longitude': 72.8777},
+    {'city': 'Pune', 'state': 'Maharashtra', 'country': 'India', 'latitude': 18.5204, 'longitude': 73.8567},
+    {'city': 'Nagpur', 'state': 'Maharashtra', 'country': 'India', 'latitude': 21.1458, 'longitude': 79.0882},
+    {'city': 'Nashik', 'state': 'Maharashtra', 'country': 'India', 'latitude': 19.9975, 'longitude': 73.7898},
+    {'city': 'Delhi', 'state': 'Delhi', 'country': 'India', 'latitude': 28.7041, 'longitude': 77.1025},
+    {'city': 'New Delhi', 'state': 'Delhi', 'country': 'India', 'latitude': 28.6139, 'longitude': 77.2090},
+    {'city': 'Bengaluru', 'state': 'Karnataka', 'country': 'India', 'latitude': 12.9716, 'longitude': 77.5946},
+    {'city': 'Hyderabad', 'state': 'Telangana', 'country': 'India', 'latitude': 17.3850, 'longitude': 78.4867},
+    {'city': 'Ahmedabad', 'state': 'Gujarat', 'country': 'India', 'latitude': 23.0225, 'longitude': 72.5714},
+    {'city': 'Surat', 'state': 'Gujarat', 'country': 'India', 'latitude': 21.1702, 'longitude': 72.8311},
+    {'city': 'Chennai', 'state': 'Tamil Nadu', 'country': 'India', 'latitude': 13.0827, 'longitude': 80.2707},
+    {'city': 'Kolkata', 'state': 'West Bengal', 'country': 'India', 'latitude': 22.5726, 'longitude': 88.3639},
+    {'city': 'Jaipur', 'state': 'Rajasthan', 'country': 'India', 'latitude': 26.9124, 'longitude': 75.7873},
+    {'city': 'Udaipur', 'state': 'Rajasthan', 'country': 'India', 'latitude': 24.5854, 'longitude': 73.7125},
+    {'city': 'Lucknow', 'state': 'Uttar Pradesh', 'country': 'India', 'latitude': 26.8467, 'longitude': 80.9462},
+    {'city': 'Kanpur', 'state': 'Uttar Pradesh', 'country': 'India', 'latitude': 26.4499, 'longitude': 80.3319},
+    {'city': 'Varanasi', 'state': 'Uttar Pradesh', 'country': 'India', 'latitude': 25.3176, 'longitude': 82.9739},
+    {'city': 'Agra', 'state': 'Uttar Pradesh', 'country': 'India', 'latitude': 27.1767, 'longitude': 78.0081},
+    {'city': 'Chandigarh', 'state': 'Chandigarh', 'country': 'India', 'latitude': 30.7333, 'longitude': 76.7794},
+    {'city': 'Goa', 'state': 'Goa', 'country': 'India', 'latitude': 15.2993, 'longitude': 74.1240},
+    {'city': 'Kochi', 'state': 'Kerala', 'country': 'India', 'latitude': 9.9312, 'longitude': 76.2673},
+    {'city': 'Patna', 'state': 'Bihar', 'country': 'India', 'latitude': 25.5941, 'longitude': 85.1376},
+  ];
+
   Future<List<Map<String, dynamic>>> searchCities(String query) async {
-    if (query.length < 2) return [];
+    final q = query.trim();
+    if (q.length < 2) return [];
+
+    final List<Map<String, dynamic>> results = [];
+    final Set<String> seen = {};
+
+    // 1. Query Backend API
     try {
-      final response = await _api.getPublic('public/cities/search?q=${Uri.encodeComponent(query)}');
-      return _asList(response);
-    } catch (e) {
-      return [];
+      final response = await _api.getPublic('public/cities/search?q=${Uri.encodeComponent(q)}');
+      final list = _asList(response);
+      for (final item in list) {
+        final name = (item['city'] ?? item['name'] ?? '').toString();
+        if (name.isNotEmpty && seen.add(name.toLowerCase())) {
+          results.add(Map<String, dynamic>.from(item));
+        }
+      }
+    } catch (_) {}
+
+    // 2. Query Photon Geocoding API if backend returned few or empty
+    if (results.length < 3) {
+      try {
+        final url = Uri.parse('https://photon.komoot.io/api/?q=${Uri.encodeComponent(q)}&limit=6');
+        final resp = await http.get(url, headers: {'User-Agent': 'PixelGo-HMS/5.1.0'}).timeout(const Duration(seconds: 3));
+        if (resp.statusCode == 200) {
+          final data = jsonDecode(resp.body);
+          final features = data['features'] as List? ?? [];
+          for (final f in features) {
+            final props = f['properties'] as Map? ?? {};
+            final name = props['name']?.toString() ?? '';
+            if (name.isEmpty || !seen.add(name.toLowerCase())) continue;
+            final state = props['state']?.toString() ?? '';
+            final country = props['country']?.toString() ?? 'India';
+            final coords = f['geometry']?['coordinates'] as List?;
+            results.add({
+              'city': name,
+              'name': name,
+              'state': state,
+              'country': country,
+              'label': '$name${state.isNotEmpty ? ', $state' : ''}, $country',
+              'vendor_count': 0,
+              'latitude': coords != null && coords.length > 1 ? coords[1] : null,
+              'longitude': coords != null && coords.isNotEmpty ? coords[0] : null,
+              'is_local': false,
+            });
+          }
+        }
+      } catch (_) {}
     }
+
+    // 3. Match against built-in Indian cities dataset
+    final qLower = q.toLowerCase();
+    for (final c in _kIndianCities) {
+      final city = c['city'].toString();
+      final state = c['state'].toString();
+      if ((city.toLowerCase().contains(qLower) || state.toLowerCase().contains(qLower)) &&
+          seen.add(city.toLowerCase())) {
+        results.add({
+          'city': city,
+          'name': city,
+          'state': state,
+          'country': 'India',
+          'label': '$city, $state, India',
+          'vendor_count': 0,
+          'latitude': c['latitude'],
+          'longitude': c['longitude'],
+          'is_local': false,
+        });
+      }
+    }
+
+    return results;
   }
 
   Future<Map<String, dynamic>?> reverseGeocode(double lat, double lng) async {
+    // 1. Try backend
     try {
       final response = await _api.getPublic('public/places/reverse-geocode?lat=$lat&lng=$lng');
       if (response is Map && response['status'] == 'success' && response['data'] is Map) {
         return Map<String, dynamic>.from(response['data'] as Map);
       }
-      return null;
-    } catch (_) {
-      return null;
+    } catch (_) {}
+
+    // 2. Direct OpenStreetMap Nominatim fallback
+    try {
+      final url = Uri.parse('https://nominatim.openstreetmap.org/reverse?lat=$lat&lon=$lng&format=json');
+      final resp = await http.get(url, headers: {'User-Agent': 'PixelGo-HMS/5.1.0 (contact@pixelgo.live)'}).timeout(const Duration(seconds: 4));
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        final addr = data['address'] as Map? ?? {};
+        final city = addr['city'] ?? addr['town'] ?? addr['city_district'] ?? addr['county'] ?? addr['state_district'];
+        final state = addr['state']?.toString() ?? '';
+        final country = addr['country']?.toString() ?? 'India';
+        if (city != null && city.toString().isNotEmpty) {
+          return {
+            'city': city.toString(),
+            'name': city.toString(),
+            'state': state,
+            'country': country,
+            'formatted_address': data['display_name'] ?? '$city, $state',
+            'latitude': lat,
+            'longitude': lng,
+          };
+        }
+      }
+    } catch (_) {}
+
+    // 3. Distance match to built-in Indian cities
+    Map<String, dynamic>? closest;
+    double minDistance = double.infinity;
+    for (final c in _kIndianCities) {
+      final cLat = (c['latitude'] as num).toDouble();
+      final cLng = (c['longitude'] as num).toDouble();
+      final d = math.sqrt(math.pow(cLat - lat, 2) + math.pow(cLng - lng, 2));
+      if (d < minDistance) {
+        minDistance = d;
+        closest = c;
+      }
     }
+    if (closest != null && minDistance < 1.0) {
+      return {
+        'city': closest['city'],
+        'name': closest['city'],
+        'state': closest['state'],
+        'country': closest['country'],
+        'formatted_address': '${closest['city']}, ${closest['state']}, India',
+        'latitude': lat,
+        'longitude': lng,
+      };
+    }
+
+    return null;
   }
 
   void setCity(String city) {
