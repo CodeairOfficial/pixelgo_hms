@@ -26,20 +26,27 @@ class AdminController extends Controller
 
     public function switchMode(Request $request)
     {
-        if ($request->isMethod('get')) {
-            $app = $request->query('app');
-            if ($app) {
-                session(['active_admin_app' => strtolower($app)]);
-            }
-            return redirect()->route('admin.dashboard', ['app' => 1]);
+        $app = strtolower($request->query('app', $request->input('app', 'dashboard')));
+        session(['active_admin_app' => $app]);
+
+        if ($request->isMethod('post') && !$request->has('redirect')) {
+            return response()->json(['status' => 'success', 'message' => 'Switched successfully']);
         }
 
-        $request->validate([
-            'app' => 'required|string'
-        ]);
-
-        session(['active_admin_app' => strtolower($request->app)]);
-        return response()->json(['status' => 'success', 'message' => 'Switched successfully']);
+        switch ($app) {
+            case 'users':
+                return redirect()->route('admin.owners.all');
+            case 'finance':
+                return redirect()->route('admin.deposit.list');
+            case 'settings':
+                return redirect()->route('admin.setting.system');
+            case 'support':
+                return redirect()->route('admin.contact.submissions.index');
+            case 'all':
+            case 'dashboard':
+            default:
+                return redirect()->route('admin.dashboard', ['app' => 1]);
+        }
     }
 
     public function dashboard(Request $request)

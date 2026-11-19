@@ -1,16 +1,27 @@
 @php
     $sideBarLinks = json_decode($sidenav, true);
     
-    $activeApp = session('active_admin_app', 'dashboard');
+    $activeApp = session('active_admin_app', 'all');
     $appMap = [
         'dashboard' => ['dashboard', 'gst_reports'],
         'users' => ['manage_users', 'manage_hotels', 'vendor_requests', 'manage_resellers'],
         'finance' => ['deposits', 'withdrawals', 'plans_group'],
-        'settings' => ['system_setting', 'cloudflare_settings', 'hotel_attributes', 'manage_locations', 'custom_domains', 'ads'],
-        'support' => ['support_ticket', 'contact_submissions', 'demo_requests', 'reports', 'report_and_request', 'extra']
+        'settings' => ['system_setting', 'cloudflare_settings', 'hotel_attributes', 'manage_locations', 'custom_domains', 'ads', 'blog_posts'],
+        'support' => ['support_ticket', 'contact_submissions', 'demo_requests', 'newsletter_subscribers', 'reports', 'report_and_request', 'extra'],
+        'all' => array_keys($sideBarLinks),
     ];
-    $allowedKeys = $appMap[$activeApp] ?? $appMap['dashboard'];
+    $allowedKeys = $appMap[$activeApp] ?? array_keys($sideBarLinks);
     
+    // Always auto-include the currently active route's menu section so the admin is never blind
+    foreach ($sideBarLinks as $k => $item) {
+        $menuActive = @$item['menu_active'];
+        if ($menuActive && menuActive($menuActive)) {
+            if (!in_array($k, $allowedKeys)) {
+                $allowedKeys[] = $k;
+            }
+        }
+    }
+
     // Filter the sidebar links to only include the allowed keys
     $filteredLinks = [];
     foreach ($allowedKeys as $key) {
@@ -33,6 +44,35 @@
     <div class="sidebar__inner">
         <div class="sidebar__logo">
             <a href="{{route('admin.dashboard')}}" class="sidebar__main-logo"><img src="{{siteLogo()}}" alt="image"></a>
+        </div>
+        {{-- Quick Module Switcher inside Sidebar --}}
+        <div class="sidebar__module-bar px-3 py-2 mb-2" style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <small class="text-uppercase tracking-wider fw-bold" style="font-size: 10px; color: rgba(255,255,255,0.45); letter-spacing: 0.5px;">Module</small>
+                <a href="{{ route('admin.dashboard') }}" class="text-decoration-none" style="font-size: 11px; color: #7367f0; display: inline-flex; align-items: center; gap: 3px;" title="Open Super Admin Workspace">
+                    <i class="las la-th-large"></i> Workspace
+                </a>
+            </div>
+            <div class="d-flex gap-1 justify-content-between">
+                <a href="{{ route('admin.switch.mode', ['app' => 'dashboard']) }}" class="btn btn-sm p-1 {{ $activeApp == 'dashboard' ? 'btn--primary' : 'btn--dark' }}" style="flex: 1; font-size: 12px; border-radius: 6px; display: flex; align-items: center; justify-content: center; height: 30px;" title="Analytics Hub" data-bs-toggle="tooltip">
+                    <i class="las la-chart-bar"></i>
+                </a>
+                <a href="{{ route('admin.switch.mode', ['app' => 'users']) }}" class="btn btn-sm p-1 {{ $activeApp == 'users' ? 'btn--primary' : 'btn--dark' }}" style="flex: 1; font-size: 12px; border-radius: 6px; display: flex; align-items: center; justify-content: center; height: 30px;" title="User & Vendor Hub" data-bs-toggle="tooltip">
+                    <i class="las la-users-cog"></i>
+                </a>
+                <a href="{{ route('admin.switch.mode', ['app' => 'finance']) }}" class="btn btn-sm p-1 {{ $activeApp == 'finance' ? 'btn--primary' : 'btn--dark' }}" style="flex: 1; font-size: 12px; border-radius: 6px; display: flex; align-items: center; justify-content: center; height: 30px;" title="Finance & Billing" data-bs-toggle="tooltip">
+                    <i class="las la-file-invoice-dollar"></i>
+                </a>
+                <a href="{{ route('admin.switch.mode', ['app' => 'settings']) }}" class="btn btn-sm p-1 {{ $activeApp == 'settings' ? 'btn--primary' : 'btn--dark' }}" style="flex: 1; font-size: 12px; border-radius: 6px; display: flex; align-items: center; justify-content: center; height: 30px;" title="System Configurator" data-bs-toggle="tooltip">
+                    <i class="las la-cogs"></i>
+                </a>
+                <a href="{{ route('admin.switch.mode', ['app' => 'support']) }}" class="btn btn-sm p-1 {{ $activeApp == 'support' ? 'btn--primary' : 'btn--dark' }}" style="flex: 1; font-size: 12px; border-radius: 6px; display: flex; align-items: center; justify-content: center; height: 30px;" title="Support & Reports" data-bs-toggle="tooltip">
+                    <i class="las la-life-ring"></i>
+                </a>
+                <a href="{{ route('admin.switch.mode', ['app' => 'all']) }}" class="btn btn-sm p-1 {{ $activeApp == 'all' ? 'btn--primary' : 'btn--dark' }}" style="flex: 1; font-size: 12px; border-radius: 6px; display: flex; align-items: center; justify-content: center; height: 30px;" title="All Modules" data-bs-toggle="tooltip">
+                    <i class="las la-bars"></i>
+                </a>
+            </div>
         </div>
         <div class="sidebar__menu-wrapper">
             <ul class="sidebar__menu">
