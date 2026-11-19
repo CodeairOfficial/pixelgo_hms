@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://maxst.icons8.com/vue-static/landings/line-awesome/line-awesome/1.3.0/css/line-awesome.min.css" />
 <style>
 @verbatim
 
@@ -696,6 +697,16 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   font-size: 22px;
   flex: none;
 }
+.hero-meta-icon svg {
+width: 22px;
+height: 22px;
+display: block;
+stroke: currentColor;
+stroke-width: 2.2;
+fill: none;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
 .cell-orange .hero-meta-icon { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
 .cell-green .hero-meta-icon { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
 .cell-blue .hero-meta-icon { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
@@ -839,7 +850,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
     <div class="hero-meta-grid">
       
       <div class="hero-meta-cell cell-orange">
-        <div class="hero-meta-icon"><i class="las la-hotel"></i></div>
+        <div class="hero-meta-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 7h1M9 11h1M9 15h1M14 7h1M14 11h1M14 15h1"/></svg></div>
         <div class="hero-meta-info">
           <b>500+</b>
           <span>Verified hotels, resorts &amp; restaurants across India</span>
@@ -847,7 +858,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
       </div>
 
       <div class="hero-meta-cell cell-green">
-        <div class="hero-meta-icon"><i class="las la-shield-alt"></i></div>
+        <div class="hero-meta-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
         <div class="hero-meta-info">
           <b>25%</b>
           <span>Average profit leakage eliminated in 60 days</span>
@@ -855,7 +866,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
       </div>
 
       <div class="hero-meta-cell cell-blue">
-        <div class="hero-meta-icon"><i class="las la-layer-group"></i></div>
+        <div class="hero-meta-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
         <div class="hero-meta-info">
           <b>5-in-1</b>
           <span>PMS, POS, Bar, Banquets &amp; Hourly stays unified</span>
@@ -863,7 +874,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
       </div>
 
       <div class="hero-meta-cell cell-purple">
-        <div class="hero-meta-icon"><i class="las la-bolt"></i></div>
+        <div class="hero-meta-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
         <div class="hero-meta-info">
           <b>45s</b>
           <span>Express Aadhaar guest check-in &amp; key allocation</span>
