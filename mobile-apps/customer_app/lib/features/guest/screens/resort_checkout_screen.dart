@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
-import '../../../auth/providers/auth_provider.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class ResortCheckoutScreen extends StatefulWidget {
   final int ownerId;

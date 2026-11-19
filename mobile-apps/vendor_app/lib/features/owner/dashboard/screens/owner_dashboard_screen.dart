@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import 'package:shared_core/core/widgets/astryx_components.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'package:shared_core/core/providers/scope_provider.dart';
 import 'package:shared_core/shared/widgets/compact_scope_switcher.dart';
@@ -167,6 +168,7 @@ class OwnerDashboardScreen extends StatefulWidget {
 }
 
 class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
+  final GlobalKey<ScaffoldState> _mobileScaffoldKey = GlobalKey<ScaffoldState>();
   String _currentRoute = 'Dashboard';
   bool _isLoading = true;
 
@@ -559,9 +561,11 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
               ],
             )
           : Scaffold(
+              key: _mobileScaffoldKey,
               appBar: appBar,
               drawer: Drawer(child: _buildSidebar()),
               body: wrappedBodyContent,
+              bottomNavigationBar: _buildMobileBottomBar(activeMode),
             ),
     );
 
@@ -584,6 +588,109 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
             child: LoginAsBanner(),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMobileBottomBar(String activeMode) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: MistralColors.surface,
+        border: Border(
+          top: BorderSide(color: MistralColors.line, width: 1.0),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildMobileBottomItem(
+                icon: Icons.dashboard_outlined,
+                selectedIcon: Icons.dashboard_rounded,
+                label: 'Dashboard',
+                isSelected: _currentRoute == 'Dashboard',
+                onTap: () => setState(() => _currentRoute = 'Dashboard'),
+              ),
+              _buildMobileBottomItem(
+                icon: Icons.calendar_month_outlined,
+                selectedIcon: Icons.calendar_month_rounded,
+                label: 'Bookings',
+                isSelected: _currentRoute.contains('Bookings') && !_currentRoute.contains('Book Room'),
+                onTap: () => setState(() => _currentRoute = 'Manage Bookings|Active Bookings'),
+              ),
+              _buildMobileBottomItem(
+                icon: Icons.add_circle_outline_rounded,
+                selectedIcon: Icons.add_circle_rounded,
+                label: 'Walk-in',
+                isSelected: _currentRoute == 'Booking|Book Room',
+                onTap: () => setState(() => _currentRoute = 'Booking|Book Room'),
+              ),
+              _buildMobileBottomItem(
+                icon: activeMode == 'restaurant' ? Icons.restaurant_outlined : Icons.meeting_room_outlined,
+                selectedIcon: activeMode == 'restaurant' ? Icons.restaurant_rounded : Icons.meeting_room_rounded,
+                label: activeMode == 'restaurant' ? 'POS' : 'Rack',
+                isSelected: _currentRoute.contains('POS') || _currentRoute.contains('Booked Rooms'),
+                onTap: () => setState(() => _currentRoute = activeMode == 'restaurant' ? 'Manage Restaurant|POS' : 'Manage Bookings|Booked Rooms'),
+              ),
+              _buildMobileBottomItem(
+                icon: Icons.menu_rounded,
+                selectedIcon: Icons.menu_open_rounded,
+                label: 'Modules',
+                isSelected: false,
+                onTap: () => _mobileScaffoldKey.currentState?.openDrawer(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileBottomItem({
+    required IconData icon,
+    required IconData selectedIcon,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: MistralColors.orange.withValues(alpha: 0.12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isSelected ? MistralColors.orange.withValues(alpha: 0.12) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Icon(
+                  isSelected ? selectedIcon : icon,
+                  size: 20,
+                  color: isSelected ? MistralColors.orange : MistralColors.muted,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'packages/shared_core/Inter',
+                  fontSize: 10,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected ? MistralColors.ink : MistralColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1050,47 +1157,57 @@ class _DashboardHomeState extends State<_DashboardHome> {
   }
 
   Widget _buildGuestQuickLink(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Expanded(
-        child: Material(
-          color: MistralColors.sky,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GuestListScreen())),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(children: [
-                Icon(Icons.people, size: 20, color: MistralColors.blue),
-                SizedBox(width: 10),
-                Expanded(child: Text('Registered Guests', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14))),
-                Icon(Icons.chevron_right, size: 20, color: MistralColors.blue),
-              ]),
+    return Row(
+      children: [
+        Expanded(
+          child: AstryxCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GuestListScreen())),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: MistralColors.blue.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.people_rounded, size: 20, color: MistralColors.blue),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text('Registered Guests', style: MistralType.bodyStrong),
+                ),
+                const Icon(Icons.chevron_right_rounded, size: 20, color: MistralColors.muted),
+              ],
             ),
           ),
         ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Material(
-          color: MistralColors.bgSoft,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => InHouseGuestsScreen())),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(children: [
-                Icon(Icons.meeting_room, size: 20, color: MistralColors.orange),
-                SizedBox(width: 10),
-                Expanded(child: Text('In-House Guests', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14))),
-                Icon(Icons.chevron_right, size: 20, color: MistralColors.orange),
-              ]),
+        const SizedBox(width: 12),
+        Expanded(
+          child: AstryxCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InHouseGuestsScreen())),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: MistralColors.orange.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(Icons.meeting_room_rounded, size: 20, color: MistralColors.orange),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text('In-House Guests', style: MistralType.bodyStrong),
+                ),
+                const Icon(Icons.chevron_right_rounded, size: 20, color: MistralColors.muted),
+              ],
             ),
           ),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 
   @override
@@ -1103,7 +1220,7 @@ class _DashboardHomeState extends State<_DashboardHome> {
       onRefresh: _load,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1114,22 +1231,21 @@ class _DashboardHomeState extends State<_DashboardHome> {
             const SizedBox(height: 16),
             // Guest management quick-link
             _buildGuestQuickLink(context),
+            const SizedBox(height: 20),
+            const Text('Operational Overview', style: MistralType.section),
             const SizedBox(height: 16),
-            const Text('Overview', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 24),
             if (_error != null)
-              Card(
-                color: MistralColors.errorTint,
-                child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline, color: MistralColors.red),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(_error!, style: const TextStyle(color: MistralColors.red))),
-                      TextButton(onPressed: _load, child: const Text('Retry')),
-                    ],
-                  ),
+              AstryxCard(
+                backgroundColor: MistralColors.errorTint,
+                borderColor: MistralColors.red.withValues(alpha: 0.3),
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline_rounded, color: MistralColors.red),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(_error!, style: const TextStyle(color: MistralColors.red))),
+                    TextButton(onPressed: _load, child: const Text('Retry')),
+                  ],
                 ),
               ),
             if (_error != null) const SizedBox(height: 16),
@@ -1137,54 +1253,59 @@ class _DashboardHomeState extends State<_DashboardHome> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: MediaQuery.of(context).size.width > 800 ? 4 : (MediaQuery.of(context).size.width > 500 ? 2 : 1),
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: 2,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              childAspectRatio: 2.2,
               children: [
-                _StatCard(title: 'Active Bookings', value: _v(_widget['active']), icon: Icons.book_online, color: MistralColors.blue),
-                _StatCard(title: 'Available Today', value: _v(_widget['today_available']), icon: Icons.hotel, color: MistralColors.green),
-                _StatCard(title: 'Booked Today', value: _v(_widget['today_booked']), icon: Icons.event_available, color: MistralColors.green),
-                _StatCard(title: 'Pending Check-ins', value: _v(_widget['pending_checkin']), icon: Icons.pending_actions, color: MistralColors.orange),
-                _StatCard(title: 'Delayed Checkouts', value: _v(_widget['delayed_checkout']), icon: Icons.warning_amber, color: MistralColors.orangeDeep),
-                _StatCard(title: 'Upcoming Check-ins', value: _v(_widget['upcoming_checkin']), icon: Icons.login, color: MistralColors.steel950),
-                _StatCard(title: 'Upcoming Checkouts', value: _v(_widget['upcoming_checkout']), icon: Icons.logout, color: MistralColors.blue),
-                _StatCard(title: 'Total Bookings', value: _v(_widget['total']), icon: Icons.list_alt, color: MistralColors.muted),
-                _StatCard(title: 'Today Restaurant Orders', value: _v(_widget['today_restaurant_orders']), icon: Icons.restaurant, color: MistralColors.yellow),
-                _StatCard(title: 'Today Bar Orders', value: _v(_widget['today_bar_orders']), icon: Icons.local_bar, color: MistralColors.ink2),
-                _StatCard(title: 'Upcoming Events', value: _v(_widget['upcoming_events']), icon: Icons.event, color: Colors.pink),
-                _StatCard(title: 'Low Stock Items', value: _v(_widget['low_stock']), icon: Icons.inventory_2, color: MistralColors.red),
+                _StatCard(title: 'Active Bookings', value: _v(_widget['active']), icon: Icons.book_online_rounded, color: MistralColors.blue),
+                _StatCard(title: 'Available Today', value: _v(_widget['today_available']), icon: Icons.hotel_rounded, color: MistralColors.green),
+                _StatCard(title: 'Booked Today', value: _v(_widget['today_booked']), icon: Icons.event_available_rounded, color: MistralColors.green),
+                _StatCard(title: 'Pending Check-ins', value: _v(_widget['pending_checkin']), icon: Icons.pending_actions_rounded, color: MistralColors.orange),
+                _StatCard(title: 'Delayed Checkouts', value: _v(_widget['delayed_checkout']), icon: Icons.warning_amber_rounded, color: MistralColors.orangeDeep),
+                _StatCard(title: 'Upcoming Check-ins', value: _v(_widget['upcoming_checkin']), icon: Icons.login_rounded, color: MistralColors.steel950),
+                _StatCard(title: 'Upcoming Checkouts', value: _v(_widget['upcoming_checkout']), icon: Icons.logout_rounded, color: MistralColors.blue),
+                _StatCard(title: 'Total Bookings', value: _v(_widget['total']), icon: Icons.list_alt_rounded, color: MistralColors.muted),
+                _StatCard(title: 'Today Restaurant Orders', value: _v(_widget['today_restaurant_orders']), icon: Icons.restaurant_rounded, color: MistralColors.yellow),
+                _StatCard(title: 'Today Bar Orders', value: _v(_widget['today_bar_orders']), icon: Icons.local_bar_rounded, color: MistralColors.ink2),
+                _StatCard(title: 'Upcoming Events', value: _v(_widget['upcoming_events']), icon: Icons.event_rounded, color: MistralColors.orange),
+                _StatCard(title: 'Low Stock Items', value: _v(_widget['low_stock']), icon: Icons.inventory_2_rounded, color: MistralColors.red),
               ],
             ),
-            const SizedBox(height: 32),
-            const Text('Recent Room-Charge Payments', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
+            const SizedBox(height: 28),
+            const Text('Recent Room-Charge Payments', style: MistralType.section),
+            const SizedBox(height: 14),
             if (_recentRoomPayments.isEmpty)
-              const Card(
+              const AstryxCard(
                 child: Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(child: Text('No recent room-charge payments', style: TextStyle(color: MistralColors.muted))),
                 ),
               )
             else
-              Card(
+              AstryxCard(
+                padding: EdgeInsets.zero,
                 child: ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: _recentRoomPayments.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1),
+                  separatorBuilder: (context, index) => const Divider(height: 1, color: MistralColors.line),
                   itemBuilder: (context, index) {
                     final pay = _recentRoomPayments[index] as Map<String, dynamic>;
                     final amount = pay['amount']?.toString() ?? '0';
                     final orderId = pay['restaurant_order_id'] ?? pay['order_id'] ?? pay['id'];
                     final createdAt = pay['created_at']?.toString() ?? '';
                     return ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: MistralColors.bgSoft,
-                        child: Icon(Icons.restaurant, color: MistralColors.orange),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: MistralColors.orange.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.restaurant_rounded, color: MistralColors.orange, size: 20),
                       ),
-                      title: Text('Order #$orderId'),
-                      subtitle: Text(createdAt),
-                      trailing: Text(amount, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      title: Text('Order #$orderId', style: MistralType.bodyStrong),
+                      subtitle: Text(createdAt, style: MistralType.caption),
+                      trailing: Text('₹$amount', style: MistralType.mono.copyWith(fontWeight: FontWeight.w700, fontSize: 16)),
                     );
                   },
                 ),
@@ -1206,31 +1327,43 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: color.withAlpha(25), borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, color: color, size: 32),
+    return AstryxCard(
+      padding: const EdgeInsets.all(14.0),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(title, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
-                  const SizedBox(height: 4),
-                  Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                ],
-              ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  title,
+                  style: MistralType.caption.copyWith(fontWeight: FontWeight.w500),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: MistralType.mono.copyWith(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: MistralColors.ink,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

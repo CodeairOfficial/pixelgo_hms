@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../providers/discovery_provider.dart';
-import '../../../auth/providers/auth_provider.dart';
-import '../../search/vendor_grouping.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../search/vendor_grouping.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import 'discovery/location_picker_screen.dart';
 

@@ -180,10 +180,7 @@ class _KdsScreenState extends State<KdsScreen> {
                             decoration: BoxDecoration(
                               color: MistralColors.surface,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: headerColor.withOpacity(0.4), width: 1.5),
-                              boxShadow: [
-                                BoxShadow(color: MistralColors.ink.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 4)),
-                              ],
+                              border: Border.all(color: headerColor.withValues(alpha: 0.4), width: 1.5),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,7 +188,7 @@ class _KdsScreenState extends State<KdsScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: headerColor.withOpacity(0.2),
+                                    color: headerColor.withValues(alpha: 0.15),
                                     borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                                     border: Border(bottom: BorderSide(color: headerColor)),
                                   ),
@@ -206,9 +203,26 @@ class _KdsScreenState extends State<KdsScreen> {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
-                                      Text(
-                                        _ago(ticket),
-                                        style: const TextStyle(color: MistralColors.muted, fontSize: 10),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: headerColor.withValues(alpha: 0.2),
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              statusLabel,
+                                              style: TextStyle(color: headerColor, fontWeight: FontWeight.bold, fontSize: 9),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            _ago(ticket),
+                                            style: const TextStyle(color: MistralColors.muted, fontSize: 10),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),

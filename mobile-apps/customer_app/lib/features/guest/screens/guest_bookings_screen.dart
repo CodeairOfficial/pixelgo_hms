@@ -5,7 +5,7 @@ import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../providers/discovery_provider.dart';
-import '../../../auth/providers/auth_provider.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class GuestBookingsScreen extends StatefulWidget {
   const GuestBookingsScreen({super.key});

@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../auth/providers/staff_auth_provider.dart';
-import '../auth/models/staff_user_model.dart';
 
 class OutletSwitcherWidget extends StatelessWidget {
-  const OutletSwitcherWidget({Key? key}) : super(key: key);
+  const OutletSwitcherWidget({super.key});
 
   @override
   Widget build(BuildContext context) {

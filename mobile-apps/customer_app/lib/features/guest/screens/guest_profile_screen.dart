@@ -4,13 +4,12 @@ import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import 'package:shared_core/core/widgets/astryx_components.dart';
 import '../../auth/providers/auth_provider.dart';
 import 'guest_profile_edit_screen.dart';
 
-/// Guest profile dashboard. Previously hardcoded "Guest" — now fetches the
-/// real user object from `GET /api/user-info` and exposes edit + change
-/// password. The backend update endpoint is `POST /api/profile-setting`
-/// (firstname, lastname, address, city, state, zip).
+/// Meta-grade Guest Profile Screen using Astryx design principles.
+/// Clean grouped surface cards, border-divided rows, crisp typography.
 class GuestProfileScreen extends StatefulWidget {
   const GuestProfileScreen({super.key});
 
@@ -55,24 +54,42 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
   }
 
   String _displayName() {
-    if (_user == null) return '';
+    if (_user == null) return 'Guest';
     final first = _user!['firstname']?.toString() ?? '';
     final last = _user!['lastname']?.toString() ?? '';
     final full = '$first $last'.trim();
     if (full.isNotEmpty) return full;
-    return _user!['username']?.toString() ?? '';
+    return _user!['username']?.toString() ?? 'Guest';
   }
 
   String? _displayEmail() => _user?['email']?.toString();
+  String? _displayMobile() => _user?['mobile']?.toString();
+
+  String _langLabel(String code) {
+    switch (code) {
+      case 'hi':
+        return 'हिन्दी (Hindi)';
+      case 'ta':
+        return 'தமிழ் (Tamil)';
+      default:
+        return 'English';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: MistralColors.bg,
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: const Text('Account & Profile'),
         elevation: 0,
+        backgroundColor: MistralColors.bg,
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _fetch),
+          IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _fetch,
+            tooltip: 'Refresh',
+          ),
         ],
       ),
       body: _loading
@@ -84,169 +101,320 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
+                        const Icon(Icons.error_outline_rounded, size: 48, color: MistralColors.red),
                         const SizedBox(height: 12),
-                        Text('Could not load your profile: $_error', textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        ElevatedButton.icon(
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Retry'),
+                        Text('Could not load profile: $_error', textAlign: TextAlign.center, style: MistralType.body),
+                        const SizedBox(height: 16),
+                        AstryxButton(
+                          label: 'Retry',
+                          isFullWidth: false,
                           onPressed: _fetch,
                         ),
                       ],
                     ),
                   ),
                 )
-              : SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 24),
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: MistralColors.steel950,
-                    child: Text(
-                      _displayName().isNotEmpty
-                          ? _displayName()[0].toUpperCase()
-                          : '?',
-                      style: MistralType.display.copyWith(
-                          fontWeight: FontWeight.w700, color: Colors.white),
+              : RefreshIndicator(
+                  onRefresh: _fetch,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // User Header Card
+                        _buildUserHeaderCard(),
+                        const SizedBox(height: 20),
+
+                        // Section 1: Stay & Bookings
+                        const AstryxSectionHeader(
+                          title: 'Stays & Keys',
+                          padding: EdgeInsets.only(bottom: 8),
+                        ),
+                        AstryxCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.hotel_rounded, MistralColors.orange),
+                                title: 'My Stay Hub',
+                                subtitle: 'Active check-in, room service & live folio',
+                                trailing: const AstryxStatusBadge(
+                                  label: 'ACTIVE',
+                                  variant: AstryxStatusVariant.success,
+                                  isDense: true,
+                                ),
+                                onTap: () => context.push('/guest/my-stay'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.key_rounded, MistralColors.green),
+                                title: 'Digital Room Key',
+                                subtitle: 'Unlock your room directly from your phone',
+                                onTap: () => context.push('/guest/digital-key'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.confirmation_number_outlined, MistralColors.blue),
+                                title: AppStrings.t(context, 'booking.my_bookings'),
+                                subtitle: 'Past stays, upcoming trips & receipts',
+                                onTap: () => context.push('/guest/bookings'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.workspace_premium_outlined, MistralColors.yellow),
+                                title: 'Loyalty & Rewards',
+                                subtitle: 'Tier points, cashbacks & exclusive perks',
+                                showDivider: false,
+                                onTap: () => context.push('/guest/loyalty'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Section 2: Account Settings
+                        const AstryxSectionHeader(
+                          title: 'Account Settings',
+                          padding: EdgeInsets.only(bottom: 8),
+                        ),
+                        AstryxCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.person_outline_rounded, MistralColors.steel950),
+                                title: AppStrings.t(context, 'profile.edit_profile'),
+                                subtitle: 'Name, address, contact preferences',
+                                onTap: () async {
+                                  final updated = await Navigator.push<bool>(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => GuestProfileEditScreen(user: _user ?? {}),
+                                    ),
+                                  );
+                                  if (updated == true) _fetch();
+                                },
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.lock_outline_rounded, MistralColors.muted),
+                                title: 'Security & Password',
+                                subtitle: 'Update account password',
+                                onTap: () => context.push('/guest/change-password'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.notifications_none_rounded, MistralColors.steel950),
+                                title: 'Push Notifications',
+                                subtitle: 'Stay updates, order alerts & promotions',
+                                onTap: () => context.push('/guest/notifications'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.language_rounded, MistralColors.blue),
+                                title: 'App Language',
+                                subtitle: 'English, हिन्दी, தமிழ்',
+                                showDivider: false,
+                                onTap: () => _showLanguageModal(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Section 3: More & Host
+                        const AstryxSectionHeader(
+                          title: 'Explore & Host',
+                          padding: EdgeInsets.only(bottom: 8),
+                        ),
+                        AstryxCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.beach_access_rounded, MistralColors.orangeDeep),
+                                title: 'Resort Packages & Day Stays',
+                                subtitle: 'Curated wellness, weekend passes & activities',
+                                onTap: () => context.push('/guest/resorts'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.storefront_rounded, MistralColors.green),
+                                title: 'List Your Property',
+                                subtitle: 'Hotels, resorts, restaurants, banquets & bars',
+                                showDivider: false,
+                                onTap: () => context.push('/guest/demo-request'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Section 4: Support & Logout
+                        const AstryxSectionHeader(
+                          title: 'Support & Session',
+                          padding: EdgeInsets.only(bottom: 8),
+                        ),
+                        AstryxCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.help_outline_rounded, MistralColors.steel950),
+                                title: 'Help & Support Desk',
+                                subtitle: 'Direct contact with concierge & support',
+                                onTap: () => context.push('/guest/support'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.logout_rounded, MistralColors.muted),
+                                title: AppStrings.t(context, 'auth.logout'),
+                                subtitle: 'End this session securely',
+                                onTap: () async {
+                                  await context.read<AuthProvider>().logout();
+                                  if (context.mounted) context.go('/login');
+                                },
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.delete_outline_rounded, MistralColors.red),
+                                title: 'Delete Account',
+                                subtitle: 'Permanently remove your personal profile',
+                                showDivider: false,
+                                onTap: () => _deleteAccount(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        Center(
+                          child: Text(
+                            'PixelGo HMS v5.1.0 · Powered by Meta-grade Astryx',
+                            style: MistralType.caption.copyWith(fontSize: 11),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    _displayName(),
-                    style: MistralType.display,
-                  ),
-                  if (_displayEmail() != null) ...[
-                    const SizedBox(height: 4),
-                    Text(_displayEmail()!, style: MistralType.body),
-                  ],
-                  const SizedBox(height: 24),
-                  _menuItem(
-                    context,
-                    Icons.edit,
-                    AppStrings.t(context, 'profile.edit_profile'),
-                    onTap: () async {
-                      final updated = await Navigator.push<bool>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => GuestProfileEditScreen(user: _user ?? {}),
-                        ),
-                      );
-                      if (updated == true) _fetch();
-                    },
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.hotel_outlined,
-                    'My Stay',
-                    subtitle: 'Your active booking — room service, digital key, folio.',
-                    onTap: () => context.push('/guest/my-stay'),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.workspace_premium_outlined,
-                    'Loyalty & Rewards',
-                    onTap: () => context.push('/guest/loyalty'),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.lock_outline,
-                    'Change password',
-                    onTap: () => context.push('/guest/change-password'),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.support_agent_outlined,
-                    'Support',
-                    subtitle: 'Open a ticket — our team replies here.',
-                    onTap: () => context.push('/guest/support'),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.book_outlined,
-                    AppStrings.t(context, 'booking.my_bookings'),
-                    onTap: () => context.push('/guest/bookings'),
-                  ),
-                  // Sprint 9.1 — language picker. Tapping a chip flips
-                  // LocaleProvider, which persists and rebuilds MaterialApp.
-                  ListTile(
-                    leading: const Icon(Icons.language, color: MistralColors.muted),
-                    title: const Text('Language', style: MistralType.bodyStrong),
-                    subtitle: Builder(builder: (ctx) {
-                      final lp = LocaleProvider.of(ctx);
-                      return Wrap(
-                        spacing: 4,
-                        children: [
-                          for (final loc in AppStrings.supportedLocales)
-                            ChoiceChip(
-                              label: Text(_langLabel(loc.languageCode)),
-                              selected: lp?.locale.languageCode == loc.languageCode,
-                              onSelected: (_) => lp?.setLocale(loc),
-                            ),
-                        ],
-                      );
-                    }),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.notifications_outlined,
-                    'Notifications',
-                    onTap: () => context.push('/guest/notifications'),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.beach_access_outlined,
-                    'Resort Packages',
-                    onTap: () => context.push('/guest/resorts'),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.storefront_outlined,
-                    'List your property',
-                    subtitle: 'Own a hotel, resort, restaurant, banquet or bar? Request a demo.',
-                    onTap: () => context.push('/guest/demo-request'),
-                  ),
-                  const Divider(height: 24),
-                  _menuItem(
-                    context,
-                    Icons.delete_forever_outlined,
-                    'Delete account',
-                    isDestructive: true,
-                    onTap: () => _deleteAccount(context),
-                  ),
-                  _menuItem(
-                    context,
-                    Icons.logout,
-                    AppStrings.t(context, 'auth.logout'),
-                    isDestructive: true,
-                    onTap: () async {
-                      await context.read<AuthProvider>().logout();
-                      if (context.mounted) context.go('/login');
-                    },
-                  ),
-                ],
-              ),
-            ),
+                ),
     );
   }
 
-  // S4-39: delete account — POST /api/delete-account (no body; the
-  // routed UserController action needs no password), then sign out.
+  Widget _buildUserHeaderCard() {
+    return AstryxCard(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: MistralColors.steel950,
+            child: Text(
+              _displayName().isNotEmpty ? _displayName()[0].toUpperCase() : 'G',
+              style: const TextStyle(
+                fontFamily: 'packages/shared_core/Inter Tight',
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _displayName(),
+                  style: MistralType.screen.copyWith(fontSize: 18),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (_displayEmail() != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    _displayEmail()!,
+                    style: MistralType.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                if (_displayMobile() != null && _displayMobile()!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    _displayMobile()!,
+                    style: MistralType.mono.copyWith(fontSize: 12, color: MistralColors.muted),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const AstryxStatusBadge(
+            label: 'VERIFIED',
+            variant: AstryxStatusVariant.accent,
+            icon: Icons.verified_rounded,
+            isDense: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _circleIcon(IconData icon, Color color) {
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(icon, size: 20, color: color),
+    );
+  }
+
+  void _showLanguageModal(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: MistralColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        final lp = LocaleProvider.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Choose Language', style: MistralType.section),
+                const SizedBox(height: 12),
+                for (final loc in AppStrings.supportedLocales)
+                  AstryxRowItem(
+                    title: _langLabel(loc.languageCode),
+                    trailing: lp?.locale.languageCode == loc.languageCode
+                        ? const Icon(Icons.check_circle_rounded, color: MistralColors.orange)
+                        : null,
+                    onTap: () {
+                      lp?.setLocale(loc);
+                      Navigator.pop(ctx);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _deleteAccount(BuildContext context) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete account?'),
+        title: const Text('Delete Account?'),
         content: const Text(
-          'Your account will be permanently deleted. Your bookings stay on record with the hotels.',
+          'Your account profile and active sessions will be permanently removed. Your confirmed bookings remain with the properties.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep account')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete account'),
+            child: const Text('Delete Account'),
           ),
         ],
       ),
@@ -260,42 +428,8 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not delete account: ${e.toString().replaceFirst('Exception: ', '')}')),
+        SnackBar(content: Text('Failed: ${e.toString().replaceFirst('Exception: ', '')}')),
       );
     }
-  }
-
-  String _langLabel(String code) {
-    switch (code) {
-      case 'hi':
-        return 'हिन्दी';
-      case 'ta':
-        return 'தமிழ்';
-      case 'en':
-      default:
-        return 'English';
-    }
-  }
-
-  Widget _menuItem(
-    BuildContext context,
-    IconData icon,
-    String title, {
-    String? subtitle,
-    bool isDestructive = false,
-    VoidCallback? onTap,
-  }) {
-    return ListTile(
-      leading: Icon(icon,
-          color: isDestructive ? MistralColors.red : MistralColors.muted),
-      title: Text(
-        title,
-        style: MistralType.bodyStrong
-            .copyWith(color: isDestructive ? MistralColors.red : null),
-      ),
-      subtitle: subtitle == null ? null : Text(subtitle, style: MistralType.caption),
-      trailing: isDestructive ? null : const Icon(Icons.chevron_right),
-      onTap: onTap,
-    );
   }
 }
