@@ -1052,6 +1052,164 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
 }
 .btn-close-gray:hover { background: var(--bg-soft); }
 
+
+/* ================= FLOATING HERO WIDGETS (Astryx Spec) ================= */
+.hero-floating-deck {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 32px auto 16px;
+  max-width: 1200px;
+  position: relative;
+  z-index: 6;
+  padding: 0 12px;
+}
+.hero-float-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  padding: 8px 18px 8px 12px;
+  box-shadow: 0 10px 25px -5px rgba(24, 24, 27, 0.08), 0 4px 6px -2px rgba(24, 24, 27, 0.04);
+  text-align: left;
+  user-select: none;
+  cursor: default;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  position: relative;
+}
+.hero-float-card:hover {
+  transform: translateY(-6px) scale(1.03) !important;
+  box-shadow: 0 20px 35px -8px rgba(24, 24, 27, 0.15);
+  border-color: var(--ink);
+  z-index: 10;
+}
+
+/* Staggered Vertical Floating Animations */
+.float-anim-1 {
+  animation: heroFloatUp 4.2s ease-in-out infinite;
+}
+.float-anim-2 {
+  animation: heroFloatDown 3.8s ease-in-out infinite 0.5s;
+}
+.float-anim-3 {
+  animation: heroFloatUp 4.6s ease-in-out infinite 1s;
+}
+.float-anim-4 {
+  animation: heroFloatDown 4.0s ease-in-out infinite 1.5s;
+}
+
+@keyframes heroFloatUp {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes heroFloatDown {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(9px);
+  }
+}
+
+.float-icon-bubble {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.float-ic-orange { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
+.float-ic-green { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+.float-ic-blue { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+.float-ic-purple { background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
+
+.float-content {
+  display: flex;
+  flex-direction: column;
+}
+.float-val-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.float-number {
+  font-family: var(--font-d);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--steel-950);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.float-pill-tag {
+  font-family: var(--font-m);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #ffedd5;
+  color: #c2410c;
+  letter-spacing: 0.05em;
+}
+.float-pill-tag.tag-green { background: #dcfce7; color: #15803d; }
+.float-pill-tag.tag-blue { background: #dbeafe; color: #1d4ed8; }
+.float-pill-tag.tag-purple { background: #f3e8ff; color: #7e22ce; }
+
+.float-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.float-ping-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  margin-left: 2px;
+}
+.orange-ping { background: #f97316; box-shadow: 0 0 6px #f97316; }
+.green-ping { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.blue-ping { background: #3b82f6; box-shadow: 0 0 6px #3b82f6; }
+.purple-ping { background: #a855f7; box-shadow: 0 0 6px #a855f7; }
+
+@media (max-width: 900px) {
+  .hero-floating-deck {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    max-width: 520px;
+    margin: 24px auto 16px;
+  }
+  .hero-float-card {
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+  .float-label {
+    white-space: normal;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 480px) {
+  .hero-floating-deck {
+    grid-template-columns: 1fr;
+    max-width: 320px;
+  }
+}
+
 </style>
 
 </head>
@@ -1132,6 +1290,70 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>
     </div>
     
+    
+    <!-- ================= FLOATING HERO METRIC WIDGETS ================= -->
+    <div class="hero-floating-deck" id="heroFloatingDeck" aria-label="Key Performance Metrics">
+      <!-- Widget 1: 500+ Properties -->
+      <div class="hero-float-card float-anim-1">
+        <div class="float-icon-bubble float-ic-orange">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+        </div>
+        <div class="float-content">
+          <div class="float-val-row">
+            <span class="float-number">500+</span>
+            <span class="float-pill-tag">Pan-India</span>
+          </div>
+          <span class="float-label">Hotels, Resorts &amp; Restaurants</span>
+        </div>
+        <span class="float-ping-dot orange-ping" title="Live Verified Properties"></span>
+      </div>
+
+      <!-- Widget 2: 25% Profit Recovery -->
+      <div class="hero-float-card float-anim-2">
+        <div class="float-icon-bubble float-ic-green">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
+        </div>
+        <div class="float-content">
+          <div class="float-val-row">
+            <span class="float-number">25%</span>
+            <span class="float-pill-tag tag-green">Zero Leakage</span>
+          </div>
+          <span class="float-label">Profit Leakage Recovered</span>
+        </div>
+        <span class="float-ping-dot green-ping" title="Automatic Folio Posting"></span>
+      </div>
+
+      <!-- Widget 3: 5-in-1 Unified Platform -->
+      <div class="hero-float-card float-anim-3">
+        <div class="float-icon-bubble float-ic-blue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </div>
+        <div class="float-content">
+          <div class="float-val-row">
+            <span class="float-number">5-in-1</span>
+            <span class="float-pill-tag tag-blue">Unified</span>
+          </div>
+          <span class="float-label">PMS &bull; POS &bull; Bar &bull; Banquets</span>
+        </div>
+        <span class="float-ping-dot blue-ping" title="Unified Cloud Engine"></span>
+      </div>
+
+      <!-- Widget 4: 3 Stay Modes -->
+      <div class="hero-float-card float-anim-4">
+        <div class="float-icon-bubble float-ic-purple">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="float-content">
+          <div class="float-val-row">
+            <span class="float-number">3 Modes</span>
+            <span class="float-pill-tag tag-purple">Flexible</span>
+          </div>
+          <span class="float-label">Daily &bull; Hourly &bull; Monthly Stays</span>
+        </div>
+        <span class="float-ping-dot purple-ping" title="Native Triple-Format Engine"></span>
+      </div>
+    </div>
+
     <!-- ================= LIVE FRONT-DESK PMS TAPE RACK (HERO EMBED) ================= -->
     <div class="hero-tape-rack" id="heroTapeRack">
       <div class="tape-rack-header">
@@ -1316,12 +1538,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
       </div>
     </div>
 
-    <div class="hero-meta">
-      <div><b>500+</b><span>hotels, resorts &amp; restaurants across India</span></div>
-      <div><b>25%</b><span>average profit leakage eliminated</span></div>
-      <div><b>5-in-1</b><span>modules under one master dashboard</span></div>
-      <div><b>3 modes</b><span>daily · hourly · monthly in one engine</span></div>
-    </div>
+
   </div>
 </section>
 
