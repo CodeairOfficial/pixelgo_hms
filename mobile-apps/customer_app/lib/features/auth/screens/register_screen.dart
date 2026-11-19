@@ -89,7 +89,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       backgroundColor: MistralColors.bg,
       appBar: AppBar(
-        title: Text(AppStrings.t(context, 'auth.register')),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(AppStrings.t(context, 'auth.register')),
+        ),
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -198,7 +201,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
-                        : const Text('CREATE GUEST ACCOUNT'),
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(AppStrings.t(context, 'auth.register').toUpperCase()),
+                          ),
                   ),
                   const SizedBox(height: 24),
                   const Divider(),

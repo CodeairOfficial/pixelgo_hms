@@ -129,7 +129,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: MistralColors.bg,
-      appBar: AppBar(title: Text(AppStrings.t(context, 'auth.forgot_password'))),
+      appBar: AppBar(
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(AppStrings.t(context, 'auth.forgot_password')),
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Center(

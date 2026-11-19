@@ -110,7 +110,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? const SizedBox(
                           width: 20, height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Text(AppStrings.t(context, 'auth.login').toUpperCase()),
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(AppStrings.t(context, 'auth.login').toUpperCase()),
+                        ),
                 ),
                 const SizedBox(height: 16),
                 // S4-39: Google sign-in — id token verified server-side
@@ -152,22 +155,36 @@ class _LoginScreenState extends State<LoginScreen> {
                           }
                         },
                   icon: const Icon(Icons.g_mobiledata, size: 28),
-                  label: const Text('Continue with Google'),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Continue with Google'),
+                  ),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 50),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  runSpacing: 4,
                   children: [
                     TextButton(
                       onPressed: () => context.push('/forgot-password'),
-                      child: Text(AppStrings.t(context, 'auth.forgot_password')),
+                      child: Text(
+                        AppStrings.t(context, 'auth.forgot_password'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     TextButton(
                       onPressed: () => context.push('/register'),
-                      child: Text(AppStrings.t(context, 'auth.register')),
+                      child: Text(
+                        AppStrings.t(context, 'auth.register'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
