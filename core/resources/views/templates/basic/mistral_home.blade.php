@@ -1250,11 +1250,6 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
     <h1>PixelGo is #1 in hotel operations.</h1>
     <p class="hero-sub">One operating system for your whole property — room bookings, restaurant POS, bar, banquets and automated billing, synced in real time. No Excel. No WhatsApp orders. No unbilled charges.</p>
     <p class="hero-sentence" aria-live="polite"><span id="heroSentence">The front desk runs the rooms. PixelGo runs everything else.</span></p>
-    <a class="hero-pill" href="#sync">
-      <span class="pill-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
-      <span>Live now: every restaurant order lands on the room folio. Try the sync.</span>
-      <span class="pill-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
     
     <!-- ================= ENTERPRISE HERO SHOWCASE (2 LEFT WIDGETS + PMS WINDOW + 2 RIGHT WIDGETS) ================= -->
     <div class="hero-showcase-container" id="heroShowcase">
