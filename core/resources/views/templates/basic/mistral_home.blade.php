@@ -560,63 +560,206 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
 }
 @endverbatim
 
-/* ================= ENTERPRISE HERO SHOWCASE STYLES (Astryx Standard) ================= */
+/* ================= ENTERPRISE HERO SHOWCASE STYLES (Astryx & Modern SaaS Standard) ================= */
 .hero-showcase-container {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  max-width: 1520px;
-  margin: 36px auto 10px;
+  max-width: 1440px;
+  margin: 32px auto 14px;
   position: relative;
   z-index: 6;
   padding: 0 16px;
   box-sizing: border-box;
 }
 
-/* Floating Widget Columns (2 Left, 2 Right) */
-.hero-floating-col {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 240px;
-  flex: none;
-  z-index: 7;
+.hero-showcase-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  z-index: 2;
 }
 
+/* Ambient Radiant Aura behind PMS window */
+.hero-ambient-glow {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 96%;
+  height: 90%;
+  background: radial-gradient(ellipse at center, rgba(249, 115, 22, 0.16) 0%, rgba(37, 99, 235, 0.10) 45%, rgba(16, 185, 129, 0.05) 70%, transparent 80%);
+  filter: blur(65px);
+  pointer-events: none;
+  z-index: 1;
+  animation: heroAmbientBreathe 7s ease-in-out infinite alternate;
+}
+@keyframes heroAmbientBreathe {
+  0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.65; }
+  100% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+}
+
+/* Real-Time Operational Event Ticker Bar */
+.hero-live-ticker-wrap {
+  width: 100%;
+  max-width: 1060px;
+  margin-bottom: 14px;
+  position: relative;
+  z-index: 10;
+}
+.hero-live-ticker-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line-dark);
+  border-radius: 100px;
+  padding: 6px 16px;
+  box-shadow: 0 4px 18px -2px rgba(24, 24, 27, 0.07);
+}
+.ticker-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-m);
+  font-size: 10px;
+  font-weight: 800;
+  color: #15803d;
+  letter-spacing: 0.05em;
+  flex: none;
+}
+.ticker-radar-dot {
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #22c55e;
+  animation: radarPulse 1.8s infinite;
+}
+@keyframes radarPulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+  70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+.ticker-viewport {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  height: 22px;
+}
+.ticker-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--steel-950);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ticker-slide.active {
+  opacity: 1;
+  transform: translateY(0);
+}
+.ticker-slide i {
+  font-size: 15px;
+  flex: none;
+}
+.ticker-slide strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+.ticker-counter-badge {
+  font-family: var(--font-m);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 2px 7px;
+  background: #f1f5f9;
+  border-radius: 6px;
+  flex: none;
+}
+
+/* Floating Metric Widgets — Dispersed Organically (No Stacked Columns!) */
 .floating-widget-card {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border: 1px solid var(--line-dark);
-  border-radius: 12px;
-  padding: 12px 14px;
-  box-shadow: 0 12px 28px -6px rgba(24, 24, 27, 0.09), 0 4px 8px -2px rgba(24, 24, 27, 0.04);
+  border-radius: 14px;
+  padding: 12px 16px;
+  box-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
   text-align: left;
   user-select: none;
   cursor: default;
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  position: relative;
+  position: absolute;
+  z-index: 12;
 }
 .floating-widget-card:hover {
   transform: translateY(-6px) scale(1.02) !important;
-  box-shadow: 0 20px 35px -8px rgba(24, 24, 27, 0.16);
+  box-shadow: 0 24px 44px -8px rgba(15, 23, 42, 0.18);
   border-color: var(--ink);
+  z-index: 20;
 }
 
-/* Staggered Vertical Floating Animations */
-.float-left-top { animation: heroFloatLeftTop 4.4s ease-in-out infinite; }
-.float-left-bottom { animation: heroFloatLeftBottom 3.8s ease-in-out infinite 0.7s; }
-.float-right-top { animation: heroFloatRightTop 4.2s ease-in-out infinite 0.3s; }
-.float-right-bottom { animation: heroFloatRightBottom 4.6s ease-in-out infinite 1.1s; }
+/* Desktop Asymmetric Float Positions & Independent Floating Keyframes */
+.float-top-left {
+  top: -18px;
+  left: -140px;
+  width: 235px;
+  animation: floatTopLeft 6.2s ease-in-out infinite;
+}
+.float-bottom-left {
+  bottom: 48px;
+  left: -175px;
+  width: 245px;
+  animation: floatBottomLeft 7.4s ease-in-out infinite 1.2s;
+}
+.float-top-right {
+  top: -12px;
+  right: -130px;
+  width: 235px;
+  animation: floatTopRight 6.6s ease-in-out infinite 0.6s;
+}
+.float-bottom-right {
+  bottom: 38px;
+  right: -168px;
+  width: 245px;
+  animation: floatBottomRight 7.8s ease-in-out infinite 1.8s;
+}
 
-@keyframes heroFloatLeftTop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-@keyframes heroFloatLeftBottom { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
-@keyframes heroFloatRightTop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-@keyframes heroFloatRightBottom { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px); } }
+@keyframes floatTopLeft {
+  0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
+  50% { transform: translateY(-13px) translateX(6px) rotate(0.4deg); }
+}
+@keyframes floatBottomLeft {
+  0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
+  50% { transform: translateY(11px) translateX(-6px) rotate(-0.5deg); }
+}
+@keyframes floatTopRight {
+  0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
+  50% { transform: translateY(-11px) translateX(-5px) rotate(-0.4deg); }
+}
+@keyframes floatBottomRight {
+  0%, 100% { transform: translateY(0) translateX(0) rotate(0deg); }
+  50% { transform: translateY(12px) translateX(6px) rotate(0.5deg); }
+}
 
 .widget-icon-box {
   width: 40px;
@@ -684,9 +827,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
 
 /* Central PMS App Window */
 .hero-pms-window {
-  flex: 1;
-  max-width: 980px;
-  min-width: 0;
+  width: 100%;
   background: #ffffff;
   border: 1px solid var(--line-dark);
   border-radius: 12px;
@@ -694,6 +835,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   overflow: hidden;
   position: relative;
   text-align: left;
+  z-index: 2;
 }
 
 /* Chrome Titlebar */
@@ -716,7 +858,9 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   height: 10px;
   border-radius: 50%;
   display: inline-block;
+  transition: transform 0.15s ease;
 }
+.win-dot:hover { transform: scale(1.2); }
 .dot-close { background: #ff5f56; }
 .dot-min { background: #ffbd2e; }
 .dot-max { background: #27c93f; }
@@ -744,15 +888,18 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   color: var(--green);
 }
 .shift-ping {
-  width: 6px;
-  height: 6px;
+  display: inline-block;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 50%;
   background: var(--green);
+  animation: radarPulse 1.8s infinite;
 }
 .pms-time-stamp {
   font-family: var(--font-m);
   font-size: 11px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Sub-Bar */
@@ -763,75 +910,92 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   background: #ffffff;
   border-bottom: 1px solid var(--line);
   padding: 8px 16px;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 .pms-nav-tabs {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 4px;
 }
 .pms-tab-btn {
   background: transparent;
-  border: 1px solid transparent;
-  padding: 6px 12px;
+  border: none;
   border-radius: 6px;
+  padding: 6px 12px;
   font-family: var(--font-d);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.15s ease;
+  transition: all 0.18s ease;
+  position: relative;
 }
 .pms-tab-btn:hover {
-  background: var(--bg-soft);
+  background: #f1f5f9;
   color: var(--ink);
 }
 .pms-tab-btn.active {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-  color: var(--ink);
+  background: #0f172a;
+  color: #ffffff;
 }
-.tab-badge {
+.tab-with-badge .tab-badge {
   background: #0284c7;
   color: #ffffff;
-  font-size: 9px;
-  padding: 2px 5px;
-  border-radius: 999px;
+  font-size: 9.5px;
   font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+.pms-tab-btn.active .tab-badge {
+  background: #38bdf8;
+  color: #0f172a;
 }
 .pms-quick-search {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 5px 10px;
-  font-size: 12px;
-  width: 240px;
+  min-width: 240px;
+}
+.pms-quick-search i {
+  position: absolute;
+  left: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  pointer-events: none;
 }
 .pms-quick-search input {
-  border: none;
-  background: transparent;
-  outline: none;
-  font-size: 11.5px;
   width: 100%;
-  color: var(--ink);
+  padding: 5px 10px 5px 28px;
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fafaf8;
+  outline: none;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+.pms-quick-search input:focus {
+  background: #fff;
+  border-color: var(--steel-950);
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.08);
 }
 
-/* PMS Canvas */
+/* Canvas & Tape Grid */
 .pms-canvas {
   position: relative;
-  overflow: hidden;
+  min-height: 290px;
   background: #ffffff;
-  min-height: 320px;
 }
 .pms-view-pane {
   display: block;
+  animation: pmsPaneFade 0.2s ease;
 }
+@keyframes pmsPaneFade { from { opacity: 0; } to { opacity: 1; } }
+
 .tape-grid-wrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -844,7 +1008,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
-  min-width: 760px;
+  min-width: 820px;
 }
 .col-room-hd {
   padding: 8px 14px;
@@ -872,7 +1036,7 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   grid-template-columns: 200px 1fr;
   border-bottom: 1px solid var(--line);
   min-height: 44px;
-  min-width: 760px;
+  min-width: 820px;
   transition: background 0.15s ease;
 }
 .tape-room-row:last-child { border-bottom: none; }
@@ -914,58 +1078,146 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   position: relative;
   display: flex;
   align-items: center;
-  padding: 4px 8px;
+  padding: 4px 0;
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
   background-size: 20% 100%;
 }
-.booking-capsule {
+
+/* ================= MODERN BOOKING BARS (Enterprise High-Density Standard) ================= */
+.booking-bar {
   position: absolute;
-  top: 5px;
-  bottom: 5px;
+  top: 4px;
+  bottom: 4px;
   border-radius: 6px;
-  padding: 2px 10px;
+  padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, filter 0.18s ease;
   overflow: hidden;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.08), 0 0 0 1px rgba(255,255,255,0.08) inset;
+  z-index: 2;
+  user-select: none;
 }
-.booking-capsule:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.12);
-  filter: brightness(1.04);
+.booking-bar:hover {
+  transform: translateY(-2px) scale(1.005);
+  box-shadow: 0 6px 14px -2px rgba(15, 23, 42, 0.22);
+  filter: brightness(1.06);
+  z-index: 5;
 }
-.capsule-blue { background: #0284c7; color: #ffffff; border-left: 3px solid #0369a1; }
-.capsule-green { background: #0a6c3a; color: #ffffff; border-left: 3px solid #07522c; }
-.capsule-dark { background: #1e293b; color: #ffffff; border-left: 3px solid #f97316; }
-.capsule-purple { background: #4c1d95; color: #ffffff; border-left: 3px solid #a855f7; }
 
-.capsule-avatar {
-  width: 22px;
-  height: 22px;
+/* Premium Hotel OS Color Grades */
+.bar-navy {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+  border-left: 3.5px solid #38bdf8;
+  color: #ffffff;
+}
+.bar-emerald {
+  background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+  border-left: 3.5px solid #34d399;
+  color: #ffffff;
+}
+.bar-indigo {
+  background: linear-gradient(135deg, #312e81 0%, #3730a3 100%);
+  border-left: 3.5px solid #818cf8;
+  color: #ffffff;
+}
+.bar-violet {
+  background: linear-gradient(135deg, #4c1d95 0%, #581c87 100%);
+  border-left: 3.5px solid #c084fc;
+  color: #ffffff;
+}
+.bar-amber {
+  background: linear-gradient(135deg, #78350f 0%, #854d0e 100%);
+  border-left: 3.5px solid #fbbf24;
+  color: #ffffff;
+}
+.bar-slate {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border-left: 3.5px solid #f97316;
+  color: #ffffff;
+}
+.bar-teal {
+  background: linear-gradient(135deg, #134e4a 0%, #115e59 100%);
+  border-left: 3.5px solid #2dd4bf;
+  color: #ffffff;
+}
+.bar-slate-muted {
+  background: linear-gradient(135deg, #334155 0%, #475569 100%);
+  border-left: 3.5px solid #94a3b8;
+  color: #f1f5f9;
+}
+.bar-dark-gold {
+  background: linear-gradient(135deg, #1c1917 0%, #292524 100%);
+  border-left: 3.5px solid #f59e0b;
+  color: #ffffff;
+}
+
+/* Avatar Pill */
+.bar-avatar {
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.25);
-  font-size: 10px;
-  font-weight: 700;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 9px;
+  font-weight: 800;
   display: grid;
   place-items: center;
   flex: none;
+  color: #ffffff;
+  letter-spacing: -0.02em;
 }
-.capsule-info {
+
+/* Content: Crisp, Single-Line Typography (NO NESTED PILL BADGES!) */
+.bar-content {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   overflow: hidden;
   white-space: nowrap;
+  min-width: 0;
+  flex: 1;
 }
-.guest-name { font-size: 11.5px; font-weight: 700; }
-.ota-tag { opacity: 0.85; font-size: 10px; font-weight: 400; }
-.sync-tag { font-size: 10px; opacity: 0.9; }
+.bar-guest {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.bar-channel {
+  font-size: 10px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+}
+.bar-sep {
+  display: inline-block;
+  font-size: 9px;
+  color: rgba(255, 255, 255, 0.45);
+}
+.bar-status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+.live-sync-indicator {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 5px #4ade80;
+  display: inline-block;
+}
 
+/* Interactive Action Slots */
 .vacant-slot-btn {
-  width: 100%;
   height: 32px;
   border: 1px dashed #cbd5e1;
   border-radius: 6px;
@@ -973,19 +1225,27 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 11px;
+  font-weight: 600;
   color: #64748b;
   cursor: pointer;
   background: #fafaf8;
   transition: all 0.15s ease;
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  z-index: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 8px;
 }
 .vacant-slot-btn:hover {
   border-color: #0284c7;
   color: #0284c7;
   background: #f0f9ff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.15);
 }
 .hk-slot-btn {
-  width: 100%;
   height: 32px;
   border: 1px solid #fde68a;
   border-radius: 6px;
@@ -993,13 +1253,24 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 11px;
+  font-weight: 600;
   color: #92400e;
   cursor: pointer;
   background: #fffbeb;
   transition: all 0.15s ease;
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  z-index: 2;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 8px;
 }
-.hk-slot-btn:hover { background: #fef3c7; }
+.hk-slot-btn:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
 
 /* Matrix View */
 .matrix-grid-deck {
@@ -1039,31 +1310,55 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   border-radius: 8px;
   padding: 10px 14px;
 }
-.feed-badge { font-size: 9.5px; font-weight: 700; padding: 3px 6px; border-radius: 4px; color: #fff; }
-.feed-badge.bg-green { background: #16a34a; }
-.feed-badge.bg-blue { background: #0284c7; }
-.feed-details { flex: 1; font-size: 12px; line-height: 1.4; }
-.feed-details strong { display: block; color: var(--ink); }
-.feed-details span { color: var(--muted); font-size: 11px; }
-.feed-amount { font-size: 14px; font-weight: 800; color: #0a6c3a; }
+.pos-feed-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #e0f2fe;
+  color: #0369a1;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex: none;
+}
+.pos-feed-meta {
+  flex: 1;
+}
+.pos-feed-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--steel-950);
+}
+.pos-feed-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+.pos-feed-amount {
+  font-family: var(--font-d);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
 
-/* Slide-Over In-App Folio Inspector */
-.pms-inspector-drawer {
+/* Folio Slide-Over Drawer */
+.pms-folio-drawer {
   position: absolute;
   top: 0;
   right: -100%;
-  bottom: 0;
   width: 440px;
   max-width: 100%;
-  background: #ffffff;
-  border-left: 1px solid var(--line);
-  box-shadow: -10px 0 30px rgba(0,0,0,0.12);
+  height: 100%;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-left: 1px solid var(--line-dark);
+  box-shadow: -15px 0 35px rgba(24, 24, 27, 0.16);
+  z-index: 50;
   display: flex;
   flex-direction: column;
-  z-index: 20;
-  transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: right 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.pms-inspector-drawer.open {
+.pms-folio-drawer.open {
   right: 0;
 }
 .drawer-header {
@@ -1074,50 +1369,70 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   justify-content: space-between;
   align-items: flex-start;
 }
-.drawer-kicker { font-size: 10px; font-weight: 700; color: #0284c7; letter-spacing: 0.05em; display: block; margin-bottom: 2px; }
-.drawer-header h4 { font-family: var(--font-d); font-size: 15px; font-weight: 800; margin: 0; color: var(--ink); }
-.drawer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; display: block; }
-.drawer-close-btn { background: none; border: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; }
+.drawer-title-group h4 {
+  font-family: var(--font-d);
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0;
+  color: var(--steel-950);
+}
+.drawer-sub-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.drawer-close-btn {
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+}
 .drawer-close-btn:hover { color: var(--ink); }
 
 .drawer-body {
-  padding: 14px 18px;
   flex: 1;
   overflow-y: auto;
+  padding: 14px 18px;
 }
 .drawer-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 .drawer-table th {
   text-align: left;
-  padding: 6px 8px;
-  font-size: 10px;
-  color: var(--muted);
-  font-weight: 700;
+  padding: 8px 6px;
   border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
 }
 .drawer-table td {
-  padding: 8px;
+  padding: 8px 6px;
   border-bottom: 1px solid #f1f5f9;
-  color: var(--ink-2);
+  color: var(--ink);
 }
-.drawer-table tfoot td {
-  border-top: 2px solid var(--line);
-  border-bottom: none;
-  padding-top: 10px;
-  font-size: 13.5px;
-}
-.highlight-total { font-size: 15px; color: #0a6c3a; }
-
-.drawer-toast {
+.drawer-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px solid var(--line-dark);
+  font-family: var(--font-d);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--steel-950);
+}
+.drawer-toast {
+  margin-top: 12px;
+  padding: 8px 12px;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   border-radius: 6px;
-  padding: 10px 12px;
   font-size: 12px;
   color: #166534;
   display: flex;
@@ -1154,29 +1469,41 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
 .btn-dismiss { background: #ffffff; border: 1px solid var(--line); color: var(--ink); }
 .btn-dismiss:hover { background: var(--bg-soft); }
 
-/* Responsive adjustments */
-@media (max-width: 1199px) {
-  .hero-showcase-container {
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
+/* Responsive Grid for Floating Cards on Tablet and Mobile */
+.hero-floating-mobile-grid {
+  display: none;
+}
+
+@media (max-width: 1380px) and (min-width: 1024px) {
+  .float-top-left { left: -65px; }
+  .float-bottom-left { left: -85px; }
+  .float-top-right { right: -60px; }
+  .float-bottom-right { right: -80px; }
+}
+
+@media (max-width: 1023px) {
+  .hero-showcase-stage .floating-widget-card {
+    display: none !important;
   }
-  .hero-floating-col {
-    flex-direction: row;
-    width: 100%;
-    max-width: 580px;
-    justify-content: center;
+  .hero-floating-mobile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     gap: 12px;
+    margin-top: 20px;
+    width: 100%;
+    max-width: 1060px;
   }
-  .floating-widget-card {
-    flex: 1;
-    min-width: 0;
+  .hero-floating-mobile-grid .floating-widget-card {
+    position: static !important;
+    width: 100% !important;
+    animation: none !important;
+    transform: none !important;
   }
 }
-@media (max-width: 560px) {
-  .hero-floating-col {
-    flex-direction: column;
-    max-width: 320px;
+
+@media (max-width: 640px) {
+  .hero-floating-mobile-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1251,13 +1578,54 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
     <p class="hero-sub">One operating system for your whole property — room bookings, restaurant POS, bar, banquets and automated billing, synced in real time. No Excel. No WhatsApp orders. No unbilled charges.</p>
     <p class="hero-sentence" aria-live="polite"><span id="heroSentence">The front desk runs the rooms. PixelGo runs everything else.</span></p>
     
-    <!-- ================= ENTERPRISE HERO SHOWCASE (2 LEFT WIDGETS + PMS WINDOW + 2 RIGHT WIDGETS) ================= -->
+    <!-- ================= ENTERPRISE HERO SHOWCASE (ORGANIC FLOATING WIDGETS + PMS WINDOW + LIVE TICKER) ================= -->
     <div class="hero-showcase-container" id="heroShowcase">
       
-      <!-- LEFT FLOATING METRIC WIDGETS (2 Widgets) -->
-      <div class="hero-floating-col col-left">
-        <!-- Widget 1: 500+ Properties -->
-        <div class="floating-widget-card float-left-top">
+      <!-- Real-Time Activity Notification Ticker -->
+      <div class="hero-live-ticker-wrap">
+        <div class="hero-live-ticker-bar">
+          <div class="ticker-live-pill">
+            <span class="ticker-radar-dot"></span>
+            <span class="ticker-radar-text">LIVE SYNC ENGINE</span>
+          </div>
+          <div class="ticker-viewport" id="heroTickerViewport">
+            <div class="ticker-slide active" data-index="0">
+              <i class="las la-utensils text-orange"></i>
+              <span><strong>Table 4 (Restaurant POS):</strong> Butter Chicken &amp; Naan (₹1,240) auto-posted to Room 101 Folio</span>
+            </div>
+            <div class="ticker-slide" data-index="1">
+              <i class="las la-bolt text-green"></i>
+              <span><strong>Channel Manager API:</strong> Kavita Reddy confirmed for Room 101 via Booking.com (Sat-Mon)</span>
+            </div>
+            <div class="ticker-slide" data-index="2">
+              <i class="las la-id-card text-blue"></i>
+              <span><strong>Front Desk:</strong> Amit Verma checked in Room 102 &bull; Digital keycard minted in 32 seconds</span>
+            </div>
+            <div class="ticker-slide" data-index="3">
+              <i class="las la-cocktail text-purple"></i>
+              <span><strong>Executive Bar:</strong> Dr. Ananya Sen settled Room 201 beverage docket (₹2,140) via PhonePe UPI</span>
+            </div>
+            <div class="ticker-slide" data-index="4">
+              <i class="las la-broom text-amber"></i>
+              <span><strong>Housekeeping Engine:</strong> Room 202 marked Clean &amp; Ready by Floor Boy Ramesh</span>
+            </div>
+            <div class="ticker-slide" data-index="5">
+              <i class="las la-file-invoice text-indigo"></i>
+              <span><strong>B2B Auto-Billing:</strong> Corporate GST SAC-9963 split folio generated for Vikramaditya S.</span>
+            </div>
+          </div>
+          <div class="ticker-counter-badge" id="tickerCounter">1 / 6</div>
+        </div>
+      </div>
+
+      <!-- MAIN SHOWCASE STAGE (Ambient Aura + 4 Asymmetric Floating Cards + Mac Window) -->
+      <div class="hero-showcase-stage">
+        
+        <!-- Ambient Radiant Aura -->
+        <div class="hero-ambient-glow" aria-hidden="true"></div>
+
+        <!-- FLOATING WIDGET 1: Top-Left (500+ Verified) -->
+        <div class="floating-widget-card float-top-left" id="widgetVerified">
           <div class="widget-icon-box bg-orange-soft">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
           </div>
@@ -1271,8 +1639,8 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
           <span class="pulse-beacon beacon-orange"></span>
         </div>
 
-        <!-- Widget 2: 25% Profit Recovery -->
-        <div class="floating-widget-card float-left-bottom">
+        <!-- FLOATING WIDGET 2: Lower-Left (25% Zero Leakage) -->
+        <div class="floating-widget-card float-bottom-left" id="widgetLeakage">
           <div class="widget-icon-box bg-green-soft">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
           </div>
@@ -1285,241 +1653,9 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
           </div>
           <span class="pulse-beacon beacon-green"></span>
         </div>
-      </div>
 
-      <!-- CENTER: PIXELGO ENTERPRISE PMS APP WINDOW -->
-      <div class="hero-pms-window" id="heroPmsWindow">
-        <!-- Window Chrome / Mac Titlebar -->
-        <div class="pms-window-chrome">
-          <div class="window-controls">
-            <span class="win-dot dot-close"></span>
-            <span class="win-dot dot-min"></span>
-            <span class="win-dot dot-max"></span>
-            <span class="pms-window-title">PixelGo Cloud HMS &bull; The Grand Palace Hotel (Mumbai)</span>
-          </div>
-          <div class="window-right-actions">
-            <span class="shift-live-badge"><i class="shift-ping"></i> Shift #1 Active</span>
-            <span class="pms-time-stamp" id="pmsLiveClock">12:15 PM IST</span>
-          </div>
-        </div>
-
-        <!-- App Sub-Bar: Navigation Tabs & Search -->
-        <div class="pms-sub-bar">
-          <div class="pms-nav-tabs">
-            <button type="button" class="pms-tab-btn active" id="tabTape" onclick="switchPmsTab('tape', this)"><i class="las la-calendar-alt"></i> Room Tape Rack</button>
-            <button type="button" class="pms-tab-btn" id="tabMatrix" onclick="switchPmsTab('matrix', this)"><i class="las la-th-large"></i> Floor Matrix (12 Clean)</button>
-            <button type="button" class="pms-tab-btn tab-with-badge" id="tabPos" onclick="switchPmsTab('pos', this)"><i class="las la-utensils"></i> Live POS Sync <span class="tab-badge">2 New</span></button>
-          </div>
-          <div class="pms-quick-search">
-            <i class="las la-search"></i>
-            <input type="text" id="pmsSearchInput" placeholder="Search room, guest name or GSTIN..." onkeyup="filterTapeGrid(this.value)">
-          </div>
-        </div>
-
-        <!-- MAIN APP CANVAS -->
-        <div class="pms-canvas">
-          <!-- VIEW 1: ROOM TAPE RACK (Default) -->
-          <div class="pms-view-pane active" id="paneTape">
-            <div class="tape-grid-wrapper">
-              <div class="tape-grid-head">
-                <div class="col-room-hd">ROOM / TYPE</div>
-                <div class="col-date-hd today-hd"><span class="day-hd-tag">TODAY</span><span class="date-txt">Thu 19 Nov</span></div>
-                <div class="col-date-hd"><span class="day-hd-tag">FRI</span><span class="date-txt">20 Nov</span></div>
-                <div class="col-date-hd"><span class="day-hd-tag">SAT</span><span class="date-txt">21 Nov</span></div>
-                <div class="col-date-hd"><span class="day-hd-tag">SUN</span><span class="date-txt">22 Nov</span></div>
-                <div class="col-date-hd"><span class="day-hd-tag">MON</span><span class="date-txt">23 Nov</span></div>
-              </div>
-
-              <!-- Room 101 -->
-              <div class="tape-room-row" id="row101" data-guest="Rajesh Sharma">
-                <div class="tape-room-meta">
-                  <span class="r-num">101</span>
-                  <span class="r-cat">Deluxe King</span>
-                  <span class="r-status-badge st-occupied" id="badge101">In-House</span>
-                </div>
-                <div class="tape-track">
-                  <div class="booking-capsule capsule-blue" id="capsule101" style="left: 0%; width: 60%;" onclick="showFolioDrawer(101)" title="Click to view folio">
-                    <div class="capsule-avatar">RS</div>
-                    <div class="capsule-info">
-                      <span class="guest-name">Rajesh Sharma <small class="ota-tag">MMT API #8924</small></span>
-                      <span class="sync-tag"><i class="las la-check-circle"></i> ₹1,240 Dining Synced</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Room 102 -->
-              <div class="tape-room-row" id="row102" data-guest="Amit Verma">
-                <div class="tape-room-meta">
-                  <span class="r-num">102</span>
-                  <span class="r-cat">Deluxe Queen</span>
-                  <span class="r-status-badge st-reserved" id="badge102">Reserved</span>
-                </div>
-                <div class="tape-track">
-                  <div class="booking-capsule capsule-green" id="capsule102" style="left: 20%; width: 60%;" onclick="showFolioDrawer(102)" title="Click to view reservation">
-                    <div class="capsule-avatar">AV</div>
-                    <div class="capsule-info">
-                      <span class="guest-name">Amit Verma <small class="ota-tag">Direct Website</small></span>
-                      <span class="sync-tag"><i class="las la-receipt"></i> Pre-Paid UPI Verified</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Room 103: Empty Slot with Instant Interactive Action -->
-              <div class="tape-room-row" id="row103" data-guest="Sunil Mehra">
-                <div class="tape-room-meta">
-                  <span class="r-num">103</span>
-                  <span class="r-cat">Deluxe Twin</span>
-                  <span class="r-status-badge st-clean" id="badge103">Clean</span>
-                </div>
-                <div class="tape-track">
-                  <div class="vacant-slot-btn" id="btnWalkIn103" onclick="triggerQuickWalkIn(103)">
-                    <i class="las la-bolt"></i> + Assign Room (45s Express Walk-In Check-In)
-                  </div>
-                </div>
-              </div>
-
-              <!-- Room 201 -->
-              <div class="tape-room-row" id="row201" data-guest="Dr. Ananya Sen">
-                <div class="tape-room-meta">
-                  <span class="r-num">201</span>
-                  <span class="r-cat">Executive Suite</span>
-                  <span class="r-status-badge st-occupied" id="badge201">In-House</span>
-                </div>
-                <div class="tape-track">
-                  <div class="booking-capsule capsule-dark" id="capsule201" style="left: 0%; width: 80%;" onclick="showFolioDrawer(201)" title="Click to view folio">
-                    <div class="capsule-avatar">AS</div>
-                    <div class="capsule-info">
-                      <span class="guest-name">Dr. Ananya Sen <small class="ota-tag">VIP Direct</small></span>
-                      <span class="sync-tag"><i class="las la-check-circle"></i> ₹2,140 Restaurant + Bar Synced</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Room 202: Housekeeping with 1-click status flip -->
-              <div class="tape-room-row" id="row202" data-guest="Housekeeping">
-                <div class="tape-room-meta">
-                  <span class="r-num">202</span>
-                  <span class="r-cat">Executive Suite</span>
-                  <span class="r-status-badge st-dirty" id="badge202">Housekeeping</span>
-                </div>
-                <div class="tape-track">
-                  <div class="hk-slot-btn" id="btnHk202" onclick="triggerHousekeepingDone(202)">
-                    <i class="las la-broom"></i> Floor Boy Ramesh: Cleaning in Progress &bull; Click to mark Clean &amp; Ready
-                  </div>
-                </div>
-              </div>
-
-              <!-- Room 301 -->
-              <div class="tape-room-row" id="row301" data-guest="Vikramaditya Singhania">
-                <div class="tape-room-meta">
-                  <span class="r-num">301</span>
-                  <span class="r-cat">Presidential</span>
-                  <span class="r-status-badge st-occupied" id="badge301">In-House</span>
-                </div>
-                <div class="tape-track">
-                  <div class="booking-capsule capsule-purple" id="capsule301" style="left: 0%; width: 100%;" onclick="showFolioDrawer(301)" title="Click to view folio">
-                    <div class="capsule-avatar">VS</div>
-                    <div class="capsule-info">
-                      <span class="guest-name">Vikramaditya S. <small class="ota-tag">Tata Consultancy (B2B)</small></span>
-                      <span class="sync-tag"><i class="las la-building"></i> SAC 9963 Corporate Split Folio</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- VIEW 2: FLOOR MATRIX PANE -->
-          <div class="pms-view-pane" id="paneMatrix" style="display:none;">
-            <div class="matrix-grid-deck">
-              <div class="matrix-card card-clean"><span class="m-rnum">101</span><span class="m-rcat">Deluxe King</span><span class="m-pill pill-occ">Occupied</span></div>
-              <div class="matrix-card card-clean"><span class="m-rnum">102</span><span class="m-rcat">Deluxe Queen</span><span class="m-pill pill-res">Reserved</span></div>
-              <div class="matrix-card card-clean"><span class="m-rnum">103</span><span class="m-rcat">Deluxe Twin</span><span class="m-pill pill-vac">Vacant Clean</span></div>
-              <div class="matrix-card card-clean"><span class="m-rnum">104</span><span class="m-rcat">Deluxe King</span><span class="m-pill pill-vac">Vacant Clean</span></div>
-              <div class="matrix-card card-occ"><span class="m-rnum">201</span><span class="m-rcat">Exec Suite</span><span class="m-pill pill-occ">Occupied</span></div>
-              <div class="matrix-card card-dirty"><span class="m-rnum">202</span><span class="m-rcat">Exec Suite</span><span class="m-pill pill-hk">Cleaning</span></div>
-              <div class="matrix-card card-clean"><span class="m-rnum">203</span><span class="m-rcat">Exec Suite</span><span class="m-pill pill-vac">Vacant Clean</span></div>
-              <div class="matrix-card card-occ"><span class="m-rnum">301</span><span class="m-rcat">Presidential</span><span class="m-pill pill-occ">Occupied</span></div>
-            </div>
-          </div>
-
-          <!-- VIEW 3: LIVE POS ORDERS SYNC PANE -->
-          <div class="pms-view-pane" id="panePos" style="display:none;">
-            <div class="pos-sync-feed">
-              <div class="pos-feed-item">
-                <span class="feed-badge bg-green">AUTO-POSTED</span>
-                <div class="feed-details">
-                  <strong>Table 4 (Restaurant) &rarr; Room 101 (Rajesh Sharma)</strong>
-                  <span>1x Butter Chicken, 2x Garlic Naan, 1x Dal Makhani &bull; KOT #4892</span>
-                </div>
-                <strong class="feed-amount">₹ 1,240</strong>
-              </div>
-              <div class="pos-feed-item">
-                <span class="feed-badge bg-blue">AUTO-POSTED</span>
-                <div class="feed-details">
-                  <strong>Lounge Bar &rarr; Room 201 (Dr. Ananya Sen)</strong>
-                  <span>2x Fresh Lime Soda, 1x Single Malt &bull; KOT #4893</span>
-                </div>
-                <strong class="feed-amount">₹ 980</strong>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- IN-APP SLIDE-OVER FOLIO INSPECTOR (Authentic SaaS UI, Zero Browser Alerts!) -->
-        <div class="pms-inspector-drawer" id="pmsInspectorDrawer">
-          <div class="drawer-header">
-            <div>
-              <span class="drawer-kicker"><i class="las la-bolt"></i> REAL-TIME GUEST FOLIO</span>
-              <h4 id="drawerGuestTitle">Room 101 &mdash; Rajesh Sharma</h4>
-              <span class="drawer-sub" id="drawerGuestMeta">MMT-8924 &bull; In-House (19-22 Nov) &bull; Aadhaar Verified</span>
-            </div>
-            <button type="button" class="drawer-close-btn" onclick="closeDrawer()">&times;</button>
-          </div>
-
-          <div class="drawer-body">
-            <table class="drawer-table">
-              <thead>
-                <tr>
-                  <th>Charge Item</th>
-                  <th>Station</th>
-                  <th>SAC Code</th>
-                  <th style="text-align:right">Amount</th>
-                </tr>
-              </thead>
-              <tbody id="drawerTableBody">
-                <!-- Dynamic charges -->
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="3"><strong>Total Outstanding:</strong></td>
-                  <td style="text-align:right"><strong id="drawerTotalAmount" class="highlight-total">₹ 13,753</strong></td>
-                </tr>
-              </tfoot>
-            </table>
-
-            <!-- In-app Interactive Feedback Banner -->
-            <div class="drawer-toast" id="drawerToast" style="display:none;">
-              <i class="las la-check-circle"></i>
-              <span id="drawerToastMsg">Action completed!</span>
-            </div>
-          </div>
-
-          <div class="drawer-footer">
-            <button type="button" class="action-btn btn-wa" onclick="triggerWhatsApp()"><i class="lab la-whatsapp"></i> Send WhatsApp Folio</button>
-            <button type="button" class="action-btn btn-settle" onclick="triggerExpressCheckout()"><i class="las la-receipt"></i> 1-Click Checkout</button>
-            <button type="button" class="action-btn btn-dismiss" onclick="closeDrawer()">Dismiss</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- RIGHT FLOATING METRIC WIDGETS (2 Widgets) -->
-      <div class="hero-floating-col col-right">
-        <!-- Widget 3: 5-in-1 Platform -->
-        <div class="floating-widget-card float-right-top">
+        <!-- FLOATING WIDGET 3: Top-Right (5-in-1 Platform) -->
+        <div class="floating-widget-card float-top-right" id="widgetPlatform">
           <div class="widget-icon-box bg-blue-soft">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
           </div>
@@ -1533,8 +1669,8 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
           <span class="pulse-beacon beacon-blue"></span>
         </div>
 
-        <!-- Widget 4: 3 Stay Modes -->
-        <div class="floating-widget-card float-right-bottom">
+        <!-- FLOATING WIDGET 4: Lower-Right (3 Stay Modes) -->
+        <div class="floating-widget-card float-bottom-right" id="widgetModes">
           <div class="widget-icon-box bg-purple-soft">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
@@ -1547,11 +1683,371 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
           </div>
           <span class="pulse-beacon beacon-purple"></span>
         </div>
+
+        <!-- CENTER: PIXELGO ENTERPRISE PMS APP WINDOW -->
+        <div class="hero-pms-window" id="heroPmsWindow">
+          <!-- Window Chrome / Mac Titlebar -->
+          <div class="pms-window-chrome">
+            <div class="window-controls">
+              <span class="win-dot dot-close" title="Close"></span>
+              <span class="win-dot dot-min" title="Minimize"></span>
+              <span class="win-dot dot-max" title="Maximize"></span>
+              <span class="pms-window-title">PixelGo Cloud HMS &bull; The Grand Palace Hotel (Mumbai)</span>
+            </div>
+            <div class="window-right-actions">
+              <span class="shift-live-badge"><i class="shift-ping"></i> Shift #1 Active</span>
+              <span class="pms-time-stamp" id="pmsLiveClock">12:15:00 PM IST</span>
+            </div>
+          </div>
+
+          <!-- App Sub-Bar: Navigation Tabs & Search -->
+          <div class="pms-sub-bar">
+            <div class="pms-nav-tabs">
+              <button type="button" class="pms-tab-btn active" id="tabTape" onclick="switchPmsTab('tape', this)"><i class="las la-calendar-alt"></i> Room Tape Rack</button>
+              <button type="button" class="pms-tab-btn" id="tabMatrix" onclick="switchPmsTab('matrix', this)"><i class="las la-th-large"></i> Floor Matrix (12 Clean)</button>
+              <button type="button" class="pms-tab-btn tab-with-badge" id="tabPos" onclick="switchPmsTab('pos', this)"><i class="las la-utensils"></i> Live POS Sync <span class="tab-badge">2 New</span></button>
+            </div>
+            <div class="pms-quick-search">
+              <i class="las la-search"></i>
+              <input type="text" id="pmsSearchInput" placeholder="Search room, guest name or GSTIN..." onkeyup="filterTapeGrid(this.value)">
+            </div>
+          </div>
+
+          <!-- MAIN APP CANVAS -->
+          <div class="pms-canvas">
+            <!-- VIEW 1: ROOM TAPE RACK (Default) -->
+            <div class="pms-view-pane active" id="paneTape">
+              <div class="tape-grid-wrapper">
+                <div class="tape-grid-head">
+                  <div class="col-room-hd">ROOM / TYPE</div>
+                  <div class="col-date-hd today-hd"><span class="day-hd-tag">TODAY</span><span class="date-txt">Thu 19 Nov</span></div>
+                  <div class="col-date-hd"><span class="day-hd-tag">FRI</span><span class="date-txt">20 Nov</span></div>
+                  <div class="col-date-hd"><span class="day-hd-tag">SAT</span><span class="date-txt">21 Nov</span></div>
+                  <div class="col-date-hd"><span class="day-hd-tag">SUN</span><span class="date-txt">22 Nov</span></div>
+                  <div class="col-date-hd"><span class="day-hd-tag">MON</span><span class="date-txt">23 Nov</span></div>
+                </div>
+
+                <!-- Room 101: 100% Filled Across All 5 Days -->
+                <div class="tape-room-row" id="row101" data-guest="Rajesh Sharma Kavita Reddy">
+                  <div class="tape-room-meta">
+                    <span class="r-num">101</span>
+                    <span class="r-cat">Deluxe King</span>
+                    <span class="r-status-badge st-occupied" id="badge101">In-House</span>
+                  </div>
+                  <div class="tape-track">
+                    <!-- Thu - Sat (50%) -->
+                    <div class="booking-bar bar-navy" id="capsule101" style="left: 0%; width: 50%;" onclick="showFolioDrawer(101)" title="Click to view Rajesh Sharma folio">
+                      <div class="bar-avatar">RS</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Rajesh Sharma</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">MMT #8924</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><span class="live-sync-indicator"></span> ₹1,240 Dining Synced</span>
+                      </div>
+                    </div>
+                    <!-- Sat - Mon (50%) -->
+                    <div class="booking-bar bar-emerald" id="capsule1012" style="left: 50%; width: 50%;" onclick="showFolioDrawer(1012)" title="Click to view Kavita Reddy reservation">
+                      <div class="bar-avatar">KR</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Kavita Reddy</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">Booking.com #9182</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><i class="las la-check-circle" style="color:#6ee7b7"></i> Pre-Paid UPI</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Room 102: 100% Filled Across All 5 Days -->
+                <div class="tape-room-row" id="row102" data-guest="Amit Verma Siddharth Joshi">
+                  <div class="tape-room-meta">
+                    <span class="r-num">102</span>
+                    <span class="r-cat">Deluxe Queen</span>
+                    <span class="r-status-badge st-reserved" id="badge102">Reserved</span>
+                  </div>
+                  <div class="tape-track">
+                    <!-- Thu (22%): Departed & Audited -->
+                    <div class="booking-bar bar-slate-muted" id="capsule1020" style="left: 0%; width: 22%;" onclick="showFolioDrawer(1020)" title="Click to view settled folio">
+                      <div class="bar-avatar">CO</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Departed (11 AM)</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">Folio Settled</span>
+                      </div>
+                    </div>
+                    <!-- Fri - Sun (48%) -->
+                    <div class="booking-bar bar-indigo" id="capsule102" style="left: 22%; width: 48%;" onclick="showFolioDrawer(102)" title="Click to view Amit Verma reservation">
+                      <div class="bar-avatar">AV</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Amit Verma</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">Direct Web</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><span class="live-sync-indicator"></span> Pre-Paid ₹7,000</span>
+                      </div>
+                    </div>
+                    <!-- Sun - Mon (30%) -->
+                    <div class="booking-bar bar-amber" id="capsule1022" style="left: 70%; width: 30%;" onclick="showFolioDrawer(1022)" title="Click to view Siddharth Joshi reservation">
+                      <div class="bar-avatar">SJ</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Siddharth J.</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">Express Walk-In</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><i class="las la-key" style="color:#fde047"></i> Key Issued</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Room 103: Interactive Slot (Thu-Sat) + Confirmed Booking (Sat-Mon) -->
+                <div class="tape-room-row" id="row103" data-guest="Sunil Mehra Pooja Hegde">
+                  <div class="tape-room-meta">
+                    <span class="r-num">103</span>
+                    <span class="r-cat">Deluxe Twin</span>
+                    <span class="r-status-badge st-clean" id="badge103">Clean</span>
+                  </div>
+                  <div class="tape-track">
+                    <!-- Thu - Sat (44%): Quick Assign Action -->
+                    <div class="vacant-slot-btn" id="btnWalkIn103" style="left: 0%; width: 44%;" onclick="triggerQuickWalkIn(103)">
+                      <i class="las la-bolt" style="color:#0284c7"></i> + Assign Walk-In (45s Check-In)
+                    </div>
+                    <!-- Sat - Mon (56%) -->
+                    <div class="booking-bar bar-teal" id="capsule1032" style="left: 44%; width: 56%;" onclick="showFolioDrawer(1032)" title="Click to view Pooja Hegde reservation">
+                      <div class="bar-avatar">PH</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Pooja Hegde &amp; Family</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">Agoda VIP</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><i class="las la-user-check" style="color:#5eead4"></i> 2 Guests Verified</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Room 201: In-House VIP (Thu-Sun) + Connecting OTA (Sun-Mon) -->
+                <div class="tape-room-row" id="row201" data-guest="Dr. Ananya Sen Rahul Mukhopadhyay">
+                  <div class="tape-room-meta">
+                    <span class="r-num">201</span>
+                    <span class="r-cat">Executive Suite</span>
+                    <span class="r-status-badge st-occupied" id="badge201">In-House</span>
+                  </div>
+                  <div class="tape-track">
+                    <!-- Thu - Sun (70%) -->
+                    <div class="booking-bar bar-violet" id="capsule201" style="left: 0%; width: 70%;" onclick="showFolioDrawer(201)" title="Click to view Dr. Ananya Sen folio">
+                      <div class="bar-avatar">AS</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Dr. Ananya Sen</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">VIP Direct</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><span class="live-sync-indicator"></span> ₹2,140 Bar Synced</span>
+                      </div>
+                    </div>
+                    <!-- Sun - Mon (30%) -->
+                    <div class="booking-bar bar-navy" id="capsule2012" style="left: 70%; width: 30%;" onclick="showFolioDrawer(2012)" title="Click to view Rahul Mukhopadhyay reservation">
+                      <div class="bar-avatar">RN</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Rahul &amp; Neha M.</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">MMT #4481</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><i class="las la-plane-arrival" style="color:#7dd3fc"></i> 4 PM Arrival</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Room 202: Housekeeping (Thu) + Corporate B2B (Fri-Mon) -->
+                <div class="tape-room-row" id="row202" data-guest="Housekeeping Sunil Bansal">
+                  <div class="tape-room-meta">
+                    <span class="r-num">202</span>
+                    <span class="r-cat">Executive Suite</span>
+                    <span class="r-status-badge st-dirty" id="badge202">Housekeeping</span>
+                  </div>
+                  <div class="tape-track">
+                    <!-- Thu (26%): Housekeeping 1-Click Clean -->
+                    <div class="hk-slot-btn" id="btnHk202" style="left: 0%; width: 26%;" onclick="triggerHousekeepingDone(202)">
+                      <i class="las la-broom" style="color:#d97706"></i> Ramesh: Cleaning &bull; Ready?
+                    </div>
+                    <!-- Fri - Mon (74%) -->
+                    <div class="booking-bar bar-slate" id="capsule2022" style="left: 26%; width: 74%;" onclick="showFolioDrawer(2022)" title="Click to view Sunil Bansal corporate folio">
+                      <div class="bar-avatar">SB</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Sunil Bansal (B2B)</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">Tata Steel</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><span class="live-sync-indicator"></span> 3 Nights GST Folio</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Room 301: Full Span 5-Day Corporate B2B Contract -->
+                <div class="tape-room-row" id="row301" data-guest="Vikramaditya Singhania">
+                  <div class="tape-room-meta">
+                    <span class="r-num">301</span>
+                    <span class="r-cat">Presidential</span>
+                    <span class="r-status-badge st-occupied" id="badge301">In-House</span>
+                  </div>
+                  <div class="tape-track">
+                    <div class="booking-bar bar-dark-gold" id="capsule301" style="left: 0%; width: 100%;" onclick="showFolioDrawer(301)" title="Click to view corporate split folio">
+                      <div class="bar-avatar">VS</div>
+                      <div class="bar-content">
+                        <span class="bar-guest">Vikramaditya S.</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-channel">Tata Consultancy Services (B2B)</span>
+                        <span class="bar-sep">&bull;</span>
+                        <span class="bar-status-inline"><span class="live-sync-indicator"></span> SAC 9963 Corporate Split Folio (₹50,504)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- VIEW 2: FLOOR MATRIX PANE -->
+            <div class="pms-view-pane" id="paneMatrix" style="display:none;">
+              <div class="matrix-grid-deck">
+                <div class="matrix-card"><span class="m-rnum">101</span><span class="m-rcat">Deluxe King</span><span class="m-pill pill-occ">Occupied (Rajesh S.)</span></div>
+                <div class="matrix-card"><span class="m-rnum">102</span><span class="m-rcat">Deluxe Queen</span><span class="m-pill pill-res">Reserved (Amit V.)</span></div>
+                <div class="matrix-card"><span class="m-rnum">103</span><span class="m-rcat">Deluxe Twin</span><span class="m-pill pill-vac">Vacant Clean</span></div>
+                <div class="matrix-card"><span class="m-rnum">201</span><span class="m-rcat">Executive Suite</span><span class="m-pill pill-occ">Occupied (Dr. Sen)</span></div>
+                <div class="matrix-card"><span class="m-rnum">202</span><span class="m-rcat">Executive Suite</span><span class="m-pill pill-hk" id="matrixBadge202">Cleaning In Progress</span></div>
+                <div class="matrix-card"><span class="m-rnum">301</span><span class="m-rcat">Presidential</span><span class="m-pill pill-occ">Occupied (Vikramaditya)</span></div>
+                <div class="matrix-card"><span class="m-rnum">302</span><span class="m-rcat">Presidential</span><span class="m-pill pill-vac">Vacant Clean</span></div>
+                <div class="matrix-card"><span class="m-rnum">303</span><span class="m-rcat">Royal Penthouse</span><span class="m-pill pill-res">Reserved VIP</span></div>
+              </div>
+            </div>
+
+            <!-- VIEW 3: LIVE POS SYNC PANE -->
+            <div class="pms-view-pane" id="panePos" style="display:none;">
+              <div class="pos-sync-feed">
+                <div class="pos-feed-item">
+                  <div class="pos-feed-icon"><i class="las la-utensils"></i></div>
+                  <div class="pos-feed-meta">
+                    <div class="pos-feed-title">Restaurant Table #4 &bull; KOT #1804 Auto-Posted</div>
+                    <div class="pos-feed-sub">Posted to Room 101 Folio (Rajesh Sharma) &bull; 1.2s instant sync</div>
+                  </div>
+                  <div class="pos-feed-amount">+ ₹ 1,240</div>
+                </div>
+                <div class="pos-feed-item">
+                  <div class="pos-feed-icon" style="background:#faf5ff;color:#9333ea;"><i class="las la-cocktail"></i></div>
+                  <div class="pos-feed-meta">
+                    <div class="pos-feed-title">Executive Lounge Bar &bull; Order #B-419 Auto-Posted</div>
+                    <div class="pos-feed-sub">Posted to Room 201 Folio (Dr. Ananya Sen) &bull; Verified by PhonePe QR</div>
+                  </div>
+                  <div class="pos-feed-amount">+ ₹ 2,140</div>
+                </div>
+                <div class="pos-feed-item">
+                  <div class="pos-feed-icon" style="background:#f0fdf4;color:#16a34a;"><i class="las la-receipt"></i></div>
+                  <div class="pos-feed-meta">
+                    <div class="pos-feed-title">Express UPI Settlement &bull; Razorpay Virtual Account</div>
+                    <div class="pos-feed-sub">Room 102 (Amit Verma) &bull; 100% advance deposit captured</div>
+                  </div>
+                  <div class="pos-feed-amount text-success">₹ 7,000 Settled</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- INTERACTIVE REAL-TIME FOLIO SLIDE-OVER DRAWER -->
+          <div class="pms-folio-drawer" id="pmsInspectorDrawer">
+            <div class="drawer-header">
+              <div class="drawer-title-group">
+                <h4 id="drawerGuestTitle">Room 101 &mdash; Rajesh Sharma</h4>
+                <div class="drawer-sub-meta" id="drawerGuestMeta">MMT API #8924 &bull; In-House &bull; Aadhaar Verified</div>
+              </div>
+              <button type="button" class="drawer-close-btn" onclick="closeDrawer()" title="Close">&times;</button>
+            </div>
+            <div class="drawer-body">
+              <table class="drawer-table">
+                <thead>
+                  <tr>
+                    <th>Item Description</th>
+                    <th>Source Engine</th>
+                    <th>GST SAC</th>
+                    <th style="text-align:right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="drawerTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+
+              <div class="drawer-total-row">
+                <span>Net Total Payable (Incl. SAC 9963 GST)</span>
+                <span id="drawerTotalAmount">₹ 9,834</span>
+              </div>
+
+              <div class="drawer-toast" id="drawerToast" style="display:none;">
+                <i class="las la-check-circle" style="font-size:16px;"></i>
+                <span id="drawerToastMsg">Action completed successfully!</span>
+              </div>
+            </div>
+            <div class="drawer-footer">
+              <button type="button" class="action-btn btn-wa" onclick="triggerWhatsApp()"><i class="lab la-whatsapp"></i> Send WhatsApp Folio</button>
+              <button type="button" class="action-btn btn-settle" onclick="triggerExpressCheckout()"><i class="las la-receipt"></i> 1-Click Checkout</button>
+              <button type="button" class="action-btn btn-dismiss" onclick="closeDrawer()">Dismiss</button>
+            </div>
+          </div>
+
+        </div>
+
       </div>
+
+      <!-- TABLET & MOBILE RESPONSIVE GRID (Neat 2x2 or 1-col on small screens) -->
+      <div class="hero-floating-mobile-grid">
+        <!-- Replicated Widget 1 -->
+        <div class="floating-widget-card">
+          <div class="widget-icon-box bg-orange-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+          </div>
+          <div class="widget-meta">
+            <div class="widget-header-row"><span class="widget-val">500+</span><span class="widget-tag tag-orange">Verified</span></div>
+            <span class="widget-desc">Hotels &amp; Resorts Across India</span>
+          </div>
+        </div>
+        <!-- Replicated Widget 2 -->
+        <div class="floating-widget-card">
+          <div class="widget-icon-box bg-green-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
+          </div>
+          <div class="widget-meta">
+            <div class="widget-header-row"><span class="widget-val">25%</span><span class="widget-tag tag-green">Zero Leakage</span></div>
+            <span class="widget-desc">Average Profit Loss Recovered</span>
+          </div>
+        </div>
+        <!-- Replicated Widget 3 -->
+        <div class="floating-widget-card">
+          <div class="widget-icon-box bg-blue-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <div class="widget-meta">
+            <div class="widget-header-row"><span class="widget-val">5-in-1</span><span class="widget-tag tag-blue">Unified</span></div>
+            <span class="widget-desc">PMS &bull; POS &bull; Bar &bull; Banquets</span>
+          </div>
+        </div>
+        <!-- Replicated Widget 4 -->
+        <div class="floating-widget-card">
+          <div class="widget-icon-box bg-purple-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="widget-meta">
+            <div class="widget-header-row"><span class="widget-val">3 Modes</span><span class="widget-tag tag-purple">Flexible</span></div>
+            <span class="widget-desc">Daily &bull; Hourly &bull; Monthly Stays</span>
+          </div>
+        </div>
+      </div>
+
     </div>
 
-  </div>
-</section>
 
 <!-- ================= TRUST STRIP ================= -->
 <section class="strip" aria-label="Cities where PixelGo properties run">
@@ -2384,39 +2880,109 @@ if(bw){
 // PixelGo Enterprise PMS Showcase Interactivity (100% In-App, Zero Browser Alerts)
 const pmsFolios = {
   101: {
-    title: "Room 101 — Rajesh Sharma",
-    meta: "MMT API #8924 &bull; In-House (19-22 Nov) &bull; Aadhaar Verified",
+    title: "Room 101 &mdash; Rajesh Sharma",
+    meta: "MMT API #8924 &bull; In-House (19-21 Nov) &bull; Aadhaar Verified",
     items: [
-      { item: "Deluxe King Tariff (3 Nights)", src: "Front Desk PMS", sac: "SAC 996311", amt: "10,500" },
+      { item: "Deluxe King Tariff (2 Nights)", src: "Front Desk PMS", sac: "SAC 996311", amt: "7,000" },
       { item: "Butter Chicken & Garlic Naan", src: "Restaurant (Tbl 4)", sac: "SAC 996331", amt: "1,240" },
       { item: "Kingfisher Draught Beer", src: "Bar (Room Charge)", sac: "SAC 996332", amt: "540" },
-      { item: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "1,473" }
+      { item: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "1,054" }
     ],
-    total: "₹ 13,753"
+    total: "₹ 9,834"
+  },
+  1012: {
+    title: "Room 101 &mdash; Kavita Reddy",
+    meta: "Booking.com API #9182 &bull; Arrival Sat 21 Nov (2 Nights) &bull; Pre-Paid",
+    items: [
+      { item: "Deluxe King Tariff (2 Nights)", src: "Booking.com Direct", sac: "SAC 996311", amt: "7,500" },
+      { item: "Airport Transfer Pickup", src: "Concierge Desk", sac: "SAC 9964", amt: "900" },
+      { item: "Pre-Paid UPI Advance Deposit", src: "Razorpay Gateway", sac: "Deposit", amt: "-8,400" },
+      { item: "Balance Outstanding at Front Desk", src: "Front Desk PMS", sac: "SAC 9963", amt: "0" }
+    ],
+    total: "₹ 0 (Pre-Paid Verified)"
+  },
+  1020: {
+    title: "Room 102 &mdash; Departed Guest Audit",
+    meta: "Checked-Out Today 11:00 AM &bull; Keycard Returned &bull; Folio Closed",
+    items: [
+      { item: "Deluxe Queen Tariff (1 Night)", src: "Direct Booking", sac: "SAC 996311", amt: "3,200" },
+      { item: "Room Service Lunch (Biryani)", src: "Kitchen POS", sac: "SAC 996331", amt: "480" },
+      { item: "Payment Settled via UPI PhonePe", src: "Pine Labs POS", sac: "Settled", amt: "-3,680" }
+    ],
+    total: "₹ 0 (Folio Settled & Archived)"
   },
   102: {
-    title: "Room 102 — Amit Verma",
-    meta: "Direct Website #2041 &bull; Check-In Tomorrow (20-22 Nov)",
+    title: "Room 102 &mdash; Amit Verma",
+    meta: "Direct Website #2041 &bull; Check-In Fri 20 Nov (2 Nights) &bull; Pre-Paid UPI",
     items: [
       { item: "Deluxe Queen Tariff (2 Nights)", src: "Direct Engine", sac: "SAC 996311", amt: "6,400" },
-      { item: "Pre-Paid UPI Advance Deposit", src: "Razorpay Gateway", sac: "Deposit", amt: "-6,400" },
+      { item: "Early Check-In Guarantee", src: "Front Desk PMS", sac: "SAC 996311", amt: "600" },
+      { item: "Pre-Paid UPI Advance Deposit", src: "Razorpay Gateway", sac: "Deposit", amt: "-7,000" },
       { item: "Balance Outstanding", src: "Front Desk", sac: "SAC 9963", amt: "0" }
     ],
-    total: "₹ 0 (Pre-Paid)"
+    total: "₹ 0 (Pre-Paid Guaranteed)"
+  },
+  1022: {
+    title: "Room 102 &mdash; Siddharth Joshi",
+    meta: "Walk-In Direct &bull; Check-In Sun 22 Nov (1 Night) &bull; Aadhaar Verified",
+    items: [
+      { item: "Deluxe Queen Tariff (1 Night)", src: "Front Desk PMS", sac: "SAC 996311", amt: "3,400" },
+      { item: "Statutory 12% GST", src: "Auto Tax Engine", sac: "SAC 9963", amt: "408" }
+    ],
+    total: "₹ 3,808"
+  },
+  103: {
+    title: "Room 103 &mdash; Sunil Mehra",
+    meta: "Walk-In Direct &bull; Aadhaar Verified in 4 Seconds &bull; Digital Key Minted",
+    items: [
+      { item: "Deluxe Twin Tariff (2 Nights @ ₹3,000)", src: "Front Desk PMS", sac: "SAC 996311", amt: "6,000" },
+      { item: "Statutory 12% GST", src: "Auto Tax Engine", sac: "SAC 9963", amt: "720" }
+    ],
+    total: "₹ 6,720"
+  },
+  1032: {
+    title: "Room 103 &mdash; Pooja Hegde &amp; Family",
+    meta: "Agoda VIP #AG-7719 &bull; Confirmed Check-In Sat 21 Nov (2 Nights)",
+    items: [
+      { item: "Deluxe Twin Tariff (2 Nights)", src: "Agoda Channel", sac: "SAC 996311", amt: "7,000" },
+      { item: "Extra Rollaway Bed Charge", src: "Housekeeping", sac: "SAC 996311", amt: "1,200" },
+      { item: "Statutory 12% GST", src: "Auto Tax Engine", sac: "SAC 9963", amt: "984" }
+    ],
+    total: "₹ 9,184"
   },
   201: {
-    title: "Room 201 — Dr. Ananya Sen",
-    meta: "VIP Phone Direct &bull; In-House (19-23 Nov) &bull; Passport KYC Verified",
+    title: "Room 201 &mdash; Dr. Ananya Sen",
+    meta: "VIP Phone Direct &bull; In-House (19-22 Nov) &bull; Passport KYC Verified",
     items: [
-      { item: "Executive Suite Tariff (4 Nights)", src: "Front Desk PMS", sac: "SAC 996311", amt: "22,000" },
+      { item: "Executive Suite Tariff (3 Nights)", src: "Front Desk PMS", sac: "SAC 996311", amt: "16,500" },
       { item: "In-Room Dining Buffet Breakfast", src: "Restaurant POS", sac: "SAC 996331", amt: "1,450" },
-      { item: "Laundry Express Service (2 Suits)", src: "Housekeeping", sac: "SAC 9997", amt: "690" },
-      { item: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "2,897" }
+      { item: "Executive Bar Single Malt Charge", src: "Bar Lounge POS", sac: "SAC 996332", amt: "690" },
+      { item: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "2,237" }
     ],
-    total: "₹ 27,037"
+    total: "₹ 20,877"
+  },
+  2012: {
+    title: "Room 201 &mdash; Rahul &amp; Neha Mukhopadhyay",
+    meta: "MakeMyTrip API #MMT-4481 &bull; Check-In Sun 22 Nov &bull; Flight Delay Arrival 4 PM",
+    items: [
+      { item: "Executive Suite Tariff (1 Night)", src: "MMT Direct", sac: "SAC 996311", amt: "5,500" },
+      { item: "Airport Luxury Cab Transfer", src: "Concierge Desk", sac: "SAC 9964", amt: "1,200" },
+      { item: "Statutory 12% GST", src: "Auto Tax Engine", sac: "SAC 9963", amt: "804" }
+    ],
+    total: "₹ 7,504"
+  },
+  2022: {
+    title: "Room 202 &mdash; Sunil Bansal",
+    meta: "Tata Steel Corporate B2B &bull; Check-In Fri 20 Nov (3 Nights) &bull; GSTIN Invoiced",
+    items: [
+      { item: "Executive Suite Corporate Rate (3 Nights)", src: "B2B Contract Rate", sac: "SAC 996311", amt: "15,000" },
+      { item: "Boardroom Banquet Catering Service", src: "Banquet POS", sac: "SAC 996331", amt: "3,800" },
+      { item: "Corporate SAC 9963 Input Tax Credit (18%)", src: "Split Tax Engine", sac: "SAC 9963", amt: "3,384" }
+    ],
+    total: "₹ 22,184"
   },
   301: {
-    title: "Room 301 — Vikramaditya Singhania",
+    title: "Room 301 &mdash; Vikramaditya Singhania",
     meta: "Tata Consultancy Services &bull; GSTIN: 27AABCS1429B1Z (Corporate B2B)",
     items: [
       { item: "Presidential Suite (4 Nights)", src: "Corporate Contract", sac: "SAC 996311", amt: "38,000" },
@@ -2478,17 +3044,8 @@ function triggerQuickWalkIn(roomNum) {
   badge.className = 'r-status-badge st-occupied';
   badge.innerText = 'In-House';
   
-  btn.outerHTML = '<div class="booking-capsule capsule-blue" style="left:0%;width:60%;" onclick="showFolioDrawer(103)"><div class="capsule-avatar">SM</div><div class="capsule-info"><span class="guest-name">Sunil Mehra <small class="ota-tag">Walk-In 45s</small></span><span class="sync-tag"><i class="las la-check-circle"></i> Clean Room Allocated</span></div></div>';
+  btn.outerHTML = '<div class="booking-bar bar-navy" id="capsule103" style="left:0%;width:44%;" onclick="showFolioDrawer(103)" title="Click to view Sunil Mehra folio"><div class="bar-avatar">SM</div><div class="bar-content"><span class="bar-guest">Sunil Mehra</span><span class="bar-sep">&bull;</span><span class="bar-channel">Walk-In 45s</span><span class="bar-sep">&bull;</span><span class="bar-status-inline"><span class="live-sync-indicator"></span> Room Allocated</span></div></div>';
   
-  pmsFolios[103] = {
-    title: "Room 103 — Sunil Mehra",
-    meta: "Walk-In Direct &bull; Aadhaar Verified in 4 Seconds &bull; Digital Key Minted",
-    items: [
-      { item: "Deluxe Twin Tariff (2 Nights @ ₹3,000)", src: "Front Desk PMS", sac: "SAC 996311", amt: "6,000" },
-      { item: "Statutory 12% GST", src: "Auto Tax Engine", sac: "SAC 9963", amt: "720" }
-    ],
-    total: "₹ 6,720"
-  };
   showFolioDrawer(103);
 }
 
@@ -2498,7 +3055,13 @@ function triggerHousekeepingDone(roomNum) {
   badge.className = 'r-status-badge st-clean';
   badge.innerText = 'Clean';
   btn.className = 'vacant-slot-btn';
-  btn.innerHTML = '<i class="las la-check-circle text-success"></i> Room Inspected &amp; Cleaned &bull; Ready for Front Desk Allocation';
+  btn.innerHTML = '<i class="las la-check-circle text-success" style="color:#16a34a"></i> Room Inspected &amp; Clean &bull; Ready';
+  
+  const matrixBadge = document.getElementById('matrixBadge202');
+  if (matrixBadge) {
+    matrixBadge.className = 'm-pill pill-vac';
+    matrixBadge.innerText = 'Vacant Clean';
+  }
 }
 
 function switchPmsTab(tabName, btn) {
@@ -2522,6 +3085,39 @@ function filterTapeGrid(query) {
       row.style.display = 'none';
     }
   });
+}
+
+// Live PMS Seconds Clock
+function updatePmsClock() {
+  const now = new Date();
+  let hours = now.getHours();
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+  const timeStr = hours + ':' + minutes + ':' + seconds + ' ' + ampm + ' IST';
+  const el = document.getElementById('pmsLiveClock');
+  if (el) el.innerText = timeStr;
+}
+setInterval(updatePmsClock, 1000);
+updatePmsClock();
+
+// Live Operational Event Ticker Stream (Auto-Cycles every 3.8s)
+let currentTickerIdx = 0;
+const tickerSlides = document.querySelectorAll('#heroTickerViewport .ticker-slide');
+const tickerCounter = document.getElementById('tickerCounter');
+
+function cycleLiveTicker() {
+  if (!tickerSlides || tickerSlides.length === 0) return;
+  tickerSlides[currentTickerIdx].classList.remove('active');
+  currentTickerIdx = (currentTickerIdx + 1) % tickerSlides.length;
+  tickerSlides[currentTickerIdx].classList.add('active');
+  if (tickerCounter) {
+    tickerCounter.innerText = (currentTickerIdx + 1) + ' / ' + tickerSlides.length;
+  }
+}
+if (tickerSlides && tickerSlides.length > 0) {
+  setInterval(cycleLiveTicker, 3800);
 }
 
 </script>
