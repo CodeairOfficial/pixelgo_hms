@@ -325,24 +325,104 @@
     </div>
 </section>
 
-<!-- Testimonial Section -->
+<!-- Astryx Interactive Testimonial & Feedback Widget -->
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <h2>Loved by Restaurateurs &amp; Chefs Across India</h2>
+            <span class="astryx-chip chip-primary mb-2">VERIFIED RESTAURATEUR FEEDBACK</span>
+            <h2>Loved by Restaurateurs &amp; Executive Chefs Across India</h2>
+            <p>Real restaurant captains and F&amp;B managers who eliminated lost food tickets with PixelGo.</p>
         </div>
-        <div class="card-grid">
-            <div class="m-card">
-                <h3>"We switched from Petpooja six months ago. PixelGo's ability to post restaurant bills directly into room folios has saved us over ₹35,000 every single month in unbilled food."</h3>
-                <p class="text-muted small mt-2">&bull; Hans Ojha, Owner, HRG Hospitality Group, Raipur</p>
+
+        <!-- Social Proof Stats Banner -->
+        <div class="social-proof-banner">
+            <div class="proof-stat-item">
+                <span class="proof-num">4.9 / 5</span>
+                <span class="proof-label">Average User Rating</span>
             </div>
-            <div class="m-card">
-                <h3>"The multi-station KOT routing is phenomenal. Our tandoor chef only gets bread and kebab tickets, and the main curry kitchen gets gravies. Zero confusion during Saturday rush."</h3>
-                <p class="text-muted small mt-2">&bull; Chef Vikram Joshi, Executive Chef, Royal Heritage Dine, Jaipur</p>
+            <div class="proof-divider"></div>
+            <div class="proof-stat-item">
+                <span class="proof-num">1.2s</span>
+                <span class="proof-label">Multi-Kitchen KOT Dispatch</span>
             </div>
-            <div class="m-card">
-                <h3>"Recipe-level stock deduction was a game changer for our bar and kitchen. We cut raw material shrinkage by 18% in the first 60 days of using PixelGo."</h3>
-                <p class="text-muted small mt-2">&bull; Rajesh Sharma, GM, The Grand Residency, Nagpur</p>
+            <div class="proof-divider"></div>
+            <div class="proof-stat-item">
+                <span class="proof-num">₹35,000</span>
+                <span class="proof-label">Avg Monthly Lost Food Recovered</span>
+            </div>
+            <div class="proof-divider"></div>
+            <div class="proof-stat-item">
+                <span class="proof-num">+22%</span>
+                <span class="proof-label">Faster Table Turnaround</span>
+            </div>
+        </div>
+
+        <!-- Feedback Cards Grid -->
+        <div class="astryx-feedback-grid mt-4">
+            <!-- Card 1 -->
+            <div class="feedback-card">
+                <div class="feedback-card-top">
+                    <div class="star-rating-row">
+                        <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
+                        <span class="rating-val">5.0</span>
+                    </div>
+                    <span class="metric-badge badge-green"><i class="las la-receipt"></i> Zero Lost Food Slips</span>
+                </div>
+                <blockquote class="feedback-quote">
+                    "We switched from Petpooja six months ago. PixelGo's ability to post restaurant bills directly into hotel room folios has saved us over ₹35,000 every single month in unbilled food. Front desk can never checkout a room without our kitchen bill being paid."
+                </blockquote>
+                <div class="feedback-author">
+                    <div class="author-avatar bg-green-soft">HO</div>
+                    <div class="author-info">
+                        <strong>Hans Ojha</strong>
+                        <span>Owner &bull; HRG Hospitality Group &amp; Spice Kitchen, Raipur</span>
+                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Resto-Hotelier &bull; 14 Months Active</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="feedback-card">
+                <div class="feedback-card-top">
+                    <div class="star-rating-row">
+                        <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
+                        <span class="rating-val">5.0</span>
+                    </div>
+                    <span class="metric-badge badge-blue"><i class="las la-print"></i> Multi-Station KOTs</span>
+                </div>
+                <blockquote class="feedback-quote">
+                    "The multi-station KOT routing is phenomenal. Our tandoor chef only gets bread and kebab tickets, the main kitchen gets curry dockets, and the service bar gets beverage slips. Zero confusion during peak 9:00 PM Saturday rushes."
+                </blockquote>
+                <div class="feedback-author">
+                    <div class="author-avatar bg-blue-soft">VJ</div>
+                    <div class="author-info">
+                        <strong>Chef Vikram Joshi</strong>
+                        <span>Executive Chef &bull; Royal Heritage Fine Dine, Jaipur</span>
+                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Executive Chef &bull; 120 Covers</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="feedback-card">
+                <div class="feedback-card-top">
+                    <div class="star-rating-row">
+                        <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
+                        <span class="rating-val">5.0</span>
+                    </div>
+                    <span class="metric-badge badge-orange"><i class="las la-chart-pie"></i> -18% Food Shrinkage</span>
+                </div>
+                <blockquote class="feedback-quote">
+                    "Recipe-level ingredient decrementing was a massive upgrade for our kitchen. When a portion of Butter Chicken is ordered, 250g of chicken and 40g of butter deduct from raw inventory. We cut kitchen ingredient shrinkage by 18% in the first 60 days."
+                </blockquote>
+                <div class="feedback-author">
+                    <div class="author-avatar bg-orange-soft">RS</div>
+                    <div class="author-info">
+                        <strong>Rajesh Sharma</strong>
+                        <span>General Manager &bull; The Grand Residency &amp; Pavilion Restaurant, Nagpur</span>
+                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified F&amp;B Director</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

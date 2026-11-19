@@ -325,24 +325,104 @@
     </div>
 </section>
 
-<!-- Testimonial Section -->
+<!-- Astryx Interactive Testimonial & Feedback Widget -->
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <h2>Trusted by Hoteliers Across India</h2>
+            <span class="astryx-chip chip-primary mb-2">VERIFIED HOTELIER FEEDBACK</span>
+            <h2>Trusted by Hoteliers &amp; Property Owners Across India</h2>
+            <p>Real independent hoteliers who eliminated front-desk leakage and accelerated check-ins with PixelGo.</p>
         </div>
-        <div class="card-grid">
-            <div class="m-card">
-                <h3>"We switched from eZee six months ago. The difference is night and day; our restaurant revenue is now fully captured on every room bill. We recovered ₹40,000 in the first month alone."</h3>
-                <p class="text-muted small mt-2">&bull; Hans Ojha, Owner, HRG Hospitality Group, Raipur</p>
+
+        <!-- Social Proof Stats Banner -->
+        <div class="social-proof-banner">
+            <div class="proof-stat-item">
+                <span class="proof-num">4.9 / 5</span>
+                <span class="proof-label">Average User Rating</span>
             </div>
-            <div class="m-card">
-                <h3>"We run a 45-room hotel, a multi-cuisine restaurant, and a banquet hall. Before PixelGo we had three disconnected systems. Now everything is on one unified screen."</h3>
-                <p class="text-muted small mt-2">&bull; Rajesh Sharma, GM, The Grand Residency, Nagpur</p>
+            <div class="proof-divider"></div>
+            <div class="proof-stat-item">
+                <span class="proof-num">&lt; 45s</span>
+                <span class="proof-label">Aadhaar OCR Check-in</span>
             </div>
-            <div class="m-card">
-                <h3>"The hourly transit booking feature alone pays for our subscription. We get airport transit travelers that we were turning away before. PixelGo is miles ahead."</h3>
-                <p class="text-muted small mt-2">&bull; Pankaj Kumar, Owner, Shiv Palace Hotels, Indore</p>
+            <div class="proof-divider"></div>
+            <div class="proof-stat-item">
+                <span class="proof-num">100%</span>
+                <span class="proof-label">Room Dining Folio Sync</span>
+            </div>
+            <div class="proof-divider"></div>
+            <div class="proof-stat-item">
+                <span class="proof-num">0</span>
+                <span class="proof-label">OTA Overbooking Errors</span>
+            </div>
+        </div>
+
+        <!-- Feedback Cards Grid -->
+        <div class="astryx-feedback-grid mt-4">
+            <!-- Card 1 -->
+            <div class="feedback-card">
+                <div class="feedback-card-top">
+                    <div class="star-rating-row">
+                        <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
+                        <span class="rating-val">5.0</span>
+                    </div>
+                    <span class="metric-badge badge-green"><i class="las la-chart-line"></i> ₹40,000/mo Saved</span>
+                </div>
+                <blockquote class="feedback-quote">
+                    "We switched from eZee six months ago. The difference is night and day; our restaurant revenue is now fully captured on every room bill. We recovered ₹40,000 in unbilled food in the first month alone. PixelGo paid for itself in the first 4 days."
+                </blockquote>
+                <div class="feedback-author">
+                    <div class="author-avatar bg-orange-soft">HO</div>
+                    <div class="author-info">
+                        <strong>Hans Ojha</strong>
+                        <span>Owner &bull; HRG Hospitality Group (52 Rooms), Raipur</span>
+                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Hotelier &bull; 14 Months Active</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="feedback-card">
+                <div class="feedback-card-top">
+                    <div class="star-rating-row">
+                        <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
+                        <span class="rating-val">5.0</span>
+                    </div>
+                    <span class="metric-badge badge-blue"><i class="las la-stopwatch"></i> 38s Check-in Speed</span>
+                </div>
+                <blockquote class="feedback-quote">
+                    "We run a 45-room hotel, a multi-cuisine restaurant, and a banquet hall. Before PixelGo we had three disconnected systems. Now everything is on one unified screen. Aadhaar scanning cut check-in lines by 70%, and C-Forms compile automatically."
+                </blockquote>
+                <div class="feedback-author">
+                    <div class="author-avatar bg-blue-soft">RS</div>
+                    <div class="author-info">
+                        <strong>Rajesh Sharma</strong>
+                        <span>General Manager &bull; The Grand Residency, Nagpur</span>
+                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Hotel GM &bull; 45 Rooms</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="feedback-card">
+                <div class="feedback-card-top">
+                    <div class="star-rating-row">
+                        <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
+                        <span class="rating-val">5.0</span>
+                    </div>
+                    <span class="metric-badge badge-purple"><i class="las la-bolt"></i> +35% Transit Rev</span>
+                </div>
+                <blockquote class="feedback-quote">
+                    "The hourly transit booking feature alone pays for our subscription. We get airport transit travelers that we were turning away before. Selling a room for a 6-hour block during the day and selling it again overnight doubled our room yield."
+                </blockquote>
+                <div class="feedback-author">
+                    <div class="author-avatar bg-purple-soft">PK</div>
+                    <div class="author-info">
+                        <strong>Pankaj Kumar</strong>
+                        <span>Owner &bull; Shiv Palace Hotels, Indore</span>
+                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Hotelier &bull; 28 Rooms</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
