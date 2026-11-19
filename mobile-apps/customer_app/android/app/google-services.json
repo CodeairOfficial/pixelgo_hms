@@ -1,34 +1,57 @@
 {
   "project_info": {
-    "project_number": "459057773742",
-    "project_id": "pixelgohms",
-    "storage_bucket": "pixelgohms.firebasestorage.app"
+    "project_number": "1002286704211",
+    "project_id": "codeair-tech",
+    "storage_bucket": "codeair-tech.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:459057773742:android:c92c158b99098d0f17c13f",
+        "mobilesdk_app_id": "1:1002286704211:android:3b2f73e6f01ee51b2d48a6",
         "android_client_info": {
-          "package_name": "com.pixelgo.guest"
+          "package_name": "com.codeair.gmapsscraper"
         }
       },
       "oauth_client": [
         {
-          "client_id": "459057773742-gikg7o7vq0rm3vafb8a8mr59cs86c3d2.apps.googleusercontent.com",
+          "client_id": "1002286704211-ftk5vabba66nqgbsjo1o9nnlrquv5hh4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.codeair.gmapsscraper",
+            "certificate_hash": "742c5f0ac1d69d6ce1dffcd58ccada9058d64fc5"
+          }
+        },
+        {
+          "client_id": "1002286704211-medvqoqvhgpd622vpsh0lnevtng348vv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.codeair.gmapsscraper",
+            "certificate_hash": "bf36ec953c0c2137317f6e7c066bd704ef3557ec"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyD9wZxs5X8B2kW7nMHHjm4RtSl5UoIDaF4"
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "459057773742-gikg7o7vq0rm3vafb8a8mr59cs86c3d2.apps.googleusercontent.com",
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
             }
           ]
         }
@@ -36,28 +59,391 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:459057773742:android:b0fed1ed0296373c17c13f",
+        "mobilesdk_app_id": "1:1002286704211:android:a056dab525e3af282d48a6",
         "android_client_info": {
-          "package_name": "com.pixelgohms.vendor"
+          "package_name": "com.codeair.mhe"
         }
       },
       "oauth_client": [
         {
-          "client_id": "459057773742-gikg7o7vq0rm3vafb8a8mr59cs86c3d2.apps.googleusercontent.com",
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyD9wZxs5X8B2kW7nMHHjm4RtSl5UoIDaF4"
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "459057773742-gikg7o7vq0rm3vafb8a8mr59cs86c3d2.apps.googleusercontent.com",
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:872fc9d868961b3c2d48a6",
+        "android_client_info": {
+          "package_name": "com.nita.kitchenware"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-ep5h222ofp8eke2de7dq23qnt6rvrlco.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nita.kitchenware",
+            "certificate_hash": "3df5523ccb6361cc8727b0cb756e98e8cbdf8ee4"
+          }
+        },
+        {
+          "client_id": "1002286704211-kshh60u82cgd5c1pmj7hc3vb78o1lnmo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nita.kitchenware",
+            "certificate_hash": "454c137f53d1ba6e386919878c56e894160a3dec"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:6ba61fb3294d94bb2d48a6",
+        "android_client_info": {
+          "package_name": "com.pixelgohms.guest"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-7klthbsi10dumjj2s6hjjpupm6pcnnqm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pixelgohms.guest",
+            "certificate_hash": "ea3a164ec533b21907c230c539c5e97c1bdbfa87"
+          }
+        },
+        {
+          "client_id": "1002286704211-fev67ia2nqlceagk94jj1dd7ef3iqbdo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pixelgohms.guest",
+            "certificate_hash": "a20844a3178767ad8f2e65a9512d7b937bc5ed1a"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:5fd689c582f2583c2d48a6",
+        "android_client_info": {
+          "package_name": "com.pixelgohms.vendor"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-d9veik6e0h8cq1499b5dcookc1t8gg48.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pixelgohms.vendor",
+            "certificate_hash": "a20844a3178767ad8f2e65a9512d7b937bc5ed1a"
+          }
+        },
+        {
+          "client_id": "1002286704211-jkfuii7ii94marpmfgbegfks57v8htrl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.pixelgohms.vendor",
+            "certificate_hash": "ea3a164ec533b21907c230c539c5e97c1bdbfa87"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:8a044919107c4a202d48a6",
+        "android_client_info": {
+          "package_name": "com.printless.digicard"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-elf0k4mhkd4to06i08p2cmpb6mp5a2he.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.printless.digicard",
+            "certificate_hash": "b159140389ef9a379f5510eff6c2e47721118520"
+          }
+        },
+        {
+          "client_id": "1002286704211-rebcpptf21fofkovlti02vmjl46vqrp5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.printless.digicard",
+            "certificate_hash": "d82d28e0d1b3400dec97a719b3c996fc0929eebc"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:82ccc8495f3b394c2d48a6",
+        "android_client_info": {
+          "package_name": "com.vasera.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-skua99ihs0ricm4n5fb5mk60417tarb1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vasera.app",
+            "certificate_hash": "e6fc1ee500271e8584015c3a62bc2d5b00b339b4"
+          }
+        },
+        {
+          "client_id": "1002286704211-t1n313f5vfb5bp1mp88egpi77527cm92.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vasera.app",
+            "certificate_hash": "17775c59b1faafc5fa87cefda436454fbbb5c475"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:c700d95c6576b0e32d48a6",
+        "android_client_info": {
+          "package_name": "com.zynero.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-84b07vt612ksnh0977glf34hbecemj7g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zynero.app",
+            "certificate_hash": "fe3ca5017558afd9c09f7aeab1fff273d0ef2e98"
+          }
+        },
+        {
+          "client_id": "1002286704211-k7aqhfrmf2eipekh0edc4ulj6n7vtk0g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zynero.app",
+            "certificate_hash": "454c137f53d1ba6e386919878c56e894160a3dec"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002286704211:android:bb6404b9ce133c342d48a6",
+        "android_client_info": {
+          "package_name": "com.zynero.games"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002286704211-i2v95mfdm07n9ji778dqsnc446p5kcej.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zynero.games",
+            "certificate_hash": "b5633b4bc3db3ca37dc6368227034f901cb0eff8"
+          }
+        },
+        {
+          "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTO8BE8joPhZxpvMgTnTbWRUTaxcZtzpI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002286704211-2tv8ilimkf9mtsfte24pr45t08uqnh7c.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.nita.kitchenware"
+              }
             }
           ]
         }

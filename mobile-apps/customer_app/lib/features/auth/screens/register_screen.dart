@@ -214,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         : () async {
                             try {
                               final googleSignIn = GoogleSignIn(
-                                serverClientId: '459057773742-gikg7o7vq0rm3vafb8a8mr59cs86c3d2.apps.googleusercontent.com',
+                                serverClientId: '1002286704211-lbuun3ktfpg16j7puv6ndc78pdlp3fcm.apps.googleusercontent.com',
                                 scopes: ['email', 'profile'],
                               );
                               final account = await googleSignIn.signIn();
