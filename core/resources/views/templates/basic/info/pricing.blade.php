@@ -277,6 +277,7 @@
     align-items: baseline;
     gap: 6px;
     margin-bottom: 6px;
+    flex-wrap: wrap;
 }
 .price-val {
     font-size: 2.5rem;
