@@ -10,6 +10,19 @@ use Illuminate\Support\Facades\Validator;
 
 class AuthorizationController extends Controller
 {
+    // Admins have no user email/mobile verification flow (the admins
+    // table has no ver_code, ev or sv columns), so a staff token
+    // reaching this user-verification controller would 500 on save().
+    // Refuse it with a clean error instead of adding dead columns
+    // to a staff table for a flow admins never use.
+    protected function rejectAdminAccount($user)
+    {
+        if ($user instanceof \App\Models\Admin) {
+            return responseError('validation_error', ['This endpoint is not available for admin accounts']);
+        }
+        return null;
+    }
+
     protected function checkCodeValidity($user,$addMin = 2){
         if (!$user->ver_code_send_at){
             return false;
@@ -23,6 +36,9 @@ class AuthorizationController extends Controller
     public function authorization()
     {
         $user = auth()->user();
+        if ($response = $this->rejectAdminAccount($user)) {
+            return $response;
+        }
         if (!$user->status) {
             $type = 'ban';
         }elseif(!$user->ev) {
@@ -54,6 +70,9 @@ class AuthorizationController extends Controller
     public function sendVerifyCode($type)
     {
         $user = auth()->user();
+        if ($response = $this->rejectAdminAccount($user)) {
+            return $response;
+        }
 
         if ($this->checkCodeValidity($user)) {
             $targetTime = $user->ver_code_send_at->addMinutes(2)->timestamp;
@@ -92,6 +111,9 @@ class AuthorizationController extends Controller
         if ($validator->fails()) return responseError('validation_error', $validator->errors());
 
         $user = auth()->user();
+        if ($response = $this->rejectAdminAccount($user)) {
+            return $response;
+        }
 
         if ($user->ver_code == $request->code) {
             $user->ev = Status::VERIFIED;
@@ -116,6 +138,9 @@ class AuthorizationController extends Controller
 
 
         $user = auth()->user();
+        if ($response = $this->rejectAdminAccount($user)) {
+            return $response;
+        }
         if ($user->ver_code == $request->code) {
             $user->sv = Status::VERIFIED;
             $user->ver_code = null;

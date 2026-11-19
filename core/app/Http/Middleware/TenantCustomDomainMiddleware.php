@@ -45,7 +45,19 @@ class TenantCustomDomainMiddleware
             // 2. Check Subdomain
             if (str_ends_with($host, '.' . $mainDomain)) {
                 $subdomain = substr($host, 0, -strlen('.' . $mainDomain));
+            } else {
+                // Fallback for hosts that are neither a registered custom
+                // domain nor a .{mainHost} subdomain — e.g.
+                // grandindian.localhost when APP_URL host is 127.0.0.1.
+                // Treat the first label as the subdomain (same heuristic
+                // as GuestDomainMiddleware). If no website has that
+                // subdomain, $vendorWebsite stays null and the request
+                // passes through exactly as before.
+                $parts = explode('.', $host);
+                $subdomain = count($parts) >= 2 ? $parts[0] : null;
+            }
 
+            if ($subdomain) {
                 // Group 10: route('vendor.*') generation never fills
                 // {subdomain} from the current request (Laravel only uses
                 // explicit args or URL::defaults), so without this every
