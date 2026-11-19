@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             ChangelogSeeder::class,
             RestaurantMenuSeeder::class,
             PrivacyPolicySeeder::class,
+            FrontendPagesSeeder::class,
         ]);
     }
 }
