@@ -737,7 +737,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
           if (activeMode == 'hotel') ...[
             _buildNavItem('How to Use', Icons.book),
             _buildNavGroup('Website Builder', Icons.public, ['Dashboard', 'Settings', 'Pages', 'Features', 'Testimonials', 'Sliders', 'FAQs', 'Brands']),
-            _buildNavGroup('Manage Hotel', Icons.hotel, ['Settings', 'Payment Systems', 'Room Types', 'Hotels', 'Room', 'Premium Services', 'Custom Domains']),
+            _buildNavGroup('Manage Hotel', Icons.hotel, ['Settings', 'Room Types', 'Hotels', 'Room', 'Premium Services', 'Custom Domains']),
             _buildNavGroup('HRM', Icons.people, ['Staff', 'Roles', 'Departments', 'Positions', 'Attendance', 'Payroll', 'Leave Types', 'Leave Requests', 'Holidays', 'Duty Roster']),
             _buildNavGroup('Car Parking', Icons.local_parking, ['Zones', 'Slots', 'Parked Vehicles', 'History']),
             _buildNavGroup('Booking', Icons.book, ['Book Room', 'Add Service', 'Additional Features']),

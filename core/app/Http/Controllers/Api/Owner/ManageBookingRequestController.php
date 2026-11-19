@@ -100,13 +100,12 @@ class ManageBookingRequestController extends Controller
             'The payment system field is required'
         ]);
 
-        $paymentSystem = null;
-        if ($request->paid_amount > 0) {
-            if (!$request->payment_system_id) {
-                return responseError('validation_error', ['Payment System field is required']);
-            }
-
+        $paymentMethodName = $request->payment_method ?? 'Cash Payment';
+        if ($request->paid_amount > 0 && $request->payment_system_id) {
             $paymentSystem = PaymentSystem::currentOwner()->active()->where('id', $request->payment_system_id)->first();
+            if ($paymentSystem) {
+                $paymentMethodName = $paymentSystem->name;
+            }
         }
 
         $bookingRequest = BookingRequest::currentOwner()->initial()->with('user', 'bookingRequestDetails')->findOrFail($request->booking_request_id);
@@ -140,7 +139,7 @@ class ManageBookingRequestController extends Controller
         $booking->createActionHistory('approve_booking_request');
 
         if ($request->paid_amount > 0) {
-            $booking->createPaymentLog($request->paid_amount, 'BOOKING_PAYMENT_RECEIVED', @$paymentSystem->name);
+            $booking->createPaymentLog($request->paid_amount, 'BOOKING_PAYMENT_RECEIVED', $paymentMethodName);
         }
 
         $roomIds      = [];

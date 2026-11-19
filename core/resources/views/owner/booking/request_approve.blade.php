@@ -90,18 +90,12 @@
                         </div>
 
                         <div class="form-group">
-                                <label>@lang('Payment System')</label>
-                                @can('owner.hotel.setting.payment.systems')
-                                    @if (!$paymentSystems->count())
-                                        <small class="text-muted text--small">@lang("You don't have any payment system.") <a class="text--small"  href="{{ route('owner.hotel.setting.payment.systems') }}">@lang('Add Now')</a>
-                                        </small>
-                                    @endif
-                            @endcan
-                            <select class="form-control" name="payment_system_id">
-                                <option value="">@lang('Select One')</option>
-                                @foreach ($paymentSystems as $paymentSystem)
-                                    <option value="{{ $paymentSystem->id }}">{{ __($paymentSystem->name) }}</option>
-                                @endforeach
+                            <label>@lang('Payment Method')</label>
+                            <select class="form-control" name="payment_method">
+                                <option value="Cash Payment">@lang('Cash Payment')</option>
+                                <option value="UPI / QR">@lang('UPI / Online')</option>
+                                <option value="Card / POS">@lang('Card / POS')</option>
+                                <option value="Bank Transfer">@lang('Bank Transfer')</option>
                             </select>
                         </div>
 
