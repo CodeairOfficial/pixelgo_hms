@@ -156,33 +156,51 @@ header.menu-open .nav-center span{transform:translateY(0);transition-timing-func
   .nav-cta .cta-long{display:none}
   .nav-cta .cta-short{display:inline}
 }
-/* ================= Hero — Mistral exact: bg secondary, pt-20 / md:pt-40 ================= */
-.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:var(--bg-soft)}
-.hero-inner{position:relative;padding:80px 16px 0;text-align:center;max-width:1728px;margin:0 auto;min-width:0}
-@media(min-width:768px){.hero-inner{padding-top:160px}}
-@media(min-width:1024px){.hero-inner{padding-left:40px;padding-right:40px}}
+/* ================= Hero — Full-Screen Executive Layout ================= */
+.hero{
+  position:relative;
+  overflow:hidden;
+  border-bottom:1px solid var(--line);
+  background:var(--bg-soft);
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  padding-top:48px;
+  box-sizing:border-box;
+}
+.hero-inner{
+  position:relative;
+  padding:40px 16px;
+  text-align:center;
+  max-width:1728px;
+  width:100%;
+  margin:auto auto;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  flex:1;
+  z-index:2;
+}
+@media(min-width:768px){
+  .hero-inner{padding:60px 24px}
+}
+@media(min-width:1024px){
+  .hero-inner{padding:60px 40px}
+}
 .hero h1{font-size:2.5rem;line-height:3rem;font-weight:600;max-width:1000px;margin:0 auto}
 @media(min-width:1024px){.hero h1{font-size:4rem;line-height:4.25rem}}
 .hero h1 .flag{display:inline-block;vertical-align:baseline;margin:0 .04em}
-.hero-sub{color:var(--ink-2);font-size:1rem;line-height:1.5;max-width:600px;margin:24px auto 0}
-.hero-sentence{display:block;position:relative;overflow:hidden;min-height:1.75rem;margin:20px auto 0;max-width:680px;font-family:var(--font-d);font-weight:600;font-size:1.25rem;line-height:1.5rem;letter-spacing:-.02em;color:var(--ink)}
+.hero-sub{color:var(--ink-2);font-size:1rem;line-height:1.5;max-width:620px;margin:20px auto 0}
+.hero-sentence{display:block;position:relative;overflow:hidden;min-height:1.75rem;margin:18px auto 0;max-width:680px;font-family:var(--font-d);font-weight:600;font-size:1.25rem;line-height:1.5rem;letter-spacing:-.02em;color:var(--ink)}
 .hero-sentence span{display:inline-block}
 .hero-sentence span.enter{animation:hero-sentence-enter .45s var(--ease) both}
 .hero-sentence span.leave{animation:hero-sentence-leave .3s var(--ease) both}
-.hero-pill{display:inline-flex;align-items:center;gap:12px;margin-top:32px;max-width:100%;background:#fff;border:1px solid var(--line-dark);border-radius:8px;padding:9px 10px 9px 12px;text-decoration:none;font-family:var(--font-d);font-weight:600;font-size:14.5px;transition:transform .3s var(--ease),background-color .2s,border-color .2s;position:relative;z-index:5;text-align:left}
-.hero-pill:hover{transform:translateY(-2px)}
-.hero-pill .pill-ic{width:34px;height:34px;flex:none;background:var(--green);display:grid;place-items:center;border-radius:6px}
-.hero-pill .pill-ic svg{width:19px;height:19px}
-.hero-pill .pill-go{width:30px;height:30px;flex:none;display:grid;place-items:center;color:var(--muted)}
-.hero-pill>span:nth-child(2){min-width:0}
 
-
-
-.hero-meta{display:flex;gap:0;justify-content:center;flex-wrap:wrap;margin-top:40px;border-top:1px solid var(--line);position:relative;z-index:4;background:var(--bg-soft)}
-.hero-meta div{padding:18px 24px;text-align:left;min-width:0}
-.hero-meta div+div{border-left:1px solid var(--line)}
-.hero-meta b{display:block;font-family:var(--font-d);font-size:1.75rem;line-height:2rem;font-weight:600;letter-spacing:-.025em}
-.hero-meta span{font-size:13px;color:var(--muted)}
 /* pixel towers — markitecture-fall, squash-and-stretch, .5s ease-in */
 .towers{position:absolute;left:0;right:0;bottom:0;height:340px;pointer-events:none;z-index:1}
 .tower{position:absolute;bottom:0;display:flex;align-items:flex-end;gap:0}
@@ -194,22 +212,17 @@ header.menu-open .nav-center span{transform:translateY(0);transition-timing-func
 .tower .sq{animation:markitecture-fall .5s ease-in both}
 @keyframes fallDia{0%{opacity:0;transform:translateY(-200px) rotate(45deg) scale(.72)}60%{opacity:1;transform:translateY(0) rotate(45deg) scale(.79)}80%{transform:translateY(0) rotate(45deg) scale(.68)}to{transform:translateY(0) rotate(45deg) scale(.72)}}
 .tower .dia{animation:fallDia .5s ease-in both}
-.hero h1,.hero-sub,.hero-pill,.hero-sentence{animation:pageIn .5s var(--ease) both}
+.hero h1,.hero-sub,.hero-sentence{animation:pageIn .5s var(--ease) both}
 .hero-sub{animation-delay:.1s}
 .hero-sentence{animation-delay:.18s}
-.hero-pill{animation-delay:.26s}
-@media(max-width:900px){.towers{height:190px;opacity:.9}.hero-meta div{flex:1 1 40%;padding:14px 16px}.hero-meta div:nth-child(3){border-left:none;border-top:1px solid var(--line)}.hero-meta div:nth-child(4){border-top:1px solid var(--line)}}
-/* Mobile hero: full viewport height, counters below the fold (2026-11-10) */
 @media(max-width:900px){
-  .hero{min-height:100svh;min-height:100dvh}
-  .hero-inner{padding-top:180px}
-  .hero-sub{margin-top:40px}
-  .hero-sentence{margin-top:36px}
-  .hero-pill{margin-top:64px}
-  
-  
-  .hero-meta{margin-top:96px;margin-top:calc(100dvh - 759px)}
+  .towers{height:190px;opacity:.9}
+  .hero{min-height:100svh;min-height:100dvh;padding-top:48px}
+  .hero-inner{padding:32px 16px 40px}
+  .hero-sub{margin-top:16px}
+  .hero-sentence{margin-top:14px}
 }
+
 /* ================= Logo / city strip ================= */
 .strip{border-bottom:1px solid var(--line);overflow:hidden;background:var(--bg)}
 .strip-label{text-align:center;font-size:13.5px;color:var(--ink-2);padding:22px 20px 4px;margin:0}
