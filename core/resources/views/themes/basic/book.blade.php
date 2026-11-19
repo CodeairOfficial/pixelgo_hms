@@ -25,7 +25,7 @@
         </div>
     </nav>
 
-    @if($errors->any())
+    @if(isset($errors) && $errors->any())
         <div class="astryx-alert alert-danger mb-4">
             <i class="las la-exclamation-circle alert-icon"></i>
             <div>
