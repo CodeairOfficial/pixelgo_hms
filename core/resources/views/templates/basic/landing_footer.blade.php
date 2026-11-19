@@ -49,7 +49,6 @@
             <ul class="footer-nav-list">
                 <li><a href="{{ route('marketing.show', 'about') }}">About PixelGo</a></li>
                 <li><a href="{{ route('marketing.show', 'mission') }}">Our Mission</a></li>
-                <li><a href="{{ route('marketing.show', 'careers') }}">Careers</a></li>
                 <li><a href="{{ route('marketing.show', 'partner-program') }}">Partner Program</a></li>
                 <li><a href="{{ route('marketing.show', 'support-center') }}">Support Center</a></li>
                 <li><a href="{{ route('contact') }}">Contact Us</a></li>

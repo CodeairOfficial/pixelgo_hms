@@ -118,7 +118,6 @@
  <ul class="space-y-1 font-light">
     <li><a href="{{ url('/about') }}" target="_parent" class="hover:text-white transition-colors">About PixelGo</a></li>
     <li><a href="{{ url('/mission') }}" target="_parent" class="hover:text-white transition-colors">Our Mission</a></li>
-    <li><a href="{{ url('/careers') }}" target="_parent" class="hover:text-white transition-colors">Careers</a></li>
     <li><a href="{{ url('/partner-program') }}" target="_parent" class="hover:text-white transition-colors">Partner Program</a></li>
     <li><a href="{{ url('contact') }}" target="_parent" class="hover:text-white transition-colors">Contact</a></li>
     <li><a href="{{ url('contact') }}" target="_parent" class="hover:text-white transition-colors">Support Center</a></li>

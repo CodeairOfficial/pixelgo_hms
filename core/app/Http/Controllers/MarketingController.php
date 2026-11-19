@@ -208,22 +208,6 @@ class MarketingController extends Controller
                     ['title' => 'Better Business Outcomes', 'desc' => 'More control and analytics means smarter growth.'],
                 ],
             ],
-            'careers' => [
-                'title' => 'Careers',
-                'eyebrow' => 'Company',
-                'hero' => 'Build the Future of Hospitality Tech.',
-                'sub' => 'Join a team building systems that power hotels, restaurants, bars, resorts, and banquet businesses.',
-                'features' => [
-                    ['title' => 'Meaningful Problems', 'desc' => 'Solve real operational challenges for real businesses.'],
-                    ['title' => 'Product Culture', 'desc' => 'Build with craft, iterate with feedback, ship with quality.'],
-                    ['title' => 'Growth & Ownership', 'desc' => 'Take ownership and grow with the platform.'],
-                ],
-                'benefits' => [
-                    ['title' => 'Learn Fast', 'desc' => 'Work across product and operations domains.'],
-                    ['title' => 'Ship Impact', 'desc' => 'Your work shows up in real workflows daily.'],
-                ],
-                'cta' => ['label' => 'Email Your Resume', 'href' => 'mailto:careers@pixelgo.in'],
-            ],
             'partner-program' => [
                 'title' => 'Partner Program',
                 'eyebrow' => 'Partners',
@@ -341,10 +325,6 @@ class MarketingController extends Controller
                 'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
             'mission' => [
-                'hero' => $this->mistralDataUri('img4.jpeg'),
-                'mid' => $this->mistralDataUri('img5.jpeg'),
-            ],
-            'careers' => [
                 'hero' => $this->mistralDataUri('img4.jpeg'),
                 'mid' => $this->mistralDataUri('img5.jpeg'),
             ],

@@ -111,7 +111,6 @@
                 <div class="menu-links-list">
                     <a href="{{ route('marketing.show', 'about') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">About PixelGo</span></a>
                     <a href="{{ route('marketing.show', 'mission') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Our Mission</span></a>
-                    <a href="{{ route('marketing.show', 'careers') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Careers</span></a>
                     <a href="{{ route('marketing.show', 'partner-program') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Partner Program</span></a>
                     <a href="{{ route('marketing.show', 'support-center') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Support Center</span></a>
                     <a href="{{ route('contact') }}" class="menu-link-item js-menu-link" onclick="document.getElementById('menuOverlay').classList.remove('active');"><span class="link-bullet">&rarr;</span><span class="link-title">Contact Us</span></a>
@@ -230,7 +229,7 @@
                 <ul class="mobile-sub-link-list">
                     <li><a href="{{ route('marketing.show', 'about') }}" onclick="closeMobileMenu()">&rarr; About PixelGo</a></li>
                     <li><a href="{{ route('marketing.show', 'mission') }}" onclick="closeMobileMenu()">&rarr; Our Mission</a></li>
-                    <li><a href="{{ route('marketing.show', 'careers') }}" onclick="closeMobileMenu()">&rarr; Careers</a></li>
+                    <li></li>
                     <li><a href="{{ route('marketing.show', 'partner-program') }}" onclick="closeMobileMenu()">&rarr; Partner Program</a></li>
                     <li><a href="{{ route('marketing.show', 'support-center') }}" onclick="closeMobileMenu()">&rarr; Support Center</a></li>
                     <li><a href="{{ route('contact') }}" onclick="closeMobileMenu()">&rarr; Contact Us</a></li>

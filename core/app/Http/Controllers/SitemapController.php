@@ -73,7 +73,7 @@ class SitemapController extends Controller
             $marketingKeys = [
                 'hotel-management', 'restaurant-pos', 'bar-system',
                 'banquet-events', 'resort-management', 'mobile-app',
-                'analytics-dashboard', 'about', 'mission', 'careers',
+                'analytics-dashboard', 'about', 'mission',
                 'partner-program', 'support-center',
             ];
             foreach ($marketingKeys as $k) {

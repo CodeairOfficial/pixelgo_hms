@@ -65,6 +65,7 @@ Route::controller('\App\Http\Controllers\TicketController')->prefix('ticket')->n
 Route::get('app/deposit/confirm/{deposit}', '\\App\\Http\\Controllers\\Gateway\\PaymentController@appDepositConfirm')->middleware('signed')->name('deposit.app.confirm');
 
 Route::redirect('register-your-hotel', 'register-your-business', 301);
+Route::redirect('/careers', '/about', 301);
 
 Route::controller(OwnerRequestController::class)->name('vendor.')->group(function () {
     Route::get('register-your-business', 'ownerRequest')->name('request');
@@ -272,7 +273,6 @@ Route::get('/{key}', [\App\Http\Controllers\MarketingController::class, 'show'])
         'analytics-dashboard',
         'about',
         'mission',
-        'careers',
         'partner-program',
         'support-center',
     ])

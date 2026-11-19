@@ -880,7 +880,6 @@ textarea.form-control{resize:vertical;min-height:120px}
       <ul>
         <li><a href="/about">About PixelGo</a></li>
         <li><a href="/mission">Our Mission</a></li>
-        <li><a href="/careers">Careers</a></li>
         <li><a href="/partner-program">Partner Program</a></li>
         <li><a href="/support-center">Support Center</a></li>
         <li><a href="/register-your-business">Register Now</a></li>
