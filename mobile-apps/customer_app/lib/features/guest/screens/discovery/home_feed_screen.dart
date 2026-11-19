@@ -112,11 +112,6 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   }
 
   void _openNotifications() {
-    final auth = context.read<AuthProvider>();
-    if (!auth.isAuthenticated) {
-      context.push('/login');
-      return;
-    }
     context.push('/guest/notifications');
   }
 

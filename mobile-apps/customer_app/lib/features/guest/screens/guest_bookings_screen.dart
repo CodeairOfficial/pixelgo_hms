@@ -23,9 +23,7 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
   void initState() {
     super.initState();
     if (!context.read<AuthProvider>().isAuthenticated) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.go('/login');
-      });
+      _loading = false;
       return;
     }
     _fetch();
@@ -617,8 +615,82 @@ class _GuestBookingsScreenState extends State<GuestBookingsScreen> {
     );
   }
 
+  Widget _buildGuestView() {
+    return Scaffold(
+      backgroundColor: MistralColors.bg,
+      appBar: AppBar(
+        title: const Text('My Bookings', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: MistralColors.ink)),
+        backgroundColor: MistralColors.surface,
+        elevation: 0,
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: MistralColors.orange.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.calendar_month_rounded, size: 40, color: MistralColors.orange),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Track Your Reservations',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MistralColors.ink),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Have a reservation? Look up your booking without logging in, or sign in to sync all stays across your devices.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: MistralColors.muted, height: 1.4),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ElevatedButton(
+                    onPressed: () => context.push('/login'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: MistralColors.orange,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                    ),
+                    child: const Text('Sign In', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/lookup-booking'),
+                    icon: const Icon(Icons.search_rounded, size: 18),
+                    label: const Text('Lookup Booking'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: MistralColors.ink,
+                      side: const BorderSide(color: MistralColors.line),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isAuth = context.watch<AuthProvider>().isAuthenticated;
+    if (!isAuth) {
+      return _buildGuestView();
+    }
+
     return DefaultTabController(
       length: 3,
       child: Scaffold(

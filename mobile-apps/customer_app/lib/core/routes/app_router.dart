@@ -21,7 +21,6 @@ import '../../features/guest/screens/guest_loyalty_screen.dart';
 import '../../features/guest/screens/guest_notifications_screen.dart';
 import '../../features/guest/screens/guest_profile_screen.dart';
 import '../../features/guest/screens/discovery/location_picker_screen.dart';
-import '../../features/guest/screens/discovery/home_feed_screen.dart';
 import '../../features/guest/screens/discovery/vendor_detail_screen.dart';
 import '../../features/guest/screens/discovery/outlet_detail_screen.dart';
 import '../../features/guest/screens/booking/lookup_booking_screen.dart';
@@ -30,6 +29,7 @@ import '../../features/guest/screens/booking_options_screen.dart';
 import '../../features/guest/screens/order_options_screen.dart';
 import '../../features/guest/screens/change_password_screen.dart';
 import '../../features/guest/screens/support_tickets_screen.dart';
+import '../../features/guest/screens/guest_orders_screen.dart';
 import '../../features/guest/screens/digital_key_screen.dart';
 
 final router = GoRouter(
@@ -74,7 +74,7 @@ final router = GoRouter(
     // ── Discovery Flow (NO LOGIN REQUIRED) ────────────────
     GoRoute(
       path: '/discover',
-      builder: (context, state) => const HomeFeedScreen(),
+      builder: (context, state) => const GuestMainNavigation(initialIndex: 0),
     ),
     GoRoute(
       path: '/discover/location',
@@ -187,6 +187,10 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/bookings',
       builder: (context, state) => const GuestBookingsScreen(),
+    ),
+    GoRoute(
+      path: '/guest/orders',
+      builder: (context, state) => const GuestOrdersScreen(),
     ),
     // A1: dedicated confirmation screen with the real booking number.
     // Deep link: pixelgo://booking/<number>.
