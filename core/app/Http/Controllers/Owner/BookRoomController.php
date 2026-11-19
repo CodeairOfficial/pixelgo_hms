@@ -652,7 +652,14 @@ if ($isMonthly) {
     $booking->place_of_supply = $request->place_of_supply;
     $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(Booking::class, $parentOwner->id, 'GST');
     $booking->booking_daily_price = $totalFare; // Subtotal before tax/discount
-    $booking->paid_amount    = $request->paid_amount ?? 0;
+    
+    $isOnlinePayment = strtolower((string) ($request->payment_system ?? '')) === 'online';
+    if ($isOnlinePayment) {
+        // For online payment, paid_amount remains 0 until payment is confirmed by gateway
+        $booking->paid_amount = 0;
+    } else {
+        $booking->paid_amount = $request->paid_amount ?? 0;
+    }
     $booking->status         = Status::BOOKING_ACTIVE;
 
     $booking->booking_type = $bookingType;
@@ -748,10 +755,11 @@ if ($isMonthly) {
             $hotelOwnerId = $booking->owner_id;
             
             // Notify Management
+            $guestName = $booking->contact_info['name'] ?? ($booking->guest_details->name ?? ($booking->user->fullname ?? 'Guest'));
             $notificationService->notifyManagement(
                 $hotelOwnerId,
                 'New Booking Received',
-                "Booking #{$booking->booking_number} received for {$booking->guest_details->name}."
+                "Booking #{$booking->booking_number} received for {$guestName}."
             );
 
             // Notify Housekeeping

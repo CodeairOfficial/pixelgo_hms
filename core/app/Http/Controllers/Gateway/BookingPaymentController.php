@@ -51,11 +51,18 @@ class BookingPaymentController extends Controller
                 
                 $booking = Booking::findOrFail($request->booking_id);
 
-                // Group 2 (FA-045/PAY-06): charge the amount still DUE
-                // (total - paid - waived), never the amount already paid.
-                // The old code charged paid_amount, so a fully-paid booking
-                // was charged its whole paid total again.
                 $payableAmount = (float) $booking->due_amount;
+
+                // Defensive: if due_amount is <= 0 or less than ₹1 (e.g. because paid_amount was recorded prematurely
+                // during booking creation before online checkout), charge the full intended booking amount.
+                if ($payableAmount < 1.0) {
+                    $hasSuccessfulDeposit = Deposit::where('booking_id', $booking->id)->where('status', 1)->exists();
+                    if (!$hasSuccessfulDeposit && (float) $booking->total_amount >= 1.0) {
+                        $payableAmount = (float) ($booking->paid_amount > 0 ? $booking->paid_amount : $booking->total_amount);
+                        $booking->paid_amount = 0;
+                        $booking->save();
+                    }
+                }
 
                 if ($payableAmount <= 0) {
                     return response()->json(['error' => 'No payment required'], 400);
