@@ -54,7 +54,6 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   @override
-  void dispose]
   void dispose() {
     _animController.dispose();
     super.dispose();
