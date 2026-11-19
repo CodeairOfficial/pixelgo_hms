@@ -119,21 +119,23 @@
         --sidebar-color: {{ $currentTheme['sidebar_color'] }};
         --table-header-bg: {{ $currentTheme['table_header_bg'] }};
 
-        /* Responsive Sidebar Variables */
-        --sidebar-w: 265px;
+        --modal-radius: {{ $currentTheme['modal_radius'] }};
+
+        /* Responsive Sidebar Architecture - Generous Width for Counters & Labels */
+        --sidebar-w: 300px;
     }
 
     @media (min-width: 1200px) {
-        :root { --sidebar-w: 285px; }
+        :root { --sidebar-w: 320px; }
     }
     @media (min-width: 1400px) {
-        :root { --sidebar-w: 305px; }
+        :root { --sidebar-w: 340px; }
     }
     @media (min-width: 1680px) {
-        :root { --sidebar-w: 330px; }
+        :root { --sidebar-w: 370px; }
     }
     @media (min-width: 2000px) {
-        :root { --sidebar-w: 360px; }
+        :root { --sidebar-w: 400px; }
     }
 
     .sidebar {
@@ -150,7 +152,7 @@
     }
 
     @media (max-width: 991px) {
-        :root { --sidebar-w: 285px; }
+        :root { --sidebar-w: 300px; }
         .sidebar {
             left: calc(-1 * var(--sidebar-w) - 20px) !important;
         }
@@ -171,38 +173,90 @@
         margin-left: 80px !important;
     }
 
-    .sidebar__menu .sidebar-menu-item > a {
+    /* All Sidebar Items (Top-level + Submenu): Flex, Never Wrap, Keep Counters Prominent */
+    .sidebar__menu .sidebar-menu-item > a,
+    .sidebar__menu .sidebar-submenu .sidebar-menu-item > a,
+    .sidebar__menu a.nav-link {
         display: flex !important;
         align-items: center !important;
+        flex-wrap: nowrap !important;
+        white-space: nowrap !important;
         padding: 10px 14px !important;
-        min-height: 42px;
+        min-height: 42px !important;
         box-sizing: border-box !important;
         width: 100% !important;
+        text-decoration: none !important;
     }
 
-    .sidebar__menu .menu-title {
-        flex: 1 1 auto !important;
-        font-size: 0.85rem !important;
-        font-weight: 500 !important;
-        line-height: 1.35 !important;
-        white-space: normal !important;
-        word-break: normal !important;
-        overflow-wrap: break-word !important;
-        letter-spacing: 0.2px !important;
+    .sidebar__menu .sidebar-submenu .sidebar-menu-item > a {
+        padding: 8px 14px 8px 34px !important;
+        min-height: 38px !important;
     }
 
-    .sidebar__menu .menu-badge {
+    .sidebar__menu .menu-icon {
         flex-shrink: 0 !important;
-        margin-left: 8px !important;
-        padding: 2px 7px !important;
-        font-size: 0.65rem !important;
-        font-weight: 600 !important;
-        border-radius: 4px !important;
+        width: 22px !important;
+        min-width: 22px !important;
+        margin-right: 12px !important;
+        font-size: 1.15rem !important;
+        text-align: center !important;
     }
 
+    .sidebar__menu .sidebar-submenu .menu-icon {
+        flex-shrink: 0 !important;
+        width: 16px !important;
+        min-width: 16px !important;
+        margin-right: 10px !important;
+        font-size: 0.85rem !important;
+    }
+
+    .sidebar__menu .menu-title,
+    .sidebar__menu .sidebar-submenu .menu-title {
+        flex: 1 1 auto !important;
+        font-size: 0.875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.2 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        margin-right: 8px !important;
+    }
+
+    .sidebar__menu .sidebar-submenu .menu-title {
+        font-size: 0.825rem !important;
+    }
+
+    /* Counter Badges - Fixed width pill, never wraps or drops below */
+    .sidebar__menu .menu-badge,
+    .sidebar__menu .badge,
+    .sidebar__menu .sidebar-submenu .menu-badge,
+    .sidebar__menu .pill {
+        flex-shrink: 0 !important;
+        margin-left: auto !important;
+        white-space: nowrap !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 2px 8px !important;
+        min-width: 24px !important;
+        height: 20px !important;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        border-radius: 10px !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.25) !important;
+    }
+
+    /* Dropdown Parents: Space for Arrow & Badge */
     .sidebar__menu .sidebar-dropdown > a {
-        padding-right: 32px !important;
+        padding-right: 40px !important;
         position: relative !important;
+    }
+
+    .sidebar__menu .sidebar-dropdown > a .menu-badge,
+    .sidebar__menu .sidebar-dropdown > a .badge {
+        margin-left: auto !important;
+        margin-right: 8px !important;
     }
 
     .sidebar__menu .sidebar-dropdown > a::before {
@@ -210,6 +264,11 @@
         right: 14px !important;
         top: 50% !important;
         transform: translateY(-50%) !important;
+        pointer-events: none !important;
+    }
+
+    .sidebar__menu .sidebar-dropdown > a.side-menu--open::before {
+        transform: translateY(-50%) rotate(180deg) !important;
     }
 
     .sidebar__logo {
@@ -230,8 +289,6 @@
         box-sizing: border-box !important;
         letter-spacing: 0.5px !important;
         font-size: 0.75rem !important;
-    }
-        --modal-radius: {{ $currentTheme['modal_radius'] }};
     }
 
     body {
