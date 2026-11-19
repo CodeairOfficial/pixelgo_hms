@@ -16,6 +16,8 @@ import '../../features/owner/guests/screens/in_house_guests_screen.dart';
 import '../../features/owner/other/screens/night_audit_screen.dart';
 import '../../features/owner/operations/screens/room_status_week_screen.dart';
 import 'package:shared_core/core/services/log_service.dart';
+import 'package:shared_core/core/widgets/about_screen.dart';
+import 'package:shared_core/core/widgets/policy_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/splash',
@@ -28,8 +30,9 @@ final router = GoRouter(
     final isOnboarding = state.matchedLocation == '/onboarding';
     final isLoggingIn = state.matchedLocation == '/login';
     final isRoot = state.matchedLocation == '/';
+    final isPublic = state.matchedLocation == '/about' || state.matchedLocation == '/policies';
 
-    if (isSplash || isOnboarding) return null;
+    if (isSplash || isOnboarding || isPublic) return null;
 
     if (!isAuth && !isLoggingIn) return '/login';
     if (isAuth && (isLoggingIn || isRoot)) {
@@ -119,6 +122,16 @@ final router = GoRouter(
     GoRoute(
       path: '/owner/aggregated-dashboard',
       builder: (context, state) => const AggregatedDashboardScreen(),
+    ),
+    GoRoute(
+      path: '/about',
+      builder: (context, state) => const AboutScreen(),
+    ),
+    GoRoute(
+      path: '/policies',
+      builder: (context, state) => PolicyScreen(
+        initialSlug: state.uri.queryParameters['slug'],
+      ),
     ),
   ],
 );

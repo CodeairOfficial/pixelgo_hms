@@ -30,6 +30,18 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
   }
 
   Future<void> _fetch() async {
+    final auth = context.read<AuthProvider>();
+    if (!auth.isAuthenticated) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _user = null;
+          _error = null;
+        });
+      }
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = null;
@@ -45,10 +57,21 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
       });
     } catch (e) {
       if (mounted) {
-        setState(() {
-          _error = e.toString().replaceFirst('Exception: ', '');
-          _loading = false;
-        });
+        final err = e.toString().replaceFirst('Exception: ', '');
+        if (err.toLowerCase().contains('session expired') ||
+            err.toLowerCase().contains('unauthor') ||
+            err.toLowerCase().contains('unauth')) {
+          setState(() {
+            _user = null;
+            _error = null;
+            _loading = false;
+          });
+        } else {
+          setState(() {
+            _error = err;
+            _loading = false;
+          });
+        }
       }
     }
   }
@@ -244,7 +267,34 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Section 4: Support & Logout
+                        // Section 4: About & Legal
+                        const AstryxSectionHeader(
+                          title: 'About & Legal',
+                          padding: EdgeInsets.only(bottom: 8),
+                        ),
+                        AstryxCard(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: [
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.info_outline_rounded, const Color(0xFF2563EB)),
+                                title: 'About PixelGo & Credits',
+                                subtitle: 'Designed & Developed by CodeAir Software Solutions',
+                                onTap: () => context.push('/about'),
+                              ),
+                              AstryxRowItem(
+                                leading: _circleIcon(Icons.shield_outlined, MistralColors.green),
+                                title: 'Privacy Policy & Terms',
+                                subtitle: 'DPDP Act, refund rules & terms of service',
+                                showDivider: false,
+                                onTap: () => context.push('/policies'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Section 5: Support & Session
                         const AstryxSectionHeader(
                           title: 'Support & Session',
                           padding: EdgeInsets.only(bottom: 8),
@@ -259,22 +309,32 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                                 subtitle: 'Direct contact with concierge & support',
                                 onTap: () => context.push('/guest/support'),
                               ),
-                              AstryxRowItem(
-                                leading: _circleIcon(Icons.logout_rounded, MistralColors.muted),
-                                title: AppStrings.t(context, 'auth.logout'),
-                                subtitle: 'End this session securely',
-                                onTap: () async {
-                                  await context.read<AuthProvider>().logout();
-                                  if (context.mounted) context.go('/login');
-                                },
-                              ),
-                              AstryxRowItem(
-                                leading: _circleIcon(Icons.delete_outline_rounded, MistralColors.red),
-                                title: 'Delete Account',
-                                subtitle: 'Permanently remove your personal profile',
-                                showDivider: false,
-                                onTap: () => _deleteAccount(context),
-                              ),
+                              if (context.watch<AuthProvider>().isAuthenticated) ...[
+                                AstryxRowItem(
+                                  leading: _circleIcon(Icons.logout_rounded, MistralColors.muted),
+                                  title: AppStrings.t(context, 'auth.logout'),
+                                  subtitle: 'End this session securely',
+                                  onTap: () async {
+                                    await context.read<AuthProvider>().logout();
+                                    if (context.mounted) context.go('/login');
+                                  },
+                                ),
+                                AstryxRowItem(
+                                  leading: _circleIcon(Icons.delete_outline_rounded, MistralColors.red),
+                                  title: 'Delete Account',
+                                  subtitle: 'Permanently remove your personal profile',
+                                  showDivider: false,
+                                  onTap: () => _deleteAccount(context),
+                                ),
+                              ] else ...[
+                                AstryxRowItem(
+                                  leading: _circleIcon(Icons.login_rounded, MistralColors.orange),
+                                  title: 'Sign In to Account',
+                                  subtitle: 'Access your full profile and bookings',
+                                  showDivider: false,
+                                  onTap: () => context.push('/login'),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -294,6 +354,61 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
   }
 
   Widget _buildUserHeaderCard() {
+    final auth = context.watch<AuthProvider>();
+    if (!auth.isAuthenticated) {
+      return AstryxCard(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: MistralColors.orange.withValues(alpha: 0.15),
+                  child: const Icon(Icons.person_outline_rounded, size: 30, color: MistralColors.orange),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Welcome, Guest',
+                        style: TextStyle(
+                          fontFamily: 'packages/shared_core/Inter Tight',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: MistralColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Sign in to access stays, keys & rewards',
+                        style: MistralType.caption.copyWith(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => context.push('/login'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: MistralColors.orange,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                elevation: 0,
+              ),
+              child: const Text('Sign In / Register', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      );
+    }
+
     return AstryxCard(
       padding: const EdgeInsets.all(18),
       child: Row(

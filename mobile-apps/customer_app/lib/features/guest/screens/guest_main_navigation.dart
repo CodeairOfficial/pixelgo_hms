@@ -518,6 +518,32 @@ class _GuestMainNavigationState extends State<GuestMainNavigation> {
                       },
                     ),
 
+                    const SizedBox(height: 16),
+                    // Section 8: About & Legal Policies
+                    _buildSectionHeader('📜 About & Legal Policies'),
+                    _buildMenuTile(
+                      ctx,
+                      icon: Icons.info_outline_rounded,
+                      title: 'About PixelGo & Credits',
+                      subtitle: 'Designed & Developed by CodeAir Software Solutions',
+                      color: const Color(0xFF2563EB),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        context.push('/about');
+                      },
+                    ),
+                    _buildMenuTile(
+                      ctx,
+                      icon: Icons.shield_outlined,
+                      title: 'Privacy & Terms of Service',
+                      subtitle: 'DPDP Act 2023, refund policy & legal agreements',
+                      color: const Color(0xFF10B981),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        context.push('/policies');
+                      },
+                    ),
+
                     const SizedBox(height: 24),
                   ],
                 ),

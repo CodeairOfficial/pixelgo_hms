@@ -159,31 +159,36 @@ class _GuestOrdersScreenState extends State<GuestOrdersScreen> with SingleTicker
               style: TextStyle(fontSize: 13, color: MistralColors.muted, height: 1.4),
             ),
             const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: () => context.push('/login'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: MistralColors.orange,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ElevatedButton(
+                    onPressed: () => context.push('/login'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: MistralColors.orange,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                      elevation: 0,
+                    ),
+                    child: const Text('Sign In to Account', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   ),
-                  child: const Text('Sign In to Account', style: TextStyle(fontWeight: FontWeight.w700)),
-                ),
-                const SizedBox(width: 12),
-                OutlinedButton(
-                  onPressed: () => context.push('/guest/in-stay-order'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: MistralColors.ink,
-                    side: const BorderSide(color: MistralColors.line),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/guest/in-stay-order'),
+                    icon: const Icon(Icons.restaurant_menu_rounded, size: 18),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: MistralColors.ink,
+                      side: const BorderSide(color: MistralColors.line),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                    ),
+                    label: const Text('Browse In-Stay Menu', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
-                  child: const Text('In-Stay Menu'),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

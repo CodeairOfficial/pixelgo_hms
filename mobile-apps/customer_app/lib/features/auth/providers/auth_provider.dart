@@ -43,6 +43,13 @@ class AuthProvider with ChangeNotifier {
   bool get needsVerification =>
       _isAuthenticated && _role == UserRole.guest && verificationStep != VerificationStep.done;
 
+  void clearError() {
+    if (_error != null) {
+      _error = null;
+      notifyListeners();
+    }
+  }
+
   Future<void> checkAuth() async {
     final token = await _storage.read(key: 'auth_token');
     final roleStr = await _storage.read(key: 'user_role');

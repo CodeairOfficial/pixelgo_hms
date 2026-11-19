@@ -31,13 +31,19 @@ import '../../features/guest/screens/change_password_screen.dart';
 import '../../features/guest/screens/support_tickets_screen.dart';
 import '../../features/guest/screens/guest_orders_screen.dart';
 import '../../features/guest/screens/digital_key_screen.dart';
+import '../../features/auth/screens/animated_splash_screen.dart';
+import 'package:shared_core/core/widgets/about_screen.dart';
+import 'package:shared_core/core/widgets/policy_screen.dart';
 
 final router = GoRouter(
-  initialLocation: '/discover',
+  initialLocation: '/splash',
   redirect: (context, state) {
     final auth = context.read<AuthProvider>();
     final isAuth = auth.isAuthenticated;
     final loc = state.matchedLocation;
+
+    if (loc == '/splash') return null;
+    if (loc == '/about' || loc == '/policies') return null;
 
     final isAuthPage = loc == '/login' || loc == '/register' || loc == '/forgot-password';
     final isGuestOk = loc.startsWith('/discover') ||
@@ -281,6 +287,20 @@ final router = GoRouter(
     GoRoute(
       path: '/guest/notifications',
       builder: (context, state) => const GuestNotificationsScreen(),
+    ),
+    GoRoute(
+      path: '/splash',
+      builder: (context, state) => const AnimatedSplashScreen(),
+    ),
+    GoRoute(
+      path: '/about',
+      builder: (context, state) => const AboutScreen(),
+    ),
+    GoRoute(
+      path: '/policies',
+      builder: (context, state) => PolicyScreen(
+        initialSlug: state.uri.queryParameters['slug'],
+      ),
     ),
   ],
 );
