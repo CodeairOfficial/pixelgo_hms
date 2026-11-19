@@ -324,7 +324,7 @@ function resetCookiePreferences() {
 /* Astryx Modern 2-Column Legal Hub Styles */
 .legal-page-shell {
     background: #f8fafc;
-    padding: 32px 0 80px;
+    padding: 84px 0 80px;
     min-height: calc(100vh - 120px);
 }
 .legal-grid-layout {
@@ -350,7 +350,7 @@ function resetCookiePreferences() {
 /* Left Sidebar */
 .legal-sidebar {
     position: sticky;
-    top: 76px;
+    top: 84px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
@@ -499,8 +499,8 @@ function resetCookiePreferences() {
 .legal-content-card {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 36px 44px;
+    border-radius: 14px;
+    padding: 44px 48px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.02);
 }
 @media (max-width: 768px) {
