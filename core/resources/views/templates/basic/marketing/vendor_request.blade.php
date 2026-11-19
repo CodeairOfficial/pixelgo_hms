@@ -30,7 +30,7 @@
                 @endforeach
             </div>
 
-            <div class="m-card" style="max-width:720px;margin:0 auto">
+            <div class="m-card" id="registerForm" style="max-width:760px;margin:0 auto;box-shadow:0 10px 25px -5px rgba(0,0,0,0.06);border-radius:16px;padding:36px;">
                 <h2>Register your business</h2>
                 <p>Submit your details to start onboarding.</p>
 

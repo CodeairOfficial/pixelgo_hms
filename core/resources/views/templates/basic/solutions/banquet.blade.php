@@ -2,20 +2,16 @@
 @section('content')
 
 <!-- Hero Section -->
-<section class="pg-hero text-center py-5">
-    <div class="container">
-        <div class="astryx-pill mb-3">
-            <span class="pill-badge bg-pink">EVENT SCHEDULE &amp; BEO ENGINE</span>
-            <span class="pill-text">Banquet Event Orders &bull; Multi-Hall Slot Locking</span>
-        </div>
-        <h1 class="display-4 fw-bold mb-3">Banquet Hall, Lawns &amp; <span class="accent">BEO Management</span></h1>
-        <p class="lead text-muted mx-auto" style="max-width: 720px;">
-            Eliminate wedding date double-booking, auto-generate official multi-department BEOs, automate milestone advance token reminders, and unify catering with room blocks.
-        </p>
-        <div class="cta-row mt-4" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-            <a class="btn-primary-astryx" href="{{ route('vendor.request') }}">Start 14-Day Free Trial &rarr;</a>
-            <a class="btn-secondary-astryx" href="{{ route('contact') }}">Schedule Live Venue Demo</a>
-        </div>
+<section class="pg-hero">
+    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
+        <span class="pill-badge" style="background:#db2777;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">EVENT SCHEDULE &amp; BEO ENGINE</span>
+        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Banquet Event Orders &bull; Multi-Hall Slot Locking</span>
+    </div>
+    <h1>Banquet Hall, Lawns &amp; <span class="accent">BEO Management</span></h1>
+    <p class="lede">Eliminate wedding date double-booking, auto-generate official multi-department BEOs, automate milestone advance token reminders, and unify catering with room blocks.</p>
+    <div class="cta-row">
+        <a class="btn" href="{{ route('vendor.request') }}">Start 14-Day Free Trial</a>
+        <a class="btn btn-ghost" href="{{ route('contact') }}">Schedule Live Venue Demo &rarr;</a>
     </div>
 </section>
 

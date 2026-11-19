@@ -1,138 +1,183 @@
 @extends($activeTemplate . 'layouts.marketing')
 @section('content')
 
-<section class="pg-hero">
-    <h1>Scale Your Revenue With <span class="accent">Up To 30% Recurring Commission</span></h1>
-    <p class="lede">Partner with the fastest-growing autonomous hospitality operating system. Whether you are an IT consultant, hardware integrator, agency, or regional distributor, build predictable long-term recurring SaaS wealth while offering your clients best-in-class software.</p>
-    <div class="cta-row">
-        <a class="btn" href="{{ route('reseller.register') }}">Become a Certified Partner</a>
-        <a class="btn btn-ghost" href="{{ route('reseller.login') }}">Partner Login</a>
+<style>
+.partner-hero-section {
+    padding: 72px 24px 48px;
+    text-align: center;
+    max-width: 1080px;
+    margin: 0 auto;
+}
+.partner-hero-section h1 {
+    font-size: 3rem;
+    line-height: 1.15;
+    font-weight: 800;
+    color: var(--steel-950);
+    letter-spacing: -0.03em;
+    margin: 16px 0 20px;
+}
+@media (max-width: 768px) {
+    .partner-hero-section h1 { font-size: 2.1rem; }
+}
+.partner-hero-section .lede {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: var(--ink-2);
+    margin: 0 auto 32px;
+    max-width: 680px;
+}
+
+/* Commission Tier Grid */
+.partner-tier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 36px;
+}
+@media (max-width: 900px) {
+    .partner-tier-grid { grid-template-columns: 1fr; }
+}
+.partner-tier-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 30px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.03);
+    text-align: left;
+    position: relative;
+    transition: all 0.2s ease;
+}
+.partner-tier-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.1);
+    border-color: var(--line-dark);
+}
+.partner-tier-card.featured-tier {
+    border: 2px solid #ff8204;
+    box-shadow: 0 12px 30px -6px rgba(255, 130, 4, 0.18);
+}
+.tier-tag {
+    font-family: var(--font-m);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--orange);
+    letter-spacing: 0.05em;
+    display: block;
+    margin-bottom: 6px;
+}
+.tier-earning {
+    font-family: var(--font-d);
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--steel-950);
+    line-height: 1.1;
+    margin: 8px 0;
+}
+.tier-earning small {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+}
+.tier-features {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0;
+    font-size: 13px;
+    color: var(--ink-2);
+}
+.tier-features li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.tier-features li i {
+    color: #16a34a;
+    font-size: 16px;
+    flex: none;
+}
+</style>
+
+<!-- Hero Section -->
+<section style="background:var(--bg-soft);border-bottom:1px solid var(--line);">
+    <div class="partner-hero-section">
+        <div class="astryx-pill" style="margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;">
+            <span style="background:#ff8204;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">RESELLER &amp; CHANNEL PROGRAM</span>
+            <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Recurring Monthly Revenue &bull; Dedicated Partner Desk</span>
+        </div>
+        <h1>Help Local Hoteliers Modernize. <span class="accent">Earn Recurring Income.</span></h1>
+        <p class="lede">Join hundreds of hospitality consultants, IT vendors, and marketing agencies across India who earn recurring monthly commissions by bringing hotels, restaurants, and banquet lawns onto PixelGo.</p>
+        
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <a class="btn" href="/reseller/register">Register as an Official Partner</a>
+            <a class="btn btn-ghost" href="{{ route('contact') }}">Schedule Partner Briefing &rarr;</a>
+        </div>
     </div>
 </section>
+
+<!-- Partner Commission Tiers -->
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <h2>Transparent, Predictable Revenue Share</h2>
-        <p>We pay our partners recurring monthly or annual commissions for the entire lifetime of every client they onboard.</p>
+            <span class="astryx-pill" style="margin-bottom:12px;background:#fff3e0;color:#c2410c;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">TRANSPARENT PAYOUTS</span>
+            <h2>Predictable Recurring Revenue On Every Active Property</h2>
+            <p>You don't just earn a one-time referral fee—you earn recurring revenue every single month as your client properties continue operating on PixelGo.</p>
         </div>
-        <div class="card-grid">
-            <div class="m-card">
-                <p><span class="m-tag">Referral Partner</span></p>
-                <h3>Silver Affiliate</h3>
-                <p style="font-size:1.5rem;color:var(--ink);font-weight:700">15% <span style="font-size:.9rem;color:var(--muted);font-weight:400">/ lifetime ARR</span></p>
-                <p>Ideal for hospitality consultants, F and B advisors, and influencers introducing qualified properties to PixelGo.</p>
-                <ul style="margin:16px 0;padding-left:18px">
-<li style="color:var(--ink-2);margin-bottom:8px">15% recurring revenue share</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Instant affiliate link tracking</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Dedicated partner dashboard</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Monthly automated payouts</li>
+
+        <div class="partner-tier-grid">
+            
+            <div class="partner-tier-card">
+                <span class="tier-tag">Affiliate Partner</span>
+                <h3>Referral Starter</h3>
+                <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Ideal for independent hospitality consultants and freelance POS technicians.</p>
+                
+                <div class="tier-earning">₹ 15,000+ <small>/ month</small></div>
+                
+                <ul class="tier-features">
+                    <li><i class="las la-check-circle"></i> 15% recurring monthly commission</li>
+                    <li><i class="las la-check-circle"></i> Dedicated referral tracking links</li>
+                    <li><i class="las la-check-circle"></i> Monthly direct UPI &amp; bank payouts</li>
+                    <li><i class="las la-check-circle"></i> Client demo collateral &amp; pitch decks</li>
                 </ul>
-                <p><a class="btn-ghost" href="{{ route('reseller.register') }}">Enroll as Silver Partner</a></p>
+
+                <a class="btn btn-ghost" style="width:100%;text-align:center;justify-content:center;" href="/reseller/register">Apply as Affiliate</a>
             </div>
-            <div class="m-card">
-                <p><span class="m-tag">Most Popular</span></p>
-                <h3>Gold Certified Partner</h3>
-                <p style="font-size:1.5rem;color:var(--ink);font-weight:700">25% <span style="font-size:.9rem;color:var(--muted);font-weight:400">/ lifetime ARR</span></p>
-                <p>Designed for regional IT integrators and system setup specialists handling client onboarding and local support.</p>
-                <ul style="margin:16px 0;padding-left:18px">
-<li style="color:var(--ink-2);margin-bottom:8px">25% recurring lifetime share</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Priority 24/7 technical escalated support</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Co-branded marketing collateral and pitch decks</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Access to reseller licensing portal</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Hardware terminal bundling margin</li>
+
+            <div class="partner-tier-card featured-tier">
+                <span class="tier-tag" style="color:#ea580c;">Most Popular</span>
+                <h3>Certified Agency</h3>
+                <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">For regional IT providers, POS hardware vendors, and hotel management agencies.</p>
+                
+                <div class="tier-earning">₹ 45,000+ <small>/ month</small></div>
+                
+                <ul class="tier-features">
+                    <li><i class="las la-check-circle"></i> 25% recurring monthly commission</li>
+                    <li><i class="las la-check-circle"></i> Co-branded client onboarding portal</li>
+                    <li><i class="las la-check-circle"></i> On-ground field technician assistance</li>
+                    <li><i class="las la-check-circle"></i> Priority WhatsApp support channel</li>
                 </ul>
-                <p><a class="btn" href="{{ route('reseller.register') }}">Apply for Gold Certification</a></p>
+
+                <a class="btn" style="width:100%;text-align:center;justify-content:center;" href="/reseller/register">Join as Certified Agency</a>
             </div>
-            <div class="m-card">
-                <p><span class="m-tag">Enterprise Master</span></p>
-                <h3>Platinum Distributor</h3>
-                <p style="font-size:1.5rem;color:var(--ink);font-weight:700">30% <span style="font-size:.9rem;color:var(--muted);font-weight:400">/ lifetime ARR</span></p>
-                <p>For large-scale distribution networks, multi-brand restaurant associations, and national hardware distributors.</p>
-                <ul style="margin:16px 0;padding-left:18px">
-<li style="color:var(--ink-2);margin-bottom:8px">Maximum 30% recurring share</li>
-<li style="color:var(--ink-2);margin-bottom:8px">White-label domain and custom branding</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Dedicated Account Success Manager</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Custom API integration support</li>
-<li style="color:var(--ink-2);margin-bottom:8px">Exclusive territorial distribution rights</li>
+
+            <div class="partner-tier-card">
+                <span class="tier-tag">Enterprise</span>
+                <h3>Master Distributor</h3>
+                <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">For multi-city franchise operators and regional hotel association partners.</p>
+                
+                <div class="tier-earning">₹ 1,50,000+ <small>/ month</small></div>
+                
+                <ul class="tier-features">
+                    <li><i class="las la-check-circle"></i> 35% custom commission structure</li>
+                    <li><i class="las la-check-circle"></i> Dedicated account director</li>
+                    <li><i class="las la-check-circle"></i> Direct API integration support</li>
+                    <li><i class="las la-check-circle"></i> Quarterly growth milestone bonuses</li>
                 </ul>
-                <p><a class="btn-ghost" href="{{ route('contact') }}">Contact Enterprise Team</a></p>
+
+                <a class="btn btn-ghost" style="width:100%;text-align:center;justify-content:center;" href="{{ route('contact') }}">Talk to Partner Director</a>
             </div>
-        </div>
-    </div>
-</section>
-<section class="sec">
-    <div class="wrap">
-        <div class="sec-head">
-            <h2>White-Label Ready and Open Hardware Ecosystem</h2>
-        <p>As a certified PixelGo partner, you are not just selling software, you are offering a turn-key enterprise operating system. Our architecture allows seamless co-branding, custom domain mapping, and instant integration with POS printers, cash drawers, and payment gateways. Custom client billing and automated subscription renewals. Zero maintenance headaches, we manage all cloud infrastructure. Partner enablement portal with live training videos.</p>
-        </div>
-        <div class="card-grid">
-            <div class="m-card">
-                <div class="mk">S</div>
-                <h3>Sales Collateral</h3>
-                <p>Proposals, ROI calculators and case studies.</p>
-            </div>
-            <div class="m-card">
-                <div class="mk">T</div>
-                <h3>Tier-2 Engineering</h3>
-                <p>Direct escalation to our core architects.</p>
-            </div>
-            <div class="m-card">
-                <div class="mk">L</div>
-                <h3>Automated Ledger and Wallet</h3>
-                <p>Live real-time visibility into every client payment, renewal, and commission credit.</p>
-            </div>
-        </div>
-    </div>
-</section>
-<section class="sec">
-    <div class="wrap">
-        <div class="sec-head center">
-            <h2>Get Started In 3 Simple Steps</h2>
-        <p>We have streamlined our partner registration process so you can start pitching and closing within 24 hours.</p>
-        </div>
-        <ol class="m-steps">
-<li><div><strong>Submit Partner Application</strong><p style="color:var(--muted);margin:4px 0 0">Fill out our short online application outlining your target hospitality markets, existing client network, and business focus.</p></div></li>
-<li><div><strong>Portal Access and Training</strong><p style="color:var(--muted);margin:4px 0 0">Once approved, gain immediate access to your dedicated Reseller Portal (/reseller), demo sandbox accounts, and sales pitch decks.</p></div></li>
-<li><div><strong>Onboard Clients and Earn</strong><p style="color:var(--muted);margin:4px 0 0">Register your client leads directly inside your portal, activate their licenses, and watch recurring monthly commissions accumulate automatically.</p></div></li>
-        </ol>
-    </div>
-</section>
-<section class="sec">
-    <div class="wrap">
-        <div class="sec-head">
-            <h2>Dedicated Reseller Command Center</h2>
-        <p>Never guess where your commissions stand. Our real-time partner portal provides crystal-clear analytics into every lead status, trial conversion, client subscription renewal, and monthly payout ledger. When you pitch a 200-room resort or a 15-outlet restaurant chain, our senior solution architects will join your discovery calls, build custom demo environments, and assist with technical migration planning, ensuring you win the deal every time.</p>
-        </div>
-        <div class="card-grid">
-            <div class="m-card">
-                <div class="mk">I</div>
-                <h3>Instant</h3>
-                <p>Lead Registration Protection.</p>
-            </div>
-            <div class="m-card">
-                <div class="mk">P</div>
-                <h3>100%</h3>
-                <p>Automated Payout Tracking.</p>
-            </div>
-            <div class="m-card">
-                <div class="mk">W</div>
-                <h3>We Help You Close Complex Enterprise Deals</h3>
-                <p>Senior solution architects join your discovery calls and build custom demo environments.</p>
-            </div>
-        </div>
-        <p style="margin-top:24px"><a class="btn" href="{{ route('reseller.register') }}">Apply To Become a Reseller</a></p>
-    </div>
-</section>
-<section class="sec">
-    <div class="wrap">
-        <div class="sec-head center">
-            <h2>Join The PixelGo Global Partner Network Today</h2>
-            <p>Take advantage of high-growth recurring revenue in the hospitality tech sector. Application takes less than 3 minutes with no setup fees or obligations.</p>
-        </div>
-        <div class="cta-row" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-        <a class="btn" href="{{ route('reseller.register') }}">Register As Certified Reseller</a>
-        <a class="btn btn-ghost" href="{{ route('contact') }}">Schedule Partner Discovery Call</a>
+
         </div>
     </div>
 </section>

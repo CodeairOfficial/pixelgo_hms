@@ -2,20 +2,16 @@
 @section('content')
 
 <!-- Hero Section -->
-<section class="pg-hero text-center py-5">
-    <div class="container">
-        <div class="astryx-pill mb-3">
-            <span class="pill-badge bg-purple">LIQUOR AUDIT &amp; EXCISE ENGINE</span>
-            <span class="pill-text">Milliliter Portion Control &bull; State Excise FL-9 Registers</span>
-        </div>
-        <h1 class="display-4 fw-bold mb-3">Bar, Pub &amp; Nightclub <span class="accent">Liquor Engine</span></h1>
-        <p class="lead text-muted mx-auto" style="max-width: 720px;">
-            Eliminate unrecorded 30ml/60ml peg shrinkage, automate state excise compliance, accelerate peak-hour tab billing, and post drinks directly to guest hotel rooms.
-        </p>
-        <div class="cta-row mt-4" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-            <a class="btn-primary-astryx" href="{{ route('vendor.request') }}">Start 14-Day Free Trial &rarr;</a>
-            <a class="btn-secondary-astryx" href="{{ route('contact') }}">Schedule Live Bar Demo</a>
-        </div>
+<section class="pg-hero">
+    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
+        <span class="pill-badge" style="background:#7c3aed;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">LIQUOR AUDIT &amp; EXCISE ENGINE</span>
+        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Milliliter Portion Control &bull; State Excise FL-9 Registers</span>
+    </div>
+    <h1>Bar, Pub &amp; Nightclub <span class="accent">Liquor Engine</span></h1>
+    <p class="lede">Eliminate unrecorded 30ml/60ml peg shrinkage, automate state excise compliance, accelerate peak-hour tab billing, and post drinks directly to guest hotel rooms.</p>
+    <div class="cta-row">
+        <a class="btn" href="{{ route('vendor.request') }}">Start 14-Day Free Trial</a>
+        <a class="btn btn-ghost" href="{{ route('contact') }}">Schedule Live Bar Demo &rarr;</a>
     </div>
 </section>
 

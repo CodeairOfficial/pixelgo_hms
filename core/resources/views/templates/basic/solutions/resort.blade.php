@@ -2,20 +2,16 @@
 @section('content')
 
 <!-- Hero Section -->
-<section class="pg-hero text-center py-5">
-    <div class="container">
-        <div class="astryx-pill mb-3">
-            <span class="pill-badge bg-teal">LUXURY RESORTS &amp; CLUBS</span>
-            <span class="pill-text">Multi-Outlet Villa Folios &bull; Off-Season Pause Billing</span>
-        </div>
-        <h1 class="display-4 fw-bold mb-3">Resort, Villa &amp; Club <span class="accent">Management Engine</span></h1>
-        <p class="lead text-muted mx-auto" style="max-width: 720px;">
-            Unify sprawling villas, Ayurvedic spas, poolside bars, and adventure activities under a single central guest folio &mdash; with zero fees during off-season closures.
-        </p>
-        <div class="cta-row mt-4" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-            <a class="btn-primary-astryx" href="{{ route('vendor.request') }}">Start 14-Day Free Trial &rarr;</a>
-            <a class="btn-secondary-astryx" href="{{ route('contact') }}">Schedule Live Resort Demo</a>
-        </div>
+<section class="pg-hero">
+    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
+        <span class="pill-badge" style="background:#0d9488;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">LUXURY RESORTS &amp; CLUBS</span>
+        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Multi-Outlet Villa Folios &bull; Off-Season Pause Billing</span>
+    </div>
+    <h1>Resort, Villa &amp; Club <span class="accent">Management Engine</span></h1>
+    <p class="lede">Unify sprawling villas, Ayurvedic spas, poolside bars, and adventure activities under a single central guest folio &mdash; with zero fees during off-season closures.</p>
+    <div class="cta-row">
+        <a class="btn" href="{{ route('vendor.request') }}">Start 14-Day Free Trial</a>
+        <a class="btn btn-ghost" href="{{ route('contact') }}">Schedule Live Resort Demo &rarr;</a>
     </div>
 </section>
 
