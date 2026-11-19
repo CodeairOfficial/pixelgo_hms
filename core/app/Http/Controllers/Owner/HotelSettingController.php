@@ -276,9 +276,7 @@ class HotelSettingController extends Controller
 
     public function paymentSystems()
     {
-        $pageTitle = 'Payment Systems';
-        $paymentSystems = PaymentSystem::currentOwner()->get();
-        return view('owner.hotel.payment_systems', compact('pageTitle', 'paymentSystems'));
+        return redirect()->route('owner.payment-gateways.index');
     }
 
     public function addPaymentSystem(Request $request, $id = 0)

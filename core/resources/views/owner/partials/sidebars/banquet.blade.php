@@ -72,15 +72,6 @@
                                     </li>
                                 @endcan
 
-                                @can('owner.hotel.setting.payment.systems')
-                                    <li class="sidebar-menu-item {{ menuActive('owner.hotel.setting.payment.systems') }}">
-                                        <a class="nav-link" href="{{ route('owner.hotel.setting.payment.systems') }}">
-                                            <i class="menu-icon las la-dot-circle"></i>
-                                            <span class="menu-title">@lang('Payment Systems')</span>
-                                        </a>
-                                    </li>
-                                @endcan
-
                                 @can('owner.hotel.room.type.all')
                                     <li class="sidebar-menu-item {{ menuActive('owner.hotel.room.type.*') }}">
                                         <a class="nav-link" href="{{ route('owner.hotel.room.type.all') }}">
