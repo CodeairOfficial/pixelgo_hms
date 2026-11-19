@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/pixelgo-hero.svg" alt="PixelGo HMS — Hotel Operations OS" width="1200">
+  <img src="docs/pixelgo-hero.svg" alt="PixelGo HMS — Hotel Operations OS" width="1200">
 </p>
 
 <p align="center">
@@ -98,7 +98,7 @@ flowchart LR
 ## System at a glance
 
 <p align="center">
-  <img src="docs/assets/architecture-animated.svg" alt="PixelGo HMS architecture — clients, Laravel core, database and services" width="1200">
+  <img src="docs/architecture-animated.svg" alt="PixelGo HMS architecture — clients, Laravel core, database and services" width="1200">
 </p>
 
 ```mermaid
@@ -208,7 +208,7 @@ canonical; the legacy `/api/*` routes are kept for backward compatibility.
 ## Guest booking flow
 
 <p align="center">
-  <img src="docs/assets/booking-flow-animated.svg" alt="Guest booking flow — search, select room, guest details, pay, confirmed" width="1200">
+  <img src="docs/booking-flow-animated.svg" alt="Guest booking flow — search, select room, guest details, pay, confirmed" width="1200">
 </p>
 
 ```mermaid
