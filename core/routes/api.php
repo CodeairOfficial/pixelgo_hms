@@ -39,6 +39,8 @@ Route::name('api.')->group(function () {
         ->group(function () {
             Route::get('locations', 'locations');
             Route::get('cities/search', 'searchCities');
+            Route::get('places/autocomplete', 'searchCities');
+            Route::get('places/reverse-geocode', 'reverseGeocode');
             Route::get('vendors', 'vendors');
             Route::get('vendors/{slug}', 'vendorDetail');
             Route::get('outlets/{id}', 'outletDetail');

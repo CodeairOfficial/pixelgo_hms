@@ -67,38 +67,194 @@ class VendorDiscoveryController extends Controller
 
     public function searchCities(Request $request)
     {
-        $query = $request->get('q', '');
+        $query = trim($request->get('q', $request->get('input', '')));
         if (strlen($query) < 2) {
             return response()->json(['status' => 'success', 'data' => []]);
         }
 
-        $cities = BusinessOutlet::where('is_active', true)
+        // 1. Search local database (active business outlets with venues)
+        $dbCities = BusinessOutlet::where('is_active', true)
             ->where(function ($q) use ($query) {
                 $q->where('city', 'like', "%{$query}%")
                     ->orWhere('state', 'like', "%{$query}%");
             })
-            // S4-10: average outlet coordinates per city so the guest
-            // app can match "use current location" to the nearest city.
             ->select('city', 'state', 'country', DB::raw('COUNT(*) as vendor_count'), DB::raw('AVG(latitude) as latitude'), DB::raw('AVG(longitude) as longitude'))
             ->groupBy('city', 'state', 'country')
             ->orderByDesc('vendor_count')
-            ->limit(20)
+            ->limit(10)
             ->get()
             ->map(function ($item) {
                 return [
                     'city' => $item->city,
+                    'name' => $item->city,
                     'state' => $item->state,
-                    // Group 10 (D-07): the query already selected
-                    // 'country' but the map dropped it, so the app's
-                    // location picker read city['country'] as null. The
-                    // sibling locations() endpoint includes it.
-                    'country' => $item->country,
-                    'label' => $item->city . ', ' . $item->state,
+                    'country' => $item->country ?? 'India',
+                    'label' => $item->city . ($item->state ? ', ' . $item->state : ''),
                     'vendor_count' => (int) $item->vendor_count,
+                    'latitude' => $item->latitude !== null ? (float) $item->latitude : null,
+                    'longitude' => $item->longitude !== null ? (float) $item->longitude : null,
+                    'is_local' => true,
                 ];
-            });
+            })
+            ->toArray();
 
-        return response()->json(['status' => 'success', 'data' => $cities]);
+        $matchedNames = array_map(function ($c) {
+            return strtolower($c['city']);
+        }, $dbCities);
+
+        // 2. Query Google Places Autocomplete API if google_maps_api_key is configured
+        $apiKey = gs('google_maps_api_key');
+        $googleResults = [];
+
+        if ($apiKey) {
+            try {
+                $googleUrl = 'https://maps.googleapis.com/maps/api/place/autocomplete/json?' . http_build_query([
+                    'input' => $query,
+                    'types' => '(cities)',
+                    'components' => 'country:in',
+                    'key' => $apiKey,
+                ]);
+                $resp = \Illuminate\Support\Facades\Http::timeout(5)->get($googleUrl);
+                if ($resp->successful()) {
+                    $json = $resp->json();
+                    if (!empty($json['predictions'])) {
+                        foreach ($json['predictions'] as $pred) {
+                            $mainText = $pred['structured_formatting']['main_text'] ?? $pred['description'];
+                            $secondaryText = $pred['structured_formatting']['secondary_text'] ?? '';
+
+                            if (in_array(strtolower($mainText), $matchedNames)) {
+                                continue;
+                            }
+                            $matchedNames[] = strtolower($mainText);
+
+                            $parts = array_map('trim', explode(',', $secondaryText));
+                            $state = $parts[0] ?? '';
+                            $country = end($parts) ?: 'India';
+
+                            $googleResults[] = [
+                                'city' => $mainText,
+                                'name' => $mainText,
+                                'state' => $state,
+                                'country' => $country,
+                                'label' => $pred['description'],
+                                'vendor_count' => 0,
+                                'latitude' => null,
+                                'longitude' => null,
+                                'place_id' => $pred['place_id'] ?? null,
+                                'is_local' => false,
+                            ];
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Google Places Autocomplete exception: ' . $e->getMessage());
+            }
+        }
+
+        $combined = array_merge($dbCities, $googleResults);
+        return response()->json(['status' => 'success', 'data' => $combined]);
+    }
+
+    public function reverseGeocode(Request $request)
+    {
+        $lat = $request->get('lat');
+        $lng = $request->get('lng');
+
+        if (!$lat || !$lng) {
+            return response()->json(['status' => 'error', 'message' => 'Coordinates lat & lng are required'], 422);
+        }
+
+        $apiKey = gs('google_maps_api_key');
+        $resolved = null;
+
+        if ($apiKey) {
+            try {
+                $geoUrl = 'https://maps.googleapis.com/maps/api/geocode/json?' . http_build_query([
+                    'latlng' => "{$lat},{$lng}",
+                    'key' => $apiKey,
+                ]);
+                $resp = \Illuminate\Support\Facades\Http::timeout(5)->get($geoUrl);
+                if ($resp->successful()) {
+                    $json = $resp->json();
+                    if (!empty($json['results'])) {
+                        $result = $json['results'][0];
+                        $city = null;
+                        $state = null;
+                        $country = null;
+
+                        foreach ($result['address_components'] as $component) {
+                            $types = $component['types'];
+                            if (in_array('locality', $types)) {
+                                $city = $component['long_name'];
+                            } elseif (!$city && in_array('administrative_area_level_2', $types)) {
+                                $city = $component['long_name'];
+                            } elseif (!$city && in_array('sublocality', $types)) {
+                                $city = $component['long_name'];
+                            }
+
+                            if (in_array('administrative_area_level_1', $types)) {
+                                $state = $component['long_name'];
+                            }
+                            if (in_array('country', $types)) {
+                                $country = $component['long_name'];
+                            }
+                        }
+
+                        if ($city) {
+                            $resolved = [
+                                'city' => $city,
+                                'name' => $city,
+                                'state' => $state ?? '',
+                                'country' => $country ?? 'India',
+                                'formatted_address' => $result['formatted_address'] ?? $city,
+                                'latitude' => (float) $lat,
+                                'longitude' => (float) $lng,
+                            ];
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Google Reverse Geocode error: ' . $e->getMessage());
+            }
+        }
+
+        // Database nearest outlet fallback if Google Geocoding did not resolve
+        if (!$resolved) {
+            $nearest = BusinessOutlet::where('is_active', true)
+                ->whereNotNull('city')
+                ->whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->select('city', 'state', 'country', 'latitude', 'longitude')
+                ->get()
+                ->map(function ($item) use ($lat, $lng) {
+                    $dist = sqrt(pow($item->latitude - $lat, 2) + pow($item->longitude - $lng, 2));
+                    $item->distance = $dist;
+                    return $item;
+                })
+                ->sortBy('distance')
+                ->first();
+
+            if ($nearest) {
+                $resolved = [
+                    'city' => $nearest->city,
+                    'name' => $nearest->city,
+                    'state' => $nearest->state ?? '',
+                    'country' => $nearest->country ?? 'India',
+                    'formatted_address' => $nearest->city . ($nearest->state ? ', ' . $nearest->state : ''),
+                    'latitude' => (float) $nearest->latitude,
+                    'longitude' => (float) $nearest->longitude,
+                ];
+            }
+        }
+
+        if ($resolved) {
+            return response()->json(['status' => 'success', 'data' => $resolved]);
+        }
+
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Unable to determine city for given coordinates',
+        ], 404);
     }
 
     public function vendors(Request $request)

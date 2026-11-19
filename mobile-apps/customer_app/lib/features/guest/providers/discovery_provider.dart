@@ -202,6 +202,18 @@ class DiscoveryProvider extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>?> reverseGeocode(double lat, double lng) async {
+    try {
+      final response = await _api.getPublic('public/places/reverse-geocode?lat=$lat&lng=$lng');
+      if (response is Map && response['status'] == 'success' && response['data'] is Map) {
+        return Map<String, dynamic>.from(response['data'] as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void setCity(String city) {
     _selectedCity = city;
     _addRecentCity(city);

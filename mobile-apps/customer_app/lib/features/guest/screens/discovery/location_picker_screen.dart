@@ -78,9 +78,20 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         return;
       }
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.low,
+        desiredAccuracy: LocationAccuracy.medium,
+        timeLimit: const Duration(seconds: 10),
       );
       final provider = context.read<DiscoveryProvider>();
+
+      // 1. Try real reverse geocode first using Google Maps Geocoding API from backend
+      final resolved = await provider.reverseGeocode(position.latitude, position.longitude);
+      if (resolved != null && resolved['city'] != null && resolved['city'].toString().isNotEmpty) {
+        if (!mounted) return;
+        _selectCity(resolved['city'].toString());
+        return;
+      }
+
+      // 2. Fallback to nearest city with coordinates from provider.locations
       if (provider.locations.isEmpty) await provider.fetchLocations();
       String? nearest;
       var nearestKm = double.infinity;
@@ -91,15 +102,16 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         final km = Geolocator.distanceBetween(position.latitude, position.longitude, lat, lng) / 1000;
         if (km < nearestKm) {
           nearestKm = km;
-          nearest = loc['city']?.toString();
+          nearest = loc['city']?.toString() ?? loc['name']?.toString();
         }
       }
-      if (nearest == null || nearest.isEmpty) {
-        _showLocationNote('No nearby city with stays was found. Please pick a city manually.');
+      if (nearest != null && nearest.isNotEmpty) {
+        if (!mounted) return;
+        _selectCity(nearest!);
         return;
       }
-      if (!mounted) return;
-      _selectCity(nearest);
+
+      _showLocationNote('Could not resolve your city from GPS coordinates. Please select from the list below.');
     } catch (e) {
       _showLocationNote('Could not detect your location. Please pick a city manually.');
     } finally {
@@ -210,23 +222,35 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           final city = _searchResults[index];
           final name =
               city['name']?.toString() ?? city['city']?.toString() ?? '';
+          final label = city['label']?.toString() ?? '';
           final country = city['country']?.toString() ?? '';
           final vendorCount =
-              city['vendor_count'] ?? city['vendors_count'] ?? 0;
+              int.tryParse(city['vendor_count']?.toString() ?? '0') ?? 0;
+          final isLocal = city['is_local'] == true;
+
           return ListTile(
             leading: CircleAvatar(
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: Icon(Icons.location_city,
-                  color: theme.colorScheme.primary),
+              backgroundColor: isLocal
+                  ? const Color(0xFFFF8204).withValues(alpha: 0.12)
+                  : theme.colorScheme.primaryContainer,
+              child: Icon(
+                isLocal ? Icons.hotel : Icons.location_on_outlined,
+                color: isLocal ? const Color(0xFFFF8204) : theme.colorScheme.primary,
+                size: 20,
+              ),
             ),
             title: Text(name,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
             subtitle: Text(
-              [country, '$vendorCount venues']
-                  .where((s) => s.toString().isNotEmpty)
-                  .join(' · '),
+              label.isNotEmpty
+                  ? (vendorCount > 0 ? '$label · $vendorCount venues' : label)
+                  : (vendorCount > 0 ? '$country · $vendorCount venues' : country),
+              style: TextStyle(
+                fontSize: 12,
+                color: isLocal ? const Color(0xFFFF8204) : MistralColors.muted,
+              ),
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right, size: 18),
             onTap: () => _selectCity(name),
           );
         },

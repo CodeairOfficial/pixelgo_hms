@@ -142,9 +142,9 @@
                 @endforeach
             </ul>
         </div>
-        <div class="version-info text-center text-uppercase" style="position: absolute; bottom: 0; width: 100%; padding: 15px 0; background: inherit; border-top: 1px solid rgba(255,255,255,0.05); z-index: 10;">
-            <span class="text--primary fw-bold">PixelGo HMS</span>
-            <span class="text--success fw-bold">@lang('V'){{systemDetails()['version']}} </span>
+        <div class="sidebar__version-footer text-center text-uppercase" style="position: absolute; bottom: 0; left: 0; width: 100%; height: 48px; background: #071251; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 1000; box-shadow: 0 -4px 12px rgba(0,0,0,0.35);">
+            <span style="font-weight: 700; font-size: 11px; letter-spacing: 0.8px; color: #7367f0;">PixelGo HMS</span>
+            <span style="background: rgba(40, 199, 111, 0.15); color: #28c76f; font-weight: 700; font-size: 10px; padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(40, 199, 111, 0.3);">V{{systemDetails()['version']}}</span>
         </div>
     </div>
 </div>
@@ -152,8 +152,19 @@
 
 @push('style')
 <style>
+    .sidebar {
+        height: 100vh !important;
+        overflow: hidden !important;
+    }
+    .sidebar__inner {
+        height: 100vh !important;
+        position: relative !important;
+    }
     .sidebar__menu-wrapper {
-        padding-bottom: 50px;
+        height: calc(100vh - 130px) !important;
+        max-height: calc(100vh - 130px) !important;
+        overflow-y: auto !important;
+        padding-bottom: 60px !important;
     }
 </style>
 @endpush
