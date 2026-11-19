@@ -156,7 +156,7 @@
 @endpush
 
 @push('script')
-    <script src="{{ asset('assets/owner/js/booking.js') }}"></script>
+    <script src="{{ asset('assets/owner/js/booking.js') }}?v={{ time() }}"></script>
     <script>
         (function($) {
             "use strict";

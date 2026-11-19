@@ -369,6 +369,12 @@ public function book(Request $request)
     }
     \Log::info('BookRoomController@book called', $request->all());
 
+    $request->mergeIfMissing([
+        'guest_type' => 1,
+        'total_adult' => 1,
+        'total_child' => 0,
+    ]);
+
     $paymentSystems = [];
     if (authOwner()) {
         $paymentSystems = PaymentSystem::currentOwner()->active()->pluck('id')->toArray();
