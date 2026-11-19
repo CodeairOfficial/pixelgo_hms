@@ -342,6 +342,7 @@ Route::controller(\App\Http\Controllers\SiteController::class)->group(function (
     // fell into the /{slug} catchall below and 404d. Permanent
     // redirects to the /solutions/* pages, registered BEFORE the
     // catchall so they win.
+    Route::redirect('/solutions/hotel', '/solutions/hotels', 301);
     Route::redirect('/hotels', '/solutions/hotels', 301);
     Route::redirect('/restaurant', '/solutions/restaurant', 301);
     Route::redirect('/bar', '/solutions/bar', 301);

@@ -157,7 +157,7 @@
         </p>
         <div class="cta-row" style="display:flex; justify-content:center; gap:12px;">
             <a href="{{ route('vendor.request') }}" class="btn">Start 14-Day Free Trial</a>
-            <a href="{{ route('marketing.page', 'mobile-app') }}" class="btn btn-ghost">View Staff &amp; Vendor App &rarr;</a>
+            <a href="{{ url('/mobile-app') }}" class="btn btn-ghost">View Staff &amp; Vendor App &rarr;</a>
         </div>
     </div>
 </section>
