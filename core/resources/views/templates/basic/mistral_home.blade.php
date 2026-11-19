@@ -175,9 +175,9 @@ header.menu-open .nav-center span{transform:translateY(0);transition-timing-func
 .hero-pill .pill-ic svg{width:19px;height:19px}
 .hero-pill .pill-go{width:30px;height:30px;flex:none;display:grid;place-items:center;color:var(--muted)}
 .hero-pill>span:nth-child(2){min-width:0}
-.scroll-cue{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:36px;position:relative;z-index:4;color:var(--steel-500)}
-.scroll-cue svg{display:block;animation:fading-arrow-scroll 1.8s ease-in-out infinite}
-.scroll-cue svg:nth-child(2){animation-delay:.3s}
+
+
+
 .hero-meta{display:flex;gap:0;justify-content:center;flex-wrap:wrap;margin-top:40px;border-top:1px solid var(--line);position:relative;z-index:4;background:var(--bg-soft)}
 .hero-meta div{padding:18px 24px;text-align:left;min-width:0}
 .hero-meta div+div{border-left:1px solid var(--line)}
@@ -206,8 +206,8 @@ header.menu-open .nav-center span{transform:translateY(0);transition-timing-func
   .hero-sub{margin-top:40px}
   .hero-sentence{margin-top:36px}
   .hero-pill{margin-top:64px}
-  .scroll-cue{margin-top:68px}
-  .scroll-cue svg{animation:none;opacity:1}
+  
+  
   .hero-meta{margin-top:96px;margin-top:calc(100dvh - 759px)}
 }
 /* ================= Logo / city strip ================= */
@@ -560,175 +560,326 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
 }
 @endverbatim
 
-/* ================= HERO TAPE RACK STYLES (Astryx Spec) ================= */
-.hero-tape-rack {
-  max-width: 1200px;
-  margin: 36px auto 24px;
-  background: #ffffff;
-  border: 1px solid var(--line-dark);
-  border-radius: 12px;
-  box-shadow: 0 20px 40px -15px rgba(24,24,27,0.1);
-  text-align: left;
-  overflow: hidden;
+/* ================= ENTERPRISE HERO SHOWCASE STYLES (Astryx Standard) ================= */
+.hero-showcase-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  max-width: 1520px;
+  margin: 36px auto 10px;
   position: relative;
-  z-index: 5;
+  z-index: 6;
+  padding: 0 16px;
+  box-sizing: border-box;
 }
-.tape-rack-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 18px 24px;
-  background: #fafaf8;
-  border-bottom: 1px solid var(--line);
-}
-.rack-live-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #eef7f1;
-  border: 1px solid #bfe3cf;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-family: var(--font-m);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--green);
-  letter-spacing: .06em;
-}
-.beacon-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 0 rgba(10, 108, 58, 0.7);
-  animation: beaconPulse 1.8s infinite;
-}
-@keyframes beaconPulse {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(10, 108, 58, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(10, 108, 58, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(10, 108, 58, 0); }
-}
-.rack-subtitle {
-  font-size: 13px;
-  color: var(--muted);
-  margin: 6px 0 0;
-}
-.rack-kpis {
-  display: flex;
-  gap: 16px;
-}
-.kpi-item {
+
+/* Floating Widget Columns (2 Left, 2 Right) */
+.hero-floating-col {
   display: flex;
   flex-direction: column;
+  gap: 24px;
+  width: 240px;
+  flex: none;
+  z-index: 7;
+}
+
+.floating-widget-card {
+  display: flex;
   align-items: center;
-  background: #ffffff;
-  border: 1px solid var(--line);
-  padding: 6px 14px;
-  border-radius: 8px;
-  min-width: 68px;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line-dark);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 28px -6px rgba(24, 24, 27, 0.09), 0 4px 8px -2px rgba(24, 24, 27, 0.04);
+  text-align: left;
+  user-select: none;
+  cursor: default;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  position: relative;
 }
-.kpi-val {
+.floating-widget-card:hover {
+  transform: translateY(-6px) scale(1.02) !important;
+  box-shadow: 0 20px 35px -8px rgba(24, 24, 27, 0.16);
+  border-color: var(--ink);
+}
+
+/* Staggered Vertical Floating Animations */
+.float-left-top { animation: heroFloatLeftTop 4.4s ease-in-out infinite; }
+.float-left-bottom { animation: heroFloatLeftBottom 3.8s ease-in-out infinite 0.7s; }
+.float-right-top { animation: heroFloatRightTop 4.2s ease-in-out infinite 0.3s; }
+.float-right-bottom { animation: heroFloatRightBottom 4.6s ease-in-out infinite 1.1s; }
+
+@keyframes heroFloatLeftTop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes heroFloatLeftBottom { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+@keyframes heroFloatRightTop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes heroFloatRightBottom { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px); } }
+
+.widget-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.bg-orange-soft { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
+.bg-green-soft { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+.bg-blue-soft { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+.bg-purple-soft { background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
+
+.widget-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.widget-header-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.widget-val {
   font-family: var(--font-d);
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--steel-950);
   line-height: 1.1;
+  letter-spacing: -0.02em;
 }
-.kpi-lbl {
+.widget-tag {
+  font-family: var(--font-m);
+  font-size: 8.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 5px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+.tag-orange { background: #ffedd5; color: #c2410c; }
+.tag-green { background: #dcfce7; color: #15803d; }
+.tag-blue { background: #dbeafe; color: #1d4ed8; }
+.tag-purple { background: #f3e8ff; color: #7e22ce; }
+.widget-desc {
   font-size: 11px;
   color: var(--muted);
   font-weight: 500;
-  text-transform: uppercase;
+  margin-top: 3px;
+  white-space: nowrap;
 }
-.rack-toolbar {
+
+.pulse-beacon {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  margin-left: auto;
+}
+.beacon-orange { background: #f97316; box-shadow: 0 0 6px #f97316; }
+.beacon-green { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.beacon-blue { background: #3b82f6; box-shadow: 0 0 6px #3b82f6; }
+.beacon-purple { background: #a855f7; box-shadow: 0 0 6px #a855f7; }
+
+/* Central PMS App Window */
+.hero-pms-window {
+  flex: 1;
+  max-width: 980px;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid var(--line-dark);
+  border-radius: 12px;
+  box-shadow: 0 25px 50px -12px rgba(24, 24, 27, 0.14), 0 0 0 1px rgba(24, 24, 27, 0.05);
+  overflow: hidden;
+  position: relative;
+  text-align: left;
+}
+
+/* Chrome Titlebar */
+.pms-window-chrome {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
+  background: #fafaf8;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 16px;
+  font-family: var(--font-d);
+}
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.win-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dot-close { background: #ff5f56; }
+.dot-min { background: #ffbd2e; }
+.dot-max { background: #27c93f; }
+.pms-window-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-left: 10px;
+}
+.window-right-actions {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  padding: 12px 24px;
+}
+.shift-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef7f1;
+  border: 1px solid #bfe3cf;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green);
+}
+.shift-ping {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.pms-time-stamp {
+  font-family: var(--font-m);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Sub-Bar */
+.pms-sub-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   background: #ffffff;
   border-bottom: 1px solid var(--line);
-}
-.rack-filters {
-  display: flex;
-  gap: 8px;
+  padding: 8px 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
-.rack-filter-btn {
+.pms-nav-tabs {
+  display: flex;
+  gap: 6px;
+}
+.pms-tab-btn {
   background: transparent;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   padding: 6px 12px;
   border-radius: 6px;
   font-family: var(--font-d);
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--muted);
   cursor: pointer;
-  transition: all 0.15s ease;
-}
-.rack-filter-btn:hover {
-  background: var(--bg-soft);
-}
-.rack-filter-btn.active {
-  background: var(--steel-950);
-  border-color: var(--steel-950);
-  color: #ffffff;
-}
-.rack-legend {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 12px;
-}
-.legend-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: var(--ink-2);
-  font-weight: 500;
+  gap: 6px;
+  transition: all 0.15s ease;
 }
-.l-sq {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  display: inline-block;
+.pms-tab-btn:hover {
+  background: var(--bg-soft);
+  color: var(--ink);
 }
-.l-occupied .l-sq { background: #0284c7; }
-.l-reserved .l-sq { background: #0a6c3a; }
-.l-clean .l-sq { background: #f1f5f9; border: 1px solid #94a3b8; }
-.l-dirty .l-sq { background: #ff8204; }
+.pms-tab-btn.active {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: var(--ink);
+}
+.tab-badge {
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 9px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.pms-quick-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  width: 240px;
+}
+.pms-quick-search input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 11.5px;
+  width: 100%;
+  color: var(--ink);
+}
 
-.rack-table-container {
+/* PMS Canvas */
+.pms-canvas {
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+  min-height: 320px;
+}
+.pms-view-pane {
+  display: block;
+}
+.tape-grid-wrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
-.rack-grid {
-  min-width: 820px;
+.tape-grid-head {
+  display: grid;
+  grid-template-columns: 200px repeat(5, 1fr);
+  background: #f8fafc;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  min-width: 760px;
+}
+.col-room-hd {
+  padding: 8px 14px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+}
+.col-date-hd {
+  padding: 6px 10px;
+  text-align: center;
+  border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
 }
-.rack-row {
+.col-date-hd:last-child { border-right: none; }
+.col-date-hd.today-hd {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.day-hd-tag { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; }
+.date-txt { font-size: 10.5px; font-weight: 500; }
+
+.tape-room-row {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  grid-template-columns: 200px 1fr;
   border-bottom: 1px solid var(--line);
-  min-height: 48px;
+  min-height: 44px;
+  min-width: 760px;
   transition: background 0.15s ease;
 }
-.rack-row:last-child {
-  border-bottom: none;
-}
-.rack-head-row {
-  background: #f8fafc;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ink-2);
-  min-height: 40px;
-}
-.rack-col-room {
-  padding: 10px 16px;
+.tape-room-row:last-child { border-bottom: none; }
+.tape-room-row:hover { background: #fafaf8; }
+
+.tape-room-meta {
+  padding: 8px 14px;
   border-right: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -736,476 +887,295 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
   font-family: var(--font-d);
   background: inherit;
 }
-.room-num {
+.r-num {
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--ink);
-  min-width: 32px;
+  min-width: 28px;
 }
-.room-cat {
-  font-size: 12px;
+.r-cat {
+  font-size: 11.5px;
   color: var(--muted);
   flex: 1;
 }
-.badge-status {
-  font-size: 10px;
+.r-status-badge {
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 4px;
   text-transform: uppercase;
 }
-.bs-occupied { background: #e0f2fe; color: #0369a1; }
-.bs-reserved { background: #eef7f1; color: #0a6c3a; }
-.bs-clean { background: #f1f5f9; color: #475569; }
-.bs-dirty { background: #fef3c7; color: #92400e; }
+.st-occupied { background: #e0f2fe; color: #0369a1; }
+.st-reserved { background: #eef7f1; color: #0a6c3a; }
+.st-clean { background: #f1f5f9; color: #475569; }
+.st-dirty { background: #fef3c7; color: #92400e; }
 
-.rack-head-row .rack-timeline-track,
-.rack-head-row .rack-col-day {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-}
-.rack-col-day {
-  padding: 8px 10px;
-  text-align: center;
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.rack-col-day:last-child {
-  border-right: none;
-}
-.rack-col-day.active-today {
-  background: #e0f2fe;
-  color: #0369a1;
-}
-.day-name {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-.day-date {
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.rack-timeline-track {
+.tape-track {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 6px 10px;
+  padding: 4px 8px;
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
   background-size: 20% 100%;
 }
-.tape-bar {
+.booking-capsule {
   position: absolute;
-  top: 6px;
-  bottom: 6px;
+  top: 5px;
+  bottom: 5px;
   border-radius: 6px;
-  padding: 4px 12px;
+  padding: 2px 10px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
+  gap: 8px;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   overflow: hidden;
-  white-space: nowrap;
   box-shadow: 0 2px 4px rgba(0,0,0,0.06);
 }
-.tape-bar:hover {
+.booking-capsule:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0,0,0,0.12);
-  filter: brightness(1.05);
+  filter: brightness(1.04);
 }
-.tape-occupied {
-  background: #0284c7;
-  color: #ffffff;
-  border-left: 4px solid #0369a1;
-}
-.tape-reserved {
-  background: #0a6c3a;
-  color: #ffffff;
-  border-left: 4px solid #07522c;
-}
-.tape-accent {
-  background: #0f172a;
-  color: #ffffff;
-  border-left: 4px solid #ff8204;
-}
-.tape-corporate {
-  background: #3b0764;
-  color: #ffffff;
-  border-left: 4px solid #a855f7;
-}
-.tape-guest {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-.tape-details {
+.capsule-blue { background: #0284c7; color: #ffffff; border-left: 3px solid #0369a1; }
+.capsule-green { background: #0a6c3a; color: #ffffff; border-left: 3px solid #07522c; }
+.capsule-dark { background: #1e293b; color: #ffffff; border-left: 3px solid #f97316; }
+.capsule-purple { background: #4c1d95; color: #ffffff; border-left: 3px solid #a855f7; }
+
+.capsule-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
   font-size: 10px;
-  opacity: 0.9;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex: none;
 }
-.tape-vacant-action {
+.capsule-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.guest-name { font-size: 11.5px; font-weight: 700; }
+.ota-tag { opacity: 0.85; font-size: 10px; font-weight: 400; }
+.sync-tag { font-size: 10px; opacity: 0.9; }
+
+.vacant-slot-btn {
   width: 100%;
-  height: 34px;
+  height: 32px;
   border: 1px dashed #cbd5e1;
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #64748b;
   cursor: pointer;
-  transition: all 0.15s ease;
   background: #fafaf8;
+  transition: all 0.15s ease;
 }
-.tape-vacant-action:hover {
+.vacant-slot-btn:hover {
   border-color: #0284c7;
   color: #0284c7;
   background: #f0f9ff;
 }
-.tape-housekeeping {
+.hk-slot-btn {
   width: 100%;
-  height: 34px;
+  height: 32px;
   border: 1px solid #fde68a;
   border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: #92400e;
   cursor: pointer;
   background: #fffbeb;
   transition: all 0.15s ease;
 }
-.tape-housekeeping:hover {
-  background: #fef3c7;
-}
+.hk-slot-btn:hover { background: #fef3c7; }
 
-/* ================= FOLIO MODAL ================= */
-.tape-folio-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Matrix View */
+.matrix-grid-deck {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
   padding: 16px;
 }
-.folio-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(16, 16, 19, 0.65);
-  backdrop-filter: blur(4px);
-}
-.folio-card {
-  position: relative;
-  background: #ffffff;
+.matrix-card {
   border: 1px solid var(--line);
-  border-radius: 14px;
-  width: 100%;
-  max-width: 620px;
-  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
-  overflow: hidden;
-  animation: folioPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+  background: #ffffff;
 }
-@keyframes folioPop {
-  from { opacity: 0; transform: scale(0.96) translateY(10px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+.m-rnum { font-size: 14px; font-weight: 800; display: block; color: var(--ink); }
+.m-rcat { font-size: 11px; color: var(--muted); display: block; margin-bottom: 6px; }
+.m-pill { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+.pill-occ { background: #e0f2fe; color: #0369a1; }
+.pill-res { background: #eef7f1; color: #0a6c3a; }
+.pill-vac { background: #f1f5f9; color: #475569; }
+.pill-hk { background: #fef3c7; color: #92400e; }
+
+/* POS Sync View */
+.pos-sync-feed {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.folio-header {
-  padding: 20px 24px;
+.pos-feed-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.feed-badge { font-size: 9.5px; font-weight: 700; padding: 3px 6px; border-radius: 4px; color: #fff; }
+.feed-badge.bg-green { background: #16a34a; }
+.feed-badge.bg-blue { background: #0284c7; }
+.feed-details { flex: 1; font-size: 12px; line-height: 1.4; }
+.feed-details strong { display: block; color: var(--ink); }
+.feed-details span { color: var(--muted); font-size: 11px; }
+.feed-amount { font-size: 14px; font-weight: 800; color: #0a6c3a; }
+
+/* Slide-Over In-App Folio Inspector */
+.pms-inspector-drawer {
+  position: absolute;
+  top: 0;
+  right: -100%;
+  bottom: 0;
+  width: 440px;
+  max-width: 100%;
+  background: #ffffff;
+  border-left: 1px solid var(--line);
+  box-shadow: -10px 0 30px rgba(0,0,0,0.12);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pms-inspector-drawer.open {
+  right: 0;
+}
+.drawer-header {
+  padding: 14px 18px;
+  background: #fafaf8;
   border-bottom: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
 }
-.folio-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #0284c7;
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
+.drawer-kicker { font-size: 10px; font-weight: 700; color: #0284c7; letter-spacing: 0.05em; display: block; margin-bottom: 2px; }
+.drawer-header h4 { font-family: var(--font-d); font-size: 15px; font-weight: 800; margin: 0; color: var(--ink); }
+.drawer-sub { font-size: 11px; color: var(--muted); margin-top: 2px; display: block; }
+.drawer-close-btn { background: none; border: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; }
+.drawer-close-btn:hover { color: var(--ink); }
+
+.drawer-body {
+  padding: 14px 18px;
+  flex: 1;
+  overflow-y: auto;
 }
-.folio-room-title {
-  font-family: var(--font-d);
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--ink);
-  margin: 0;
-}
-.folio-meta {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 4px 0 0;
-}
-.folio-close-btn {
-  background: transparent;
-  border: none;
-  font-size: 24px;
-  line-height: 1;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 0;
-}
-.folio-close-btn:hover { color: var(--ink); }
-.folio-body {
-  padding: 20px 24px;
-}
-.folio-table {
+.drawer-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 12px;
 }
-.folio-table th {
+.drawer-table th {
   text-align: left;
-  padding: 8px 10px;
-  font-size: 11px;
+  padding: 6px 8px;
+  font-size: 10px;
   color: var(--muted);
   font-weight: 700;
   border-bottom: 1px solid var(--line);
   text-transform: uppercase;
 }
-.folio-table td {
-  padding: 10px;
+.drawer-table td {
+  padding: 8px;
   border-bottom: 1px solid #f1f5f9;
   color: var(--ink-2);
 }
-.folio-table tfoot td {
+.drawer-table tfoot td {
   border-top: 2px solid var(--line);
   border-bottom: none;
-  padding-top: 14px;
-  font-size: 15px;
+  padding-top: 10px;
+  font-size: 13.5px;
 }
-.total-highlight {
-  color: #0a6c3a;
-  font-size: 18px;
-}
-.folio-sync-alert {
-  margin-top: 16px;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+.highlight-total { font-size: 15px; color: #0a6c3a; }
+
+.drawer-toast {
+  margin-top: 14px;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
-  border-radius: 8px;
-  padding: 12px 14px;
-  font-size: 12.5px;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
   color: #166534;
-  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: toastIn 0.25s ease;
 }
-.folio-footer {
-  padding: 16px 24px;
+@keyframes toastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.drawer-footer {
+  padding: 12px 18px;
   background: #fafaf8;
   border-top: 1px solid var(--line);
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  justify-content: flex-end;
 }
-.btn-wa-invoice {
-  background: #0a6c3a;
-  color: #ffffff;
+.action-btn {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 6px;
   border: none;
-  padding: 9px 15px;
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 13px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  transition: background 0.15s ease;
+  gap: 5px;
+  transition: all 0.15s ease;
 }
-.btn-wa-invoice:hover { background: #07522c; }
-.btn-express-checkout {
-  background: var(--steel-950);
-  color: #ffffff;
-  border: none;
-  padding: 9px 15px;
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background 0.15s ease;
-}
-.btn-express-checkout:hover { background: var(--steel-900); }
-.btn-close-gray {
-  background: #ffffff;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  padding: 9px 14px;
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-}
-.btn-close-gray:hover { background: var(--bg-soft); }
+.btn-wa { background: #0a6c3a; color: #fff; }
+.btn-wa:hover { background: #07522c; }
+.btn-settle { background: var(--steel-950); color: #fff; }
+.btn-settle:hover { background: var(--steel-900); }
+.btn-dismiss { background: #ffffff; border: 1px solid var(--line); color: var(--ink); }
+.btn-dismiss:hover { background: var(--bg-soft); }
 
-
-/* ================= FLOATING HERO WIDGETS (Astryx Spec) ================= */
-.hero-floating-deck {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin: 32px auto 16px;
-  max-width: 1200px;
-  position: relative;
-  z-index: 6;
-  padding: 0 12px;
-}
-.hero-float-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--line-dark);
-  border-radius: 999px;
-  padding: 8px 18px 8px 12px;
-  box-shadow: 0 10px 25px -5px rgba(24, 24, 27, 0.08), 0 4px 6px -2px rgba(24, 24, 27, 0.04);
-  text-align: left;
-  user-select: none;
-  cursor: default;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-  position: relative;
-}
-.hero-float-card:hover {
-  transform: translateY(-6px) scale(1.03) !important;
-  box-shadow: 0 20px 35px -8px rgba(24, 24, 27, 0.15);
-  border-color: var(--ink);
-  z-index: 10;
-}
-
-/* Staggered Vertical Floating Animations */
-.float-anim-1 {
-  animation: heroFloatUp 4.2s ease-in-out infinite;
-}
-.float-anim-2 {
-  animation: heroFloatDown 3.8s ease-in-out infinite 0.5s;
-}
-.float-anim-3 {
-  animation: heroFloatUp 4.6s ease-in-out infinite 1s;
-}
-.float-anim-4 {
-  animation: heroFloatDown 4.0s ease-in-out infinite 1.5s;
-}
-
-@keyframes heroFloatUp {
-  0%, 100% {
-    transform: translateY(0);
+/* Responsive adjustments */
+@media (max-width: 1199px) {
+  .hero-showcase-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
   }
-  50% {
-    transform: translateY(-9px);
+  .hero-floating-col {
+    flex-direction: row;
+    width: 100%;
+    max-width: 580px;
+    justify-content: center;
+    gap: 12px;
+  }
+  .floating-widget-card {
+    flex: 1;
+    min-width: 0;
   }
 }
-@keyframes heroFloatDown {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(9px);
-  }
-}
-
-.float-icon-bubble {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.float-ic-orange { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
-.float-ic-green { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
-.float-ic-blue { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
-.float-ic-purple { background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
-
-.float-content {
-  display: flex;
-  flex-direction: column;
-}
-.float-val-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.float-number {
-  font-family: var(--font-d);
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--steel-950);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-.float-pill-tag {
-  font-family: var(--font-m);
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #ffedd5;
-  color: #c2410c;
-  letter-spacing: 0.05em;
-}
-.float-pill-tag.tag-green { background: #dcfce7; color: #15803d; }
-.float-pill-tag.tag-blue { background: #dbeafe; color: #1d4ed8; }
-.float-pill-tag.tag-purple { background: #f3e8ff; color: #7e22ce; }
-
-.float-label {
-  font-size: 11.5px;
-  color: var(--muted);
-  font-weight: 500;
-  margin-top: 2px;
-  white-space: nowrap;
-}
-
-.float-ping-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: none;
-  margin-left: 2px;
-}
-.orange-ping { background: #f97316; box-shadow: 0 0 6px #f97316; }
-.green-ping { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
-.blue-ping { background: #3b82f6; box-shadow: 0 0 6px #3b82f6; }
-.purple-ping { background: #a855f7; box-shadow: 0 0 6px #a855f7; }
-
-@media (max-width: 900px) {
-  .hero-floating-deck {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    max-width: 520px;
-    margin: 24px auto 16px;
-  }
-  .hero-float-card {
-    border-radius: 12px;
-    padding: 8px 12px;
-  }
-  .float-label {
-    white-space: normal;
-    font-size: 10.5px;
-  }
-}
-@media (max-width: 480px) {
-  .hero-floating-deck {
-    grid-template-columns: 1fr;
+@media (max-width: 560px) {
+  .hero-floating-col {
+    flex-direction: column;
     max-width: 320px;
   }
 }
@@ -1285,259 +1255,305 @@ footer{border-top:1px solid var(--line);background:var(--bg)}
       <span>Live now: every restaurant order lands on the room folio. Try the sync.</span>
       <span class="pill-go"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <div class="scroll-cue" aria-hidden="true">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>
-    </div>
     
-    
-    <!-- ================= FLOATING HERO METRIC WIDGETS ================= -->
-    <div class="hero-floating-deck" id="heroFloatingDeck" aria-label="Key Performance Metrics">
-      <!-- Widget 1: 500+ Properties -->
-      <div class="hero-float-card float-anim-1">
-        <div class="float-icon-bubble float-ic-orange">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
-        </div>
-        <div class="float-content">
-          <div class="float-val-row">
-            <span class="float-number">500+</span>
-            <span class="float-pill-tag">Pan-India</span>
+    <!-- ================= ENTERPRISE HERO SHOWCASE (2 LEFT WIDGETS + PMS WINDOW + 2 RIGHT WIDGETS) ================= -->
+    <div class="hero-showcase-container" id="heroShowcase">
+      
+      <!-- LEFT FLOATING METRIC WIDGETS (2 Widgets) -->
+      <div class="hero-floating-col col-left">
+        <!-- Widget 1: 500+ Properties -->
+        <div class="floating-widget-card float-left-top">
+          <div class="widget-icon-box bg-orange-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
           </div>
-          <span class="float-label">Hotels, Resorts &amp; Restaurants</span>
-        </div>
-        <span class="float-ping-dot orange-ping" title="Live Verified Properties"></span>
-      </div>
-
-      <!-- Widget 2: 25% Profit Recovery -->
-      <div class="hero-float-card float-anim-2">
-        <div class="float-icon-bubble float-ic-green">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
-        </div>
-        <div class="float-content">
-          <div class="float-val-row">
-            <span class="float-number">25%</span>
-            <span class="float-pill-tag tag-green">Zero Leakage</span>
-          </div>
-          <span class="float-label">Profit Leakage Recovered</span>
-        </div>
-        <span class="float-ping-dot green-ping" title="Automatic Folio Posting"></span>
-      </div>
-
-      <!-- Widget 3: 5-in-1 Unified Platform -->
-      <div class="hero-float-card float-anim-3">
-        <div class="float-icon-bubble float-ic-blue">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-        </div>
-        <div class="float-content">
-          <div class="float-val-row">
-            <span class="float-number">5-in-1</span>
-            <span class="float-pill-tag tag-blue">Unified</span>
-          </div>
-          <span class="float-label">PMS &bull; POS &bull; Bar &bull; Banquets</span>
-        </div>
-        <span class="float-ping-dot blue-ping" title="Unified Cloud Engine"></span>
-      </div>
-
-      <!-- Widget 4: 3 Stay Modes -->
-      <div class="hero-float-card float-anim-4">
-        <div class="float-icon-bubble float-ic-purple">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        </div>
-        <div class="float-content">
-          <div class="float-val-row">
-            <span class="float-number">3 Modes</span>
-            <span class="float-pill-tag tag-purple">Flexible</span>
-          </div>
-          <span class="float-label">Daily &bull; Hourly &bull; Monthly Stays</span>
-        </div>
-        <span class="float-ping-dot purple-ping" title="Native Triple-Format Engine"></span>
-      </div>
-    </div>
-
-    <!-- ================= LIVE FRONT-DESK PMS TAPE RACK (HERO EMBED) ================= -->
-    <div class="hero-tape-rack" id="heroTapeRack">
-      <div class="tape-rack-header">
-        <div class="rack-title-wrap">
-          <div class="rack-live-badge">
-            <span class="beacon-dot"></span>
-            <span class="beacon-text">LIVE FRONT DESK TAPE RACK</span>
-          </div>
-          <p class="rack-subtitle">Interactive room calendar &bull; Click any booking bar to inspect live guest folio &amp; POS sync</p>
-        </div>
-        <div class="rack-kpis">
-          <div class="kpi-item"><span class="kpi-val">88%</span><span class="kpi-lbl">Occupancy</span></div>
-          <div class="kpi-item"><span class="kpi-val">14</span><span class="kpi-lbl">Arrivals</span></div>
-          <div class="kpi-item"><span class="kpi-val">36</span><span class="kpi-lbl">In-House</span></div>
-          <div class="kpi-item"><span class="kpi-val">12</span><span class="kpi-lbl">Clean</span></div>
-        </div>
-      </div>
-
-      <div class="rack-toolbar">
-        <div class="rack-filters">
-          <button type="button" class="rack-filter-btn active" onclick="filterTapeRooms('all', this)">All Rooms (6)</button>
-          <button type="button" class="rack-filter-btn" onclick="filterTapeRooms('occupied', this)">Occupied (4)</button>
-          <button type="button" class="rack-filter-btn" onclick="filterTapeRooms('clean', this)">Clean &amp; Vacant (1)</button>
-          <button type="button" class="rack-filter-btn" onclick="filterTapeRooms('dirty', this)">Housekeeping (1)</button>
-        </div>
-        <div class="rack-legend">
-          <span class="legend-pill l-occupied"><i class="l-sq"></i> Occupied</span>
-          <span class="legend-pill l-reserved"><i class="l-sq"></i> Reserved</span>
-          <span class="legend-pill l-clean"><i class="l-sq"></i> Clean</span>
-          <span class="legend-pill l-dirty"><i class="l-sq"></i> Housekeeping</span>
-        </div>
-      </div>
-
-      <div class="rack-table-container">
-        <div class="rack-grid">
-          <!-- Header Row -->
-          <div class="rack-row rack-head-row">
-            <div class="rack-col-room">ROOM / CATEGORY</div>
-            <div class="rack-col-day active-today"><span class="day-name">TODAY</span><span class="day-date">Thu 19 Nov</span></div>
-            <div class="rack-col-day"><span class="day-name">FRI</span><span class="day-date">20 Nov</span></div>
-            <div class="rack-col-day"><span class="day-name">SAT</span><span class="day-date">21 Nov</span></div>
-            <div class="rack-col-day"><span class="day-name">SUN</span><span class="day-date">22 Nov</span></div>
-            <div class="rack-col-day"><span class="day-name">MON</span><span class="day-date">23 Nov</span></div>
-          </div>
-
-          <!-- Room 101 -->
-          <div class="rack-row room-item" data-status="occupied">
-            <div class="rack-col-room">
-              <span class="room-num">101</span>
-              <span class="room-cat">Deluxe King</span>
-              <span class="badge-status bs-occupied">In-House</span>
+          <div class="widget-meta">
+            <div class="widget-header-row">
+              <span class="widget-val">500+</span>
+              <span class="widget-tag tag-orange">Verified</span>
             </div>
-            <div class="rack-timeline-track">
-              <div class="tape-bar tape-occupied" style="left: 0%; width: 60%;" onclick="openFolio(101)" title="Click to view folio">
-                <span class="tape-guest">Rajesh Sharma &bull; MMT-8924</span>
-                <span class="tape-details">₹3,500/nt &bull; Room Service Synced</span>
+            <span class="widget-desc">Hotels &amp; Resorts Across India</span>
+          </div>
+          <span class="pulse-beacon beacon-orange"></span>
+        </div>
+
+        <!-- Widget 2: 25% Profit Recovery -->
+        <div class="floating-widget-card float-left-bottom">
+          <div class="widget-icon-box bg-green-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></svg>
+          </div>
+          <div class="widget-meta">
+            <div class="widget-header-row">
+              <span class="widget-val">25%</span>
+              <span class="widget-tag tag-green">Zero Leakage</span>
+            </div>
+            <span class="widget-desc">Average Profit Loss Recovered</span>
+          </div>
+          <span class="pulse-beacon beacon-green"></span>
+        </div>
+      </div>
+
+      <!-- CENTER: PIXELGO ENTERPRISE PMS APP WINDOW -->
+      <div class="hero-pms-window" id="heroPmsWindow">
+        <!-- Window Chrome / Mac Titlebar -->
+        <div class="pms-window-chrome">
+          <div class="window-controls">
+            <span class="win-dot dot-close"></span>
+            <span class="win-dot dot-min"></span>
+            <span class="win-dot dot-max"></span>
+            <span class="pms-window-title">PixelGo Cloud HMS &bull; The Grand Palace Hotel (Mumbai)</span>
+          </div>
+          <div class="window-right-actions">
+            <span class="shift-live-badge"><i class="shift-ping"></i> Shift #1 Active</span>
+            <span class="pms-time-stamp" id="pmsLiveClock">12:15 PM IST</span>
+          </div>
+        </div>
+
+        <!-- App Sub-Bar: Navigation Tabs & Search -->
+        <div class="pms-sub-bar">
+          <div class="pms-nav-tabs">
+            <button type="button" class="pms-tab-btn active" id="tabTape" onclick="switchPmsTab('tape', this)"><i class="las la-calendar-alt"></i> Room Tape Rack</button>
+            <button type="button" class="pms-tab-btn" id="tabMatrix" onclick="switchPmsTab('matrix', this)"><i class="las la-th-large"></i> Floor Matrix (12 Clean)</button>
+            <button type="button" class="pms-tab-btn tab-with-badge" id="tabPos" onclick="switchPmsTab('pos', this)"><i class="las la-utensils"></i> Live POS Sync <span class="tab-badge">2 New</span></button>
+          </div>
+          <div class="pms-quick-search">
+            <i class="las la-search"></i>
+            <input type="text" id="pmsSearchInput" placeholder="Search room, guest name or GSTIN..." onkeyup="filterTapeGrid(this.value)">
+          </div>
+        </div>
+
+        <!-- MAIN APP CANVAS -->
+        <div class="pms-canvas">
+          <!-- VIEW 1: ROOM TAPE RACK (Default) -->
+          <div class="pms-view-pane active" id="paneTape">
+            <div class="tape-grid-wrapper">
+              <div class="tape-grid-head">
+                <div class="col-room-hd">ROOM / TYPE</div>
+                <div class="col-date-hd today-hd"><span class="day-hd-tag">TODAY</span><span class="date-txt">Thu 19 Nov</span></div>
+                <div class="col-date-hd"><span class="day-hd-tag">FRI</span><span class="date-txt">20 Nov</span></div>
+                <div class="col-date-hd"><span class="day-hd-tag">SAT</span><span class="date-txt">21 Nov</span></div>
+                <div class="col-date-hd"><span class="day-hd-tag">SUN</span><span class="date-txt">22 Nov</span></div>
+                <div class="col-date-hd"><span class="day-hd-tag">MON</span><span class="date-txt">23 Nov</span></div>
+              </div>
+
+              <!-- Room 101 -->
+              <div class="tape-room-row" id="row101" data-guest="Rajesh Sharma">
+                <div class="tape-room-meta">
+                  <span class="r-num">101</span>
+                  <span class="r-cat">Deluxe King</span>
+                  <span class="r-status-badge st-occupied" id="badge101">In-House</span>
+                </div>
+                <div class="tape-track">
+                  <div class="booking-capsule capsule-blue" id="capsule101" style="left: 0%; width: 60%;" onclick="showFolioDrawer(101)" title="Click to view folio">
+                    <div class="capsule-avatar">RS</div>
+                    <div class="capsule-info">
+                      <span class="guest-name">Rajesh Sharma <small class="ota-tag">MMT API #8924</small></span>
+                      <span class="sync-tag"><i class="las la-check-circle"></i> ₹1,240 Dining Synced</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Room 102 -->
+              <div class="tape-room-row" id="row102" data-guest="Amit Verma">
+                <div class="tape-room-meta">
+                  <span class="r-num">102</span>
+                  <span class="r-cat">Deluxe Queen</span>
+                  <span class="r-status-badge st-reserved" id="badge102">Reserved</span>
+                </div>
+                <div class="tape-track">
+                  <div class="booking-capsule capsule-green" id="capsule102" style="left: 20%; width: 60%;" onclick="showFolioDrawer(102)" title="Click to view reservation">
+                    <div class="capsule-avatar">AV</div>
+                    <div class="capsule-info">
+                      <span class="guest-name">Amit Verma <small class="ota-tag">Direct Website</small></span>
+                      <span class="sync-tag"><i class="las la-receipt"></i> Pre-Paid UPI Verified</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Room 103: Empty Slot with Instant Interactive Action -->
+              <div class="tape-room-row" id="row103" data-guest="Sunil Mehra">
+                <div class="tape-room-meta">
+                  <span class="r-num">103</span>
+                  <span class="r-cat">Deluxe Twin</span>
+                  <span class="r-status-badge st-clean" id="badge103">Clean</span>
+                </div>
+                <div class="tape-track">
+                  <div class="vacant-slot-btn" id="btnWalkIn103" onclick="triggerQuickWalkIn(103)">
+                    <i class="las la-bolt"></i> + Assign Room (45s Express Walk-In Check-In)
+                  </div>
+                </div>
+              </div>
+
+              <!-- Room 201 -->
+              <div class="tape-room-row" id="row201" data-guest="Dr. Ananya Sen">
+                <div class="tape-room-meta">
+                  <span class="r-num">201</span>
+                  <span class="r-cat">Executive Suite</span>
+                  <span class="r-status-badge st-occupied" id="badge201">In-House</span>
+                </div>
+                <div class="tape-track">
+                  <div class="booking-capsule capsule-dark" id="capsule201" style="left: 0%; width: 80%;" onclick="showFolioDrawer(201)" title="Click to view folio">
+                    <div class="capsule-avatar">AS</div>
+                    <div class="capsule-info">
+                      <span class="guest-name">Dr. Ananya Sen <small class="ota-tag">VIP Direct</small></span>
+                      <span class="sync-tag"><i class="las la-check-circle"></i> ₹2,140 Restaurant + Bar Synced</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Room 202: Housekeeping with 1-click status flip -->
+              <div class="tape-room-row" id="row202" data-guest="Housekeeping">
+                <div class="tape-room-meta">
+                  <span class="r-num">202</span>
+                  <span class="r-cat">Executive Suite</span>
+                  <span class="r-status-badge st-dirty" id="badge202">Housekeeping</span>
+                </div>
+                <div class="tape-track">
+                  <div class="hk-slot-btn" id="btnHk202" onclick="triggerHousekeepingDone(202)">
+                    <i class="las la-broom"></i> Floor Boy Ramesh: Cleaning in Progress &bull; Click to mark Clean &amp; Ready
+                  </div>
+                </div>
+              </div>
+
+              <!-- Room 301 -->
+              <div class="tape-room-row" id="row301" data-guest="Vikramaditya Singhania">
+                <div class="tape-room-meta">
+                  <span class="r-num">301</span>
+                  <span class="r-cat">Presidential</span>
+                  <span class="r-status-badge st-occupied" id="badge301">In-House</span>
+                </div>
+                <div class="tape-track">
+                  <div class="booking-capsule capsule-purple" id="capsule301" style="left: 0%; width: 100%;" onclick="showFolioDrawer(301)" title="Click to view folio">
+                    <div class="capsule-avatar">VS</div>
+                    <div class="capsule-info">
+                      <span class="guest-name">Vikramaditya S. <small class="ota-tag">Tata Consultancy (B2B)</small></span>
+                      <span class="sync-tag"><i class="las la-building"></i> SAC 9963 Corporate Split Folio</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Room 102 -->
-          <div class="rack-row room-item" data-status="occupied">
-            <div class="rack-col-room">
-              <span class="room-num">102</span>
-              <span class="room-cat">Deluxe Queen</span>
-              <span class="badge-status bs-reserved">Reserved</span>
-            </div>
-            <div class="rack-timeline-track">
-              <div class="tape-bar tape-reserved" style="left: 20%; width: 60%;" onclick="openFolio(102)" title="Click to view reservation">
-                <span class="tape-guest">Amit Verma &bull; Direct Website</span>
-                <span class="tape-details">₹3,200/nt &bull; Pre-Paid UPI</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Room 103 -->
-          <div class="rack-row room-item" data-status="clean">
-            <div class="rack-col-room">
-              <span class="room-num">103</span>
-              <span class="room-cat">Deluxe Twin</span>
-              <span class="badge-status bs-clean">Clean</span>
-            </div>
-            <div class="rack-timeline-track">
-              <div class="tape-vacant-action" onclick="simulateWalkIn(103)">
-                <i class="las la-plus-circle"></i> Quick Walk-in: Assign Room in &lt; 45 Seconds
-              </div>
+          <!-- VIEW 2: FLOOR MATRIX PANE -->
+          <div class="pms-view-pane" id="paneMatrix" style="display:none;">
+            <div class="matrix-grid-deck">
+              <div class="matrix-card card-clean"><span class="m-rnum">101</span><span class="m-rcat">Deluxe King</span><span class="m-pill pill-occ">Occupied</span></div>
+              <div class="matrix-card card-clean"><span class="m-rnum">102</span><span class="m-rcat">Deluxe Queen</span><span class="m-pill pill-res">Reserved</span></div>
+              <div class="matrix-card card-clean"><span class="m-rnum">103</span><span class="m-rcat">Deluxe Twin</span><span class="m-pill pill-vac">Vacant Clean</span></div>
+              <div class="matrix-card card-clean"><span class="m-rnum">104</span><span class="m-rcat">Deluxe King</span><span class="m-pill pill-vac">Vacant Clean</span></div>
+              <div class="matrix-card card-occ"><span class="m-rnum">201</span><span class="m-rcat">Exec Suite</span><span class="m-pill pill-occ">Occupied</span></div>
+              <div class="matrix-card card-dirty"><span class="m-rnum">202</span><span class="m-rcat">Exec Suite</span><span class="m-pill pill-hk">Cleaning</span></div>
+              <div class="matrix-card card-clean"><span class="m-rnum">203</span><span class="m-rcat">Exec Suite</span><span class="m-pill pill-vac">Vacant Clean</span></div>
+              <div class="matrix-card card-occ"><span class="m-rnum">301</span><span class="m-rcat">Presidential</span><span class="m-pill pill-occ">Occupied</span></div>
             </div>
           </div>
 
-          <!-- Room 201 -->
-          <div class="rack-row room-item" data-status="occupied">
-            <div class="rack-col-room">
-              <span class="room-num">201</span>
-              <span class="room-cat">Executive Suite</span>
-              <span class="badge-status bs-occupied">In-House</span>
-            </div>
-            <div class="rack-timeline-track">
-              <div class="tape-bar tape-occupied tape-accent" style="left: 0%; width: 80%;" onclick="openFolio(201)" title="Click to view folio">
-                <span class="tape-guest">Dr. Ananya Sen &bull; Phone Direct</span>
-                <span class="tape-details">₹5,500/nt &bull; Restaurant + Bar Auto-Posted (₹2,140)</span>
+          <!-- VIEW 3: LIVE POS ORDERS SYNC PANE -->
+          <div class="pms-view-pane" id="panePos" style="display:none;">
+            <div class="pos-sync-feed">
+              <div class="pos-feed-item">
+                <span class="feed-badge bg-green">AUTO-POSTED</span>
+                <div class="feed-details">
+                  <strong>Table 4 (Restaurant) &rarr; Room 101 (Rajesh Sharma)</strong>
+                  <span>1x Butter Chicken, 2x Garlic Naan, 1x Dal Makhani &bull; KOT #4892</span>
+                </div>
+                <strong class="feed-amount">₹ 1,240</strong>
               </div>
-            </div>
-          </div>
-
-          <!-- Room 202 -->
-          <div class="rack-row room-item" data-status="dirty">
-            <div class="rack-col-room">
-              <span class="room-num">202</span>
-              <span class="room-cat">Executive Suite</span>
-              <span class="badge-status bs-dirty">Housekeeping</span>
-            </div>
-            <div class="rack-timeline-track">
-              <div class="tape-housekeeping" onclick="simulateClean(202)">
-                <i class="las la-broom"></i> Room Boy Assigned: Cleaning in Progress &bull; Click to mark Clean &amp; Ready
-              </div>
-            </div>
-          </div>
-
-          <!-- Room 301 -->
-          <div class="rack-row room-item" data-status="occupied">
-            <div class="rack-col-room">
-              <span class="room-num">301</span>
-              <span class="room-cat">Presidential</span>
-              <span class="badge-status bs-occupied">In-House</span>
-            </div>
-            <div class="rack-timeline-track">
-              <div class="tape-bar tape-corporate" style="left: 0%; width: 100%;" onclick="openFolio(301)" title="Click to view folio">
-                <span class="tape-guest">Vikramaditya Singhania &bull; TCS Corporate (SAC 9963 B2B GST)</span>
-                <span class="tape-details">₹9,500/nt &bull; 18% Corporate GST Split &bull; Dual Bill Active</span>
+              <div class="pos-feed-item">
+                <span class="feed-badge bg-blue">AUTO-POSTED</span>
+                <div class="feed-details">
+                  <strong>Lounge Bar &rarr; Room 201 (Dr. Ananya Sen)</strong>
+                  <span>2x Fresh Lime Soda, 1x Single Malt &bull; KOT #4893</span>
+                </div>
+                <strong class="feed-amount">₹ 980</strong>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Live Guest Folio Modal / Drawer -->
-      <div class="tape-folio-modal" id="tapeFolioModal" style="display: none;">
-        <div class="folio-overlay" onclick="closeFolio()"></div>
-        <div class="folio-card">
-          <div class="folio-header">
+        <!-- IN-APP SLIDE-OVER FOLIO INSPECTOR (Authentic SaaS UI, Zero Browser Alerts!) -->
+        <div class="pms-inspector-drawer" id="pmsInspectorDrawer">
+          <div class="drawer-header">
             <div>
-              <span class="folio-badge"><i class="las la-bolt"></i> REAL-TIME SYNCED FOLIO</span>
-              <h3 id="folioTitle" class="folio-room-title">Room 101 — Rajesh Sharma</h3>
-              <p class="folio-meta" id="folioMeta">Booking: MMT-8924 &bull; SAC 9963 GSTIN: 27AABCS1429B1Z</p>
+              <span class="drawer-kicker"><i class="las la-bolt"></i> REAL-TIME GUEST FOLIO</span>
+              <h4 id="drawerGuestTitle">Room 101 &mdash; Rajesh Sharma</h4>
+              <span class="drawer-sub" id="drawerGuestMeta">MMT-8924 &bull; In-House (19-22 Nov) &bull; Aadhaar Verified</span>
             </div>
-            <button type="button" class="folio-close-btn" onclick="closeFolio()">&times;</button>
+            <button type="button" class="drawer-close-btn" onclick="closeDrawer()">&times;</button>
           </div>
 
-          <div class="folio-body">
-            <table class="folio-table">
+          <div class="drawer-body">
+            <table class="drawer-table">
               <thead>
                 <tr>
-                  <th>Description</th>
-                  <th>Source / Station</th>
-                  <th>SAC/HSN</th>
-                  <th style="text-align:right">Amount (₹)</th>
+                  <th>Charge Item</th>
+                  <th>Station</th>
+                  <th>SAC Code</th>
+                  <th style="text-align:right">Amount</th>
                 </tr>
               </thead>
-              <tbody id="folioItems">
-                <!-- Injected dynamically -->
+              <tbody id="drawerTableBody">
+                <!-- Dynamic charges -->
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="3"><strong>Total Outstanding Balance:</strong></td>
-                  <td style="text-align:right"><strong id="folioTotal" class="total-highlight">₹ 0</strong></td>
+                  <td colspan="3"><strong>Total Outstanding:</strong></td>
+                  <td style="text-align:right"><strong id="drawerTotalAmount" class="highlight-total">₹ 13,753</strong></td>
                 </tr>
               </tfoot>
             </table>
 
-            <div class="folio-sync-alert">
-              <i class="las la-check-circle" style="color:#0a6c3a;font-size:1.3rem;"></i>
-              <span><strong>Live Hotel &amp; POS Sync Active:</strong> Restaurant KOT items and laundry charges auto-post directly to this room folio before guest departure. Zero unbilled food leakage.</span>
+            <!-- In-app Interactive Feedback Banner -->
+            <div class="drawer-toast" id="drawerToast" style="display:none;">
+              <i class="las la-check-circle"></i>
+              <span id="drawerToastMsg">Action completed!</span>
             </div>
           </div>
 
-          <div class="folio-footer">
-            <button type="button" class="btn-wa-invoice" onclick="simulateWhatsApp()"><i class="lab la-whatsapp"></i> Send WhatsApp Folio</button>
-            <button type="button" class="btn-express-checkout" onclick="simulateCheckout()"><i class="las la-receipt"></i> 1-Click Express Checkout</button>
-            <button type="button" class="btn-close-gray" onclick="closeFolio()">Close Preview</button>
+          <div class="drawer-footer">
+            <button type="button" class="action-btn btn-wa" onclick="triggerWhatsApp()"><i class="lab la-whatsapp"></i> Send WhatsApp Folio</button>
+            <button type="button" class="action-btn btn-settle" onclick="triggerExpressCheckout()"><i class="las la-receipt"></i> 1-Click Checkout</button>
+            <button type="button" class="action-btn btn-dismiss" onclick="closeDrawer()">Dismiss</button>
           </div>
         </div>
       </div>
-    </div>
 
+      <!-- RIGHT FLOATING METRIC WIDGETS (2 Widgets) -->
+      <div class="hero-floating-col col-right">
+        <!-- Widget 3: 5-in-1 Platform -->
+        <div class="floating-widget-card float-right-top">
+          <div class="widget-icon-box bg-blue-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <div class="widget-meta">
+            <div class="widget-header-row">
+              <span class="widget-val">5-in-1</span>
+              <span class="widget-tag tag-blue">Unified</span>
+            </div>
+            <span class="widget-desc">PMS &bull; POS &bull; Bar &bull; Banquets</span>
+          </div>
+          <span class="pulse-beacon beacon-blue"></span>
+        </div>
+
+        <!-- Widget 4: 3 Stay Modes -->
+        <div class="floating-widget-card float-right-bottom">
+          <div class="widget-icon-box bg-purple-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="widget-meta">
+            <div class="widget-header-row">
+              <span class="widget-val">3 Modes</span>
+              <span class="widget-tag tag-purple">Flexible</span>
+            </div>
+            <span class="widget-desc">Daily &bull; Hourly &bull; Monthly Stays</span>
+          </div>
+          <span class="pulse-beacon beacon-purple"></span>
+        </div>
+      </div>
+    </div>
 
   </div>
 </section>
@@ -2370,77 +2386,142 @@ if(bw){
 </script>
 
 <script>
-// Hero Tape Rack Data & Interactivity
-const folioData = {
+// PixelGo Enterprise PMS Showcase Interactivity (100% In-App, Zero Browser Alerts)
+const pmsFolios = {
   101: {
     title: "Room 101 — Rajesh Sharma",
-    meta: "Booking: MMT-8924 &bull; In-House (19-22 Nov) &bull; SAC 9963 Verified",
+    meta: "MMT API #8924 &bull; In-House (19-22 Nov) &bull; Aadhaar Verified",
     items: [
-      { desc: "Deluxe King Room Tariff (3 Nights @ ₹3,500)", src: "Front Desk PMS", sac: "996311", amt: "10,500" },
-      { desc: "Dinner: Butter Chicken, Dal Makhani & Garlic Naan", src: "Restaurant POS (Tbl 4)", sac: "996331", amt: "1,240" },
-      { desc: "Beverages: Fresh Lime Soda & Kingfisher Draught", src: "Bar POS (Room Chg)", sac: "996332", amt: "540" },
-      { desc: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "1,473" }
+      { item: "Deluxe King Tariff (3 Nights)", src: "Front Desk PMS", sac: "SAC 996311", amt: "10,500" },
+      { item: "Butter Chicken & Garlic Naan", src: "Restaurant (Tbl 4)", sac: "SAC 996331", amt: "1,240" },
+      { item: "Kingfisher Draught Beer", src: "Bar (Room Charge)", sac: "SAC 996332", amt: "540" },
+      { item: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "1,473" }
     ],
     total: "₹ 13,753"
   },
   102: {
     title: "Room 102 — Amit Verma",
-    meta: "Booking: WEB-2041 (Direct) &bull; Check-in Tomorrow (20-22 Nov)",
+    meta: "Direct Website #2041 &bull; Check-In Tomorrow (20-22 Nov)",
     items: [
-      { desc: "Deluxe Queen Room Tariff (2 Nights @ ₹3,200)", src: "Direct Booking Engine", sac: "996311", amt: "6,400" },
-      { desc: "Pre-Paid UPI Advance Deposit", src: "Razorpay Gateway", sac: "Deposit", amt: "-6,400" },
-      { desc: "Balance Due at Arrival", src: "Front Desk", sac: "SAC 9963", amt: "0" }
+      { item: "Deluxe Queen Tariff (2 Nights)", src: "Direct Engine", sac: "SAC 996311", amt: "6,400" },
+      { item: "Pre-Paid UPI Advance Deposit", src: "Razorpay Gateway", sac: "Deposit", amt: "-6,400" },
+      { item: "Balance Outstanding", src: "Front Desk", sac: "SAC 9963", amt: "0" }
     ],
     total: "₹ 0 (Pre-Paid)"
   },
   201: {
     title: "Room 201 — Dr. Ananya Sen",
-    meta: "Booking: PHONE-DIR-11 &bull; In-House (19-23 Nov) &bull; VIP Guest",
+    meta: "VIP Phone Direct &bull; In-House (19-23 Nov) &bull; Passport KYC Verified",
     items: [
-      { desc: "Executive Suite Tariff (4 Nights @ ₹5,500)", src: "Front Desk PMS", sac: "996311", amt: "22,000" },
-      { desc: "Buffet Breakfast + In-Room Dining", src: "Restaurant POS (Room Chg)", sac: "996331", amt: "1,450" },
-      { desc: "Laundry Express Service (2 Suits)", src: "Housekeeping App", sac: "9997", amt: "690" },
-      { desc: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "2,897" }
+      { item: "Executive Suite Tariff (4 Nights)", src: "Front Desk PMS", sac: "SAC 996311", amt: "22,000" },
+      { item: "In-Room Dining Buffet Breakfast", src: "Restaurant POS", sac: "SAC 996331", amt: "1,450" },
+      { item: "Laundry Express Service (2 Suits)", src: "Housekeeping", sac: "SAC 9997", amt: "690" },
+      { item: "Statutory GST (CGST 6% + SGST 6%)", src: "Auto Tax Engine", sac: "SAC 9963", amt: "2,897" }
     ],
     total: "₹ 27,037"
   },
   301: {
     title: "Room 301 — Vikramaditya Singhania",
-    meta: "Corporate Booking: Tata Consultancy Services &bull; GSTIN: 27AABCS1429B1Z",
+    meta: "Tata Consultancy Services &bull; GSTIN: 27AABCS1429B1Z (Corporate B2B)",
     items: [
-      { desc: "Presidential Suite Tariff (4 Nights @ ₹9,500)", src: "Corporate Contract", sac: "996311", amt: "38,000" },
-      { desc: "Executive Lounge & Conference Catering", src: "Banquet/POS", sac: "996331", amt: "4,800" },
-      { desc: "B2B SAC 9963 Corporate GST (18%)", src: "Automated Split Tax", sac: "SAC 9963", amt: "7,704" }
+      { item: "Presidential Suite (4 Nights)", src: "Corporate Contract", sac: "SAC 996311", amt: "38,000" },
+      { item: "Executive Lounge Catering", src: "Banquet POS", sac: "SAC 996331", amt: "4,800" },
+      { item: "Corporate SAC 9963 GST (18%)", src: "Split Tax Engine", sac: "SAC 9963", amt: "7,704" }
     ],
     total: "₹ 50,504"
   }
 };
 
-function openFolio(roomNum) {
-  const data = folioData[roomNum];
+let currentInspectedRoom = 101;
+
+function showFolioDrawer(roomNum) {
+  const data = pmsFolios[roomNum];
   if (!data) return;
-  document.getElementById('folioTitle').innerText = data.title;
-  document.getElementById('folioMeta').innerHTML = data.meta;
+  currentInspectedRoom = roomNum;
+  
+  document.getElementById('drawerGuestTitle').innerHTML = data.title;
+  document.getElementById('drawerGuestMeta').innerHTML = data.meta;
   
   let html = '';
-  data.items.forEach(function(item) {
-    html += '<tr><td><strong>' + item.desc + '</strong></td><td>' + item.src + '</td><td>' + item.sac + '</td><td style="text-align:right">₹ ' + item.amt + '</td></tr>';
+  data.items.forEach(function(i) {
+    html += '<tr><td><strong>' + i.item + '</strong></td><td>' + i.src + '</td><td>' + i.sac + '</td><td style="text-align:right">₹ ' + i.amt + '</td></tr>';
   });
-  document.getElementById('folioItems').innerHTML = html;
-  document.getElementById('folioTotal').innerText = data.total;
-  document.getElementById('tapeFolioModal').style.display = 'flex';
+  document.getElementById('drawerTableBody').innerHTML = html;
+  document.getElementById('drawerTotalAmount').innerText = data.total;
+  document.getElementById('drawerToast').style.display = 'none';
+  document.getElementById('pmsInspectorDrawer').classList.add('open');
 }
 
-function closeFolio() {
-  document.getElementById('tapeFolioModal').style.display = 'none';
+function closeDrawer() {
+  document.getElementById('pmsInspectorDrawer').classList.remove('open');
 }
 
-function filterTapeRooms(status, btn) {
-  document.querySelectorAll('.rack-filter-btn').forEach(function(b) { b.classList.remove('active'); });
+function triggerWhatsApp() {
+  const toast = document.getElementById('drawerToast');
+  const msg = document.getElementById('drawerToastMsg');
+  msg.innerHTML = '<strong>WhatsApp Sent:</strong> Itemized GST invoice &amp; UPI AutoPay QR delivered to guest phone!';
+  toast.style.display = 'flex';
+}
+
+function triggerExpressCheckout() {
+  const toast = document.getElementById('drawerToast');
+  const msg = document.getElementById('drawerToastMsg');
+  msg.innerHTML = '<strong>Checkout Completed:</strong> Folio settled via UPI! Room marked dirty &amp; housekeeping dispatched.';
+  toast.style.display = 'flex';
+  
+  // Real-time update on the visible grid
+  const badge = document.getElementById('badge' + currentInspectedRoom);
+  if (badge) {
+    badge.className = 'r-status-badge st-dirty';
+    badge.innerText = 'Housekeeping';
+  }
+}
+
+function triggerQuickWalkIn(roomNum) {
+  const badge = document.getElementById('badge103');
+  const btn = document.getElementById('btnWalkIn103');
+  badge.className = 'r-status-badge st-occupied';
+  badge.innerText = 'In-House';
+  
+  btn.outerHTML = '<div class="booking-capsule capsule-blue" style="left:0%;width:60%;" onclick="showFolioDrawer(103)"><div class="capsule-avatar">SM</div><div class="capsule-info"><span class="guest-name">Sunil Mehra <small class="ota-tag">Walk-In 45s</small></span><span class="sync-tag"><i class="las la-check-circle"></i> Clean Room Allocated</span></div></div>';
+  
+  pmsFolios[103] = {
+    title: "Room 103 — Sunil Mehra",
+    meta: "Walk-In Direct &bull; Aadhaar Verified in 4 Seconds &bull; Digital Key Minted",
+    items: [
+      { item: "Deluxe Twin Tariff (2 Nights @ ₹3,000)", src: "Front Desk PMS", sac: "SAC 996311", amt: "6,000" },
+      { item: "Statutory 12% GST", src: "Auto Tax Engine", sac: "SAC 9963", amt: "720" }
+    ],
+    total: "₹ 6,720"
+  };
+  showFolioDrawer(103);
+}
+
+function triggerHousekeepingDone(roomNum) {
+  const badge = document.getElementById('badge202');
+  const btn = document.getElementById('btnHk202');
+  badge.className = 'r-status-badge st-clean';
+  badge.innerText = 'Clean';
+  btn.className = 'vacant-slot-btn';
+  btn.innerHTML = '<i class="las la-check-circle text-success"></i> Room Inspected &amp; Cleaned &bull; Ready for Front Desk Allocation';
+}
+
+function switchPmsTab(tabName, btn) {
+  document.querySelectorAll('.pms-tab-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
   
-  document.querySelectorAll('.room-item').forEach(function(row) {
-    if (status === 'all' || row.getAttribute('data-status') === status) {
+  document.getElementById('paneTape').style.display = (tabName === 'tape') ? 'block' : 'none';
+  document.getElementById('paneMatrix').style.display = (tabName === 'matrix') ? 'block' : 'none';
+  document.getElementById('panePos').style.display = (tabName === 'pos') ? 'block' : 'none';
+  closeDrawer();
+}
+
+function filterTapeGrid(query) {
+  const q = query.toLowerCase().trim();
+  document.querySelectorAll('.tape-room-row').forEach(function(row) {
+    const guest = (row.getAttribute('data-guest') || '').toLowerCase();
+    const text = row.innerText.toLowerCase();
+    if (!q || guest.includes(q) || text.includes(q)) {
       row.style.display = 'grid';
     } else {
       row.style.display = 'none';
@@ -2448,22 +2529,6 @@ function filterTapeRooms(status, btn) {
   });
 }
 
-function simulateWalkIn(roomNum) {
-  alert('⚡ PixelGo Express Check-In:\n\nAadhaar ID scanned in 4 seconds!\nRoom ' + roomNum + ' assigned to Walk-in Guest (Sunil Mehra).\nDigital keycard minted & welcome WhatsApp message sent with Wi-Fi details.');
-}
-
-function simulateClean(roomNum) {
-  alert('🧹 Mobile Housekeeping Sync:\n\nRoom Boy (Ramesh) marked Room ' + roomNum + ' as Cleaned & Inspected on his mobile app.\nRoom status updated to Clean & Ready instantly across all front desk screens!');
-}
-
-function simulateWhatsApp() {
-  alert('📲 WhatsApp Invoice Sent:\n\nTax Invoice with itemized SAC 9963 breakdown and UPI AutoPay QR code has been delivered directly to guest WhatsApp (+91 98201 XXXXX)!');
-}
-
-function simulateCheckout() {
-  alert('✅ 1-Click Express Checkout Completed:\n\nFolio settled via UPI! Invoice marked PAID, receipt emailed, and housekeeping notified to clean room.');
-  closeFolio();
-}
 </script>
 
 </body>
