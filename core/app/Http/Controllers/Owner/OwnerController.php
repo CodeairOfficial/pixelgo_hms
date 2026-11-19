@@ -86,23 +86,22 @@ class OwnerController extends Controller
 
     public function switchMode(Request $request)
     {
+        $allValidModes = ['hotel', 'restaurant', 'bar', 'banquet', 'resort'];
+
         if ($request->isMethod('get')) {
-            $mode = $request->query('mode');
-            if ($mode) {
+            $mode = strtolower($request->query('mode', ''));
+            if ($mode && in_array($mode, $allValidModes)) {
                 $owner = authOwner();
-                $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-                $mode = strtolower($mode);
-                if (in_array($mode, array_map('strtolower', $modes))) {
-                    session(['active_mode' => $mode, 'app_selected' => true]);
-                    
-                    // If active hotel does not match new mode, unset it
-                    $currentHotelId = session('active_hotel_id');
-                    if ($currentHotelId) {
-                         $hotel = \App\Models\Hotel::find($currentHotelId);
-                         if ($hotel && $hotel->business_type !== $mode) {
-                              session()->forget('active_hotel_id');
-                         }
-                    }
+                session(['active_mode' => $mode, 'app_selected' => true]);
+                
+                // If active hotel does not match new mode, unset it
+                $currentHotelId = session('active_hotel_id');
+                if ($currentHotelId) {
+                     $hotel = \App\Models\Hotel::find($currentHotelId);
+                     if ($hotel && $hotel->business_type !== $mode) {
+                          session()->forget('active_hotel_id');
+                          session()->forget('active_outlet_id');
+                     }
                 }
             }
             return redirect()->route('owner.dashboard', ['app' => 1]);
@@ -113,10 +112,8 @@ class OwnerController extends Controller
         ]);
 
         $owner = authOwner();
-        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-        
         $mode = strtolower($request->mode);
-        if (in_array($mode, array_map('strtolower', $modes))) {
+        if (in_array($mode, $allValidModes)) {
             session(['active_mode' => $mode, 'app_selected' => true]);
             
             // If active hotel does not match new mode, unset it
@@ -125,9 +122,10 @@ class OwnerController extends Controller
                  $hotel = \App\Models\Hotel::find($currentHotelId);
                  if ($hotel && $hotel->business_type !== $mode) {
                       session()->forget('active_hotel_id');
+                      session()->forget('active_outlet_id');
                       
                       // Clock out for staff
-                      if ($owner->parent_id > 0) {
+                      if ($owner && $owner->parent_id > 0) {
                           $activeShift = \App\Models\HrmAttendance::where('staff_id', $owner->id)
                                 ->whereDate('date', \Carbon\Carbon::today())
                                 ->whereNull('clock_out')
@@ -142,7 +140,7 @@ class OwnerController extends Controller
                  }
             }
 
-            return response()->json(['status' => 'success', 'message' => 'Workspace switched successfully', 'redirect' => route('owner.dashboard')]);
+            return response()->json(['status' => 'success', 'message' => 'Workspace switched successfully', 'redirect' => route('owner.dashboard', ['app' => 1])]);
         }
 
         return response()->json(['status' => 'error', 'message' => 'Invalid workspace mode']);

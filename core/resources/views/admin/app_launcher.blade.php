@@ -4,39 +4,41 @@
 <div class="page-wrapper default-version">
     @include('admin.partials.topnav', ['is_launcher' => true])
     
-    <div class="body-wrapper" style="padding-left: 0; background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 50%, #0d1b2a 100%); min-height: 100vh; overflow-x: hidden;">
+    <div class="body-wrapper" style="padding-left: 0; background: radial-gradient(circle at 50% 0%, #f1f5f9 0%, #f8fafc 50%, #ffffff 100%); min-height: 100vh; overflow-x: hidden;">
         <div class="bodywrapper__inner" style="padding-top: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100vh - 80px);">
             
             <div class="container py-5">
                 <div class="text-center mb-5">
-                    <h1 class="fw-bold tracking-tight text-white mb-2" style="font-size: 2.8rem; text-shadow: 0 10px 30px rgba(0,0,0,0.5);">Super Admin Workspace</h1>
-                    <p class="text-white-50 fs-5">Select an administrative module to manage the system</p>
+                    <h1 class="fw-bold tracking-tight text-slate-900 mb-2" style="font-size: 2.75rem; color: #0f172a; letter-spacing: -0.03em;">Super Admin Workspace</h1>
+                    <p class="fs-5" style="color: #64748b; font-weight: 400;">Select an administrative module to manage the system</p>
                     
                     <div class="mx-auto mt-4 px-3" style="max-width: 500px; position: relative;">
-                        <input type="text" id="appSearchInput" class="form-control form-control-lg rounded-pill search-input" placeholder="Search" style="padding-left: 50px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); color: #fff;">
-                        <i class="las la-search" style="position: absolute; left: 35px; top: 16px; font-size: 1.3rem; color: rgba(255,255,255,0.4);"></i>
+                        <input type="text" id="appSearchInput" class="form-control form-control-lg rounded-pill search-input" placeholder="Search modules..." style="padding-left: 50px; background: #ffffff; border: 1.5px solid #e2e8f0; color: #0f172a; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); font-size: 0.95rem;">
+                        <i class="las la-search" style="position: absolute; left: 35px; top: 16px; font-size: 1.3rem; color: #94a3b8;"></i>
                     </div>
                 </div>
 
                 @php
                     $appIcons = [
-                        'dashboard' => ['icon' => 'la-chart-bar', 'color' => '#3498db', 'title' => 'Analytics Hub', 'desc' => 'System overview and reports'],
-                        'users' => ['icon' => 'la-users-cog', 'color' => '#e67e22', 'title' => 'User & Vendor Hub', 'desc' => 'Manage accounts and roles'],
-                        'finance' => ['icon' => 'la-file-invoice-dollar', 'color' => '#27ae60', 'title' => 'Finance & Billing', 'desc' => 'Payments, plans and taxes'],
-                        'settings' => ['icon' => 'la-cogs', 'color' => '#8e44ad', 'title' => 'System Configurator', 'desc' => 'Global settings and tools'],
-                        'support' => ['icon' => 'la-life-ring', 'color' => '#e74c3c', 'title' => 'Support & Reports', 'desc' => 'Tickets and system logs'],
+                        'dashboard' => ['icon' => 'la-chart-bar', 'color' => '#3b82f6', 'title' => 'Analytics Hub', 'desc' => 'System overview and reports'],
+                        'users' => ['icon' => 'la-users-cog', 'color' => '#f97316', 'title' => 'User & Vendor Hub', 'desc' => 'Manage accounts and roles'],
+                        'finance' => ['icon' => 'la-file-invoice-dollar', 'color' => '#10b981', 'title' => 'Finance & Billing', 'desc' => 'Payments, plans and taxes'],
+                        'settings' => ['icon' => 'la-cogs', 'color' => '#8b5cf6', 'title' => 'System Configurator', 'desc' => 'Global settings and tools'],
+                        'support' => ['icon' => 'la-life-ring', 'color' => '#ef4444', 'title' => 'Support & Reports', 'desc' => 'Tickets and system logs'],
                     ];
                 @endphp
 
                 <!-- Admin Modules Section -->
                 <div>
-                    <h5 class="text-center mb-4 text-white-50 fw-bold uppercase tracking-wider text-xs">Main Modules</h5>
+                    <h5 class="text-center mb-4 fw-bold uppercase text-xs" style="color: #94a3b8; letter-spacing: 0.1em; font-size: 0.75rem;">Main Modules</h5>
                     <div class="dock-outer">
                         <div class="dock-panel">
                             @foreach($appIcons as $mode => $app)
                                 <a href="{{ route('admin.switch.mode', ['app' => $mode]) }}" class="dock-item" data-label="{{ $app['title'] }}" data-desc="{{ $app['desc'] }}">
-                                    <div class="dock-icon" style="color: {{ $app['color'] }}; background: {{ $app['color'] }}15;">
-                                        <i class="las {{ $app['icon'] }}"></i>
+                                    <div class="dock-icon" style="color: {{ $app['color'] }}; background: #ffffff; border: 1.5px solid rgba(226, 232, 240, 0.9);">
+                                        <div class="dock-icon-inner" style="background: {{ $app['color'] }}14; border-radius: 20px; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
+                                            <i class="las {{ $app['icon'] }}"></i>
+                                        </div>
                                     </div>
                                     <div class="dock-label d-none d-md-block">{{ $app['title'] }}</div>
                                     <div class="dock-mobile-label d-md-none">{{ $app['title'] }}</div>
@@ -53,12 +55,12 @@
 
 @push('style')
 <style>
-    /* Topnav integration styling */
+    /* Topnav integration styling in Light Mode */
     .app-launcher-header {
-        background-color: rgba(13, 27, 42, 0.8) !important;
-        box-shadow: none !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-        backdrop-filter: blur(10px) !important;
+        background-color: rgba(255, 255, 255, 0.92) !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        backdrop-filter: blur(12px) !important;
         position: fixed;
         width: 100% !important;
         left: 0 !important;
@@ -74,7 +76,7 @@
         left: 0;
         height: 2px;
         width: 100%;
-        background: linear-gradient(90deg, #3498db, #e67e22, #27ae60, #8e44ad, #e74c3c, #3498db);
+        background: linear-gradient(90deg, #3b82f6, #f97316, #10b981, #8b5cf6, #ef4444, #3b82f6);
         background-size: 200% 100%;
         animation: gradientMove 5s linear infinite;
     }
@@ -91,21 +93,22 @@
     .app-launcher-header .navbar-search-field::placeholder,
     .app-launcher-header .navbar-search-field,
     .app-launcher-header .las.la-ellipsis-v {
-        color: rgba(255, 255, 255, 0.85) !important;
+        color: #334155 !important;
     }
 
     .app-launcher-header .navbar-search-field {
-        background-color: rgba(255, 255, 255, 0.08) !important;
-        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        background-color: #f1f5f9 !important;
+        border: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
     }
 
     .app-launcher-header .btn-outline-dark {
-        color: rgba(255, 255, 255, 0.8) !important;
-        border-color: rgba(255, 255, 255, 0.2) !important;
+        color: #334155 !important;
+        border-color: #cbd5e1 !important;
     }
     .app-launcher-header .btn-outline-dark:hover {
-        background-color: #fff !important;
-        color: #0d1b2a !important;
+        background-color: #f1f5f9 !important;
+        color: #0f172a !important;
     }
 
     .sidebar {
@@ -120,12 +123,13 @@
 
     /* Search Input styling */
     .search-input:focus {
-        background: rgba(255,255,255,0.06) !important;
-        border-color: #3498db !important;
-        box-shadow: 0 0 25px rgba(52, 152, 219, 0.3) !important;
+        background: #ffffff !important;
+        border-color: #6366f1 !important;
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12) !important;
+        color: #0f172a !important;
     }
 
-    /* Dock styling - Desktop (default) */
+    /* Dock styling - Desktop (default) in Light Mode */
     .dock-outer {
         margin: 0 auto;
         display: flex;
@@ -142,11 +146,11 @@
         width: fit-content;
         gap: 2.2rem;
         border-radius: 36px;
-        background: rgba(18, 15, 23, 0.7);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 1.2rem 2.8rem;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(25px);
+        background: rgba(255, 255, 255, 0.95);
+        border: 1.5px solid rgba(226, 232, 240, 0.9);
+        padding: 1.25rem 2.8rem;
+        box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.9) inset;
+        backdrop-filter: blur(20px);
         transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
@@ -160,6 +164,7 @@
         outline: none;
         width: 100px;
         height: 100px;
+        text-decoration: none !important;
         transition: width 0.15s cubic-bezier(0.25, 1, 0.5, 1), height 0.15s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
@@ -170,18 +175,24 @@
         width: 100%;
         height: 100%;
         border-radius: 26px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        transition: transform 0.2s ease, border-color 0.2s;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s;
+        padding: 6px;
     }
 
     .dock-item:hover .dock-icon {
-        border-color: rgba(255, 255, 255, 0.25);
-        transform: scale(1.05);
+        border-color: rgba(99, 102, 241, 0.35) !important;
+        transform: translateY(-5px);
+        box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
     }
 
     .dock-icon i {
-        font-size: 3.4rem;
+        font-size: 3.2rem;
+        transition: transform 0.2s;
+    }
+
+    .dock-item:hover .dock-icon i {
+        transform: scale(1.08);
     }
 
     .dock-label {
@@ -191,18 +202,17 @@
         transform: translateX(-50%) translateY(-5px);
         width: max-content;
         white-space: nowrap;
-        border-radius: 0.375rem;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        background-color: rgba(18, 15, 23, 0.95);
-        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        background-color: #0f172a;
+        padding: 0.35rem 0.85rem;
         font-size: 0.75rem;
         font-weight: 600;
-        color: #fff;
+        color: #ffffff;
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.2s ease, transform 0.2s ease;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-        backdrop-filter: blur(8px);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
         z-index: 100;
     }
 
@@ -241,13 +251,15 @@
             grid-template-columns: repeat(3, 1fr) !important;
             border-radius: 24px;
             padding: 1.5rem 1rem !important;
-            gap: 2rem 0.8rem !important;
+            gap: 1.5rem 0.8rem !important;
             width: 100%;
             max-width: 420px;
             justify-content: center;
             justify-items: center;
             align-items: start !important;
-            background: rgba(18, 15, 23, 0.4);
+            background: #ffffff !important;
+            border: 1.5px solid #e2e8f0 !important;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06) !important;
         }
         .dock-item {
             width: 100% !important;
@@ -259,19 +271,23 @@
             padding-bottom: 5px !important;
         }
         .dock-icon {
-            width: 60px !important;
-            height: 60px !important;
-            border-radius: 16px !important;
+            width: 62px !important;
+            height: 62px !important;
+            border-radius: 18px !important;
             margin-bottom: 8px !important;
+            padding: 4px !important;
+        }
+        .dock-icon-inner {
+            border-radius: 14px !important;
         }
         .dock-icon i {
             font-size: 2rem !important;
         }
         .dock-mobile-label {
             font-size: 0.72rem !important;
-            font-weight: 500 !important;
+            font-weight: 600 !important;
             line-height: 1.2 !important;
-            color: rgba(255, 255, 255, 0.85) !important;
+            color: #1e293b !important;
             text-align: center !important;
             width: 100% !important;
             margin-top: 0px !important;
@@ -308,8 +324,8 @@
 
             dockItems.each(function() {
                 const item = $(this);
-                const label = item.data('label').toLowerCase();
-                const desc = item.data('desc').toLowerCase();
+                const label = (item.data('label') || '').toLowerCase();
+                const desc = (item.data('desc') || '').toLowerCase();
 
                 if (label.includes(searchTerm) || desc.includes(searchTerm)) {
                     item.css('display', 'inline-flex').fadeIn(200);
@@ -330,12 +346,12 @@
                     
                     // Determine parameters based on screen size
                     let baseItemSize = 100;
-                    let magnification = 145;
+                    let magnification = 140;
                     let distance = 160;
 
                     if (window.matchMedia('(max-width: 1024px)').matches) {
                         baseItemSize = 85;
-                        magnification = 120;
+                        magnification = 118;
                         distance = 135;
                     }
 

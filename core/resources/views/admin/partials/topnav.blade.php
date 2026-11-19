@@ -22,11 +22,12 @@
 
 <style>
     .navbar-wrapper.app-launcher-header {
-        background: #1a1e29 !important;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: #ffffff !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
     }
     .navbar-wrapper.app-launcher-header .res-sidebar-open-btn {
-        color: #ffffff !important;
+        color: #1e293b !important;
     }
     .navbar__action-list li .btn-header-icon {
         width: 40px;
@@ -57,27 +58,34 @@
         font-size: 1.3rem;
         margin: 0;
     }
-    /* White icons on dark app launcher header */
+    /* Light mode app launcher header buttons & text */
     .navbar-wrapper.app-launcher-header .navbar__action-list li .btn-header-icon,
     .navbar-wrapper.app-launcher-header .navbar__action-list li button.btn-header-icon {
-        background: rgba(255, 255, 255, 0.12) !important;
-        color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
+        background: rgba(115, 103, 240, 0.08) !important;
+        color: #7367f0 !important;
+        border: 1px solid rgba(115, 103, 240, 0.18) !important;
     }
     .navbar-wrapper.app-launcher-header .navbar__action-list li .btn-header-icon:hover,
     .navbar-wrapper.app-launcher-header .navbar__action-list li button.btn-header-icon:hover {
         background: #7367f0 !important;
         color: #ffffff !important;
         border-color: #7367f0 !important;
-        box-shadow: 0 4px 12px rgba(115, 103, 240, 0.4);
+        box-shadow: 0 4px 12px rgba(115, 103, 240, 0.3);
     }
-    .navbar-wrapper.app-launcher-header .navbar-user__name,
+    .navbar-wrapper.app-launcher-header .navbar-user__name {
+        color: #0f172a !important;
+    }
     .navbar-wrapper.app-launcher-header .navbar-user .icon,
     .navbar-wrapper.app-launcher-header .navbar-user .icon i,
     .navbar-wrapper.app-launcher-header .notification-bell,
     .navbar-wrapper.app-launcher-header .notification-bell span,
-    .navbar-wrapper.app-launcher-header .notification-bell i,
+    .navbar-wrapper.app-launcher-header .notification-bell i {
+        color: #475569 !important;
+    }
     .navbar-wrapper.app-launcher-header .navbar__action-list li .btn-header-icon i {
+        color: #7367f0 !important;
+    }
+    .navbar-wrapper.app-launcher-header .navbar__action-list li .btn-header-icon:hover i {
         color: #ffffff !important;
     }
 
