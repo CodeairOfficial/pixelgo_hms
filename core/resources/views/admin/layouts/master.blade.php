@@ -184,8 +184,21 @@
             max-height: 52px !important;
             object-fit: contain !important;
         }
-        .sidebar__version-footer {
+        .sidebar__version-footer,
+        .sidebar__footer {
+            position: absolute !important;
+            bottom: 0 !important;
+            left: 0 !important;
             width: 100% !important;
+            height: 48px !important;
+            background: #071251 !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            z-index: 1000 !important;
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.35) !important;
             box-sizing: border-box !important;
             letter-spacing: 0.5px !important;
             font-size: 0.75rem !important;
