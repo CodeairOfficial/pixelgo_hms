@@ -8,7 +8,7 @@ import '../../../auth/providers/auth_provider.dart';
 import '../../providers/discovery_provider.dart';
 import '../../providers/booking_lookup_provider.dart';
 import 'location_picker_screen.dart';
-import '../../banquet_venues_screen.dart';
+import '../banquet_venues_screen.dart';
 
 /// Marketplace home, built to the binding spec in the marketplace R&D doc
 /// §3.2 (user quality bar 2026-11-11): zero AI slop. Every block names its

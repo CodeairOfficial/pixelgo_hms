@@ -78,7 +78,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         return;
       }
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.city),
+        desiredAccuracy: LocationAccuracy.low,
       );
       final provider = context.read<DiscoveryProvider>();
       if (provider.locations.isEmpty) await provider.fetchLocations();
