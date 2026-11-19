@@ -87,30 +87,39 @@
                             </div>
 
                             <div class="col-12 mt-3">
-                                <h5 class="border-bottom pb-2 mb-3">@lang('3. Bank Details (For Payouts)')</h5>
+                                <div class="alert alert-info py-2 mb-3">
+                                    <i class="las la-info-circle"></i> @lang('You can configure <strong>Bank Account Details</strong>, <strong>Direct UPI ID</strong>, or <strong>Both</strong>. At least one payout method is required.')
+                                </div>
+                                <h5 class="border-bottom pb-2 mb-3">
+                                    @lang('3. Bank Details (For Payouts / Settlements)')
+                                    <span class="badge badge--dark ms-2 font-weight-normal">@lang('Optional if Direct UPI is provided')</span>
+                                </h5>
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="required">@lang('Beneficiary / Account Holder Name')</label>
-                                <input type="text" class="form-control" name="bank_account_holder_name" value="{{ old('bank_account_holder_name', collect([$owner->firstname, $owner->lastname])->filter()->implode(' ')) }}" placeholder="Name as per Bank records" required>
+                                <label>@lang('Beneficiary / Account Holder Name')</label>
+                                <input type="text" class="form-control" name="bank_account_holder_name" value="{{ old('bank_account_holder_name', collect([$owner->firstname, $owner->lastname])->filter()->implode(' ')) }}" placeholder="Name as per Bank records">
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="required">@lang('Account Type')</label>
-                                <select class="form-control" name="bank_account_type" required>
+                                <label>@lang('Account Type')</label>
+                                <select class="form-control" name="bank_account_type">
                                     <option value="current" selected>Current Account</option>
                                     <option value="savings">Savings Account</option>
                                 </select>
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="required">@lang('Bank Account Number')</label>
-                                <input type="text" class="form-control" name="bank_account_number" value="{{ old('bank_account_number', $owner->bank_account_number) }}" placeholder="e.g. 01234567890" required>
+                                <label>@lang('Bank Account Number')</label>
+                                <input type="text" class="form-control" name="bank_account_number" value="{{ old('bank_account_number', $owner->bank_account_number) }}" placeholder="e.g. 01234567890">
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="required">@lang('IFSC Code')</label>
-                                <input type="text" class="form-control" name="bank_ifsc" value="{{ old('bank_ifsc', $owner->bank_ifsc) }}" placeholder="e.g. HDFC0001234" required>
+                                <label>@lang('IFSC Code')</label>
+                                <input type="text" class="form-control" name="bank_ifsc" value="{{ old('bank_ifsc', $owner->bank_ifsc) }}" placeholder="e.g. HDFC0001234">
                             </div>
 
                             <div class="col-12 mt-3">
-                                <h5 class="border-bottom pb-2 mb-3">@lang('4. Direct UPI (For Frontdesk & POS QR Codes)')</h5>
+                                <h5 class="border-bottom pb-2 mb-3">
+                                    @lang('4. Direct UPI (For Frontdesk & POS QR Codes)')
+                                    <span class="badge badge--dark ms-2 font-weight-normal">@lang('Optional if Bank Details are provided')</span>
+                                </h5>
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>@lang('UPI ID (VPA)')</label>

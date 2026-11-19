@@ -145,9 +145,12 @@ class Push extends NotifyProcess implements Notifiable
      */
     public function prevConfiguration()
     {
+        $this->deviceId = [];
         if ($this->user) {
-            $this->deviceId = $this->user->deviceTokens()->pluck('token')->toArray();
-            $this->receiverName = $this->user->fullname;
+            if (is_object($this->user) && method_exists($this->user, 'deviceTokens')) {
+                $this->deviceId = $this->user->deviceTokens()->pluck('token')->toArray();
+            }
+            $this->receiverName = $this->user->fullname ?? ($this->user->name ?? '');
         }
         $this->toAddress = $this->deviceId;
     }

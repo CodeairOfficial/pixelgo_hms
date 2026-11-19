@@ -106,14 +106,19 @@ function validateBookingForm() {
     }
     
     const guestType = $('[name=guest_type]').val();
+    const isQuickMode = $('#quickModeToggle').length ? $('#quickModeToggle').is(':checked') : false;
     
     if (guestType == '1') {
         const name = $('[name=name]').val();
         const mobile = $('[name=mobile]').val();
         const address = $('[name=address]').val();
         
-        if (!name || !mobile || !address) {
-            notify('error', 'Please fill all required guest details');
+        if (!name || !mobile) {
+            notify('error', 'Please enter guest name and mobile number');
+            return false;
+        }
+        if (!isQuickMode && !address) {
+            notify('error', 'Please enter guest address');
             return false;
         }
     } else {

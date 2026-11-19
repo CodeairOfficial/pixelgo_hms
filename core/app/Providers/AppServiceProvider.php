@@ -214,5 +214,21 @@ class AppServiceProvider extends ServiceProvider
             }
         } catch (\Throwable $e) {
         }
+
+        try {
+            $rzpGateway = \App\Models\Gateway::where('code', 110)->orWhereRaw('LOWER(alias) = ?', ['razorpay'])->first();
+            if ($rzpGateway && !empty($rzpGateway->gateway_parameters)) {
+                $params = json_decode(json_encode($rzpGateway->gateway_parameters), true);
+                $keyId = $params['key_id']['value'] ?? null;
+                $keySecret = $params['key_secret']['value'] ?? null;
+                if ($keyId && $keySecret) {
+                    config([
+                        'razorpay.key' => $keyId,
+                        'razorpay.secret' => $keySecret,
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
     }
 }

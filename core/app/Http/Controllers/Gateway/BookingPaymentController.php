@@ -18,16 +18,27 @@ class BookingPaymentController extends Controller
     protected $razorpay;
 
     public function __construct()
-        {
-            $key = config('razorpay.key', env('RAZORPAY_KEY'));
-            $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-            
-            if (!$key || !$secret) {
-                Log::error('Razorpay credentials not configured');
-            }
-            
-            $this->razorpay = new Api($key, $secret);
+    {
+        $key = config('razorpay.key') ?: env('RAZORPAY_KEY');
+        $secret = config('razorpay.secret') ?: env('RAZORPAY_SECRET');
+        
+        if (!$key || !$secret) {
+            try {
+                $rzpGateway = \App\Models\Gateway::where('code', 110)->orWhereRaw('LOWER(alias) = ?', ['razorpay'])->first();
+                if ($rzpGateway && !empty($rzpGateway->gateway_parameters)) {
+                    $params = json_decode(json_encode($rzpGateway->gateway_parameters), true);
+                    $key = $key ?: ($params['key_id']['value'] ?? null);
+                    $secret = $secret ?: ($params['key_secret']['value'] ?? null);
+                }
+            } catch (\Throwable $t) {}
         }
+
+        if (!$key || !$secret) {
+            Log::error('Razorpay credentials not configured');
+        }
+        
+        $this->razorpay = new Api($key, $secret);
+    }
 
     public function initiate(Request $request)
         {

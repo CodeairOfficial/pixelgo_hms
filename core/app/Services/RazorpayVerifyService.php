@@ -672,7 +672,7 @@ class RazorpayVerifyService
         if (!$vendor || empty($vendor->razorpay_account_id)) {
             $result['platform_fee'] = $platformFee;
             $result['vendor_amount'] = $vendorAmount;
-            $result['blocked'] = 'This hotel is not activated for Razorpay payments yet. Please pay by UPI.';
+            $result['blocked'] = null;
             if ($vendor) {
                 $result['unlinked_payable'] = [
                     'owner_id' => $vendor->id, 'amount' => $vendorAmount,

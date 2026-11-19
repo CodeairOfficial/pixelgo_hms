@@ -733,7 +733,7 @@ if ($isMonthly) {
             'booking_number' => $booking->booking_number,
             'menu_url' => $menuUrl
         ]);
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         \Log::error("Failed to send check-in welcome notification: " . $e->getMessage());
     }
 
@@ -755,7 +755,7 @@ if ($isMonthly) {
                 'Room Setup Required',
                 "Please clean and setup room(s) $roomNumbers for Booking #{$booking->booking_number}."
             );
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::error("Failed to send staff notifications: " . $e->getMessage());
         }
 
