@@ -3,10 +3,6 @@
 
 <!-- Astryx Hero Section -->
 <section class="pg-hero">
-    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
-        <span class="pill-badge" style="background:#0284c7;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">HOSPITALITY SUPPORT DESK</span>
-        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Average Response SLA &lt; 14 Minutes &bull; 24/7 Hoteliers Support</span>
-    </div>
     <h1>Speak to an Onboarding <span class="accent">Specialist</span></h1>
     <p class="lede">
         Questions about multi-property setup, custom hardware integration, or migrating from legacy PMS systems like IDS Next, ShawMan, or Petpooja? Our technical architects respond within 14 minutes.

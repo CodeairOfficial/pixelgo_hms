@@ -3,10 +3,6 @@
 
 <!-- Hero Section -->
 <section class="pg-hero">
-    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
-        <span class="pill-badge" style="background:#7c3aed;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">LIQUOR AUDIT &amp; EXCISE ENGINE</span>
-        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Milliliter Portion Control &bull; State Excise FL-9 Registers</span>
-    </div>
     <h1>Bar, Pub &amp; Nightclub <span class="accent">Liquor Engine</span></h1>
     <p class="lede">Eliminate unrecorded 30ml/60ml peg shrinkage, automate state excise compliance, accelerate peak-hour tab billing, and post drinks directly to guest hotel rooms.</p>
     <div class="cta-row">
@@ -345,10 +341,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <div class="astryx-pill mb-2">
-                <span class="pill-badge bg-purple text-white">VERIFIED BAR OPERATOR FEEDBACK</span>
-                <span class="pill-text">Rated 4.9/5 Across 140+ Indian Bars &amp; Lounges</span>
-            </div>
             <h2>Trusted by Top Bar Owners &amp; F&amp;B Directors Across India</h2>
             <p class="text-muted">Real hospitality leaders who eliminated bar shrinkage and automated excise compliance with PixelGo.</p>
         </div>

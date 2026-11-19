@@ -3,10 +3,6 @@
 
 <!-- Hero Section -->
 <section class="pg-hero">
-    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
-        <span class="pill-badge" style="background:#db2777;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">EVENT SCHEDULE &amp; BEO ENGINE</span>
-        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Banquet Event Orders &bull; Multi-Hall Slot Locking</span>
-    </div>
     <h1>Banquet Hall, Lawns &amp; <span class="accent">BEO Management</span></h1>
     <p class="lede">Eliminate wedding date double-booking, auto-generate official multi-department BEOs, automate milestone advance token reminders, and unify catering with room blocks.</p>
     <div class="cta-row">
@@ -317,10 +313,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <div class="astryx-pill mb-2">
-                <span class="pill-badge bg-pink text-white">VERIFIED VENUE OPERATOR FEEDBACK</span>
-                <span class="pill-text">Rated 4.9/5 Across 220+ Banquet Halls &amp; Lawns</span>
-            </div>
             <h2>Trusted by India's Top Banquet &amp; Convention Lawns</h2>
             <p class="text-muted">Real convention center owners and wedding hall directors who eliminated double-bookings with PixelGo.</p>
         </div>

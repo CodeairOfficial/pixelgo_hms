@@ -68,10 +68,6 @@
 <!-- Hero Section -->
 <section class="pg-hero text-center py-5">
     <div class="container">
-        <div class="astryx-pill mb-3">
-            <span class="pill-badge">OPERATIONAL KNOWLEDGE BASE</span>
-            <span class="pill-text">45+ Field-Tested Guides &bull; Real Indian Hospitality Workflows</span>
-        </div>
         <h1 class="display-4 fw-bold mb-3">Everything You Need to Know About <span class="accent">Onboarding PixelGo</span></h1>
         <p class="lead text-muted mx-auto" style="max-width: 740px;">
             Clear, transparent answers to technical specifications, hardware compatibility, data migration, Indian GST compliance, and daily operations for hotel owners, GMs, and F&amp;B managers.

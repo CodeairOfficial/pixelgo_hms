@@ -3,10 +3,6 @@
 
 <!-- Hero Section -->
 <section class="pg-hero">
-    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
-        <span class="pill-badge" style="background:#0284c7;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">HOSPITALITY CLOUD</span>
-        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Complete Front-Desk, Channel Manager &amp; Housekeeping</span>
-    </div>
     <h1>Hotel &amp; Resort <span class="accent">Operating System</span></h1>
     <p class="lede">Replace clunky desktop software and paper registers with an all-in-one cloud PMS. Under 45-second check-ins, automatic restaurant POS folio posting, and 2-way OTA rate distribution.</p>
     <div class="cta-row">
@@ -329,10 +325,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <div class="astryx-pill mb-2">
-                <span class="pill-badge bg-primary text-white">VERIFIED HOTELIER FEEDBACK</span>
-                <span class="pill-text">Rated 4.9/5 Across 380+ Independent Hotels</span>
-            </div>
             <h2>Trusted by Hoteliers &amp; Property Owners Across India</h2>
             <p class="text-muted">Real operational results from independent hotels and resorts operating on PixelGo.</p>
         </div>

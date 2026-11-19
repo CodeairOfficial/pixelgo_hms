@@ -129,10 +129,6 @@
 <!-- Hero Section -->
 <section style="background:var(--bg-soft);border-bottom:1px solid var(--line);">
     <div class="support-hero-stage">
-        <div class="astryx-pill" style="margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;">
-            <span style="background:#0a6c3a;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">24/7 SUPPORT DESK</span>
-            <span style="font-size:12px;font-weight:600;color:var(--ink-2);">&lt; 4 Min Average Response &bull; 99.98% SLA</span>
-        </div>
         <h1>Hospitality Runs 24/7. <span class="accent">So Does PixelGo Support.</span></h1>
         <p class="lede">When a kitchen thermal printer jams during an 8:30 PM Saturday rush or a midnight guest check-in stalls, you don't need a robot chatbot. You need experienced Indian hospitality technicians reachable in under 4 minutes.</p>
         
@@ -147,7 +143,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-pill" style="margin-bottom:12px;background:#f0fdf4;color:#166534;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">DIRECT TECHNICIAN ACCESS</span>
             <h2>Choose The Support Channel That Fits Your Urgency</h2>
             <p>Direct lines to our Tier-2 engineering staff in Mumbai and Bangalore.</p>
         </div>

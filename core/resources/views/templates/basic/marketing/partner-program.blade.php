@@ -102,10 +102,6 @@
 <!-- Hero Section -->
 <section style="background:var(--bg-soft);border-bottom:1px solid var(--line);">
     <div class="partner-hero-section">
-        <div class="astryx-pill" style="margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;">
-            <span style="background:#ff8204;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">RESELLER &amp; CHANNEL PROGRAM</span>
-            <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Recurring Monthly Revenue &bull; Dedicated Partner Desk</span>
-        </div>
         <h1>Help Local Hoteliers Modernize. <span class="accent">Earn Recurring Income.</span></h1>
         <p class="lede">Join hundreds of hospitality consultants, IT vendors, and marketing agencies across India who earn recurring monthly commissions by bringing hotels, restaurants, and banquet lawns onto PixelGo.</p>
         
@@ -120,7 +116,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-pill" style="margin-bottom:12px;background:#fff3e0;color:#c2410c;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">TRANSPARENT PAYOUTS</span>
             <h2>Predictable Recurring Revenue On Every Active Property</h2>
             <p>You don't just earn a one-time referral fee—you earn recurring revenue every single month as your client properties continue operating on PixelGo.</p>
         </div>

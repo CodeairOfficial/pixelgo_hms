@@ -232,10 +232,6 @@
         
         <!-- Left Column: Copy & Actions -->
         <div class="mobile-hero-text">
-            <div class="astryx-pill" style="margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;">
-                <span style="background:#ff8204;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">NATIVE MOBILE ENGINE</span>
-                <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Android POS &bull; iOS &bull; 1.2s Cloud Edge Sync</span>
-            </div>
             <h1>Your Entire Property <span class="accent">In The Palm Of Your Hand.</span></h1>
             <p class="lede">Untether your staff from counter terminals. Take food orders at table-side, flip room cleaning statuses in 1 tap, and receive live financial alerts wherever you are.</p>
             
@@ -398,7 +394,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-pill" style="margin-bottom:12px;background:#fff3e0;color:#c2410c;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">BUILT FOR INDIAN GROUND CREWS</span>
             <h2>Six Native Mobile Capabilities That Accelerate Daily Shifts</h2>
             <p>From table-side dining rushes to 45-second midnight walk-in check-ins, PixelGo Mobile is engineered for rugged frontline execution.</p>
         </div>

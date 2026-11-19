@@ -4,10 +4,6 @@
     <div class="auth-card" style="width: 100%; max-width: 440px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 32px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);">
         
         <div style="text-align: center; margin-bottom: 24px;">
-            <div class="astryx-pill mb-3" style="display: inline-flex; align-items: center; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 12px; margin-bottom: 14px;">
-                <span class="pill-badge" style="background:#0284c7;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;">VENDOR GATEWAY</span>
-                <span class="pill-text" style="font-size:11.5px;font-weight:600;color:#334155;margin-left:6px;">256-Bit SSL Encrypted</span>
-            </div>
             <h1 style="font-size: 1.65rem; font-weight: 800; color: #0f172a; margin: 0 0 6px;">Vendor Sign In</h1>
             <p class="auth-sub" style="font-size: 0.88rem; color: #64748b; margin: 0;">Access your hotel PMS, POS, and property dashboard.</p>
         </div>

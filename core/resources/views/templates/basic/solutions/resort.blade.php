@@ -3,10 +3,6 @@
 
 <!-- Hero Section -->
 <section class="pg-hero">
-    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
-        <span class="pill-badge" style="background:#0d9488;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">LUXURY RESORTS &amp; CLUBS</span>
-        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">Multi-Outlet Villa Folios &bull; Off-Season Pause Billing</span>
-    </div>
     <h1>Resort, Villa &amp; Club <span class="accent">Management Engine</span></h1>
     <p class="lede">Unify sprawling villas, Ayurvedic spas, poolside bars, and adventure activities under a single central guest folio &mdash; with zero fees during off-season closures.</p>
     <div class="cta-row">
@@ -316,10 +312,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <div class="astryx-pill mb-2">
-                <span class="pill-badge bg-teal text-white">VERIFIED RESORT OPERATOR FEEDBACK</span>
-                <span class="pill-text">Rated 4.9/5 Across 180+ Luxury Resorts &amp; Clubs</span>
-            </div>
             <h2>Trusted by Luxury Resorts &amp; Heritage Retreats Across India</h2>
             <p class="text-muted">Real general managers and resort owners who unified sprawling property operations with PixelGo.</p>
         </div>

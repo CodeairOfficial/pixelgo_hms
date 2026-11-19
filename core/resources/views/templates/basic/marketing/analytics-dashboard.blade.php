@@ -246,10 +246,6 @@
     <div class="analytics-hero-stage">
         
         <div class="analytics-hero-text">
-            <div class="astryx-pill" style="margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;">
-                <span style="background:#2563eb;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">FINANCIAL INTELLIGENCE ENGINE</span>
-                <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Real-Time P&amp;L &bull; Dynamic ADR &bull; Recipe Costing</span>
-            </div>
             <h1>Turn Fragmented Property Data Into <span class="accent">Unfair Profit Leverage.</span></h1>
             <p class="lede">Stop managing your hotel or restaurant chain on stale end-of-month Excel sheets. PixelGo Analytics consolidates room bookings, kitchen KOTs, bar consumption, and vendor invoices into instant real-time financial clarity.</p>
 
@@ -395,7 +391,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-pill" style="margin-bottom:12px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">EXECUTIVE ACTIONABILITY</span>
             <h2>Six Intelligence Pillars That Protect Your Profit Margins</h2>
             <p>From dynamic weekend rate algorithms to automated GSTR-1 split invoicing, PixelGo turns complex operational data into effortless profit decisions.</p>
         </div>

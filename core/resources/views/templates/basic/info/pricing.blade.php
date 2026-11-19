@@ -2,10 +2,6 @@
 @section('content')
 <section class="pg-hero text-center py-5">
     <div class="container">
-        <div class="astryx-pill mb-3">
-            <span class="pill-badge">TRANSPARENT PRICING</span>
-            <span class="pill-text">Zero Per-Room Commission &bull; Flat Monthly Pricing</span>
-        </div>
         <h1 class="display-4 fw-bold mb-3">Simple, Flat Pricing for <span class="accent">Every Property</span></h1>
         <p class="lead text-muted mx-auto" style="max-width: 680px;">
             No per-room penalties. No hidden transaction fees on direct bookings. Pause billing whenever your hotel closes for renovations or off-season.

@@ -3,10 +3,6 @@
 
 <!-- Hero Section -->
 <section class="pg-hero">
-    <div class="astryx-pill mb-3" style="margin-bottom: 18px;">
-        <span class="pill-badge" style="background:#ff8204;color:#fff;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;">FOOD &amp; BEVERAGE POS</span>
-        <span class="pill-text" style="font-size:12.5px;font-weight:600;color:var(--ink-2);margin-left:6px;">High-Speed KOTs, Dynamic Table Maps &amp; Room Folio Sync</span>
-    </div>
     <h1>Restaurant POS &amp; <span class="accent">KOT Management</span></h1>
     <p class="lede">Fire kitchen orders in under 3 seconds, route items automatically to multiple kitchen stations, and post dining bills straight to hotel guest folios without missing a single rupee.</p>
     <div class="cta-row">
@@ -329,10 +325,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <div class="astryx-pill mb-2">
-                <span class="pill-badge bg-green text-white">VERIFIED RESTAURATEUR FEEDBACK</span>
-                <span class="pill-text">Rated 4.9/5 Across 240+ Indian Restaurants</span>
-            </div>
             <h2>Loved by Restaurateurs &amp; Executive Chefs Across India</h2>
             <p class="text-muted">Real operational results from independent restaurants, bars, and hotel dining rooms operating on PixelGo.</p>
         </div>

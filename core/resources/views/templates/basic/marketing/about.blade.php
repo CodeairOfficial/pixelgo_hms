@@ -146,10 +146,6 @@
 <!-- Hero Section -->
 <section style="background:var(--bg-soft);border-bottom:1px solid var(--line);">
     <div class="about-hero-section">
-        <div class="astryx-pill" style="margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;">
-            <span style="background:#ff8204;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">ABOUT PIXELGO</span>
-            <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Indian Hospitality Operating System</span>
-        </div>
         <h1>Engineering Modern Infrastructure For <span class="accent">Indian Hoteliers &amp; Restaurateurs.</span></h1>
         <p class="lede">For decades, independent hotels and restaurant operators across India were trapped between cumbersome 2000s legacy software and manual paper chaos. We engineered PixelGo to eliminate revenue leakage, unify disconnected outlets, and bring speed to hospitality operations.</p>
         
@@ -184,7 +180,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-pill" style="margin-bottom:12px;background:#fff3e0;color:#c2410c;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">THE ARCHITECTURAL MISSION</span>
             <h2>Why Legacy Hospitality Software Failed Modern Indian Operators</h2>
             <p>Hotels are not single businesses—they are complex ecosystems of room accommodations, fast-paced dining rooms, cocktail lounges, and large-scale wedding banquets.</p>
         </div>
@@ -219,7 +214,6 @@
 <section class="sec" style="background:#fafaf8;">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-pill" style="margin-bottom:12px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">ENTERPRISE TRUST</span>
             <h2>Engineered For Indian Regulatory &amp; Data Security Standards</h2>
             <p>Your property's guest records, financial folios, and pricing secrets are protected by bank-grade security protocols.</p>
         </div>

@@ -15,11 +15,6 @@
             <!-- Content -->
             <div class="col-lg-7">
                 <div class="hero-content">
-                    <div class="astryx-pill mb-3">
-                        <span class="pill-badge">HOSPITALITY OS</span>
-                        <span class="pill-text">Engineered for Indian Hotels, Resorts & Outlets</span>
-                    </div>
-
                     <h1 class="hero-title" s-break="-2" s-class="gradient-text">
                         {{ $bannerHeading }}
                     </h1>

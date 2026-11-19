@@ -80,10 +80,6 @@
 <!-- Hero Section -->
 <section style="background:var(--bg-soft);border-bottom:1px solid var(--line);">
     <div class="mission-hero-section">
-        <div class="astryx-pill" style="margin-bottom:14px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;display:inline-flex;align-items:center;gap:8px;">
-            <span style="background:#0a6c3a;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;">OUR CORE MISSION</span>
-            <span style="font-size:12px;font-weight:600;color:var(--ink-2);">Zero Revenue Leakage &bull; Zero Operational Chaos</span>
-        </div>
         <h1>The Hospitality Operator's <span class="accent">Zero-Leakage Manifesto.</span></h1>
         <p class="lede">We believe no hotelier or restaurant owner in India should ever lose hard-earned profit to unbilled dining slips, delayed check-ins, or disconnected software tools. Here are the core commitments that guide our engineering every single day.</p>
         
@@ -98,7 +94,6 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-pill" style="margin-bottom:12px;background:#f0fdf4;color:#166534;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;display:inline-block;">UNCOMPROMISING PRINCIPLES</span>
             <h2>Four Engineering Commitments To Every Hotel &amp; Restaurant Partner</h2>
             <p>Every line of code we ship is tested against these core operational standards.</p>
         </div>

@@ -4,10 +4,6 @@
     <div class="auth-card" style="width: 100%; max-width: 520px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 36px 32px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);">
         
         <div style="text-align: center; margin-bottom: 24px;">
-            <div class="astryx-pill mb-3" style="display: inline-flex; align-items: center; background: #fff7ed; border: 1px solid #ffedd5; border-radius: 999px; padding: 4px 12px; margin-bottom: 14px;">
-                <span class="pill-badge" style="background:#ea580c;color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;">PARTNER NETWORK</span>
-                <span class="pill-text" style="font-size:11.5px;font-weight:600;color:#9a3412;margin-left:6px;">Up to 30% Recurring SaaS Commission</span>
-            </div>
             <h1 style="font-size: 1.65rem; font-weight: 800; color: #0f172a; margin: 0 0 6px;">Join as a Certified Reseller</h1>
             <p class="auth-sub" style="font-size: 0.88rem; color: #64748b; margin: 0 0 12px;">Refer hotels, restaurants, bars, and resorts across India and earn recurring monthly payouts.</p>
             <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: #475569; font-weight: 600;">
