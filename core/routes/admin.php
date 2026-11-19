@@ -356,14 +356,14 @@ Route::middleware('admin')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('detail/{id}', 'detail')->name('detail');
         Route::post('reply/{id}', 'reply')->name('reply');
-        Route::post('delete/{id}', 'delete')->name('delete');
+        Route::match(['get', 'post'], 'delete/{id}', 'delete')->name('delete');
     });
 
     Route::controller('DemoRequestController')->prefix('demo-requests')->name('demo.requests.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('detail/{id}', 'detail')->name('detail');
         Route::post('reply/{id}', 'reply')->name('reply');
-        Route::post('delete/{id}', 'delete')->name('delete');
+        Route::match(['get', 'post'], 'delete/{id}', 'delete')->name('delete');
     });
 
     Route::controller('BlogController')->prefix('blog')->name('blog.')->group(function () {

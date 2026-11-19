@@ -50,7 +50,11 @@ class ContactSubmissionController extends Controller
 
     public function detail($id)
     {
-        $submission = ContactSubmission::findOrFail($id);
+        $submission = ContactSubmission::find($id);
+        if (!$submission) {
+            $notify[] = ['error', 'Contact submission #' . $id . ' was not found or has already been deleted.'];
+            return redirect()->route('admin.contact.submissions.index')->withNotify($notify);
+        }
         
         // Auto mark as read if it was unread
         if ($submission->status == 0) {
@@ -116,7 +120,11 @@ class ContactSubmissionController extends Controller
 
     public function delete($id)
     {
-        $submission = ContactSubmission::findOrFail($id);
+        $submission = ContactSubmission::find($id);
+        if (!$submission) {
+            $notify[] = ['info', 'This contact submission was already deleted or does not exist.'];
+            return redirect()->route('admin.contact.submissions.index')->withNotify($notify);
+        }
         $submission->delete();
 
         $notify[] = ['success', 'Contact submission deleted successfully'];

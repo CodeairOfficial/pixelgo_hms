@@ -51,7 +51,11 @@ class DemoRequestController extends Controller
 
     public function detail($id)
     {
-        $request = DemoRequest::findOrFail($id);
+        $request = DemoRequest::find($id);
+        if (!$request) {
+            $notify[] = ['error', 'Demo request #' . $id . ' was not found or has already been deleted.'];
+            return redirect()->route('admin.demo.requests.index')->withNotify($notify);
+        }
 
         // Auto mark as read if it was unread
         if ($request->status == 0) {
@@ -86,7 +90,11 @@ class DemoRequestController extends Controller
 
     public function delete($id)
     {
-        $demo = DemoRequest::findOrFail($id);
+        $demo = DemoRequest::find($id);
+        if (!$demo) {
+            $notify[] = ['info', 'This demo request was already deleted or does not exist.'];
+            return redirect()->route('admin.demo.requests.index')->withNotify($notify);
+        }
         $demo->delete();
 
         $notify[] = ['success', 'Demo request deleted successfully'];
