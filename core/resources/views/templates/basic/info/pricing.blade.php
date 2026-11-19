@@ -102,34 +102,74 @@
             </div>
         </div>
 
-        <!-- FAQ Section -->
+        <!-- FAQ Accordion Section -->
         <div class="pricing-faq mt-5 pt-4">
-            <h3 class="text-center fw-bold mb-4">Frequently Asked Questions</h3>
-            <div class="row g-3 justify-content-center">
-                <div class="col-md-5">
-                    <div class="faq-item">
-                        <h6>Are there any per-booking commissions?</h6>
-                        <p class="text-muted small mb-0">No. PixelGo charges 0% commission on your direct website, phone, and walk-in reservations. You keep 100% of your guest revenues.</p>
+            <div class="text-center mb-4">
+                <span class="astryx-chip chip-primary mb-2">HOTELIER COMMON QUESTIONS</span>
+                <h3 class="fw-bold mb-2">Frequently Asked Questions</h3>
+                <p class="text-muted small">Everything you need to know about pricing, billing, GST, and hardware compatibility.</p>
+            </div>
+
+            <div class="astryx-accordion-group mx-auto" style="max-width: 780px;">
+                <details class="astryx-accordion-item" open>
+                    <summary class="astryx-accordion-header">
+                        <span>Are there any per-booking commissions or hidden fees?</span>
+                        <i class="las la-angle-down accordion-arrow"></i>
+                    </summary>
+                    <div class="astryx-accordion-content">
+                        <p class="mb-0">No. PixelGo charges <strong>0% commission</strong> on your direct website, front-desk walk-in, and phone reservations. You keep 100% of your guest revenues without any transaction deductions.</p>
                     </div>
-                </div>
-                <div class="col-md-5">
-                    <div class="faq-item">
-                        <h6>Can I connect our OTAs like MakeMyTrip and Booking.com?</h6>
-                        <p class="text-muted small mb-0">Yes. PixelGo's 2-way channel manager syncs real-time inventory and pricing across OTAs, automatically blocking booked dates to prevent double-bookings.</p>
+                </details>
+
+                <details class="astryx-accordion-item">
+                    <summary class="astryx-accordion-header">
+                        <span>Can I connect our OTAs like MakeMyTrip, Goibibo, and Booking.com?</span>
+                        <i class="las la-angle-down accordion-arrow"></i>
+                    </summary>
+                    <div class="astryx-accordion-content">
+                        <p class="mb-0">Yes. PixelGo's 2-way channel manager connects directly via API with major OTAs. Inventory, room availability, and rate changes sync in real-time, automatically blocking booked dates to prevent costly double-bookings.</p>
                     </div>
-                </div>
-                <div class="col-md-5">
-                    <div class="faq-item">
-                        <h6>Does PixelGo calculate Indian GST automatically?</h6>
-                        <p class="text-muted small mb-0">Yes. It applies standard SAC 9963 tiered GST rules (12% or 18% based on declared room tariffs) and splits CGST and SGST on guest tax invoices.</p>
+                </details>
+
+                <details class="astryx-accordion-item">
+                    <summary class="astryx-accordion-header">
+                        <span>How does GST calculation work for room tariffs across Indian tax slabs?</span>
+                        <i class="las la-angle-down accordion-arrow"></i>
+                    </summary>
+                    <div class="astryx-accordion-content">
+                        <p class="mb-0">PixelGo automatically applies statutory SAC 9963 GST tax rules based on declared room tariffs (12% or 18%). Invoices split CGST and SGST cleanly and format B2B guest GSTINs for seamless input tax credit filing.</p>
                     </div>
-                </div>
-                <div class="col-md-5">
-                    <div class="faq-item">
-                        <h6>Will my receipt printers work?</h6>
-                        <p class="text-muted small mb-0">PixelGo includes direct ESC/POS hardware drivers supporting standard 58mm and 80mm USB/Network thermal printers for KOTs and guest receipts.</p>
+                </details>
+
+                <details class="astryx-accordion-item">
+                    <summary class="astryx-accordion-header">
+                        <span>Will my existing thermal receipt and KOT printers work?</span>
+                        <i class="las la-angle-down accordion-arrow"></i>
+                    </summary>
+                    <div class="astryx-accordion-content">
+                        <p class="mb-0">Yes. PixelGo includes built-in ESC/POS drivers supporting all standard 58mm and 80mm USB, Ethernet, and Bluetooth thermal printers for kitchen KOT orders and front-desk guest receipts.</p>
                     </div>
-                </div>
+                </details>
+
+                <details class="astryx-accordion-item">
+                    <summary class="astryx-accordion-header">
+                        <span>How does the Seasonal Closure Pause feature work?</span>
+                        <i class="las la-angle-down accordion-arrow"></i>
+                    </summary>
+                    <div class="astryx-accordion-content">
+                        <p class="mb-0">If your property operates seasonally (e.g., hill station or beach resort) or closes for maintenance, simply toggle the Pause feature in your Owner Hub. Your recurring subscription pauses immediately, you pay zero fees while closed, and resume whenever you are ready to reopen.</p>
+                    </div>
+                </details>
+
+                <details class="astryx-accordion-item">
+                    <summary class="astryx-accordion-header">
+                        <span>Can I migrate my existing room and guest data from Excel or another PMS?</span>
+                        <i class="las la-angle-down accordion-arrow"></i>
+                    </summary>
+                    <div class="astryx-accordion-content">
+                        <p class="mb-0">Yes. Our onboarding wizard supports one-click Excel/CSV import for room inventory, room types, pricing tariffs, and historical guest records. Our support team can also assist with automated migration.</p>
+                    </div>
+                </details>
             </div>
         </div>
     </div>
@@ -268,16 +308,55 @@
     border-radius: 6px;
     color: #334155;
 }
-.faq-item {
+
+/* Astryx Accordion Tokens & Animation */
+.astryx-accordion-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.astryx-accordion-item {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 8px;
-    padding: 16px;
+    overflow: hidden;
+    transition: all 0.2s ease;
 }
-.faq-item h6 {
+.astryx-accordion-item[open] {
+    border-color: #0284c7;
+    box-shadow: 0 4px 6px -1px rgba(2, 132, 199, 0.08);
+}
+.astryx-accordion-header {
+    padding: 16px 20px;
+    font-size: 0.95rem;
     font-weight: 700;
     color: #0f172a;
-    margin-bottom: 6px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    list-style: none;
+    user-select: none;
+}
+.astryx-accordion-header::-webkit-details-marker {
+    display: none;
+}
+.accordion-arrow {
+    font-size: 1.1rem;
+    color: #64748b;
+    transition: transform 0.25s ease;
+}
+.astryx-accordion-item[open] .accordion-arrow {
+    transform: rotate(180deg);
+    color: #0284c7;
+}
+.astryx-accordion-content {
+    padding: 0 20px 18px 20px;
+    font-size: 0.88rem;
+    color: #475569;
+    line-height: 1.6;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 14px;
 }
 </style>
 @endsection
