@@ -5551,8 +5551,36 @@ th.w-85 {
 /* media css edn */
 
 /* sidebar css start */
+:root {
+    --sidebar-w: 265px;
+}
+
+@media (min-width: 1200px) {
+    :root {
+        --sidebar-w: 285px;
+    }
+}
+
+@media (min-width: 1400px) {
+    :root {
+        --sidebar-w: 305px;
+    }
+}
+
+@media (min-width: 1680px) {
+    :root {
+        --sidebar-w: 330px;
+    }
+}
+
+@media (min-width: 2000px) {
+    :root {
+        --sidebar-w: 360px;
+    }
+}
+
 .sidebar {
-    width: 250px;
+    width: var(--sidebar-w, 265px);
     background: #ffffff;
     border-right: 1px solid #66666675;
     position: fixed;
@@ -5566,8 +5594,11 @@ th.w-85 {
 }
 
 @media (max-width: 991px) {
+    :root {
+        --sidebar-w: 285px;
+    }
     .sidebar {
-        left: -285px;
+        left: calc(-1 * var(--sidebar-w, 285px) - 20px);
     }
 }
 
@@ -6033,13 +6064,13 @@ th.w-85 {
     position: relative;
     background: #ffffff;
     padding: 15px 30px;
-    margin-left: 250px;
+    margin-left: var(--sidebar-w, 265px);
     border-bottom: 1px solid #dee4ec;
     display: -ms-flexbox;
     display: flex;
     -ms-flex-wrap: wrap;
     flex-wrap: wrap;
-    transition: all 0.5s cubic-bezier(0.4, -0.25, 0.25, 1.1);
+    transition: all 0.3s;
 }
 
 @media (max-width: 991px) {
@@ -6815,9 +6846,9 @@ th.w-85 {
 /* navbar-wrapper css end */
 /* body-wrapper css start */
 .body-wrapper {
-    margin-left: 250px;
+    margin-left: var(--sidebar-w, 265px);
     padding: 30px;
-    transition: all 0.5s cubic-bezier(0.4, -0.25, 0.25, 1.1);
+    transition: all 0.3s;
 }
 
 @media (max-width: 575px) {
