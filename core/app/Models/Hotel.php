@@ -36,6 +36,41 @@ class Hotel extends Model
         return $this->belongsTo(Location::class);
     }
 
+    protected static function booted()
+    {
+        static::saved(function ($hotel) {
+            try {
+                $setting = $hotel->setting;
+                $cityName = $hotel->city?->name ?? ($setting?->city_id ? City::find($setting->city_id)?->name : null);
+                $outletName = $setting?->name ?: $hotel->name;
+
+                $outlet = BusinessOutlet::firstOrNew([
+                    'hotel_id' => $hotel->id,
+                ]);
+
+                if (!$outlet->exists) {
+                    $outlet->owner_id = $hotel->owner_id;
+                    $outlet->property_id = $hotel->id;
+                    $outlet->module = $hotel->business_type ?: 'hotel';
+                    $outlet->is_default = $hotel->is_default ?? 1;
+                }
+
+                $outlet->name = $outletName;
+                if (!$outlet->slug) {
+                    $outlet->slug = \Illuminate\Support\Str::slug($outletName . '-' . $hotel->id) ?: ('outlet-' . $hotel->id);
+                }
+                $outlet->business_name = $outletName;
+                if ($cityName) $outlet->city = $cityName;
+                if ($setting?->hotel_address) $outlet->address = $setting->hotel_address;
+                if ($setting?->image) $outlet->logo = $setting->image;
+                $outlet->is_active = $hotel->status == 1 ? 1 : 0;
+                $outlet->save();
+            } catch (\Throwable $e) {
+                \Log::warning('Auto sync outlet for hotel failed: ' . $e->getMessage());
+            }
+        });
+    }
+
     /**
      * All outlets/branches belonging to this property.
      */

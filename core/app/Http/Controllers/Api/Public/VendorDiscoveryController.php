@@ -43,6 +43,7 @@ class VendorDiscoveryController extends Controller
     {
         $cities = BusinessOutlet::where('is_active', true)
             ->whereNotNull('city')
+            ->where('city', '!=', '')
             // S4-10: average outlet coordinates per city so the guest
             // app can match "use current location" to the nearest city.
             ->select('city', 'state', 'country', DB::raw('COUNT(*) as vendor_count'), DB::raw('AVG(latitude) as latitude'), DB::raw('AVG(longitude) as longitude'))
@@ -61,6 +62,29 @@ class VendorDiscoveryController extends Controller
                     'longitude' => $item->longitude !== null ? (float) $item->longitude : null,
                 ];
             });
+
+        $existingCityNames = $cities->pluck('city')->map(fn($c) => strtolower($c))->toArray();
+        $dbHotelsByCity = \App\Models\HotelSetting::whereNotNull('city_id')
+            ->whereHas('city')
+            ->with('city')
+            ->get()
+            ->groupBy(fn($hs) => $hs->city->name);
+
+        foreach ($dbHotelsByCity as $cityName => $settings) {
+            if (!in_array(strtolower($cityName), $existingCityNames)) {
+                $first = $settings->first();
+                $cities->push([
+                    'city' => $cityName,
+                    'state' => '',
+                    'country' => 'India',
+                    'label' => $cityName . ', India',
+                    'vendor_count' => count($settings),
+                    'latitude' => $first->latitude ? (float) $first->latitude : null,
+                    'longitude' => $first->longitude ? (float) $first->longitude : null,
+                ]);
+                $existingCityNames[] = strtolower($cityName);
+            }
+        }
 
         return response()->json(['status' => 'success', 'data' => $cities]);
     }
@@ -101,6 +125,28 @@ class VendorDiscoveryController extends Controller
         $matchedNames = array_map(function ($c) {
             return strtolower($c['city']);
         }, $dbCities);
+
+        // Also query core City model so all active cities in database are found
+        $coreCities = \App\Models\City::active()
+            ->where('name', 'like', "%{$query}%")
+            ->limit(5)
+            ->get();
+        foreach ($coreCities as $cc) {
+            if (!in_array(strtolower($cc->name), $matchedNames)) {
+                $matchedNames[] = strtolower($cc->name);
+                $dbCities[] = [
+                    'city' => $cc->name,
+                    'name' => $cc->name,
+                    'state' => '',
+                    'country' => 'India',
+                    'label' => $cc->name . ', India',
+                    'vendor_count' => 1,
+                    'latitude' => $cc->latitude ? (float) $cc->latitude : null,
+                    'longitude' => $cc->longitude ? (float) $cc->longitude : null,
+                    'is_local' => true,
+                ];
+            }
+        }
 
         // 2. Query Google Places Autocomplete API if google_maps_api_key is configured
         $apiKey = gs('google_maps_api_key');
@@ -390,7 +436,10 @@ class VendorDiscoveryController extends Controller
 
         $query = VendorWebsite::query()
             ->where('is_active', true)
-            ->where('is_domain_verified', true)
+            ->where(function ($q) {
+                $q->where('is_domain_verified', true)
+                  ->orWhere('domain_type', 'subdomain');
+            })
             ->with([
                 'owner' => function ($q) {
                     $q->select('id', 'firstname', 'lastname', 'username', 'email');
@@ -400,11 +449,22 @@ class VendorDiscoveryController extends Controller
             ]);
 
         if ($request->city) {
-            $cityOwnerIds = BusinessOutlet::where('city', $request->city)
-                ->where('is_active', true)
-                ->pluck('owner_id')
-                ->unique();
+            $cityTrimmed = trim($request->city);
+            $outletOwnerIds = BusinessOutlet::where(function ($q) use ($cityTrimmed) {
+                $q->where('city', 'like', "%{$cityTrimmed}%")
+                  ->orWhere('state', 'like', "%{$cityTrimmed}%")
+                  ->orWhere('address', 'like', "%{$cityTrimmed}%");
+            })->where('is_active', true)->pluck('owner_id');
 
+            $hotelOwnerIds = \App\Models\HotelSetting::where(function ($q) use ($cityTrimmed) {
+                $q->where('hotel_address', 'like', "%{$cityTrimmed}%")
+                  ->orWhere('name', 'like', "%{$cityTrimmed}%")
+                  ->orWhereHas('city', function ($cq) use ($cityTrimmed) {
+                      $cq->where('name', 'like', "%{$cityTrimmed}%");
+                  });
+            })->pluck('owner_id');
+
+            $cityOwnerIds = $outletOwnerIds->concat($hotelOwnerIds)->unique()->filter();
             $query->whereIn('owner_id', $cityOwnerIds);
         }
 
@@ -591,49 +651,60 @@ class VendorDiscoveryController extends Controller
     public function outletDetail(Request $request, $id)
     {
         $outlet = BusinessOutlet::findOrFail($id);
+        $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : ($outlet->property_id ? Hotel::find($outlet->property_id) : null);
+        $hotelSetting = $hotel?->setting;
+
+        $logoUrl = null;
+        if ($outlet->logo) {
+            if (str_starts_with($outlet->logo, 'http')) {
+                $logoUrl = $outlet->logo;
+            } elseif (file_exists(public_path('assets/images/hotel/image/' . $outlet->logo))) {
+                $logoUrl = asset('assets/images/hotel/image/' . $outlet->logo);
+            } elseif (file_exists(public_path('storage/' . $outlet->logo))) {
+                $logoUrl = asset('storage/' . $outlet->logo);
+            } else {
+                $logoUrl = asset('assets/images/hotel/image/' . $outlet->logo);
+            }
+        }
+        if (!$logoUrl && $hotelSetting?->image) {
+            $logoUrl = $hotelSetting->image_url ?: asset('assets/images/hotel/image/' . $hotelSetting->image);
+        }
 
         $data = [
             'id' => $outlet->id,
             'owner_id' => $outlet->owner_id,
             'module' => $outlet->module,
-            'name' => $outlet->display_name,
-            'business_name' => $outlet->business_name,
-            'address' => $outlet->full_address,
-            'city' => $outlet->city,
+            'name' => $hotelSetting?->name ?: ($outlet->business_name ?: ($hotel?->name ?: $outlet->display_name)),
+            'business_name' => $hotelSetting?->name ?: ($outlet->business_name ?: $outlet->name),
+            'address' => $outlet->address ?: ($hotelSetting?->hotel_address ?? $outlet->full_address),
+            'city' => $outlet->city ?: ($hotel?->city?->name ?? ($hotelSetting?->city_id ? \App\Models\City::find($hotelSetting->city_id)?->name : '')),
             'state' => $outlet->state,
             'country' => $outlet->country,
-            'phone' => $outlet->phone,
-            'email' => $outlet->email,
+            'phone' => $outlet->phone ?: ($hotelSetting?->owner?->mobile ?? ''),
+            'email' => $outlet->email ?: ($hotelSetting?->owner?->email ?? ''),
             'website' => $outlet->website,
-            'logo' => $outlet->logo ? asset('storage/' . $outlet->logo) : null,
-            'description' => $outlet->description,
-            // Group 1 (E05/P-19): gst_number and the raw settings blob were
-            // removed from this public response. They are not listing data.
+            'logo' => $logoUrl,
+            'description' => $outlet->description ?: ($hotelSetting?->description ?? ''),
         ];
 
         // Add module-specific data
         if ($outlet->module === 'hotel' || $outlet->module === 'resort') {
-            // Group 5: the hotel link is business_outlets.hotel_id (hotels
-            // has no outlet_id column; the old query threw on every call).
-            $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
-
             if ($hotel) {
                 $data['hotel_id'] = $hotel->id;
-                $data['hotel_name'] = $hotel->name;
-                $data['setting'] = $hotel->setting ? [
-                    'checkin_time' => $hotel->setting->checkin_time,
-                    'checkout_time' => $hotel->setting->checkout_time,
-                    'address' => $hotel->setting->hotel_address,
+                $data['hotel_name'] = $hotelSetting?->name ?: $hotel->name;
+                $data['setting'] = $hotelSetting ? [
+                    'checkin_time' => $hotelSetting->checkin_time,
+                    'checkout_time' => $hotelSetting->checkout_time,
+                    'address' => $hotelSetting->hotel_address,
                 ] : null;
 
-                // Group 5 (FA-020): rooms_available is real now. With
-                // check_in/check_out it counts rooms free for those nights
-                // (BookedRoom rows are one per night, check-in..check-out-1);
-                // without dates it is the active room count. The old code
-                // returned total_room, a column that does not exist.
                 [$checkIn, $rangeEnd] = $this->availabilityRange($request);
 
-                $data['room_types'] = RoomType::where('hotel_id', $hotel->id)
+                $data['room_types'] = RoomType::where(function ($q) use ($hotel, $outlet) {
+                        $q->where('hotel_id', $hotel->id)
+                          ->orWhere('outlet_id', $outlet->id)
+                          ->orWhere('owner_id', $hotel->owner_id);
+                    })
                     ->where('status', 1)
                     ->withCount(['rooms as total_rooms' => function ($q) {
                         $q->active();
@@ -691,9 +762,7 @@ class VendorDiscoveryController extends Controller
     public function outletRooms(Request $request, $outletId)
     {
         $outlet = BusinessOutlet::findOrFail($outletId);
-        // Group 5: the hotel link is business_outlets.hotel_id (hotels has
-        // no outlet_id column; the old query threw on every call).
-        $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : null;
+        $hotel = $outlet->hotel_id ? Hotel::find($outlet->hotel_id) : ($outlet->property_id ? Hotel::find($outlet->property_id) : null);
 
         if (!$hotel) {
             return response()->json(['status' => 'error', 'message' => 'No hotel found for this outlet'], 404);
@@ -701,18 +770,15 @@ class VendorDiscoveryController extends Controller
 
         [$checkIn, $rangeEnd] = $this->availabilityRange($request);
 
-        // Group 5 (FA-072): room_types has no `fare` column; order by the
-        // real per-night rate, daily_price (RoomType::fare is a PHP
-        // accessor, not a column).
-        $rooms = RoomType::where('hotel_id', $hotel->id)
+        $rooms = RoomType::where(function ($q) use ($hotel, $outlet) {
+                $q->where('hotel_id', $hotel->id)
+                  ->orWhere('outlet_id', $outlet->id)
+                  ->orWhere('owner_id', $hotel->owner_id);
+            })
             ->where('status', 1)
             ->when($request->adults, function ($q, $v) {
                 $q->where('total_adult', '>=', (int) $v);
             })
-            // Group 5: RoomType has no `bedType` relation (the old
-            // with(['images', 'amenities', 'bedType']) threw on every
-            // call once the fare ordering stopped throwing first). Bed
-            // names live in the `beds` JSON column, e.g. ["King Size Bed"].
             ->with(['images', 'amenities'])
             ->withCount(['rooms as total_rooms' => function ($q) {
                 $q->active();
@@ -731,10 +797,13 @@ class VendorDiscoveryController extends Controller
                     'description' => $room->description,
                     'is_featured' => $room->is_featured,
                     'amenities' => $room->amenities->map(function ($a) {
-                        return ['id' => $a->id, 'name' => $a->name];
+                        return ['id' => $a->id, 'name' => $a->name ?: ($a->title ?? '')];
                     }),
                     'images' => $room->images->map(function ($img) {
-                        return ['id' => $img->id, 'url' => $img->image ? asset('storage/' . $img->image) : null];
+                        return [
+                            'id' => $img->id,
+                            'url' => $img->image ? getImage(getFilePath('roomTypeImage') . '/' . $img->image) : null,
+                        ];
                     }),
                     'bed_type' => is_array($room->beds) && $room->beds ? $room->beds[0] : null,
                 ];
@@ -744,7 +813,7 @@ class VendorDiscoveryController extends Controller
             'status' => 'success',
             'data' => [
                 'hotel_id' => $hotel->id,
-                'hotel_name' => $hotel->name,
+                'hotel_name' => $hotel->setting?->name ?: $hotel->name,
                 'rooms' => $rooms,
             ],
         ]);

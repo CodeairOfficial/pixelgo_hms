@@ -76,7 +76,8 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
 
   Future<void> _executeSearch() async {
     final provider = context.read<DiscoveryProvider>();
-    if (provider.selectedCity.isEmpty) return;
+    final queryText = _searchCtrl.text.trim();
+    if (provider.selectedCity.isEmpty && queryText.isEmpty) return;
 
     final inStr = _checkIn != null ? _dateFmt.format(_checkIn!) : null;
     final outStr = _checkOut != null ? _dateFmt.format(_checkOut!) : null;
@@ -91,7 +92,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
     // S4-17: the typed query is sent to the server (search param) —
     // the box was decorative before, the text never left the screen.
     await provider.searchMarketplace(
-      city: provider.selectedCity,
+      city: provider.selectedCity.isNotEmpty ? provider.selectedCity : null,
       query: _searchCtrl.text,
       vertical: _selectedVertical.isEmpty ? null : _selectedVertical,
       checkIn: inStr,
@@ -232,42 +233,44 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
           ),
         ],
       ),
-      body: provider.selectedCity.isEmpty
-          ? _buildNoCity()
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildSearchBar(),
-                if (_searchCtrl.text.trim().isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                    child: InputChip(
-                      label: Text('Searching for "${_searchCtrl.text.trim()}"'),
-                      onDeleted: () {
-                        _searchCtrl.clear();
-                        _executeSearch();
-                      },
-                    ),
-                  ),
-                _buildFilterBar(),
-                _buildVerticalChips(),
-                // A6: honest offline banner when showing cached results.
-                if (provider.showingCachedResults)
-                  OfflineBanner(savedAt: provider.cachedResultsSavedAt),
-                if (provider.isSearchingMarketplace)
-                  const LinearProgressIndicator(
-                    color: MistralColors.steel950,
-                    backgroundColor: MistralColors.bgSoft,
-                  ),
-                Expanded(
-                  child: provider.marketplaceError != null
-                      ? _buildError(provider.marketplaceError!)
-                      : results.isEmpty && !provider.isSearchingMarketplace
-                          ? _buildEmpty(provider)
-                          : _buildResultsList(results),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSearchBar(),
+          if (provider.selectedCity.isEmpty && _searchCtrl.text.trim().isEmpty)
+            Expanded(child: _buildNoCity())
+          else ...[
+            if (_searchCtrl.text.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: InputChip(
+                  label: Text('Searching for "${_searchCtrl.text.trim()}"'),
+                  onDeleted: () {
+                    _searchCtrl.clear();
+                    _executeSearch();
+                  },
                 ),
-              ],
+              ),
+            _buildFilterBar(),
+            _buildVerticalChips(),
+            // A6: honest offline banner when showing cached results.
+            if (provider.showingCachedResults)
+              OfflineBanner(savedAt: provider.cachedResultsSavedAt),
+            if (provider.isSearchingMarketplace)
+              const LinearProgressIndicator(
+                color: MistralColors.steel950,
+                backgroundColor: MistralColors.bgSoft,
+              ),
+            Expanded(
+              child: provider.marketplaceError != null
+                  ? _buildError(provider.marketplaceError!)
+                  : results.isEmpty && !provider.isSearchingMarketplace
+                      ? _buildEmpty(provider)
+                      : _buildResultsList(results),
             ),
+          ],
+        ],
+      ),
     );
   }
 

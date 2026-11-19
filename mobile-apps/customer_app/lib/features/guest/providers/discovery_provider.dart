@@ -539,7 +539,7 @@ class DiscoveryProvider extends ChangeNotifier {
     int page = 1,
   }) async {
     final searchCity = (city != null && city.isNotEmpty) ? city : _selectedCity;
-    if (searchCity.isEmpty) {
+    if (searchCity.isEmpty && (query == null || query.trim().isEmpty)) {
       _marketplaceResults = [];
       _isSearchingMarketplace = false;
       notifyListeners();
@@ -554,9 +554,11 @@ class DiscoveryProvider extends ChangeNotifier {
     String cacheKey = '';
     try {
       final qParams = <String, String>{
-        'city': searchCity,
         'page': page.toString(),
       };
+      if (searchCity.isNotEmpty) {
+        qParams['city'] = searchCity;
+      }
       final searchVertical = vertical ?? _activeModule;
       if (searchVertical.isNotEmpty) qParams['vertical'] = searchVertical;
       if (checkIn != null && checkIn.isNotEmpty) qParams['check_in'] = checkIn;

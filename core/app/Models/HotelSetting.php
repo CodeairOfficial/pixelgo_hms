@@ -88,8 +88,26 @@ class HotelSetting extends Model
     protected static function boot()
     {
         parent::boot();
-        static::saved(function () {
+        static::saved(function ($setting) {
             session()->forget('hotelSetting');
+            try {
+                if ($setting->hotel_id) {
+                    $outlet = BusinessOutlet::where('hotel_id', $setting->hotel_id)->first();
+                    if ($outlet) {
+                        if ($setting->name) {
+                            $outlet->name = $setting->name;
+                            $outlet->business_name = $setting->name;
+                        }
+                        if ($setting->hotel_address) $outlet->address = $setting->hotel_address;
+                        if ($setting->image) $outlet->logo = $setting->image;
+                        if ($setting->city_id) {
+                            $city = City::find($setting->city_id);
+                            if ($city) $outlet->city = $city->name;
+                        }
+                        $outlet->save();
+                    }
+                }
+            } catch (\Throwable $e) {}
         });
     }
 }

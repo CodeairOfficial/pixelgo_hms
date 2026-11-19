@@ -51,7 +51,14 @@ class MarketplaceSearchController extends Controller
                 $q->where('city', 'like', "%{$cityTrimmed}%")
                   ->orWhere('state', 'like', "%{$cityTrimmed}%")
                   ->orWhere('address', 'like', "%{$cityTrimmed}%")
-                  ->orWhere('name', 'like', "%{$cityTrimmed}%");
+                  ->orWhere('name', 'like', "%{$cityTrimmed}%")
+                  ->orWhereHas('hotel.city', function ($cq) use ($cityTrimmed) {
+                      $cq->where('name', 'like', "%{$cityTrimmed}%");
+                  })
+                  ->orWhereHas('hotel.setting', function ($sq) use ($cityTrimmed) {
+                      $sq->where('hotel_address', 'like', "%{$cityTrimmed}%")
+                         ->orWhere('name', 'like', "%{$cityTrimmed}%");
+                  });
             });
         }
 
@@ -69,9 +76,16 @@ class MarketplaceSearchController extends Controller
             // Room types for this outlet/hotel
             $roomTypesQuery = RoomType::where('status', 1);
             if ($hotel) {
-                $roomTypesQuery->where('hotel_id', $hotel->id);
+                $roomTypesQuery->where(function ($q) use ($hotel, $outlet) {
+                    $q->where('hotel_id', $hotel->id)
+                      ->orWhere('outlet_id', $outlet->id)
+                      ->orWhere('owner_id', $hotel->owner_id);
+                });
             } else {
-                $roomTypesQuery->where('outlet_id', $outlet->id);
+                $roomTypesQuery->where(function ($q) use ($outlet) {
+                    $q->where('outlet_id', $outlet->id)
+                      ->orWhere('owner_id', $outlet->owner_id);
+                });
             }
 
             if ($guests > 0) {
@@ -135,33 +149,54 @@ class MarketplaceSearchController extends Controller
             $vendorSlug = null;
             $vendorName = null;
             $ownerId = $hotel ? (int) $hotel->owner_id : (int) $outlet->owner_id;
+            $hotelSetting = $hotel?->setting;
+            $displayName = $hotelSetting?->name ?: ($outlet->business_name ?: ($hotel?->name ?: $outlet->name));
+            $branchName = $outlet->name ?: ($hotelSetting?->name ?: $displayName);
+
             if ($ownerId > 0) {
                 if (!isset($vendorSlugs[$ownerId])) {
                     $website = \App\Models\VendorWebsite::where('owner_id', $ownerId)->first(['subdomain']);
                     $vendorSlugs[$ownerId] = $website?->subdomain;
                 }
                 $vendorSlug = $vendorSlugs[$ownerId];
-                $vendorName = $hotel ? $hotel->name : $outlet->name;
+                $vendorName = $displayName;
             }
 
             // Images
-            $logoUrl = $outlet->logo ? (str_starts_with($outlet->logo, 'http') ? $outlet->logo : asset('storage/' . $outlet->logo)) : null;
+            $logoUrl = null;
+            if ($outlet->logo) {
+                if (str_starts_with($outlet->logo, 'http')) {
+                    $logoUrl = $outlet->logo;
+                } elseif (file_exists(public_path('assets/images/hotel/image/' . $outlet->logo))) {
+                    $logoUrl = asset('assets/images/hotel/image/' . $outlet->logo);
+                } elseif (file_exists(public_path('storage/' . $outlet->logo))) {
+                    $logoUrl = asset('storage/' . $outlet->logo);
+                } else {
+                    $logoUrl = asset('assets/images/hotel/image/' . $outlet->logo);
+                }
+            }
+            if (!$logoUrl && $hotelSetting?->image) {
+                $logoUrl = $hotelSetting->image_url ?: asset('assets/images/hotel/image/' . $hotelSetting->image);
+            }
+
+            $displayCity = $outlet->city ?: ($hotel?->city?->name ?? ($hotelSetting?->city_id ? \App\Models\City::find($hotelSetting->city_id)?->name : ''));
+            $displayAddress = $outlet->address ?: ($hotelSetting?->hotel_address ?? '');
 
             $results[] = [
                 'id' => $outlet->id,
                 'hotel_id' => $hotel?->id,
-                'name' => $hotel ? $hotel->name : $outlet->name,
-                'branch_name' => $outlet->name,
+                'name' => $displayName,
+                'branch_name' => $branchName,
                 '_vendor_slug' => $vendorSlug,
                 '_vendor_name' => $vendorName,
                 'module' => $outlet->module,
-                'city' => $outlet->city ?? '',
+                'city' => $displayCity,
                 'state' => $outlet->state ?? '',
-                'address' => $outlet->address ?? '',
+                'address' => $displayAddress,
                 'latitude' => $outlet->latitude,
                 'longitude' => $outlet->longitude,
-                'phone' => $outlet->phone,
-                'email' => $outlet->email,
+                'phone' => $outlet->phone ?: ($hotelSetting?->owner?->mobile ?? ''),
+                'email' => $outlet->email ?: ($hotelSetting?->owner?->email ?? ''),
                 'image' => $logoUrl,
                 'rating' => $ratingData['average'] ?? null,
                 'reviews_count' => $ratingData['count'] ?? 0,
@@ -257,9 +292,16 @@ class MarketplaceSearchController extends Controller
 
         $roomTypesQuery = RoomType::where('status', 1);
         if ($hotel) {
-            $roomTypesQuery->where('hotel_id', $hotel->id);
+            $roomTypesQuery->where(function ($q) use ($hotel, $outlet) {
+                $q->where('hotel_id', $hotel->id)
+                  ->orWhere('outlet_id', $outlet->id)
+                  ->orWhere('owner_id', $hotel->owner_id);
+            });
         } else {
-            $roomTypesQuery->where('outlet_id', $outlet->id);
+            $roomTypesQuery->where(function ($q) use ($outlet) {
+                $q->where('outlet_id', $outlet->id)
+                  ->orWhere('owner_id', $outlet->owner_id);
+            });
         }
 
         $roomTypes = $roomTypesQuery->withCount(['rooms as physical_rooms_count' => function ($q) {

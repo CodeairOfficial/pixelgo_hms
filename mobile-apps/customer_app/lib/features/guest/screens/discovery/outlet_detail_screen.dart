@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/discovery_provider.dart';
+import '../banquet_booking_screen.dart';
+import '../resort_packages_screen.dart';
 
 class OutletDetailScreen extends StatefulWidget {
   final int outletId;
@@ -44,6 +46,16 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
   void didUpdateWidget(OutletDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.outletId != widget.outletId) {
+      setState(() {
+        _rooms = [];
+        _menuCategories = [];
+        _menuItems = [];
+        _diningCart.clear();
+        _reviewsData = null;
+        _roomsError = null;
+        _menuError = null;
+        _reviewsError = null;
+      });
       context.read<DiscoveryProvider>().fetchOutletDetail(widget.outletId);
       _fetchRooms();
       _fetchReviews();
@@ -166,6 +178,9 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     final moduleCode = outlet['module']?.toString() ??
         outlet['module_code']?.toString() ?? '';
     final isHotel = moduleCode == 'hotel' || moduleCode == 'resort';
+    final isDiningOrBar = moduleCode == 'restaurant' || moduleCode == 'bar';
+    final isBanquet = moduleCode == 'banquet';
+    final isResort = moduleCode == 'resort';
 
     return Scaffold(
       body: CustomScrollView(
@@ -299,11 +314,21 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     const Center(child: CircularProgressIndicator()),
                   ],
                   // Phase 5: Dining & Bar Section
-                  if (!isHotel) ...[
+                  if (isDiningOrBar) ...[
                     const SizedBox(height: 20),
                     _buildTableReservationBanner(theme, moduleCode),
                     const SizedBox(height: 24),
                     _buildDiningMenuSection(theme, moduleCode),
+                  ],
+                  // Banquet Section
+                  if (isBanquet) ...[
+                    const SizedBox(height: 20),
+                    _buildBanquetSection(theme, outlet),
+                  ],
+                  // Resort Packages Section
+                  if (isResort) ...[
+                    const SizedBox(height: 20),
+                    _buildResortSection(theme, outlet, name),
                   ],
                   const SizedBox(height: 24),
                   _buildReviewsSection(theme),
@@ -317,6 +342,153 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
       bottomNavigationBar: _diningCart.isNotEmpty
           ? _buildDiningCartBar(theme, moduleCode)
           : null,
+    );
+  }
+
+  Widget _buildBanquetSection(ThemeData theme, Map<String, dynamic> outlet) {
+    final primary = theme.colorScheme.primary;
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: primary.withValues(alpha: 0.2)),
+      ),
+      color: MistralColors.bgSoft,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.celebration, color: primary, size: 26),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Banquet & Event Booking',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Weddings, corporate meets, parties & celebrations',
+                        style: TextStyle(fontSize: 12, color: MistralColors.ink2),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BanquetBookingScreen(venue: outlet),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.event_available, size: 18),
+                label: const Text('Reserve Event / Banquet Date'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResortSection(ThemeData theme, Map<String, dynamic> outlet, String name) {
+    final rawOwnerId = outlet['owner_id'] ?? outlet['user_id'] ?? widget.outletId;
+    final ownerId = rawOwnerId is int ? rawOwnerId : (int.tryParse(rawOwnerId.toString()) ?? widget.outletId);
+
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0x3310B981)),
+      ),
+      color: const Color(0xFFF0FDF4),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFD1FAE5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.holiday_village, color: Color(0xFF059669), size: 26),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Day Outing & Stay Packages',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF065F46)),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'All-inclusive day picnics, adventure & luxury stays',
+                        style: TextStyle(fontSize: 12, color: Color(0xFF047857)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ResortPackagesScreen(
+                        ownerId: ownerId,
+                        resortName: name,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.explore, size: 18),
+                label: const Text('Explore Resort Packages'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF059669),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

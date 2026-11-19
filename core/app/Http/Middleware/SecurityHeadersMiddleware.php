@@ -15,7 +15,28 @@ class SecurityHeadersMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $origin = $request->header('Origin') ?: '*';
+
+        // Preflight OPTIONS for API
+        if ($request->isMethod('OPTIONS') && ($request->is('api/*') || $request->is('api'))) {
+            return response('', 204, [
+                'Access-Control-Allow-Origin' => $origin,
+                'Access-Control-Allow-Methods' => 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+                'Access-Control-Allow-Headers' => $request->header('Access-Control-Request-Headers') ?: '*',
+                'Access-Control-Allow-Credentials' => 'true',
+                'Access-Control-Max-Age' => '86400',
+            ]);
+        }
+
         $response = $next($request);
+
+        // Add CORS for API responses
+        if ($request->is('api/*') || $request->is('api')) {
+            $response->headers->set('Access-Control-Allow-Origin', $origin);
+            $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+            $response->headers->set('Access-Control-Allow-Headers', $request->header('Access-Control-Request-Headers') ?: '*');
+            $response->headers->set('Access-Control-Allow-Credentials', 'true');
+        }
 
         // Add security headers to the response
         $this->addSecurityHeaders($request, $response);

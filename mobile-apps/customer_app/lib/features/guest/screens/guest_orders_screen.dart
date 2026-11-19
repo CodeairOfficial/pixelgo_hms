@@ -133,10 +133,11 @@ class _GuestOrdersScreenState extends State<GuestOrdersScreen> with SingleTicker
 
   Widget _buildGuestPrompt() {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28.0),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
               width: 80,
@@ -150,6 +151,7 @@ class _GuestOrdersScreenState extends State<GuestOrdersScreen> with SingleTicker
             const SizedBox(height: 20),
             const Text(
               'Track Your Food & Dining',
+              textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MistralColors.ink),
             ),
             const SizedBox(height: 8),
@@ -159,35 +161,38 @@ class _GuestOrdersScreenState extends State<GuestOrdersScreen> with SingleTicker
               style: TextStyle(fontSize: 13, color: MistralColors.muted, height: 1.4),
             ),
             const SizedBox(height: 24),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ElevatedButton(
-                    onPressed: () => context.push('/login'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: MistralColors.orange,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
-                      elevation: 0,
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: () => context.push('/login'),
+                      icon: const Icon(Icons.login_rounded, size: 18),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: MistralColors.orange,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                        elevation: 0,
+                      ),
+                      label: const Text('Sign In to Account', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                     ),
-                    child: const Text('Sign In to Account', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () => context.push('/guest/in-stay-order'),
-                    icon: const Icon(Icons.restaurant_menu_rounded, size: 18),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: MistralColors.ink,
-                      side: const BorderSide(color: MistralColors.line),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push('/guest/in-stay-order'),
+                      icon: const Icon(Icons.restaurant_menu_rounded, size: 18),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: MistralColors.ink,
+                        side: const BorderSide(color: MistralColors.line),
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(MistralRadius.control)),
+                      ),
+                      label: const Text('Browse In-Stay Menu', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     ),
-                    label: const Text('Browse In-Stay Menu', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],
