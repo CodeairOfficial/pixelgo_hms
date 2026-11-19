@@ -321,98 +321,122 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-chip chip-primary mb-2">VERIFIED VENUE FEEDBACK</span>
+            <div class="astryx-pill mb-2">
+                <span class="pill-badge bg-pink text-white">VERIFIED VENUE OPERATOR FEEDBACK</span>
+                <span class="pill-text">Rated 4.9/5 Across 220+ Banquet Halls &amp; Lawns</span>
+            </div>
             <h2>Trusted by India's Top Banquet &amp; Convention Lawns</h2>
-            <p>Real convention center owners and wedding hall directors who eliminated double-bookings with PixelGo.</p>
+            <p class="text-muted">Real convention center owners and wedding hall directors who eliminated double-bookings with PixelGo.</p>
         </div>
 
-        <!-- Social Proof Stats Banner -->
-        <div class="social-proof-banner">
-            <div class="proof-stat-item">
-                <span class="proof-num">4.9 / 5</span>
-                <span class="proof-label">Average User Rating</span>
+        <!-- Astryx Proof Ribbon -->
+        <div class="astryx-proof-ribbon">
+            
+            <div class="proof-pillar">
+                <div class="proof-pillar-top">
+                    <span class="proof-value">4.9</span>
+                    <span class="proof-stars"><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i></span>
+                </div>
+                <span class="proof-caption">Average User Rating</span>
             </div>
-            <div class="proof-divider"></div>
-            <div class="proof-stat-item">
-                <span class="proof-num">0</span>
-                <span class="proof-label">Scheduling Conflicts (100% Lock)</span>
+            <div class="proof-sep"></div>
+            <div class="proof-pillar">
+                <span class="proof-value">0</span>
+                <span class="proof-caption">Scheduling Conflicts (100% Lock)</span>
             </div>
-            <div class="proof-divider"></div>
-            <div class="proof-stat-item">
-                <span class="proof-num">₹14 Lakh+</span>
-                <span class="proof-label">Avg Single Event Folio Handled</span>
+            <div class="proof-sep"></div>
+            <div class="proof-pillar">
+                <span class="proof-value">₹14L+</span>
+                <span class="proof-caption">Avg Single Event Folio Handled</span>
             </div>
-            <div class="proof-divider"></div>
-            <div class="proof-stat-item">
-                <span class="proof-num">100%</span>
-                <span class="proof-label">On-Time Advance Collection</span>
+            <div class="proof-sep"></div>
+            <div class="proof-pillar">
+                <span class="proof-value">100%</span>
+                <span class="proof-caption">On-Time Advance Collection</span>
             </div>
+        </div>
+
+        <!-- Interactive Category Filters -->
+        <div class="feedback-filter-bar">
+            <button type="button" class="feedback-filter-btn active" onclick="filterFeedback('all', this)">All Reviews (5.0)</button>
+            <button type="button" class="feedback-filter-btn " onclick="filterFeedback('slots', this)">Hall Slot Locking</button>
+            <button type="button" class="feedback-filter-btn " onclick="filterFeedback('beo', this)">1-Click BEO PDFs</button>
+            <button type="button" class="feedback-filter-btn " onclick="filterFeedback('rooms', this)">Room Blocks Linked</button>
+            
         </div>
 
         <!-- Feedback Cards Grid -->
-        <div class="astryx-feedback-grid mt-4">
-            <!-- Card 1 -->
-            <div class="feedback-card">
+        <div class="astryx-feedback-grid">
+            
+            <!-- Feedback Card -->
+            <div class="feedback-card" data-category="slots">
                 <div class="feedback-card-top">
                     <div class="star-rating-row">
                         <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
                         <span class="rating-val">5.0</span>
                     </div>
-                    <span class="metric-badge badge-green"><i class="las la-shield-alt"></i> Zero Slot Clashes</span>
+                    <span class="feedback-metric-pill pill-success"><i class="las la-shield-alt"></i> Zero Slot Clashes</span>
                 </div>
                 <blockquote class="feedback-quote">
-                    "Double-booking a wedding hall is every venue owner's worst nightmare. In our paper diary days, two managers once booked the same evening slot. With PixelGo's automated slot conflict locking and turnaround buffers, we hosted 142 wedding functions this past season with zero friction."
+                    "Double-booking a wedding hall is every venue owner's worst nightmare. In our paper diary days, two managers once booked the same evening slot. With PixelGo's <strong>automated slot conflict locking and turnaround buffers</strong>, we hosted 142 wedding functions this past season with zero friction."
                 </blockquote>
                 <div class="feedback-author">
-                    <div class="author-avatar bg-pink-soft">MD</div>
+                    <div class="author-avatar bg-avatar-pink">MD</div>
                     <div class="author-info">
                         <strong>Mahendra Deshmukh</strong>
-                        <span>Managing Director &bull; Royal Palm Palace &amp; Lawns, Pune</span>
-                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Banquet Customer &bull; 2 Years Active</span>
+                        <span class="property-sub">Managing Director • Royal Palm Palace &amp; Lawns, Pune</span>
+                        <div class="author-badges-row">
+                            <span class="verified-badge"><i class="las la-check-circle"></i> Verified Banquet Customer • 2 Years</span>
+                            <span class="nps-badge">NPS 10/10</span>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Card 2 -->
-            <div class="feedback-card">
+            <!-- Feedback Card -->
+            <div class="feedback-card" data-category="beo">
                 <div class="feedback-card-top">
                     <div class="star-rating-row">
                         <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
                         <span class="rating-val">5.0</span>
                     </div>
-                    <span class="metric-badge badge-blue"><i class="las la-file-pdf"></i> 1-Click BEOs</span>
+                    <span class="feedback-metric-pill pill-primary"><i class="las la-file-pdf"></i> 1-Click BEOs</span>
                 </div>
                 <blockquote class="feedback-quote">
-                    "Our corporate clients from TCS and Infosys demand detailed BEOs with stage specs, AV setup, and exact per-plate catering menus. We generate professional branded BEO PDFs directly in PixelGo in front of the client in 5 minutes. The speed and professionalism instantly close deals."
+                    "Our corporate clients from TCS and Infosys demand detailed BEOs with stage specs, AV setup, and exact per-plate catering menus. <strong>We generate professional branded BEO PDFs directly in PixelGo in front of the client in 5 minutes</strong>. The speed and professionalism instantly close deals."
                 </blockquote>
                 <div class="feedback-author">
-                    <div class="author-avatar bg-blue-soft">SS</div>
+                    <div class="author-avatar bg-avatar-blue">SS</div>
                     <div class="author-info">
                         <strong>Sanjay Singhania</strong>
-                        <span>Director &bull; Grand Heritage Banquets &amp; Convention, Lucknow</span>
-                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Event Venue Customer</span>
+                        <span class="property-sub">Director • Grand Heritage Banquets &amp; Convention, Lucknow</span>
+                        <div class="author-badges-row">
+                            <span class="verified-badge"><i class="las la-check-circle"></i> Verified Event Venue Customer</span>
+                            <span class="nps-badge">NPS 10/10</span>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Card 3 -->
-            <div class="feedback-card">
+            <!-- Feedback Card -->
+            <div class="feedback-card" data-category="rooms">
                 <div class="feedback-card-top">
                     <div class="star-rating-row">
                         <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
                         <span class="rating-val">5.0</span>
                     </div>
-                    <span class="metric-badge badge-orange"><i class="las la-hotel"></i> Room Blocks Linked</span>
+                    <span class="feedback-metric-pill pill-orange"><i class="las la-hotel"></i> Room Blocks Linked</span>
                 </div>
                 <blockquote class="feedback-quote">
-                    "We run a 35-room boutique hotel with an attached 1,000-capacity wedding lawn. Linking the 35 room blocks to the master banquet folio transformed our billing. The bride's family settled rooms, catering, and decor under a single consolidated GST tax invoice with zero confusion."
+                    "We run a 35-room boutique hotel with an attached 1,000-capacity wedding lawn. <strong>Linking the 35 room blocks to the master banquet folio transformed our billing</strong>. The bride's family settled rooms, catering, and decor under a single consolidated GST tax invoice with zero confusion."
                 </blockquote>
                 <div class="feedback-author">
-                    <div class="author-avatar bg-orange-soft">HK</div>
+                    <div class="author-avatar bg-avatar-orange">HK</div>
                     <div class="author-info">
                         <strong>Harpreet Kaur</strong>
-                        <span>General Manager &bull; The Golden Leaf Convention &amp; Suites, Chandigarh</span>
-                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Hotel &amp; Banquet Customer</span>
+                        <span class="property-sub">General Manager • The Golden Leaf Convention &amp; Suites, Chandigarh</span>
+                        <div class="author-badges-row">
+                            <span class="verified-badge"><i class="las la-check-circle"></i> Verified Hotel &amp; Banquet Customer</span>
+                            <span class="nps-badge">NPS 10/10</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -825,6 +849,253 @@
 .author-info strong { display: block; font-size: 0.92rem; color: #0f172a; }
 .author-info span { display: block; font-size: 0.78rem; color: #64748b; line-height: 1.4; }
 .verified-tag { color: #16a34a !important; font-weight: 600; margin-top: 2px; }
+
+/* ================= ASTRYX ENTERPRISE FEEDBACK & SOCIAL PROOF WIDGET ================= */
+.astryx-proof-ribbon {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin: 28px auto 24px;
+    max-width: 980px;
+    box-shadow: 0 4px 12px -2px rgba(0,0,0,0.04);
+}
+@media (max-width: 768px) {
+    .astryx-proof-ribbon {
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+    }
+    .proof-sep { display: none; }
+}
+.proof-pillar {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.proof-pillar-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.proof-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.proof-stars {
+    color: #f59e0b;
+    font-size: 0.95rem;
+    display: inline-flex;
+    gap: 1px;
+}
+.proof-caption {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.proof-sep {
+    width: 1px;
+    height: 38px;
+    background: #e2e8f0;
+}
+
+/* Interactive Filter Bar */
+.feedback-filter-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+.feedback-filter-btn {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.feedback-filter-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+.feedback-filter-btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+/* Feedback Cards Grid */
+.astryx-feedback-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    width: 100%;
+}
+@media (max-width: 991px) {
+    .astryx-feedback-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.feedback-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03), 0 2px 4px -2px rgba(0,0,0,0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    position: relative;
+    box-sizing: border-box;
+}
+.feedback-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 30px -8px rgba(0,0,0,0.08);
+    border-color: #cbd5e1;
+}
+.feedback-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.star-rating-row {
+    color: #f59e0b;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.rating-val {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-left: 6px;
+}
+.feedback-metric-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    letter-spacing: 0.02em;
+}
+.pill-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+.pill-primary { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.pill-purple { background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
+.pill-orange { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+
+.feedback-quote {
+    font-size: 0.94rem;
+    color: #1e293b;
+    line-height: 1.65;
+    margin: 0 0 24px;
+    font-style: normal;
+    position: relative;
+}
+.feedback-quote strong {
+    color: #0f172a;
+}
+.feedback-author {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 18px;
+}
+.author-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.92rem;
+    flex-shrink: 0;
+}
+.bg-avatar-orange { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
+.bg-avatar-blue { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+.bg-avatar-purple { background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
+.bg-avatar-green { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+.bg-avatar-teal { background: #f0fdfa; color: #0d9488; border: 1px solid #ccfbf1; }
+.bg-avatar-pink { background: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8; }
+
+.author-info {
+    flex: 1;
+    min-width: 0;
+}
+.author-info strong {
+    display: block;
+    font-size: 0.92rem;
+    color: #0f172a;
+    font-weight: 700;
+}
+.author-info .property-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: #64748b;
+    line-height: 1.35;
+    margin-top: 1px;
+}
+.author-badges-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+.verified-badge {
+    font-size: 0.72rem;
+    color: #16a34a;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.nps-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
 </style>
 
+<script>
+function filterFeedback(cat, btn) {
+    document.querySelectorAll('.feedback-filter-btn').forEach(function(b) {
+        b.classList.remove('active');
+    });
+    btn.classList.add('active');
+    
+    document.querySelectorAll('.feedback-card').forEach(function(card) {
+        var cardCat = card.getAttribute('data-category') || 'all';
+        if (cat === 'all' || cardCat.includes(cat)) {
+            card.style.display = 'flex';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+</script>
 @endsection

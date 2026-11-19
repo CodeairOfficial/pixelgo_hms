@@ -329,98 +329,122 @@
 <section class="sec">
     <div class="wrap">
         <div class="sec-head center">
-            <span class="astryx-chip chip-primary mb-2">VERIFIED RESTAURATEUR FEEDBACK</span>
+            <div class="astryx-pill mb-2">
+                <span class="pill-badge bg-green text-white">VERIFIED RESTAURATEUR FEEDBACK</span>
+                <span class="pill-text">Rated 4.9/5 Across 240+ Indian Restaurants</span>
+            </div>
             <h2>Loved by Restaurateurs &amp; Executive Chefs Across India</h2>
-            <p>Real restaurant captains and F&amp;B managers who eliminated lost food tickets with PixelGo.</p>
+            <p class="text-muted">Real operational results from independent restaurants, bars, and hotel dining rooms operating on PixelGo.</p>
         </div>
 
-        <!-- Social Proof Stats Banner -->
-        <div class="social-proof-banner">
-            <div class="proof-stat-item">
-                <span class="proof-num">4.9 / 5</span>
-                <span class="proof-label">Average User Rating</span>
+        <!-- Astryx Proof Ribbon -->
+        <div class="astryx-proof-ribbon">
+            
+            <div class="proof-pillar">
+                <div class="proof-pillar-top">
+                    <span class="proof-value">4.9</span>
+                    <span class="proof-stars"><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i></span>
+                </div>
+                <span class="proof-caption">Average User Rating</span>
             </div>
-            <div class="proof-divider"></div>
-            <div class="proof-stat-item">
-                <span class="proof-num">1.2s</span>
-                <span class="proof-label">Multi-Kitchen KOT Dispatch</span>
+            <div class="proof-sep"></div>
+            <div class="proof-pillar">
+                <span class="proof-value">1.2s</span>
+                <span class="proof-caption">Multi-Station KOT Dispatch</span>
             </div>
-            <div class="proof-divider"></div>
-            <div class="proof-stat-item">
-                <span class="proof-num">₹35,000</span>
-                <span class="proof-label">Avg Monthly Lost Food Recovered</span>
+            <div class="proof-sep"></div>
+            <div class="proof-pillar">
+                <span class="proof-value">₹35,000</span>
+                <span class="proof-caption">Avg Monthly Lost Food Saved</span>
             </div>
-            <div class="proof-divider"></div>
-            <div class="proof-stat-item">
-                <span class="proof-num">+22%</span>
-                <span class="proof-label">Faster Table Turnaround</span>
+            <div class="proof-sep"></div>
+            <div class="proof-pillar">
+                <span class="proof-value">+22%</span>
+                <span class="proof-caption">Faster Table Turnaround</span>
             </div>
+        </div>
+
+        <!-- Interactive Category Filters -->
+        <div class="feedback-filter-bar">
+            <button type="button" class="feedback-filter-btn active" onclick="filterFeedback('all', this)">All Reviews (5.0)</button>
+            <button type="button" class="feedback-filter-btn " onclick="filterFeedback('folio', this)">Room Folio Auto-Posting</button>
+            <button type="button" class="feedback-filter-btn " onclick="filterFeedback('kot', this)">Kitchen KOT Routing</button>
+            <button type="button" class="feedback-filter-btn " onclick="filterFeedback('costing', this)">Recipe Food Costing</button>
+            
         </div>
 
         <!-- Feedback Cards Grid -->
-        <div class="astryx-feedback-grid mt-4">
-            <!-- Card 1 -->
-            <div class="feedback-card">
+        <div class="astryx-feedback-grid">
+            
+            <!-- Feedback Card -->
+            <div class="feedback-card" data-category="folio">
                 <div class="feedback-card-top">
                     <div class="star-rating-row">
                         <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
                         <span class="rating-val">5.0</span>
                     </div>
-                    <span class="metric-badge badge-green"><i class="las la-receipt"></i> Zero Lost Food Slips</span>
+                    <span class="feedback-metric-pill pill-success"><i class="las la-receipt"></i> ₹35,000/mo Saved</span>
                 </div>
                 <blockquote class="feedback-quote">
-                    "We switched from Petpooja six months ago. PixelGo's ability to post restaurant bills directly into hotel room folios has saved us over ₹35,000 every single month in unbilled food. Front desk can never checkout a room without our kitchen bill being paid."
+                    "We switched from Petpooja six months ago. PixelGo’s ability to <strong>post restaurant bills directly into hotel room folios</strong> has saved us over ₹35,000 every single month in unbilled food. Front desk can never checkout a room without our kitchen bill being settled."
                 </blockquote>
                 <div class="feedback-author">
-                    <div class="author-avatar bg-green-soft">HO</div>
+                    <div class="author-avatar bg-avatar-green">HO</div>
                     <div class="author-info">
                         <strong>Hans Ojha</strong>
-                        <span>Owner &bull; HRG Hospitality Group &amp; Spice Kitchen, Raipur</span>
-                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Resto-Hotelier &bull; 14 Months Active</span>
+                        <span class="property-sub">Owner • HRG Hospitality Group &amp; Spice Kitchen, Raipur</span>
+                        <div class="author-badges-row">
+                            <span class="verified-badge"><i class="las la-check-circle"></i> Verified Resto-Hotelier • 14 Mos</span>
+                            <span class="nps-badge">NPS 10/10</span>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Card 2 -->
-            <div class="feedback-card">
+            <!-- Feedback Card -->
+            <div class="feedback-card" data-category="kot">
                 <div class="feedback-card-top">
                     <div class="star-rating-row">
                         <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
                         <span class="rating-val">5.0</span>
                     </div>
-                    <span class="metric-badge badge-blue"><i class="las la-print"></i> Multi-Station KOTs</span>
+                    <span class="feedback-metric-pill pill-primary"><i class="las la-print"></i> 1.2s KOT Routing</span>
                 </div>
                 <blockquote class="feedback-quote">
-                    "The multi-station KOT routing is phenomenal. Our tandoor chef only gets bread and kebab tickets, the main kitchen gets curry dockets, and the service bar gets beverage slips. Zero confusion during peak 9:00 PM Saturday rushes."
+                    "The multi-station KOT routing is phenomenal. Our tandoor chef only gets bread and kebab tickets, the main kitchen gets curry dockets, and the service bar gets drink slips. <strong>Zero confusion during peak 9:00 PM Saturday rushes</strong> with 120 covers."
                 </blockquote>
                 <div class="feedback-author">
-                    <div class="author-avatar bg-blue-soft">VJ</div>
+                    <div class="author-avatar bg-avatar-blue">VJ</div>
                     <div class="author-info">
                         <strong>Chef Vikram Joshi</strong>
-                        <span>Executive Chef &bull; Royal Heritage Fine Dine, Jaipur</span>
-                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified Executive Chef &bull; 120 Covers</span>
+                        <span class="property-sub">Executive Chef • Royal Heritage Fine Dine, Jaipur</span>
+                        <div class="author-badges-row">
+                            <span class="verified-badge"><i class="las la-check-circle"></i> Verified Executive Chef • 120 Covers</span>
+                            <span class="nps-badge">NPS 10/10</span>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <!-- Card 3 -->
-            <div class="feedback-card">
+            <!-- Feedback Card -->
+            <div class="feedback-card" data-category="costing">
                 <div class="feedback-card-top">
                     <div class="star-rating-row">
                         <i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i><i class="las la-star"></i>
                         <span class="rating-val">5.0</span>
                     </div>
-                    <span class="metric-badge badge-orange"><i class="las la-chart-pie"></i> -18% Food Shrinkage</span>
+                    <span class="feedback-metric-pill pill-orange"><i class="las la-chart-pie"></i> -18% Food Shrinkage</span>
                 </div>
                 <blockquote class="feedback-quote">
-                    "Recipe-level ingredient decrementing was a massive upgrade for our kitchen. When a portion of Butter Chicken is ordered, 250g of chicken and 40g of butter deduct from raw inventory. We cut kitchen ingredient shrinkage by 18% in the first 60 days."
+                    "Recipe-level ingredient decrementing was a massive upgrade for our kitchen. When a portion of Butter Chicken is ordered, <strong>250g of chicken and 40g of butter deduct from raw inventory</strong>. We cut raw material shrinkage by 18% in our first 60 days."
                 </blockquote>
                 <div class="feedback-author">
-                    <div class="author-avatar bg-orange-soft">RS</div>
+                    <div class="author-avatar bg-avatar-orange">RS</div>
                     <div class="author-info">
                         <strong>Rajesh Sharma</strong>
-                        <span>General Manager &bull; The Grand Residency &amp; Pavilion Restaurant, Nagpur</span>
-                        <span class="verified-tag"><i class="las la-check-circle"></i> Verified F&amp;B Director</span>
+                        <span class="property-sub">General Manager • The Grand Residency &amp; Pavilion Restaurant, Nagpur</span>
+                        <div class="author-badges-row">
+                            <span class="verified-badge"><i class="las la-check-circle"></i> Verified F&amp;B Director</span>
+                            <span class="nps-badge">NPS 10/10</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -721,6 +745,253 @@
     line-height: 1.6;
     margin: 0;
 }
+
+/* ================= ASTRYX ENTERPRISE FEEDBACK & SOCIAL PROOF WIDGET ================= */
+.astryx-proof-ribbon {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin: 28px auto 24px;
+    max-width: 980px;
+    box-shadow: 0 4px 12px -2px rgba(0,0,0,0.04);
+}
+@media (max-width: 768px) {
+    .astryx-proof-ribbon {
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+    }
+    .proof-sep { display: none; }
+}
+.proof-pillar {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.proof-pillar-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.proof-value {
+    font-size: 1.75rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.proof-stars {
+    color: #f59e0b;
+    font-size: 0.95rem;
+    display: inline-flex;
+    gap: 1px;
+}
+.proof-caption {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.proof-sep {
+    width: 1px;
+    height: 38px;
+    background: #e2e8f0;
+}
+
+/* Interactive Filter Bar */
+.feedback-filter-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+.feedback-filter-btn {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.feedback-filter-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+.feedback-filter-btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+/* Feedback Cards Grid */
+.astryx-feedback-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    width: 100%;
+}
+@media (max-width: 991px) {
+    .astryx-feedback-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.feedback-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03), 0 2px 4px -2px rgba(0,0,0,0.02);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    position: relative;
+    box-sizing: border-box;
+}
+.feedback-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 30px -8px rgba(0,0,0,0.08);
+    border-color: #cbd5e1;
+}
+.feedback-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.star-rating-row {
+    color: #f59e0b;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+.rating-val {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-left: 6px;
+}
+.feedback-metric-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    letter-spacing: 0.02em;
+}
+.pill-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+.pill-primary { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.pill-purple { background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
+.pill-orange { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+
+.feedback-quote {
+    font-size: 0.94rem;
+    color: #1e293b;
+    line-height: 1.65;
+    margin: 0 0 24px;
+    font-style: normal;
+    position: relative;
+}
+.feedback-quote strong {
+    color: #0f172a;
+}
+.feedback-author {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 18px;
+}
+.author-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.92rem;
+    flex-shrink: 0;
+}
+.bg-avatar-orange { background: #fff7ed; color: #ea580c; border: 1px solid #ffedd5; }
+.bg-avatar-blue { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+.bg-avatar-purple { background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff; }
+.bg-avatar-green { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+.bg-avatar-teal { background: #f0fdfa; color: #0d9488; border: 1px solid #ccfbf1; }
+.bg-avatar-pink { background: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8; }
+
+.author-info {
+    flex: 1;
+    min-width: 0;
+}
+.author-info strong {
+    display: block;
+    font-size: 0.92rem;
+    color: #0f172a;
+    font-weight: 700;
+}
+.author-info .property-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: #64748b;
+    line-height: 1.35;
+    margin-top: 1px;
+}
+.author-badges-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+.verified-badge {
+    font-size: 0.72rem;
+    color: #16a34a;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.nps-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
 </style>
 
+<script>
+function filterFeedback(cat, btn) {
+    document.querySelectorAll('.feedback-filter-btn').forEach(function(b) {
+        b.classList.remove('active');
+    });
+    btn.classList.add('active');
+    
+    document.querySelectorAll('.feedback-card').forEach(function(card) {
+        var cardCat = card.getAttribute('data-category') || 'all';
+        if (cat === 'all' || cardCat.includes(cat)) {
+            card.style.display = 'flex';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+</script>
 @endsection
