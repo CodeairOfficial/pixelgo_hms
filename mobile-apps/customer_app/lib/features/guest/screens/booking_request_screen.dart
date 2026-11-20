@@ -82,6 +82,20 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   int _pointsToBurn = 0;
   final _pointsCtrl = TextEditingController();
 
+  List<Map<String, dynamic>> _extraServices = [];
+  final Set<int> _selectedExtraServiceIds = {};
+
+  double get _extraServicesTotal {
+    double sum = 0;
+    for (final svc in _extraServices) {
+      final id = (svc['id'] as num?)?.toInt();
+      if (id != null && _selectedExtraServiceIds.contains(id)) {
+        sum += (svc['cost'] as num?)?.toDouble() ?? 0;
+      }
+    }
+    return sum;
+  }
+
   double get _preDiscountTotal {
     final breakupTotal = (_priceBreakup?['total_amount'] as num?)?.toDouble();
     if (breakupTotal != null) return breakupTotal;
@@ -96,7 +110,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
     return _pointsToBurn * pointValue;
   }
 
-  double get _payableTotal => (_preDiscountTotal - _couponDiscount - _loyaltyValue).clamp(0, double.infinity);
+  double get _payableTotal => (_preDiscountTotal + _extraServicesTotal - _couponDiscount - _loyaltyValue).clamp(0, double.infinity);
 
   @override
   void initState() {
@@ -132,6 +146,14 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final selectedOutlet = context.read<DiscoveryProvider>().selectedOutlet;
+      final svcs = (selectedOutlet?['extra_services'] as List<dynamic>? ??
+          selectedOutlet?['premium_services'] as List<dynamic>? ?? []);
+      if (mounted) {
+        setState(() {
+          _extraServices = svcs.whereType<Map<String, dynamic>>().toList();
+        });
+      }
       _placeInventoryHold();
       final saved = await context.read<DiscoveryProvider>().loadSavedOfferCode();
       if (saved != null && mounted) setState(() => _couponCtrl.text = saved);
@@ -332,6 +354,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
         paymentMethod: 'pay_at_hotel',
         couponCode: _couponApplied && _couponCtrl.text.trim().isNotEmpty ? _couponCtrl.text.trim() : null,
         loyaltyPointsToBurn: _pointsToBurn,
+        extraServices: _selectedExtraServiceIds.toList(),
       );
 
       _countdownTimer?.cancel();
@@ -523,6 +546,9 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
             // S4-18: coupon + loyalty burn, validated by the server.
             _buildOffersCard(),
             const SizedBox(height: 12),
+
+            _buildExtraServicesCard(),
+            if (_extraServices.isNotEmpty) const SizedBox(height: 12),
 
             // Guest Details Card
             _buildGuestFormCard(),
@@ -867,6 +893,59 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
     );
   }
 
+  Widget _buildExtraServicesCard() {
+    if (_extraServices.isEmpty) return const SizedBox.shrink();
+    return Card(
+      elevation: 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: MistralColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.workspace_premium, color: MistralColors.orangeDeep, size: 20),
+                SizedBox(width: 8),
+                Text('Add-on Premium Services', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text('Optional hotel services for your stay:',
+                style: TextStyle(fontSize: 12, color: MistralColors.muted)),
+            const SizedBox(height: 10),
+            ..._extraServices.map((svc) {
+              final id = (svc['id'] as num?)?.toInt() ?? 0;
+              final name = svc['name']?.toString() ?? 'Service';
+              final cost = (svc['cost'] as num?)?.toDouble() ?? 0.0;
+              final isChecked = _selectedExtraServiceIds.contains(id);
+              return CheckboxListTile(
+                value: isChecked,
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                subtitle: Text('₹${cost.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink)),
+                activeColor: MistralColors.orangeDeep,
+                onChanged: (val) {
+                  setState(() {
+                    if (val == true) {
+                      _selectedExtraServiceIds.add(id);
+                    } else {
+                      _selectedExtraServiceIds.remove(id);
+                    }
+                  });
+                },
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPriceBreakdownCard() {
     final base = _priceBreakup?['base_amount'] ?? (widget.fare * _totalRooms * _nights);
     final tax = _priceBreakup?['tax_amount'] ?? 0;
@@ -902,6 +981,16 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 Text('₹$tax', style: const TextStyle(fontWeight: FontWeight.w600)),
               ],
             ),
+            if (_extraServicesTotal > 0) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Premium Add-ons', style: TextStyle(color: MistralColors.orangeDeep, fontWeight: FontWeight.w600)),
+                  Text('₹${_extraServicesTotal.toStringAsFixed(0)}', style: const TextStyle(color: MistralColors.orangeDeep, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ],
             if (_couponApplied && _couponDiscount > 0) ...[
               const SizedBox(height: 6),
               Row(

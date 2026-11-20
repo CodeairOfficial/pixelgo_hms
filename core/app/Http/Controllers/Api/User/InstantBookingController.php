@@ -250,6 +250,8 @@ class InstantBookingController extends Controller
             'payment_method'         => 'nullable|string|in:razorpay,pay_at_hotel,cash',
             'coupon_code'            => 'nullable|string|max:50',
             'loyalty_points_to_burn' => 'nullable|integer|min:0',
+            'extra_services'         => 'nullable|array',
+            'extra_services.*'       => 'integer|exists:extra_services,id',
         ]);
 
         $idem = app(IdempotencyService::class);
@@ -325,7 +327,22 @@ class InstantBookingController extends Controller
             $taxAmount = round($baseAmount * $taxRate / 100, 2);
             $cgst = round($taxAmount / 2, 2);
             $sgst = round($taxAmount - $cgst, 2);
-            $totalAmount = $baseAmount + $taxAmount;
+
+            // Extra / Premium Services calculation
+            $selectedExtraServiceIds = $request->extra_services ?: [];
+            $extraServices = collect();
+            $totalServiceCost = 0.0;
+            if (!empty($selectedExtraServiceIds)) {
+                $ownerId = $hotel?->owner_id ?? $roomType->owner_id;
+                $extraServices = \App\Models\ExtraService::whereIn('id', $selectedExtraServiceIds)
+                    ->where('owner_id', $ownerId)
+                    ->where('status', 1)
+                    ->get();
+                foreach ($extraServices as $svc) {
+                    $totalServiceCost += (float) $svc->cost;
+                }
+            }
+            $totalAmount = $baseAmount + $taxAmount + $totalServiceCost;
 
             // ── A1: coupon + loyalty burn, validated before anything is written ──
             $couponDiscount = 0.0;
@@ -390,6 +407,14 @@ class InstantBookingController extends Controller
                 'tax_amount'   => $taxAmount,
                 'cgst'         => $cgst,
                 'sgst'         => $sgst,
+                'service_cost' => $totalServiceCost,
+                'extra_services' => $extraServices->map(function ($svc) {
+                    return [
+                        'id'   => $svc->id,
+                        'name' => $svc->name,
+                        'cost' => (float) $svc->cost,
+                    ];
+                })->values()->all(),
                 'total_amount' => $totalAmount,
                 'coupon_code'  => $couponCode,
                 'coupon_discount' => $couponDiscount,
@@ -423,6 +448,7 @@ class InstantBookingController extends Controller
             $booking->tax_charge                  = $taxAmount;
             $booking->cgst_amount                 = $cgst;
             $booking->sgst_amount                 = $sgst;
+            $booking->service_cost                = $totalServiceCost;
             $booking->total_discount              = $totalDiscount;
             $booking->coupon_code                 = $couponCode;
             $booking->coupon_discount             = $couponDiscount;
@@ -476,6 +502,22 @@ class InstantBookingController extends Controller
             // Consume hold
             $lockedHold->status = BookingHold::STATUS_CONSUMED;
             $lockedHold->save();
+
+            // Record used extra/premium services
+            foreach ($extraServices as $svc) {
+                $usedSvc = new \App\Models\UsedExtraService();
+                $usedSvc->owner_id = $booking->owner_id;
+                $usedSvc->action_by = $booking->owner_id;
+                $usedSvc->booking_id = $booking->id;
+                $usedSvc->extra_service_id = $svc->id;
+                $usedSvc->room_id = $allocatedRooms->first()?->id ?? 0;
+                $usedSvc->booked_room_id = 0;
+                $usedSvc->qty = 1;
+                $usedSvc->unit_price = $svc->cost;
+                $usedSvc->total_amount = $svc->cost;
+                $usedSvc->service_date = $checkIn->toDateString();
+                $usedSvc->save();
+            }
 
             app(MarketplaceAnalyticsService::class)->record(
                 \App\Models\MarketplaceAnalyticsEvent::EVENT_BOOKING_CREATED,

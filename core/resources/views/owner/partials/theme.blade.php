@@ -122,20 +122,20 @@
         --modal-radius: {{ $currentTheme['modal_radius'] }};
 
         /* Responsive Sidebar Architecture - Generous Width for Counters & Labels */
-        --sidebar-w: 300px;
+        --sidebar-w: 350px;
     }
 
     @media (min-width: 1200px) {
-        :root { --sidebar-w: 320px; }
+        :root { --sidebar-w: 360px; }
     }
     @media (min-width: 1400px) {
-        :root { --sidebar-w: 340px; }
+        :root { --sidebar-w: 380px; }
     }
     @media (min-width: 1680px) {
-        :root { --sidebar-w: 370px; }
+        :root { --sidebar-w: 400px; }
     }
     @media (min-width: 2000px) {
-        :root { --sidebar-w: 400px; }
+        :root { --sidebar-w: 430px; }
     }
 
     .sidebar {
@@ -152,7 +152,7 @@
     }
 
     @media (max-width: 991px) {
-        :root { --sidebar-w: 300px; }
+        :root { --sidebar-w: 320px; }
         .sidebar {
             left: calc(-1 * var(--sidebar-w) - 20px) !important;
         }
@@ -181,7 +181,7 @@
         align-items: center !important;
         flex-wrap: nowrap !important;
         white-space: nowrap !important;
-        padding: 10px 14px !important;
+        padding: 10px 24px 10px 16px !important;
         min-height: 42px !important;
         box-sizing: border-box !important;
         width: 100% !important;
@@ -189,7 +189,7 @@
     }
 
     .sidebar__menu .sidebar-submenu .sidebar-menu-item > a {
-        padding: 8px 14px 8px 34px !important;
+        padding: 8px 24px 8px 34px !important;
         min-height: 38px !important;
     }
 
@@ -213,13 +213,14 @@
     .sidebar__menu .menu-title,
     .sidebar__menu .sidebar-submenu .menu-title {
         flex: 1 1 auto !important;
+        min-width: 0 !important;
         font-size: 0.875rem !important;
         font-weight: 500 !important;
-        line-height: 1.2 !important;
+        line-height: 1.25 !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
-        margin-right: 8px !important;
+        margin-right: 12px !important;
     }
 
     .sidebar__menu .sidebar-submenu .menu-title {
@@ -233,35 +234,36 @@
     .sidebar__menu .pill {
         flex-shrink: 0 !important;
         margin-left: auto !important;
+        margin-right: 0 !important;
         white-space: nowrap !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
-        padding: 2px 8px !important;
-        min-width: 24px !important;
-        height: 20px !important;
-        font-size: 0.72rem !important;
+        padding: 2px 9px !important;
+        min-width: 26px !important;
+        height: 22px !important;
+        font-size: 0.74rem !important;
         font-weight: 700 !important;
         line-height: 1 !important;
-        border-radius: 10px !important;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.25) !important;
+        border-radius: 999px !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
     }
 
     /* Dropdown Parents: Space for Arrow & Badge */
     .sidebar__menu .sidebar-dropdown > a {
-        padding-right: 40px !important;
+        padding-right: 52px !important;
         position: relative !important;
     }
 
     .sidebar__menu .sidebar-dropdown > a .menu-badge,
     .sidebar__menu .sidebar-dropdown > a .badge {
         margin-left: auto !important;
-        margin-right: 8px !important;
+        margin-right: 14px !important;
     }
 
     .sidebar__menu .sidebar-dropdown > a::before {
         position: absolute !important;
-        right: 14px !important;
+        right: 18px !important;
         top: 50% !important;
         transform: translateY(-50%) !important;
         pointer-events: none !important;

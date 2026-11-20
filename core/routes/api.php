@@ -18,6 +18,7 @@ Route::name('api.')->group(function () {
     Route::controller('App\Http\Controllers\Api\AppController')->group(function () {
         Route::get('general-setting', 'generalSetting');
         Route::get('get-countries', 'getCountries');
+        Route::get('get-states', 'getStates');
         Route::get('language/{key?}','getLanguage');
         Route::get('policies', 'policies');
         Route::get('policy/{slug}', 'policyContent');

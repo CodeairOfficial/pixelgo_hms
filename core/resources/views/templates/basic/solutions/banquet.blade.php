@@ -450,28 +450,6 @@
 
 <style>
 /* Astryx Design Tokens for Banquet */
-.astryx-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    border-radius: 999px;
-    padding: 4px 14px;
-    font-size: 0.8rem;
-    font-weight: 600;
-}
-.pill-badge {
-    color: #ffffff;
-    font-size: 0.68rem;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 999px;
-    letter-spacing: 0.04em;
-}
-.pill-badge.bg-pink { background: #db2777; }
-.pill-text { color: #334155; }
-
 .btn-primary-astryx {
     background: #0f172a;
     color: #ffffff !important;

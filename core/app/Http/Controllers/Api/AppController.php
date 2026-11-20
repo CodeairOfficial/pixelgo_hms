@@ -92,6 +92,23 @@ class AppController extends Controller
         ]);
     }
 
+    public function getStates()
+    {
+        $states = \App\Lib\TaxHelper::getStateList();
+        $list = [];
+        foreach ($states as $code => $name) {
+            $list[] = [
+                'code' => (string) $code,
+                'name' => (string) $name,
+            ];
+        }
+        $notify[] = 'All Indian States and Union Territories';
+
+        return responseSuccess('state_data', $notify, [
+            'states' => $list,
+        ]);
+    }
+
     public function getLanguage($code = null)
     {
         $languages = Language::get();

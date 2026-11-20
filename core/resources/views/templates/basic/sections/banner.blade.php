@@ -110,29 +110,6 @@
 
 <style>
 /* Astryx Hero & Trust Tokens */
-.astryx-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(15, 23, 42, 0.05);
-    border: 1px solid rgba(15, 23, 42, 0.1);
-    padding: 4px 12px;
-    border-radius: 20px;
-}
-.pill-badge {
-    font-size: 0.65rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    background: #0284c7;
-    color: #fff;
-    padding: 2px 6px;
-    border-radius: 4px;
-}
-.pill-text {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #334155;
-}
 .hero-trust-bar {
     display: flex;
     flex-wrap: wrap;

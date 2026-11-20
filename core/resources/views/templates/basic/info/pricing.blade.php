@@ -169,29 +169,6 @@
 
 <style>
 /* Astryx Design System - Self-Contained Pricing Tokens */
-.astryx-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #f1f5f9;
-    border: 1px solid #cbd5e1;
-    border-radius: 999px;
-    padding: 4px 12px;
-    font-size: 0.8rem;
-    font-weight: 600;
-}
-.pill-badge {
-    background: #0284c7;
-    color: #ffffff;
-    font-size: 0.68rem;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 999px;
-    letter-spacing: 0.04em;
-}
-.pill-text {
-    color: #334155;
-}
 .astryx-chip {
     display: inline-block;
     font-size: 0.72rem;

@@ -668,6 +668,7 @@ class DiscoveryProvider extends ChangeNotifier {
     String paymentMethod = 'pay_at_hotel',
     String? couponCode,
     int loyaltyPointsToBurn = 0,
+    List<int>? extraServices,
   }) async {
     final body = {
       'hold_token': holdToken,
@@ -679,6 +680,7 @@ class DiscoveryProvider extends ChangeNotifier {
       'payment_method': paymentMethod,
       if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode,
       if (loyaltyPointsToBurn > 0) 'loyalty_points_to_burn': loyaltyPointsToBurn,
+      if (extraServices != null && extraServices.isNotEmpty) 'extra_services': extraServices,
     };
     final response = await _api.postRaw(
       '/api/v1/user/bookings',

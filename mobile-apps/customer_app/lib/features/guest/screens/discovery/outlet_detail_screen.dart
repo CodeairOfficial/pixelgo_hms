@@ -177,6 +177,9 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     final description = outlet['description']?.toString() ?? '';
     final moduleCode = outlet['module']?.toString() ??
         outlet['module_code']?.toString() ?? '';
+    final propertyAmenities = (outlet['amenities'] as List<dynamic>? ?? []).cast<dynamic>();
+    final propertyFacilities = (outlet['facilities'] as List<dynamic>? ?? []).cast<dynamic>();
+    final extraServices = (outlet['extra_services'] as List<dynamic>? ?? outlet['premium_services'] as List<dynamic>? ?? []).cast<dynamic>();
     final isHotel = moduleCode == 'hotel' || moduleCode == 'resort';
     final isDiningOrBar = moduleCode == 'restaurant' || moduleCode == 'bar';
     final isBanquet = moduleCode == 'banquet';
@@ -263,6 +266,93 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                   if (description.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Text(description, style: theme.textTheme.bodyLarge),
+                  ],
+                  if (isHotel && (propertyAmenities.isNotEmpty || propertyFacilities.isNotEmpty)) ...[
+                    const SizedBox(height: 24),
+                    Text('Amenities & Facilities',
+                        style: theme.textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ...propertyAmenities.map((a) {
+                          final t = a is Map ? (a['name']?.toString() ?? a['title']?.toString() ?? '') : a.toString();
+                          if (t.isEmpty) return const SizedBox.shrink();
+                          return Chip(
+                            avatar: Icon(_getAmenityIcon(t), size: 16, color: theme.colorScheme.primary),
+                            label: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                            backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.35),
+                            side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.2)),
+                          );
+                        }),
+                        ...propertyFacilities.map((f) {
+                          final t = f is Map ? (f['name']?.toString() ?? f['title']?.toString() ?? '') : f.toString();
+                          if (t.isEmpty) return const SizedBox.shrink();
+                          return Chip(
+                            avatar: const Icon(Icons.star_outline, size: 16, color: MistralColors.orangeDeep),
+                            label: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                            backgroundColor: MistralColors.orangeLight.withOpacity(0.25),
+                            side: const BorderSide(color: MistralColors.orangeLight),
+                          );
+                        }),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Divider(),
+                  ],
+                  if (isHotel && extraServices.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        const Icon(Icons.workspace_premium, color: MistralColors.orangeDeep, size: 22),
+                        const SizedBox(width: 8),
+                        Text('Premium Services & Add-ons',
+                            style: theme.textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text('Available to add during room reservation:',
+                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13)),
+                    const SizedBox(height: 12),
+                    ...extraServices.map((svc) {
+                      if (svc is! Map) return const SizedBox.shrink();
+                      final sName = svc['name']?.toString() ?? 'Service';
+                      final sCost = (svc['cost'] as num?)?.toDouble() ?? 0.0;
+                      return Card(
+                        elevation: 0,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(color: theme.colorScheme.outlineVariant.withOpacity(0.6)),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: MistralColors.orangeLight.withOpacity(0.3),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(Icons.add_circle_outline, color: MistralColors.orangeDeep, size: 18),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(sName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                              ),
+                              Text('₹${sCost.toStringAsFixed(0)}',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: MistralColors.ink)),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 16),
+                    const Divider(),
                   ],
                   if (isHotel && _rooms.isNotEmpty) ...[
                     const SizedBox(height: 24),
@@ -1736,6 +1826,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     final maxAdult = room['max_adult'] ?? room['max_guest'] ?? 2;
     final maxChild = room['max_child'] ?? 0;
     final amenities = room['amenities'] as List<dynamic>? ?? [];
+    final facilities = room['facilities'] as List<dynamic>? ?? [];
     final description = room['description']?.toString() ?? '';
 
     return Card(
@@ -1845,6 +1936,31 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     }).toList(),
                   ),
                 ],
+                if (facilities.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: facilities.map((f) {
+                      final text =
+                          f is Map ? (f['name']?.toString() ?? '') : f.toString();
+                      if (text.isEmpty) return const SizedBox.shrink();
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: MistralColors.orangeLight.withOpacity(0.2),
+                          border: Border.all(color: MistralColors.orangeLight.withOpacity(0.5)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          text,
+                          style: const TextStyle(fontSize: 11, color: MistralColors.orangeDeep, fontWeight: FontWeight.w500),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
@@ -1903,5 +2019,21 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
     if (price == null) return 'N/A';
     final num p = price is num ? price : num.tryParse(price.toString()) ?? 0;
     return '\u20B9${p.toStringAsFixed(0)}';
+  }
+
+  IconData _getAmenityIcon(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('wifi') || lower.contains('wi-fi') || lower.contains('internet')) return Icons.wifi;
+    if (lower.contains('pool') || lower.contains('swimming')) return Icons.pool;
+    if (lower.contains('ac') || lower.contains('air')) return Icons.ac_unit;
+    if (lower.contains('park')) return Icons.local_parking;
+    if (lower.contains('gym') || lower.contains('fitness')) return Icons.fitness_center;
+    if (lower.contains('food') || lower.contains('rest') || lower.contains('din')) return Icons.restaurant;
+    if (lower.contains('bar') || lower.contains('drink')) return Icons.local_bar;
+    if (lower.contains('spa') || lower.contains('massage')) return Icons.spa;
+    if (lower.contains('tv')) return Icons.tv;
+    if (lower.contains('elev') || lower.contains('lift')) return Icons.elevator;
+    if (lower.contains('power') || lower.contains('backup')) return Icons.bolt;
+    return Icons.check_circle_outline;
   }
 }

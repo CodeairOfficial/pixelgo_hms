@@ -199,6 +199,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
   }
 
   Widget _buildOverviewTab(Map<String, dynamic> vendor, ThemeData theme) {
+    final cover = vendor['cover']?.toString() ?? vendor['banner']?.toString() ?? vendor['image']?.toString();
     final description = vendor['description']?.toString() ?? '';
     final address = vendor['address']?.toString() ?? '';
     final phone = vendor['phone']?.toString() ?? vendor['mobile']?.toString() ?? '';
@@ -210,6 +211,19 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        if (cover != null && cover.isNotEmpty) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.network(
+              cover,
+              height: 180,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (address.isNotEmpty)
           _infoRow(Icons.location_on, address, theme),
         if (phone.isNotEmpty)
@@ -353,13 +367,13 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
 
         return Card(
           elevation: 0,
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.only(bottom: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
             onTap: () {
               if (id != null) {
                 Navigator.of(context).push(
@@ -369,55 +383,68 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                 );
               }
             },
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: image != null && image.isNotEmpty
-                        ? Image.network(image, width: 72, height: 72,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                _outletPlaceholder(code, theme))
-                        : _outletPlaceholder(code, theme),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                        if (moduleName.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer.withOpacity(0.5),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(moduleName, style: TextStyle(fontSize: 11, color: theme.colorScheme.onPrimaryContainer)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (image != null && image.isNotEmpty)
+                  Image.network(
+                    image,
+                    height: 140,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _outletPlaceholder(code, theme),
+                  )
+                else
+                  _outletPlaceholder(code, theme),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ),
-                        ],
-                        if (address.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(Icons.location_on, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                          if (moduleName.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primaryContainer.withOpacity(0.6),
+                                borderRadius: BorderRadius.circular(6),
                               ),
-                            ],
-                          ),
+                              child: Text(moduleName, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: theme.colorScheme.primary)),
+                            ),
                         ],
+                      ),
+                      if (address.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(Icons.location_on, size: 14, color: theme.colorScheme.onSurfaceVariant),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                            ),
+                          ],
+                        ),
                       ],
-                    ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text('View Property & Book',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: theme.colorScheme.primary)),
+                          const SizedBox(width: 4),
+                          Icon(Icons.arrow_forward, size: 14, color: theme.colorScheme.primary),
+                        ],
+                      ),
+                    ],
                   ),
-                  Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
@@ -427,19 +454,40 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
 
   Widget _outletPlaceholder(String module, ThemeData theme) {
     IconData icon = Icons.store;
-    if (module == 'hotel') icon = Icons.hotel;
-    if (module == 'restaurant') icon = Icons.restaurant;
-    if (module == 'bar') icon = Icons.local_bar;
-    if (module == 'banquet') icon = Icons.celebration;
-    if (module == 'resort') icon = Icons.pool;
+    Color color = theme.colorScheme.primary;
+    if (module == 'hotel') { icon = Icons.hotel; color = const Color(0xFF1E3A8A); }
+    if (module == 'restaurant') { icon = Icons.restaurant; color = MistralColors.orangeDeep; }
+    if (module == 'bar') { icon = Icons.local_bar; color = const Color(0xFF7C3AED); }
+    if (module == 'banquet') { icon = Icons.celebration; color = const Color(0xFFDB2777); }
+    if (module == 'resort') { icon = Icons.pool; color = const Color(0xFF0D9488); }
     return Container(
-      width: 72,
-      height: 72,
+      height: 140,
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          colors: [color.withOpacity(0.85), color.withOpacity(0.55)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
       ),
-      child: Icon(icon, color: theme.colorScheme.primary),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 40, color: Colors.white),
+            const SizedBox(height: 6),
+            Text(
+              module.toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -558,10 +558,58 @@ class VendorDiscoveryController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Vendor not found'], 404);
         }
 
-        $modules = $website->activeModules->map(function ($mod) {
-            $outlets = $mod->outlets->map(function ($outletLink) {
+        // Determine vendor hero banner image
+        $vendorCover = null;
+        $firstSlider = $website->sliders->first();
+        if ($firstSlider && $firstSlider->images && $firstSlider->images->isNotEmpty()) {
+            $imgName = $firstSlider->images->first()->image;
+            $vendorCover = $imgName ? asset('storage/' . $imgName) : null;
+        }
+        if (!$vendorCover) {
+            $firstHeroMod = $website->activeModules->whereNotNull('hero_image')->first();
+            if ($firstHeroMod) {
+                $vendorCover = asset('storage/' . $firstHeroMod->hero_image);
+            }
+        }
+        if (!$vendorCover) {
+            $hs = HotelSetting::where('owner_id', $website->owner_id)->whereNotNull('image')->first();
+            if ($hs && $hs->image) {
+                $vendorCover = asset('assets/images/hotel/image/' . $hs->image);
+            } elseif ($hs && $hs->image_url) {
+                $vendorCover = $hs->image_url;
+            }
+        }
+
+        $modules = $website->activeModules->map(function ($mod) use ($vendorCover) {
+            $outlets = $mod->outlets->map(function ($outletLink) use ($vendorCover) {
                 $outlet = $outletLink->outlet;
                 if (!$outlet) return null;
+
+                $outletImg = null;
+                if (!empty($outlet->settings['image'])) {
+                    $outletImg = str_starts_with($outlet->settings['image'], 'http')
+                        ? $outlet->settings['image']
+                        : asset('storage/' . $outlet->settings['image']);
+                }
+                if (!$outletImg && $outlet->hotel_id) {
+                    $hs = HotelSetting::where('hotel_id', $outlet->hotel_id)->first();
+                    if ($hs && $hs->image) {
+                        $outletImg = asset('assets/images/hotel/image/' . $hs->image);
+                    } elseif ($hs && $hs->image_url) {
+                        $outletImg = $hs->image_url;
+                    }
+                }
+                if (!$outletImg && $outlet->logo) {
+                    $outletImg = str_starts_with($outlet->logo, 'http')
+                        ? $outlet->logo
+                        : (file_exists(public_path('assets/images/hotel/image/' . $outlet->logo))
+                            ? asset('assets/images/hotel/image/' . $outlet->logo)
+                            : asset('storage/' . $outlet->logo));
+                }
+                if (!$outletImg) {
+                    $outletImg = $vendorCover;
+                }
+
                 return [
                     'id' => $outlet->id,
                     'name' => $outlet->display_name,
@@ -571,7 +619,11 @@ class VendorDiscoveryController extends Controller
                     'phone' => $outlet->phone,
                     'email' => $outlet->email,
                     'is_primary' => $outletLink->is_primary,
-                    'logo' => $outlet->logo ? asset('storage/' . $outlet->logo) : null,
+                    'image' => $outletImg,
+                    'cover' => $outletImg,
+                    'banner' => $outletImg,
+                    'photo' => $outletImg,
+                    'logo' => $outlet->logo ? asset('storage/' . $outlet->logo) : $outletImg,
                 ];
             })->filter()->values();
 
@@ -580,7 +632,7 @@ class VendorDiscoveryController extends Controller
                 'label' => $mod->label,
                 'slug' => $mod->section_slug,
                 'description' => $mod->section_description,
-                'hero_image' => $mod->hero_image ? asset('storage/' . $mod->hero_image) : null,
+                'hero_image' => $mod->hero_image ? asset('storage/' . $mod->hero_image) : $vendorCover,
                 'outlets' => $outlets,
             ];
         });
@@ -625,6 +677,17 @@ class VendorDiscoveryController extends Controller
         // review exists; the old code returned 0, which reads as a rating.
         $rating = $this->ratingForOwner($website->owner_id);
 
+        // Resolve vendor primary contact and address
+        $primaryHotelSetting = HotelSetting::where('owner_id', $website->owner_id)->first();
+        $primaryOutlet = BusinessOutlet::where('owner_id', $website->owner_id)->where('is_default', 1)->first()
+            ?: BusinessOutlet::where('owner_id', $website->owner_id)->first();
+
+        $address = $primaryHotelSetting?->hotel_address ?: ($primaryOutlet?->full_address ?: ($website->owner?->address ?? ''));
+        $phone = $website->owner?->mobile ?: ($primaryHotelSetting?->phone ?: ($primaryOutlet?->phone ?? ''));
+        $email = $website->owner?->email ?: ($primaryHotelSetting?->email ?: ($primaryOutlet?->email ?? ''));
+        $city = $primaryHotelSetting?->city?->name ?: ($primaryOutlet?->city ?? '');
+        $description = $website->seo_description ?: ($primaryHotelSetting?->description ?: ($primaryOutlet?->description ?? ''));
+
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -632,8 +695,15 @@ class VendorDiscoveryController extends Controller
                 'owner_name' => $website->owner ? $website->owner->fullname : '',
                 'slug' => $website->subdomain,
                 'logo' => $website->logo_image ? asset('storage/' . $website->logo_image) : null,
+                'cover' => $vendorCover,
+                'banner' => $vendorCover,
+                'image' => $vendorCover,
                 'title' => $website->seo_title ?? $website->owner->fullname ?? '',
-                'description' => $website->seo_description ?? '',
+                'description' => $description,
+                'address' => $address,
+                'phone' => $phone,
+                'email' => $email,
+                'city' => $city,
                 'domain_url' => $website->domain_url,
                 'primary_color' => $website->primary_color,
                 'modules' => $modules,
@@ -700,28 +770,90 @@ class VendorDiscoveryController extends Controller
 
                 [$checkIn, $rangeEnd] = $this->availabilityRange($request);
 
-                $data['room_types'] = RoomType::where(function ($q) use ($hotel, $outlet) {
+                $rawRoomTypes = RoomType::where(function ($q) use ($hotel, $outlet) {
                         $q->where('hotel_id', $hotel->id)
                           ->orWhere('outlet_id', $outlet->id)
                           ->orWhere('owner_id', $hotel->owner_id);
                     })
                     ->where('status', 1)
+                    ->with(['images', 'amenities', 'facilities'])
                     ->withCount(['rooms as total_rooms' => function ($q) {
                         $q->active();
                     }])
-                    ->get()
-                    ->map(function ($rt) use ($checkIn, $rangeEnd) {
-                        return [
-                            'id' => $rt->id,
-                            'name' => $rt->name,
-                            'fare' => (float) $rt->fare,
-                            'adults' => $rt->total_adult,
-                            'children' => $rt->total_child,
-                            'rooms_available' => $this->availableRooms($rt, $checkIn, $rangeEnd),
-                        ];
-                    });
+                    ->get();
+
+                $data['room_types'] = $rawRoomTypes->map(function ($rt) use ($checkIn, $rangeEnd, $logoUrl) {
+                    $firstImg = $rt->images->first();
+                    $firstImgUrl = $firstImg && $firstImg->image ? getImage(getFilePath('roomTypeImage') . '/' . $firstImg->image) : $logoUrl;
+
+                    return [
+                        'id' => $rt->id,
+                        'name' => $rt->name,
+                        'fare' => (float) $rt->fare,
+                        'hourly_price' => $rt->hourly_price ? (float) $rt->hourly_price : null,
+                        'adults' => $rt->total_adult,
+                        'children' => $rt->total_child,
+                        'rooms_available' => $this->availableRooms($rt, $checkIn, $rangeEnd),
+                        'description' => $rt->description,
+                        'image' => $firstImgUrl,
+                        'photo' => $firstImgUrl,
+                        'amenities' => $rt->amenities->map(function ($a) {
+                            return ['id' => $a->id, 'name' => $a->name ?: ($a->title ?? '')];
+                        })->values(),
+                        'facilities' => $rt->facilities->map(function ($f) {
+                            return ['id' => $f->id, 'name' => $f->name];
+                        })->values(),
+                        'images' => $rt->images->map(function ($img) {
+                            return [
+                                'id' => $img->id,
+                                'url' => $img->image ? getImage(getFilePath('roomTypeImage') . '/' . $img->image) : null,
+                            ];
+                        })->values(),
+                        'bed_type' => is_array($rt->beds) && $rt->beds ? $rt->beds[0] : null,
+                    ];
+                });
+
+                // Property-level unique amenities & facilities
+                $hotelAmenities = $rawRoomTypes->pluck('amenities')->flatten()->unique('id')->map(function ($a) {
+                    return ['id' => $a->id, 'name' => $a->name ?: ($a->title ?? '')];
+                })->values();
+
+                if ($hotelAmenities->isEmpty()) {
+                    $hotelAmenities = \App\Models\Amenity::take(8)->get()->map(function ($a) {
+                        return ['id' => $a->id, 'name' => $a->name ?: ($a->title ?? '')];
+                    })->values();
+                }
+
+                $hotelFacilities = $rawRoomTypes->pluck('facilities')->flatten()->unique('id')->map(function ($f) {
+                    return ['id' => $f->id, 'name' => $f->name];
+                })->values();
+
+                if ($hotelFacilities->isEmpty()) {
+                    $hotelFacilities = \App\Models\Facility::take(8)->get()->map(function ($f) {
+                        return ['id' => $f->id, 'name' => $f->name];
+                    })->values();
+                }
+
+                $data['amenities'] = $hotelAmenities;
+                $data['facilities'] = $hotelFacilities;
             }
         }
+
+        // Active Extra / Premium Services for this property owner
+        $extraServices = \App\Models\ExtraService::where('owner_id', $outlet->owner_id)
+            ->active()
+            ->get()
+            ->map(function ($s) {
+                return [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'cost' => (float) $s->cost,
+                ];
+            })
+            ->values();
+
+        $data['extra_services'] = $extraServices;
+        $data['premium_services'] = $extraServices;
 
         return response()->json(['status' => 'success', 'data' => $data]);
     }
@@ -779,13 +911,16 @@ class VendorDiscoveryController extends Controller
             ->when($request->adults, function ($q, $v) {
                 $q->where('total_adult', '>=', (int) $v);
             })
-            ->with(['images', 'amenities'])
+            ->with(['images', 'amenities', 'facilities'])
             ->withCount(['rooms as total_rooms' => function ($q) {
                 $q->active();
             }])
             ->orderBy('daily_price')
             ->get()
             ->map(function ($room) use ($checkIn, $rangeEnd) {
+                $firstImg = $room->images->first();
+                $firstImgUrl = $firstImg && $firstImg->image ? getImage(getFilePath('roomTypeImage') . '/' . $firstImg->image) : null;
+
                 return [
                     'id' => $room->id,
                     'name' => $room->name,
@@ -796,18 +931,35 @@ class VendorDiscoveryController extends Controller
                     'rooms_available' => $this->availableRooms($room, $checkIn, $rangeEnd),
                     'description' => $room->description,
                     'is_featured' => $room->is_featured,
+                    'image' => $firstImgUrl,
+                    'photo' => $firstImgUrl,
                     'amenities' => $room->amenities->map(function ($a) {
                         return ['id' => $a->id, 'name' => $a->name ?: ($a->title ?? '')];
-                    }),
+                    })->values(),
+                    'facilities' => $room->facilities->map(function ($f) {
+                        return ['id' => $f->id, 'name' => $f->name];
+                    })->values(),
                     'images' => $room->images->map(function ($img) {
                         return [
                             'id' => $img->id,
                             'url' => $img->image ? getImage(getFilePath('roomTypeImage') . '/' . $img->image) : null,
                         ];
-                    }),
+                    })->values(),
                     'bed_type' => is_array($room->beds) && $room->beds ? $room->beds[0] : null,
                 ];
             });
+
+        $extraServices = \App\Models\ExtraService::where('owner_id', $outlet->owner_id)
+            ->active()
+            ->get()
+            ->map(function ($s) {
+                return [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'cost' => (float) $s->cost,
+                ];
+            })
+            ->values();
 
         return response()->json([
             'status' => 'success',
@@ -815,6 +967,8 @@ class VendorDiscoveryController extends Controller
                 'hotel_id' => $hotel->id,
                 'hotel_name' => $hotel->setting?->name ?: $hotel->name,
                 'rooms' => $rooms,
+                'extra_services' => $extraServices,
+                'premium_services' => $extraServices,
             ],
         ]);
     }

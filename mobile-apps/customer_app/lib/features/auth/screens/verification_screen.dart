@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/constants/indian_states.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../providers/auth_provider.dart';
 
@@ -35,6 +36,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
   // S4-26: true when the countries list failed to load — the dropdown
   // must not silently shrink to a hardcoded India-only list.
   bool _countriesError = false;
+  String? _selectedState;
   bool _codeRequested = false;
   String? _localError;
   String? _notice;
@@ -305,9 +307,26 @@ class _VerificationScreenState extends State<VerificationScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: TextField(
-                          controller: _stateCtrl,
-                          decoration: const InputDecoration(labelText: 'State (optional)'),
+                        child: DropdownButtonFormField<String>(
+                          value: _selectedState,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'State / UT',
+                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                          ),
+                          hint: const Text('Select State', style: TextStyle(fontSize: 13)),
+                          items: kIndianStates.map((s) {
+                            return DropdownMenuItem<String>(
+                              value: s.name,
+                              child: Text(s.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            setState(() {
+                              _selectedState = val;
+                              _stateCtrl.text = val ?? '';
+                            });
+                          },
                         ),
                       ),
                       const SizedBox(width: 12),
