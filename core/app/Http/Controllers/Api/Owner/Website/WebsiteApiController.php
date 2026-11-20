@@ -28,11 +28,35 @@ class WebsiteApiController extends Controller
     {
         $ownerId = getOwnerParentId();
         $settings = VendorWebsite::firstOrCreate(['owner_id' => $ownerId]);
-        $settings->update($request->only([
+        $data = $request->only([
             'is_active', 'primary_color', 'secondary_color', 'template_id',
             'seo_title', 'seo_description', 'seo_keywords',
             'google_analytics_id', 'facebook_pixel_id',
-        ]));
+        ]);
+        if ($request->hasFile('mobile_banner')) {
+            if ($settings->mobile_banner) {
+                \Storage::disk('public')->delete($settings->mobile_banner);
+            }
+            $data['mobile_banner'] = $request->file('mobile_banner')->store('vendor-websites/banners', 'public');
+        } elseif ($request->boolean('remove_mobile_banner')) {
+            if ($settings->mobile_banner) {
+                \Storage::disk('public')->delete($settings->mobile_banner);
+            }
+            $data['mobile_banner'] = null;
+        }
+        if ($request->hasFile('logo_image')) {
+            if ($settings->logo_image) {
+                \Storage::disk('public')->delete($settings->logo_image);
+            }
+            $data['logo_image'] = $request->file('logo_image')->store('vendor-websites/logos', 'public');
+        }
+        if ($request->hasFile('favicon')) {
+            if ($settings->favicon) {
+                \Storage::disk('public')->delete($settings->favicon);
+            }
+            $data['favicon'] = $request->file('favicon')->store('vendor-websites/favicons', 'public');
+        }
+        $settings->update($data);
         return responseSuccess('settings_updated', ['Settings saved successfully'], ['settings' => $settings]);
     }
 

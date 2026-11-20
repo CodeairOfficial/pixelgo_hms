@@ -339,7 +339,7 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
             onTap: _showGuestRoomsDialog,
             borderRadius: BorderRadius.circular(8),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 border: Border.all(color: MistralColors.line),
                 borderRadius: BorderRadius.circular(8),
@@ -347,8 +347,28 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
               child: Row(
                 children: [
                   const Icon(Icons.people_outline, size: 16, color: MistralColors.steel950),
-                  const SizedBox(width: 6),
-                  Text('$_guests G, $_rooms R', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 4),
+                  Text('$_guests G', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: _showSortBottomSheet,
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: _sortBy.isNotEmpty ? MistralColors.orange : MistralColors.line),
+                borderRadius: BorderRadius.circular(8),
+                color: _sortBy.isNotEmpty ? MistralColors.orangeLight.withOpacity(0.2) : null,
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.sort, size: 16, color: _sortBy.isNotEmpty ? MistralColors.orangeDeep : MistralColors.steel950),
+                  const SizedBox(width: 4),
+                  Text(_sortLabel, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _sortBy.isNotEmpty ? MistralColors.orangeDeep : MistralColors.steel950)),
                 ],
               ),
             ),
@@ -356,6 +376,15 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
         ],
       ),
     );
+  }
+
+  String get _sortLabel {
+    switch (_sortBy) {
+      case 'price_low': return 'Price ↑';
+      case 'price_high': return 'Price ↓';
+      case 'rating': return 'Rating';
+      default: return 'Sort';
+    }
   }
 
   Widget _buildVerticalChips() {
@@ -532,6 +561,37 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          // Wishlist toggle
+                          Consumer<DiscoveryProvider>(
+                            builder: (context, provider, _) {
+                              final saved = provider.isSaved(outletId: outletId);
+                              return IconButton(
+                                icon: Icon(
+                                  saved ? Icons.favorite : Icons.favorite_border,
+                                  size: 20,
+                                  color: saved ? MistralColors.red : MistralColors.ink2,
+                                ),
+                                tooltip: saved ? 'Remove from Wishlist' : 'Save to Wishlist',
+                                constraints: const BoxConstraints(minWidth: 40, minHeight: 48),
+                                onPressed: () async {
+                                  final auth = context.read<AuthProvider>();
+                                  if (!auth.isAuthenticated) {
+                                    context.push('/login');
+                                    return;
+                                  }
+                                  try {
+                                    await provider.toggleWishlist(outletId: outletId);
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Could not update wishlist: $e')),
+                                      );
+                                    }
+                                  }
+                                },
+                              );
+                            },
+                          ),
                           // A4: price alert, created from this search.
                           Semantics(
                             button: true,

@@ -83,6 +83,7 @@ class WebsiteBuilderController extends Controller
             'template_id' => 'required|exists:templates,id',
             'logo_image' => 'nullable|image|max:2048',
             'favicon' => 'nullable|image|max:512',
+            'mobile_banner' => 'nullable|image|max:4096',
             'primary_color' => 'nullable|string|regex:/#[0-9a-f]{6}/i',
             'secondary_color' => 'nullable|string|regex:/#[0-9a-f]{6}/i',
             'custom_css' => 'nullable|string|max:5000',
@@ -106,6 +107,18 @@ class WebsiteBuilderController extends Controller
                 \Storage::disk('public')->delete($website->favicon);
             }
             $validated['favicon'] = $request->file('favicon')->store('vendor-websites/favicons', 'public');
+        }
+
+        if ($request->hasFile('mobile_banner')) {
+            if ($website->mobile_banner) {
+                \Storage::disk('public')->delete($website->mobile_banner);
+            }
+            $validated['mobile_banner'] = $request->file('mobile_banner')->store('vendor-websites/banners', 'public');
+        } elseif ($request->boolean('remove_mobile_banner')) {
+            if ($website->mobile_banner) {
+                \Storage::disk('public')->delete($website->mobile_banner);
+            }
+            $validated['mobile_banner'] = null;
         }
 
         $website->update($validated);
