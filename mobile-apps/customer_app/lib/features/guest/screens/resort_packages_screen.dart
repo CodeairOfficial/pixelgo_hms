@@ -97,7 +97,7 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('₹${package['price']}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: MistralColors.green)),
+                  Text('₹${package['price']}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: MistralColors.orange)),
                   ElevatedButton(
                     onPressed: () {
                       Navigator.pop(context);
@@ -113,10 +113,12 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: MistralColors.green,
+                      backgroundColor: MistralColors.orange,
+                      foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Book Now', style: TextStyle(fontSize: 16)),
+                    child: const Text('Book Now', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -157,7 +159,7 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
                         const SizedBox(height: 8),
                         Text(package['timings'] ?? 'Flexible Timings', style: const TextStyle(color: MistralColors.muted, fontSize: 13)),
                         const SizedBox(height: 12),
-                        Text('₹${package['price']} per adult', style: const TextStyle(color: MistralColors.green, fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text('₹${package['price']} per adult', style: const TextStyle(color: MistralColors.orange, fontWeight: FontWeight.bold, fontSize: 16)),
                       ],
                     ),
                   ),
@@ -181,9 +183,9 @@ class _ResortPackagesScreenState extends State<ResortPackagesScreen> with Single
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: MistralColors.green,
+          labelColor: MistralColors.orange,
           unselectedLabelColor: MistralColors.muted,
-          indicatorColor: MistralColors.green,
+          indicatorColor: MistralColors.orange,
           tabs: const [
             Tab(text: 'Day Outings'),
             Tab(text: 'Stay Packages'),

@@ -563,7 +563,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                         ),
                         Text(
                           '₹${_totalPrice.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: MistralColors.blue),
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: MistralColors.orange),
                         ),
                       ],
                     ),
@@ -572,7 +572,7 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                       // The server confirms the final price at booking —
                       // this mirrors its formula and is an estimate.
                       'Estimate — the venue confirms the final price at booking.',
-                      style: TextStyle(fontSize: 12, color: MistralColors.blue),
+                      style: TextStyle(fontSize: 12, color: MistralColors.muted),
                     ),
                   ],
                 ),
@@ -604,7 +604,8 @@ class _BanquetBookingScreenState extends State<BanquetBookingScreen> {
                   );
                 } : null,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: MistralColors.blue,
+                  backgroundColor: MistralColors.orange,
+                  foregroundColor: Colors.black,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: const Text(
@@ -853,13 +854,15 @@ class _BanquetConfirmScreenState extends State<BanquetConfirmScreen> {
               child: ElevatedButton(
                 onPressed: _isSubmitting ? null : _submitBooking,
                 style: ElevatedButton.styleFrom(
+                  backgroundColor: MistralColors.orange,
+                  foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 child: _isSubmitting 
-                    ? const CircularProgressIndicator(color: Colors.white)
+                    ? const CircularProgressIndicator(color: Colors.black)
                     : const Text(
                         'Confirm & Book',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),

@@ -623,8 +623,8 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
             ElevatedButton(
               onPressed: () => _openTableReservationSheet(isBar),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isBar ? MistralColors.blue : MistralColors.orangeDeep,
-                foregroundColor: Colors.white,
+                backgroundColor: isBar ? MistralColors.blue : MistralColors.orange,
+                foregroundColor: isBar ? Colors.white : Colors.black,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               ),
@@ -836,9 +836,9 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                                   ? '$label · $remaining left'
                                   : label),
                           selected: sel,
-                          selectedColor: isBar ? MistralColors.blue : MistralColors.orangeDeep,
+                          selectedColor: isBar ? MistralColors.blue : MistralColors.orange,
                           labelStyle: TextStyle(
-                            color: sel ? Colors.white : MistralColors.ink2,
+                            color: sel ? (isBar ? Colors.white : Colors.black) : MistralColors.ink2,
                             fontWeight: sel ? FontWeight.bold : FontWeight.normal,
                           ),
                           onSelected: isFull
@@ -986,8 +986,8 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                               }
                             },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isBar ? MistralColors.blue : MistralColors.orangeDeep,
-                        foregroundColor: Colors.white,
+                        backgroundColor: isBar ? MistralColors.blue : MistralColors.orange,
+                        foregroundColor: isBar ? Colors.white : Colors.black,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                       child: submitting

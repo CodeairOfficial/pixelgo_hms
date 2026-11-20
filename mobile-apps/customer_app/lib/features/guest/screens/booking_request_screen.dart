@@ -619,30 +619,75 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
     }
 
     if (_holdToken != null) {
+      final isExpiringSoon = _secondsRemaining <= 120;
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: MistralColors.bgSoft,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: MistralColors.yellow),
+          color: isExpiringSoon
+              ? const Color(0xFF7F1D1D).withValues(alpha: 0.18)
+              : MistralColors.orange.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isExpiringSoon ? MistralColors.red : MistralColors.orange,
+            width: 1.5,
+          ),
         ),
         child: Row(
           children: [
-            const Icon(Icons.timer_outlined, color: MistralColors.yellow, size: 20),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Room held for you: ${_formatTimer(_secondsRemaining)} remaining',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: MistralColors.orangeDeep,
-                ),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: isExpiringSoon ? MistralColors.red : MistralColors.orange,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isExpiringSoon ? Icons.hourglass_bottom_rounded : Icons.lock_clock_rounded,
+                color: Colors.white,
+                size: 18,
               ),
             ),
-            InkWell(
-              onTap: _placeInventoryHold,
-              child: const Icon(Icons.refresh, size: 18, color: MistralColors.steel950),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        isExpiringSoon ? 'Hold Expiring Soon!' : 'Rooms Held Exclusively for You',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: isExpiringSoon ? MistralColors.red : MistralColors.orange,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        _formatTimer(_secondsRemaining),
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: isExpiringSoon ? MistralColors.red : MistralColors.orange,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Complete booking to prevent release of rooms back to marketplace.',
+                    style: TextStyle(fontSize: 11, color: MistralColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Refresh hold',
+              icon: const Icon(Icons.refresh, size: 20),
+              color: isExpiringSoon ? MistralColors.red : MistralColors.orange,
+              onPressed: _placeInventoryHold,
             ),
           ],
         ),
@@ -981,6 +1026,24 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
                 Text('₹$tax', style: const TextStyle(fontWeight: FontWeight.w600)),
               ],
             ),
+            if (_priceBreakup != null && (_priceBreakup!['cgst'] != null || _priceBreakup!['sgst'] != null)) ...[
+              const SizedBox(height: 3),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('  • CGST (${(taxRate / 2).toStringAsFixed(1)}%)', style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
+                  Text('₹${_priceBreakup!['cgst'] ?? 0}', style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('  • SGST (${(taxRate / 2).toStringAsFixed(1)}%)', style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
+                  Text('₹${_priceBreakup!['sgst'] ?? 0}', style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
+                ],
+              ),
+            ],
             if (_extraServicesTotal > 0) ...[
               const SizedBox(height: 6),
               Row(
@@ -1090,6 +1153,7 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
               decoration: const InputDecoration(
                 labelText: 'GSTIN (Optional for business invoice)',
                 prefixIcon: Icon(Icons.receipt_long_outlined),
+                helperText: 'Add company GSTIN to receive tax credit on business invoice',
               ),
             ),
           ],
@@ -1101,25 +1165,44 @@ class _BookingRequestScreenState extends State<BookingRequestScreen> {
   Widget _buildConfirmButton() {
     final isHoldActive = _holdToken != null && _secondsRemaining > 0;
 
+    if (!isHoldActive && !_isPlacingHold) {
+      return SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: OutlinedButton.icon(
+          onPressed: _placeInventoryHold,
+          icon: const Icon(Icons.refresh, color: MistralColors.orange),
+          label: const Text(
+            'HOLD EXPIRED · TAP TO RE-LOCK ROOMS',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: MistralColors.orange),
+          ),
+          style: OutlinedButton.styleFrom(
+            side: const BorderSide(color: MistralColors.orange, width: 1.5),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      );
+    }
+
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: ElevatedButton(
         onPressed: (_submittingBooking || !isHoldActive) ? null : _submitInstantBooking,
         style: ElevatedButton.styleFrom(
-          backgroundColor: MistralColors.steel950,
-          foregroundColor: Colors.white,
+          backgroundColor: MistralColors.orange,
+          foregroundColor: Colors.black,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
         child: _submittingBooking
             ? const SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2.5),
               )
             : const Text(
                 'CONFIRM INSTANT BOOKING',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 0.5),
               ),
       ),
     );
