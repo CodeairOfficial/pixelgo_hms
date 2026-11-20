@@ -25,7 +25,7 @@ class DiscoveryProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   String _selectedCity = '';
-  String _activeModule = '';
+  String _activeModule = 'hotel';
   Map<String, dynamic>? _upcomingBooking;
   bool _upcomingLoaded = false;
 
@@ -635,14 +635,15 @@ class DiscoveryProvider extends ChangeNotifier {
     required String checkIn,
     required String checkOut,
     required int rooms,
-    String bookingType = 'room',
+    String bookingType = 'daily',
   }) async {
+    final normalizedBookingType = (bookingType == 'room' || bookingType.isEmpty) ? 'daily' : bookingType;
     final body = {
       'room_type_id': roomTypeId,
       'check_in': checkIn,
       'check_out': checkOut,
       'rooms': rooms,
-      'booking_type': bookingType,
+      'booking_type': normalizedBookingType,
     };
     final response = await _api.postRaw(
       '/api/v1/user/bookings/hold',

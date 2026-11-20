@@ -611,10 +611,21 @@ class VendorDiscoveryController extends Controller
 
         // Determine vendor hero banner image
         $vendorCover = null;
-        $firstSlider = $website->sliders->first();
-        if ($firstSlider && $firstSlider->images && $firstSlider->images->isNotEmpty()) {
-            $imgName = $firstSlider->images->first()->image;
-            $vendorCover = $imgName ? asset('storage/' . $imgName) : null;
+        if (!empty($website->mobile_banner)) {
+            $vendorCover = str_starts_with($website->mobile_banner, 'http')
+                ? $website->mobile_banner
+                : asset('storage/' . $website->mobile_banner);
+        } elseif (!empty($website->og_image)) {
+            $vendorCover = str_starts_with($website->og_image, 'http')
+                ? $website->og_image
+                : asset('storage/' . $website->og_image);
+        }
+        if (!$vendorCover) {
+            $firstSlider = $website->sliders->first();
+            if ($firstSlider && $firstSlider->images && $firstSlider->images->isNotEmpty()) {
+                $imgName = $firstSlider->images->first()->image;
+                $vendorCover = $imgName ? asset('storage/' . $imgName) : null;
+            }
         }
         if (!$vendorCover) {
             $firstHeroMod = $website->activeModules->whereNotNull('hero_image')->first();
@@ -748,6 +759,7 @@ class VendorDiscoveryController extends Controller
                 'owner_name' => $website->owner ? $website->owner->fullname : '',
                 'slug' => $website->subdomain,
                 'logo' => $website->logo_image ? asset('storage/' . $website->logo_image) : null,
+                'mobile_banner' => $vendorCover,
                 'cover' => $vendorCover,
                 'banner' => $vendorCover,
                 'image' => $vendorCover,
@@ -827,8 +839,7 @@ class VendorDiscoveryController extends Controller
 
                 $rawRoomTypes = RoomType::where(function ($q) use ($hotel, $outlet) {
                         $q->where('hotel_id', $hotel->id)
-                          ->orWhere('outlet_id', $outlet->id)
-                          ->orWhere('owner_id', $hotel->owner_id);
+                          ->orWhere('outlet_id', $outlet->id);
                     })
                     ->where('status', 1)
                     ->with(['images', 'amenities', 'facilities'])
@@ -868,26 +879,14 @@ class VendorDiscoveryController extends Controller
                     ];
                 });
 
-                // Property-level unique amenities & facilities
+                // Property-level unique amenities & facilities strictly from this property's room types
                 $hotelAmenities = $rawRoomTypes->pluck('amenities')->flatten()->unique('id')->map(function ($a) {
                     return ['id' => $a->id, 'name' => $a->name ?: ($a->title ?? '')];
                 })->values();
 
-                if ($hotelAmenities->isEmpty()) {
-                    $hotelAmenities = \App\Models\Amenity::take(8)->get()->map(function ($a) {
-                        return ['id' => $a->id, 'name' => $a->name ?: ($a->title ?? '')];
-                    })->values();
-                }
-
                 $hotelFacilities = $rawRoomTypes->pluck('facilities')->flatten()->unique('id')->map(function ($f) {
                     return ['id' => $f->id, 'name' => $f->name];
                 })->values();
-
-                if ($hotelFacilities->isEmpty()) {
-                    $hotelFacilities = \App\Models\Facility::take(8)->get()->map(function ($f) {
-                        return ['id' => $f->id, 'name' => $f->name];
-                    })->values();
-                }
 
                 $data['amenities'] = $hotelAmenities;
                 $data['facilities'] = $hotelFacilities;
@@ -959,8 +958,7 @@ class VendorDiscoveryController extends Controller
 
         $rooms = RoomType::where(function ($q) use ($hotel, $outlet) {
                 $q->where('hotel_id', $hotel->id)
-                  ->orWhere('outlet_id', $outlet->id)
-                  ->orWhere('owner_id', $hotel->owner_id);
+                  ->orWhere('outlet_id', $outlet->id);
             })
             ->where('status', 1)
             ->when($request->adults, function ($q, $v) {

@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../providers/discovery_provider.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../search/vendor_grouping.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import 'discovery/location_picker_screen.dart';
 
@@ -398,37 +397,6 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
   // vendor page) instead of N near-identical outlet rows. Falls back to
   // the flat outlet list when rows carry no vendor slug.
   Widget _buildResultsList(List<Map<String, dynamic>> results) {
-    final groups = groupOutletsByVendor(results);
-    final allGrouped = groups.isNotEmpty &&
-        groups.fold<int>(0, (sum, g) => sum + g.outletCount) == results.length;
-    if (allGrouped) {
-      return ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: groups.length,
-        itemBuilder: (context, index) {
-          final group = groups[index];
-          final modules = group.moduleCounts.entries
-              .map((e) => '${e.key} ×${e.value}')
-              .join(' · ');
-          return Card(
-            margin: const EdgeInsets.only(bottom: 14),
-            child: ListTile(
-              leading: const Icon(Icons.storefront_outlined, color: MistralColors.orange),
-              title: Text(group.name.isEmpty ? group.slug : group.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(
-                '${group.outletCount} outlet${group.outletCount == 1 ? '' : 's'}'
-                '${group.city.isNotEmpty ? ' · ${group.city}' : ''}'
-                '${modules.isNotEmpty ? '\n$modules' : ''}',
-              ),
-              isThreeLine: modules.isNotEmpty,
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/discover/vendor/${group.slug}'),
-            ),
-          );
-        },
-      );
-    }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: results.length,
@@ -443,6 +411,8 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
         final rating = item['rating'];
         final reviewsCount = (item['reviews_count'] as num?)?.toInt() ?? 0;
         final availableRooms = (item['total_available_rooms'] as num?)?.toInt() ?? 0;
+        final vendorSlug = item['_vendor_slug']?.toString() ?? item['vendor_slug']?.toString() ?? '';
+        final vendorName = item['_vendor_name']?.toString() ?? item['vendor_name']?.toString() ?? '';
 
         return Card(
           margin: const EdgeInsets.only(bottom: 14),
@@ -486,6 +456,20 @@ class _GuestSearchScreenState extends State<GuestSearchScreen> {
                             ),
                             if (branchName.isNotEmpty && branchName != name)
                               Text(branchName, style: TextStyle(fontSize: 12, color: MistralColors.muted)),
+                            if (vendorSlug.isNotEmpty && vendorName.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              GestureDetector(
+                                onTap: () => context.push('/discover/vendor/$vendorSlug'),
+                                child: Text(
+                                  'by $vendorName',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: MistralColors.orange,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

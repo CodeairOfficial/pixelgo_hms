@@ -78,14 +78,10 @@ class MarketplaceSearchController extends Controller
             if ($hotel) {
                 $roomTypesQuery->where(function ($q) use ($hotel, $outlet) {
                     $q->where('hotel_id', $hotel->id)
-                      ->orWhere('outlet_id', $outlet->id)
-                      ->orWhere('owner_id', $hotel->owner_id);
+                      ->orWhere('outlet_id', $outlet->id);
                 });
             } else {
-                $roomTypesQuery->where(function ($q) use ($outlet) {
-                    $q->where('outlet_id', $outlet->id)
-                      ->orWhere('owner_id', $outlet->owner_id);
-                });
+                $roomTypesQuery->where('outlet_id', $outlet->id);
             }
 
             if ($guests > 0) {

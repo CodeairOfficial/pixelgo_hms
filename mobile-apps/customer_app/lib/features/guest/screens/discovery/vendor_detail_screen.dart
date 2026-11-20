@@ -126,7 +126,8 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     }
 
     final name = vendorDisplayName(vendor);
-    final cover = vendor['cover']?.toString() ??
+    final cover = vendor['mobile_banner']?.toString() ??
+        vendor['cover']?.toString() ??
         vendor['banner']?.toString() ??
         vendor['image']?.toString();
 
@@ -199,7 +200,6 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
   }
 
   Widget _buildOverviewTab(Map<String, dynamic> vendor, ThemeData theme) {
-    final cover = vendor['cover']?.toString() ?? vendor['banner']?.toString() ?? vendor['image']?.toString();
     final description = vendor['description']?.toString() ?? '';
     final address = vendor['address']?.toString() ?? '';
     final phone = vendor['phone']?.toString() ?? vendor['mobile']?.toString() ?? '';
@@ -211,19 +211,6 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        if (cover != null && cover.isNotEmpty) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.network(
-              cover,
-              height: 180,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
         if (address.isNotEmpty)
           _infoRow(Icons.location_on, address, theme),
         if (phone.isNotEmpty)

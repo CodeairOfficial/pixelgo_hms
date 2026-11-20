@@ -20,7 +20,7 @@ class VendorWebsite extends Model
         'cname_record', 'is_domain_verified', 'logo_image', 'favicon',
         'primary_color', 'secondary_color', 'accent_color', 'background_color',
         'text_color', 'custom_css', 'custom_js', 'seo_title', 'seo_description',
-        'seo_keywords', 'og_image', 'is_active', 'allow_guest_booking',
+        'seo_keywords', 'og_image', 'mobile_banner', 'is_active', 'allow_guest_booking',
         'require_guest_login', 'enable_testimonials', 'enable_blog',
         'enable_chat', 'google_analytics_id', 'google_tag_manager_id',
         'facebook_pixel_id'

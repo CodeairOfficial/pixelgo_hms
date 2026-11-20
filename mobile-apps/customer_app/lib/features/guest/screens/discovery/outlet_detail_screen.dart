@@ -268,91 +268,87 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     Text(description, style: theme.textTheme.bodyLarge),
                   ],
                   if (isHotel && (propertyAmenities.isNotEmpty || propertyFacilities.isNotEmpty)) ...[
-                    const SizedBox(height: 24),
-                    Text('Amenities & Facilities',
-                        style: theme.textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        ...propertyAmenities.map((a) {
-                          final t = a is Map ? (a['name']?.toString() ?? a['title']?.toString() ?? '') : a.toString();
-                          if (t.isEmpty) return const SizedBox.shrink();
-                          return Chip(
-                            avatar: Icon(_getAmenityIcon(t), size: 16, color: theme.colorScheme.primary),
-                            label: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                            backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.35),
-                            side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.2)),
-                          );
-                        }),
-                        ...propertyFacilities.map((f) {
-                          final t = f is Map ? (f['name']?.toString() ?? f['title']?.toString() ?? '') : f.toString();
-                          if (t.isEmpty) return const SizedBox.shrink();
-                          return Chip(
-                            avatar: const Icon(Icons.star_outline, size: 16, color: MistralColors.orangeDeep),
-                            label: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                            backgroundColor: MistralColors.orangeLight.withOpacity(0.25),
-                            side: const BorderSide(color: MistralColors.orangeLight),
-                          );
-                        }),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    const Divider(),
-                  ],
-                  if (isHotel && extraServices.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        const Icon(Icons.workspace_premium, color: MistralColors.orangeDeep, size: 22),
-                        const SizedBox(width: 8),
-                        Text('Premium Services & Add-ons',
-                            style: theme.textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text('Available to add during room reservation:',
-                        style: TextStyle(color: theme.colorScheme.onSurfaceVariant, fontSize: 13)),
-                    const SizedBox(height: 12),
-                    ...extraServices.map((svc) {
-                      if (svc is! Map) return const SizedBox.shrink();
-                      final sName = svc['name']?.toString() ?? 'Service';
-                      final sCost = (svc['cost'] as num?)?.toDouble() ?? 0.0;
-                      return Card(
-                        elevation: 0,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(color: theme.colorScheme.outlineVariant.withOpacity(0.6)),
+                    Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: MistralColors.line),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ExpansionTile(
+                        leading: const Icon(Icons.room_service_outlined, color: MistralColors.steel950),
+                        title: Text(
+                          'Amenities & Facilities (${propertyAmenities.length + propertyFacilities.length})',
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          child: Row(
+                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: MistralColors.orangeLight.withOpacity(0.3),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Icon(Icons.add_circle_outline, color: MistralColors.orangeDeep, size: 18),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(sName, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                              ),
-                              Text('₹${sCost.toStringAsFixed(0)}',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: MistralColors.ink)),
+                              ...propertyAmenities.map((a) {
+                                final t = a is Map ? (a['name']?.toString() ?? a['title']?.toString() ?? '') : a.toString();
+                                if (t.isEmpty) return const SizedBox.shrink();
+                                return Chip(
+                                  avatar: Icon(_getAmenityIcon(t), size: 16, color: theme.colorScheme.primary),
+                                  label: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                                  backgroundColor: theme.colorScheme.primaryContainer.withOpacity(0.35),
+                                  side: BorderSide(color: theme.colorScheme.primary.withOpacity(0.2)),
+                                );
+                              }),
+                              ...propertyFacilities.map((f) {
+                                final t = f is Map ? (f['name']?.toString() ?? f['title']?.toString() ?? '') : f.toString();
+                                if (t.isEmpty) return const SizedBox.shrink();
+                                return Chip(
+                                  avatar: const Icon(Icons.star_outline, size: 16, color: MistralColors.orangeDeep),
+                                  label: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                                  backgroundColor: MistralColors.orangeLight.withOpacity(0.25),
+                                  side: const BorderSide(color: MistralColors.orangeLight),
+                                );
+                              }),
                             ],
                           ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (isHotel && extraServices.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: MistralColors.line),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ExpansionTile(
+                        leading: const Icon(Icons.workspace_premium, color: MistralColors.orangeDeep),
+                        title: Text(
+                          'Premium Services & Add-ons (${extraServices.length})',
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                         ),
-                      );
-                    }),
-                    const SizedBox(height: 16),
-                    const Divider(),
+                        subtitle: const Text('Available to add during room reservation', style: TextStyle(fontSize: 12, color: MistralColors.muted)),
+                        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        children: extraServices.map((svc) {
+                          if (svc is! Map) return const SizedBox.shrink();
+                          final sName = svc['name']?.toString() ?? 'Service';
+                          final sCost = (svc['cost'] as num?)?.toDouble() ?? 0.0;
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.add_circle_outline, color: MistralColors.orangeDeep, size: 16),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(sName, style: const TextStyle(fontSize: 13))),
+                                Text('₹${sCost.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
                   ],
                   if (isHotel && _rooms.isNotEmpty) ...[
                     const SizedBox(height: 24),
@@ -1912,53 +1908,45 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
                     ],
                   ],
                 ),
-                if (amenities.isNotEmpty) ...[
+                if (amenities.isNotEmpty || facilities.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: amenities.map((a) {
-                      final text =
-                          a is Map ? (a['name']?.toString() ?? '') : a.toString();
-                      if (text.isEmpty) return const SizedBox.shrink();
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          text,
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-                if (facilities.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: facilities.map((f) {
-                      final text =
-                          f is Map ? (f['name']?.toString() ?? '') : f.toString();
-                      if (text.isEmpty) return const SizedBox.shrink();
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: MistralColors.orangeLight.withOpacity(0.2),
-                          border: Border.all(color: MistralColors.orangeLight.withOpacity(0.5)),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          text,
-                          style: const TextStyle(fontSize: 11, color: MistralColors.orangeDeep, fontWeight: FontWeight.w500),
-                        ),
-                      );
-                    }).toList(),
+                  SizedBox(
+                    height: 28,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        ...amenities.map((a) {
+                          final text = a is Map ? (a['name']?.toString() ?? '') : a.toString();
+                          if (text.isEmpty) return const SizedBox.shrink();
+                          return Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(text, style: const TextStyle(fontSize: 11)),
+                          );
+                        }),
+                        ...facilities.map((f) {
+                          final text = f is Map ? (f['name']?.toString() ?? '') : f.toString();
+                          if (text.isEmpty) return const SizedBox.shrink();
+                          return Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: MistralColors.orangeLight.withOpacity(0.2),
+                              border: Border.all(color: MistralColors.orangeLight.withOpacity(0.5)),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              text,
+                              style: const TextStyle(fontSize: 11, color: MistralColors.orangeDeep, fontWeight: FontWeight.w500),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
                   ),
                 ],
                 const SizedBox(height: 14),
