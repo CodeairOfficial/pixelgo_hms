@@ -68,6 +68,15 @@ class LoginController extends Controller
                 return responseError('account_inactive', $notify);
             }
 
+            if (!gs('sv') && !$user->sv) {
+                $user->sv = Status::VERIFIED;
+                $user->save();
+            }
+            if (!gs('ev') && !$user->ev) {
+                $user->ev = Status::VERIFIED;
+                $user->save();
+            }
+
             $tokenResult = $user->createToken('auth_token', ['user'])->plainTextToken;
             try {
                 $this->authenticated($request, $user);

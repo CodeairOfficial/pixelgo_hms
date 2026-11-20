@@ -36,7 +36,18 @@ class CheckStatus
             if ($user && !$user instanceof \App\Models\User) {
                 return $next($request);
             }
-            if ($user->status  && $user->ev  && $user->sv) {
+            // Auto-align ev/sv if verification is disabled in system general settings
+            if (!gs('sv') && !$user->sv) {
+                $user->sv = 1;
+                $user->save();
+            }
+            if (!gs('ev') && !$user->ev) {
+                $user->ev = 1;
+                $user->save();
+            }
+            $evRequired = gs('ev') ? (bool) $user->ev : true;
+            $svRequired = gs('sv') ? (bool) $user->sv : true;
+            if ($user->status && $evRequired && $svRequired) {
                 return $next($request);
             } else {
                 if ($request->is('api/*')) {

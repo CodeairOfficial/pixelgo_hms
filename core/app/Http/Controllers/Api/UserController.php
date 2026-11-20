@@ -125,6 +125,12 @@ class UserController extends Controller
         $user->dial_code    = $request->mobile_code;
 
         $user->profile_complete = Status::YES;
+        if (!gs('ev')) {
+            $user->ev = Status::VERIFIED;
+        }
+        if (!gs('sv')) {
+            $user->sv = Status::VERIFIED;
+        }
         $user->save();
 
         $notify[] = 'Profile completed successfully';

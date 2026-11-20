@@ -41,15 +41,22 @@ class AuthorizationController extends Controller
         }
         if (!$user->status) {
             $type = 'ban';
-        }elseif(!$user->ev) {
+        }elseif(gs('ev') && !$user->ev) {
             $type = 'email';
             $notifyTemplate = 'EVER_CODE';
-        }elseif (!$user->sv) {
+        }elseif (gs('sv') && !$user->sv) {
             $type = 'sms';
             $notifyTemplate = 'SVER_CODE';
         }else{
+            if (!gs('ev') && !$user->ev) {
+                $user->ev = Status::VERIFIED;
+            }
+            if (!gs('sv') && !$user->sv) {
+                $user->sv = Status::VERIFIED;
+            }
+            $user->save();
             $notify[] = 'You are already verified';
-            return responseError('already_verified', $notify);
+            return responseSuccess('already_verified', $notify, ['user' => $user]);
         }
 
         if (!$this->checkCodeValidity($user) && ($type != 'ban')) {
