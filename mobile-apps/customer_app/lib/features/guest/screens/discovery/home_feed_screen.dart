@@ -7,6 +7,7 @@ import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../providers/discovery_provider.dart';
 import '../../providers/booking_lookup_provider.dart';
+import '../../discovery/vendor_display_name.dart';
 import 'location_picker_screen.dart';
 import '../banquet_venues_screen.dart';
 
@@ -495,10 +496,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   }
 
   Widget _buildVendorCard(Map<String, dynamic> vendor) {
-    final name = vendor['title']?.toString() ??
-        vendor['name']?.toString() ??
-        vendor['owner_name']?.toString() ??
-        'Vendor';
+    final name = vendorDisplayName(vendor);
     final slug = vendor['slug']?.toString() ?? '';
     final logo = vendor['logo']?.toString();
     final totalOutlets = vendor['total_outlets']?.toString() ?? '';

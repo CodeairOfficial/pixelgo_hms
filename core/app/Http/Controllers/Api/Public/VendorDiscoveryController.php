@@ -8,6 +8,7 @@ use App\Models\VendorWebsite;
 use App\Models\VendorWebsiteModule;
 use App\Models\BusinessOutlet;
 use App\Models\Hotel;
+use App\Models\HotelSetting;
 use App\Models\RoomType;
 use App\Models\HotelFeature;
 use App\Models\Testimonial;
@@ -37,6 +38,53 @@ class VendorDiscoveryController extends Controller
             return null;
         }
         return ['average' => round(((float) $t->s + (float) $r->s) / $count, 1), 'count' => $count];
+    }
+
+    /**
+     * Resolve the authentic hospitality brand / property title.
+     * Guests search by hotel, resort, restaurant, or brand name — NEVER by owner's personal name.
+     */
+    private function resolveBusinessTitle(VendorWebsite $website): string
+    {
+        $ownerFullName = $website->owner ? trim($website->owner->fullname) : '';
+
+        // 1. Explicit SEO title on vendor website (if not the personal owner's name)
+        if (!empty($website->seo_title) && trim($website->seo_title) !== $ownerFullName) {
+            return trim($website->seo_title);
+        }
+
+        // 2. Name of the primary or first active business outlet
+        $firstOutletName = $website->activeModules
+            ->flatMap(function ($mod) {
+                return $mod->outlets;
+            })
+            ->map(function ($outletLink) {
+                return optional($outletLink->outlet)->name;
+            })
+            ->filter()
+            ->first();
+
+        if (!empty($firstOutletName)) {
+            return trim($firstOutletName);
+        }
+
+        // 3. Hotel name configured in HotelSetting
+        $hotelName = HotelSetting::where('owner_id', $website->owner_id)
+            ->whereNotNull('name')
+            ->where('name', '!=', '')
+            ->value('name');
+
+        if (!empty($hotelName)) {
+            return trim($hotelName);
+        }
+
+        // 4. Formatted subdomain (e.g., "destiny" -> "Destiny Hotel", "grandindian" -> "Grand Indian")
+        if (!empty($website->subdomain)) {
+            $formatted = ucwords(str_replace(['-', '_'], ' ', $website->subdomain));
+            return str_contains(strtolower($formatted), 'hotel') ? $formatted : $formatted . ' Hotel';
+        }
+
+        return 'Hospitality Property';
     }
 
     public function locations()
@@ -440,6 +488,8 @@ class VendorDiscoveryController extends Controller
                 $q->where('is_domain_verified', true)
                   ->orWhere('domain_type', 'subdomain');
             })
+            // A vendor in customer discovery MUST have at least 1 real outlet
+            ->whereHas('activeModules.outlets.outlet')
             ->with([
                 'owner' => function ($q) {
                     $q->select('id', 'firstname', 'lastname', 'username', 'email');
@@ -450,40 +500,38 @@ class VendorDiscoveryController extends Controller
 
         if ($request->city) {
             $cityTrimmed = trim($request->city);
-            $outletOwnerIds = BusinessOutlet::where(function ($q) use ($cityTrimmed) {
-                $q->where('city', 'like', "%{$cityTrimmed}%")
-                  ->orWhere('state', 'like', "%{$cityTrimmed}%")
-                  ->orWhere('address', 'like', "%{$cityTrimmed}%");
-            })->where('is_active', true)->pluck('owner_id');
-
-            $hotelOwnerIds = \App\Models\HotelSetting::where(function ($q) use ($cityTrimmed) {
-                $q->where('hotel_address', 'like', "%{$cityTrimmed}%")
-                  ->orWhere('name', 'like', "%{$cityTrimmed}%")
-                  ->orWhereHas('city', function ($cq) use ($cityTrimmed) {
-                      $cq->where('name', 'like', "%{$cityTrimmed}%");
-                  });
-            })->pluck('owner_id');
-
-            $cityOwnerIds = $outletOwnerIds->concat($hotelOwnerIds)->unique()->filter();
-            $query->whereIn('owner_id', $cityOwnerIds);
+            $query->where(function ($q) use ($cityTrimmed) {
+                $q->whereHas('activeModules.outlets.outlet', function ($oq) use ($cityTrimmed) {
+                    $oq->where('city', 'like', "%{$cityTrimmed}%")
+                      ->orWhere('state', 'like', "%{$cityTrimmed}%")
+                      ->orWhere('address', 'like', "%{$cityTrimmed}%");
+                })->orWhereHas('activeModules.outlets.outlet.hotel.setting', function ($hq) use ($cityTrimmed) {
+                    $hq->where('hotel_address', 'like', "%{$cityTrimmed}%")
+                      ->orWhere('name', 'like', "%{$cityTrimmed}%")
+                      ->orWhereHas('city', function ($cq) use ($cityTrimmed) {
+                          $cq->where('name', 'like', "%{$cityTrimmed}%");
+                      });
+                });
+            });
         }
 
         if ($request->module) {
-            $moduleOwnerIds = VendorWebsiteModule::where('module', $request->module)
-                ->where('is_active', true)
-                ->pluck('website_id');
-
-            $query->whereIn('id', $moduleOwnerIds);
+            $moduleName = $request->module;
+            $query->whereHas('activeModules', function ($mq) use ($moduleName) {
+                $mq->where('module', $moduleName)
+                  ->whereHas('outlets.outlet');
+            });
         }
 
         if ($request->search) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('seo_title', 'like', "%{$search}%")
-                    ->orWhereHas('owner', function ($oq) use ($search) {
-                        $oq->where('firstname', 'like', "%{$search}%")
-                            ->orWhere('lastname', 'like', "%{$search}%");
-                    });
+                  ->orWhere('subdomain', 'like', "%{$search}%")
+                  ->orWhereHas('activeModules.outlets.outlet', function ($oq) use ($search) {
+                      $oq->where('name', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%");
+                  });
             });
         }
 
@@ -504,13 +552,16 @@ class VendorDiscoveryController extends Controller
             });
 
             $rating = $this->ratingForOwner($website->owner_id);
+            $businessTitle = $this->resolveBusinessTitle($website);
 
             return [
                 'id' => $website->id,
                 'owner_name' => $website->owner ? $website->owner->fullname : '',
                 'slug' => $website->subdomain,
                 'logo' => $website->logo_image ? asset('storage/' . $website->logo_image) : null,
-                'title' => $website->seo_title ?? $website->owner->fullname ?? '',
+                'title' => $businessTitle,
+                'hotel_name' => $businessTitle,
+                'business_name' => $businessTitle,
                 'description' => $website->seo_description ?? '',
                 'domain_url' => $website->domain_url,
                 'template' => $website->template ? $website->template->slug : 'basic',
@@ -688,6 +739,8 @@ class VendorDiscoveryController extends Controller
         $city = $primaryHotelSetting?->city?->name ?: ($primaryOutlet?->city ?? '');
         $description = $website->seo_description ?: ($primaryHotelSetting?->description ?: ($primaryOutlet?->description ?? ''));
 
+        $businessTitle = $this->resolveBusinessTitle($website);
+
         return response()->json([
             'status' => 'success',
             'data' => [
@@ -698,7 +751,9 @@ class VendorDiscoveryController extends Controller
                 'cover' => $vendorCover,
                 'banner' => $vendorCover,
                 'image' => $vendorCover,
-                'title' => $website->seo_title ?? $website->owner->fullname ?? '',
+                'title' => $businessTitle,
+                'hotel_name' => $businessTitle,
+                'business_name' => $businessTitle,
                 'description' => $description,
                 'address' => $address,
                 'phone' => $phone,
