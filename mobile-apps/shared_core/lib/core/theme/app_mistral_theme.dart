@@ -21,6 +21,7 @@ class MistralColors {
   static const yellow = Color(0xFFFFAF01);
   static const orange = Color(0xFFFF8204);
   static const orangeDeep = Color(0xFFFF5229);
+  static const orangeLight = Color(0xFFFFE8D1);
   static const red = Color(0xFFE51300);
   static const redDark = Color(0xFFC4001D);
   static const green = Color(0xFF0A6C3A);
