@@ -70,12 +70,18 @@ class LoginController extends Controller
 
             if (!gs('sv') && !$user->sv) {
                 $user->sv = Status::VERIFIED;
-                $user->save();
             }
             if (!gs('ev') && !$user->ev) {
                 $user->ev = Status::VERIFIED;
-                $user->save();
             }
+            if (!$user->profile_complete) {
+                $user->profile_complete = Status::YES;
+                if (empty($user->username)) {
+                    $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $user->firstname ?: 'guest'));
+                    $user->username = ($base ?: 'guest') . '_' . $user->id;
+                }
+            }
+            $user->save();
 
             $tokenResult = $user->createToken('auth_token', ['user'])->plainTextToken;
             try {

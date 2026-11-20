@@ -90,17 +90,13 @@ class _VerificationScreenState extends State<VerificationScreen> {
   }
 
   Future<void> _requestCodeIfNeeded(VerificationStep step) async {
-    if (_codeRequested || (step != VerificationStep.email && step != VerificationStep.sms)) return;
+    if (_codeRequested || step != VerificationStep.email) return;
     _codeRequested = true;
     final auth = context.read<AuthProvider>();
     final ok = await auth.requestVerificationCode();
     if (!mounted) return;
     setState(() {
-      _notice = ok
-          ? (step == VerificationStep.email
-              ? 'A 6-digit code was sent to your email.'
-              : 'A 6-digit code was sent to your mobile.')
-          : null;
+      _notice = ok ? 'A 6-digit code was sent to your email.' : null;
     });
   }
 
@@ -147,9 +143,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
     }
     setState(() => _localError = null);
     final auth = context.read<AuthProvider>();
-    final ok = step == VerificationStep.email
-        ? await auth.verifyEmail(_codeCtrl.text.trim())
-        : await auth.verifyMobile(_codeCtrl.text.trim());
+    final ok = await auth.verifyEmail(_codeCtrl.text.trim());
     if (!mounted) return;
     if (ok) {
       setState(() {
@@ -165,10 +159,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
 
   Future<void> _resend(VerificationStep step) async {
     final auth = context.read<AuthProvider>();
-    final ok = await auth.resendVerificationCode(step == VerificationStep.email ? 'email' : 'sms');
+    final ok = await auth.resendVerificationCode('email');
     if (!mounted) return;
     setState(() {
-      _notice = ok ? 'A new code was sent.' : null;
+      _notice = ok ? 'A new code was sent to your email.' : null;
     });
   }
 
@@ -184,12 +178,12 @@ class _VerificationScreenState extends State<VerificationScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    if (step == VerificationStep.email || step == VerificationStep.sms) {
+    if (step == VerificationStep.email) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _requestCodeIfNeeded(step));
     }
 
     final error = _localError ?? auth.error;
-    final stepIndex = step == VerificationStep.profile ? 0 : step == VerificationStep.email ? 1 : 2;
+    final stepIndex = step == VerificationStep.profile ? 0 : 1;
 
     return Scaffold(
       backgroundColor: MistralColors.bg,
@@ -214,11 +208,11 @@ class _VerificationScreenState extends State<VerificationScreen> {
                 const PixelGoWordmark(),
                 const SizedBox(height: 20),
                 Row(
-                  children: List.generate(3, (i) {
+                  children: List.generate(2, (i) {
                     final active = i <= stepIndex;
                     return Expanded(
                       child: Container(
-                        margin: EdgeInsets.only(left: i == 0 ? 0 : 4, right: i == 2 ? 0 : 4),
+                        margin: EdgeInsets.only(left: i == 0 ? 0 : 4, right: i == 1 ? 0 : 4),
                         height: 4,
                         decoration: BoxDecoration(
                           color: active ? MistralColors.orange : MistralColors.line,
@@ -340,15 +334,13 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     ],
                   ),
                 ] else ...[
-                  Text(
-                    step == VerificationStep.email ? 'Verify your email' : 'Verify your mobile',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: MistralColors.ink),
+                  const Text(
+                    'Verify your email',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: MistralColors.ink),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    step == VerificationStep.email
-                        ? 'Enter the 6-digit code sent to ${auth.user?['email'] ?? 'your email'}.'
-                        : 'Enter the 6-digit code sent to your mobile by SMS.',
+                    'Enter the 6-digit code sent to ${auth.user?['email'] ?? 'your email'}.',
                     style: const TextStyle(color: MistralColors.ink2),
                   ),
                   const SizedBox(height: 20),
@@ -409,7 +401,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                         },
                   child: auth.isLoading
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : Text(step == VerificationStep.profile ? 'SAVE AND CONTINUE' : 'VERIFY'),
+                      : Text(step == VerificationStep.profile ? 'SAVE AND CONTINUE' : 'VERIFY EMAIL'),
                 ),
                 const SizedBox(height: 12),
                 TextButton(

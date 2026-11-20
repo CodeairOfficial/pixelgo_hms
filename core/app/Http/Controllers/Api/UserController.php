@@ -390,8 +390,32 @@ class UserController extends Controller
 
     public function userInfo()
     {
+        $user = auth()->user();
+        if ($user instanceof \App\Models\User) {
+            $changed = false;
+            if (!$user->profile_complete) {
+                $user->profile_complete = Status::YES;
+                if (empty($user->username)) {
+                    $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $user->firstname ?: 'guest'));
+                    $user->username = ($base ?: 'guest') . '_' . $user->id;
+                }
+                $changed = true;
+            }
+            if (!gs('sv') && !$user->sv) {
+                $user->sv = Status::VERIFIED;
+                $changed = true;
+            }
+            if ($user->provider && (!$user->ev || !$user->sv)) {
+                $user->ev = Status::VERIFIED;
+                $user->sv = Status::VERIFIED;
+                $changed = true;
+            }
+            if ($changed) {
+                $user->save();
+            }
+        }
         $notify[] = 'User information';
-        return responseSuccess('user_info', $notify, ['user' => auth()->user()]);
+        return responseSuccess('user_info', $notify, ['user' => $user]);
     }
 
     public function deleteAccount()

@@ -19,13 +19,19 @@ class GuestProfileScreen extends StatefulWidget {
 
 class _GuestProfileScreenState extends State<GuestProfileScreen> {
   final ApiClient _api = ApiClient();
-  bool _loading = true;
+  bool _loading = false;
   String? _error;
   Map<String, dynamic>? _user;
 
   @override
   void initState() {
     super.initState();
+    final auth = context.read<AuthProvider>();
+    if (auth.user != null) {
+      _user = auth.user;
+    } else if (auth.isAuthenticated) {
+      _loading = true;
+    }
     _fetch();
   }
 
@@ -42,17 +48,19 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
       return;
     }
 
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (_user == null) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final res = await _api.get('/user-info');
       if (!mounted) return;
       setState(() {
         _user = res is Map && res['user'] is Map
             ? Map<String, dynamic>.from(res['user'])
-            : null;
+            : (res is Map ? Map<String, dynamic>.from(res) : _user);
         _loading = false;
       });
     } catch (e) {
@@ -68,7 +76,10 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
           });
         } else {
           setState(() {
-            _error = err;
+            // If we already have cached user, keep showing it instead of showing an error page
+            if (_user == null) {
+              _error = err;
+            }
             _loading = false;
           });
         }

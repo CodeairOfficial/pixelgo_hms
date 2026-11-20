@@ -97,8 +97,12 @@ class RegisterController extends Controller
         $user->lastname  = $data['lastname'];
         $user->email     = strtolower($data['email']);
         $user->password  = Hash::make($data['password']);
+        $base            = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $data['firstname']));
+        $user->username  = ($base ?: 'guest') . '_' . rand(1000, 9999);
+        $user->profile_complete = Status::YES;
         $user->ev = gs('ev') ? Status::UNVERIFIED : Status::VERIFIED;
-        $user->sv = gs('sv') ? Status::UNVERIFIED : Status::VERIFIED;
+        // Mobile/SMS verification is disabled because no SMS API is configured
+        $user->sv = Status::VERIFIED;
         if (gs('ev')) {
             $user->ver_code = verificationCode(6);
             $user->ver_code_send_at = \Carbon\Carbon::now();

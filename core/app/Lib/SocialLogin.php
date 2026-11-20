@@ -140,6 +140,11 @@ class SocialLogin
             // Google OAuth proves email ownership: auto-verify user account
             $userData->ev = Status::VERIFIED;
             $userData->sv = Status::VERIFIED;
+            $userData->profile_complete = Status::YES;
+            if (empty($userData->username)) {
+                $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $userData->firstname ?: 'guest'));
+                $userData->username = ($base ?: 'guest') . '_' . $userData->id;
+            }
             $userData->save();
         }
 
@@ -192,6 +197,9 @@ class SocialLogin
         $newUser->status = Status::VERIFIED;
         $newUser->ev = Status::VERIFIED;
         $newUser->sv = Status::VERIFIED;
+        $newUser->profile_complete = Status::YES;
+        $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $firstName ?: 'guest'));
+        $newUser->username = ($base ?: 'guest') . '_' . rand(1000, 9999);
         $newUser->provider = $provider;
         $newUser->save();
 

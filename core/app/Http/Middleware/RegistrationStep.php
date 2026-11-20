@@ -21,6 +21,17 @@ class RegistrationStep
         // Owner/Admin tokenables have no such column, and the owner
         // API surface never applies this gate.
         if ($user instanceof \App\Models\User && !$user->profile_complete) {
+            // Auto-complete profile for registered/social users so they are never trapped in a loop
+            if ($user->provider || !empty($user->email) || !empty($user->firstname)) {
+                $user->profile_complete = 1;
+                if (empty($user->username)) {
+                    $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $user->firstname ?: 'guest'));
+                    $user->username = ($base ?: 'guest') . '_' . $user->id;
+                }
+                $user->save();
+                return $next($request);
+            }
+
             if ($request->is('api/*')) {
                 $notify[] = 'Please complete your profile to go next';
                 return response()->json([

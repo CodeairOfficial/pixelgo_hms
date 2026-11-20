@@ -36,6 +36,15 @@ class CheckStatus
             if ($user && !$user instanceof \App\Models\User) {
                 return $next($request);
             }
+            // Google OAuth users are inherently verified by identity provider
+            if ($user->provider) {
+                if (!$user->ev || !$user->sv || !$user->profile_complete) {
+                    $user->ev = 1;
+                    $user->sv = 1;
+                    $user->profile_complete = 1;
+                    $user->save();
+                }
+            }
             // Auto-align ev/sv if verification is disabled in system general settings
             if (!gs('sv') && !$user->sv) {
                 $user->sv = 1;

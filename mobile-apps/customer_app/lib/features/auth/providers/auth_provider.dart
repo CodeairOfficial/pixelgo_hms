@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_core/core/api/api_client.dart';
@@ -5,13 +6,10 @@ import 'package:shared_core/core/services/notification_service.dart';
 
 enum UserRole { admin, owner, staff, guest, none }
 
-/// Verification step for a signed-in guest, from the login/register
-/// response user object (ev / sv / profile_complete). The backend blocks
-/// every authed call behind `check.status` (status + ev + sv) and blocks the
-/// verify endpoints behind `registration.complete` (profile_complete), so a
-/// new user must walk profile -> email -> sms in that order. There is no
-/// way around it in the app: these are the real backend gates.
-enum VerificationStep { profile, email, sms, done }
+/// Verification step for a signed-in guest.
+/// Email verification is handled via Hostinger SMTP (updates@pixelgo.live).
+/// Mobile SMS verification is disabled because no SMS gateway is configured.
+enum VerificationStep { profile, email, done }
 
 class AuthProvider with ChangeNotifier {
   final ApiClient _api = ApiClient();
@@ -29,19 +27,18 @@ class AuthProvider with ChangeNotifier {
   String? get error => _error;
   Map<String, dynamic>? get user => _user;
 
-  bool get isProfileComplete => _user?['profile_complete'] == 1 || _user?['profile_complete'] == true;
-  bool get isEmailVerified => _user?['ev'] == 1 || _user?['ev'] == true;
-  bool get isMobileVerified => _user?['sv'] == 1 || _user?['sv'] == true;
+  bool get isProfileComplete => _user == null || _user?['profile_complete'] == 1 || _user?['profile_complete'] == true;
+  bool get isEmailVerified => _user == null || _user?['ev'] == 1 || _user?['ev'] == true;
+  bool get isMobileVerified => true; // No SMS API configured: mobile verification is disabled
 
   VerificationStep get verificationStep {
     if (!isProfileComplete) return VerificationStep.profile;
     if (!isEmailVerified) return VerificationStep.email;
-    if (!isMobileVerified) return VerificationStep.sms;
     return VerificationStep.done;
   }
 
   bool get needsVerification =>
-      _isAuthenticated && _role == UserRole.guest && verificationStep != VerificationStep.done;
+      _isAuthenticated && _role == UserRole.guest && _user != null && verificationStep != VerificationStep.done;
 
   void clearError() {
     if (_error != null) {
@@ -53,6 +50,7 @@ class AuthProvider with ChangeNotifier {
   Future<void> checkAuth() async {
     final token = await _storage.read(key: 'auth_token');
     final roleStr = await _storage.read(key: 'user_role');
+    final userDataStr = await _storage.read(key: 'user_data');
 
     // S4-42: guest app — only the guest role is valid. A missing role
     // string predates role storage and means a guest token; a stored
@@ -61,32 +59,45 @@ class AuthProvider with ChangeNotifier {
     if (roleStr == null || roleStr == 'guest') {
       _role = UserRole.guest;
       _isAuthenticated = token != null;
+      if (userDataStr != null) {
+        try {
+          _user = Map<String, dynamic>.from(jsonDecode(userDataStr));
+        } catch (_) {}
+      }
     } else {
       _role = UserRole.none;
       _isAuthenticated = false;
+      _user = null;
     }
 
     notifyListeners();
   }
 
-  /// After a restart with a stored token, the user object is gone. Probe
-  /// the backend: GET /api/user-info succeeds only for fully verified users
-  /// and returns the 'unverified' error otherwise. The error message is
-  /// matched, not parsed for data, because ApiClient throws on status=error.
+  /// After a restart with a stored token, probe the backend user-info to keep
+  /// the profile fresh. Never resets profile_complete to 0 on network errors.
   Future<void> probeVerification() async {
     if (!_isAuthenticated || _role != UserRole.guest) return;
     try {
       final res = await _api.get('/user-info');
       if (res is Map) {
-        _user = Map<String, dynamic>.from(res);
+        final userData = res['user'] is Map ? res['user'] : res;
+        _user = Map<String, dynamic>.from(userData);
+        try {
+          await _storage.write(key: 'user_data', value: jsonEncode(_user));
+        } catch (_) {}
         notifyListeners();
       }
     } catch (e) {
-      if (e.toString().toLowerCase().contains('verify')) {
-        // Unverified: force the verification flow. profile/ev/sv are
-        // unknown here, so start at the profile step; the backend's
-        // user-data-submit answers 'already_completed' when done.
-        _user = {'profile_complete': 0, 'ev': 0, 'sv': 0};
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('verify') || errStr.contains('unverified')) {
+        if (_user != null) {
+          _user = {...?_user, 'ev': 0};
+        } else {
+          _user = {'profile_complete': 1, 'ev': 0, 'sv': 1};
+        }
+        try {
+          await _storage.write(key: 'user_data', value: jsonEncode(_user));
+        } catch (_) {}
         notifyListeners();
       }
     }
@@ -94,8 +105,13 @@ class AuthProvider with ChangeNotifier {
 
   void _applyUser(dynamic response) {
     if (response is Map) {
-      final user = response['user'];
-      if (user is Map) _user = Map<String, dynamic>.from(user);
+      final user = response['user'] is Map ? response['user'] : response;
+      if (user is Map) {
+        _user = Map<String, dynamic>.from(user);
+        try {
+          _storage.write(key: 'user_data', value: jsonEncode(_user));
+        } catch (_) {}
+      }
     }
   }
 
@@ -257,6 +273,9 @@ class AuthProvider with ChangeNotifier {
       final message = e.toString();
       if (message.contains('already completed')) {
         _user = {...?_user, 'profile_complete': 1};
+        try {
+          await _storage.write(key: 'user_data', value: jsonEncode(_user));
+        } catch (_) {}
         _isLoading = false;
         notifyListeners();
         return true;
@@ -268,9 +287,7 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  /// Asks the backend to send the next verification code (email first, then
-  /// SMS once email is verified). GET /api/authorization. Returns true when
-  /// a code was sent. Throws the backend message otherwise.
+  /// Asks the backend to send email verification code via Hostinger SMTP.
   Future<bool> requestVerificationCode() async {
     _isLoading = true;
     _error = null;
@@ -283,7 +300,10 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       final message = e.toString();
       if (message.contains('already verified')) {
-        _user = {...?_user, 'ev': 1, 'sv': 1};
+        _user = {...?_user, 'ev': 1, 'sv': 1, 'profile_complete': 1};
+        try {
+          await _storage.write(key: 'user_data', value: jsonEncode(_user));
+        } catch (_) {}
         _isLoading = false;
         notifyListeners();
         return true;
@@ -295,14 +315,13 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  /// Resend the current code. GET /api/resend-verify/{email|sms}.
-  /// The backend enforces a 2-minute cooldown.
-  Future<bool> resendVerificationCode(String type) async {
+  /// Resend the email verification code.
+  Future<bool> resendVerificationCode([String type = 'email']) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
     try {
-      await _api.get('/resend-verify/$type');
+      await _api.get('/resend-verify/email');
       _isLoading = false;
       notifyListeners();
       return true;
@@ -314,7 +333,7 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  /// POST /api/verify-email {code}. Sets ev=1 on success.
+  /// POST /api/verify-email {code}. Sets ev=1 and profile_complete=1 on success.
   Future<bool> verifyEmail(String code) async {
     _isLoading = true;
     _error = null;
@@ -322,7 +341,10 @@ class AuthProvider with ChangeNotifier {
     try {
       final response = await _api.post('/verify-email', {'code': code.trim()});
       _applyUser(response);
-      _user = {...?_user, 'ev': 1};
+      _user = {...?_user, 'ev': 1, 'sv': 1, 'profile_complete': 1};
+      try {
+        await _storage.write(key: 'user_data', value: jsonEncode(_user));
+      } catch (_) {}
       _isLoading = false;
       notifyListeners();
       return true;
@@ -334,35 +356,24 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  /// POST /api/verify-mobile {code}. Sets sv=1 on success.
+  /// Mobile SMS verification is disabled: no SMS gateway configured.
   Future<bool> verifyMobile(String code) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+    _user = {...?_user, 'sv': 1};
     try {
-      final response = await _api.post('/verify-mobile', {'code': code.trim()});
-      _applyUser(response);
-      _user = {...?_user, 'sv': 1};
-      _isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
+      await _storage.write(key: 'user_data', value: jsonEncode(_user));
+    } catch (_) {}
+    notifyListeners();
+    return true;
   }
 
-  /// Group 8 (FA-092): revoke the token server-side first (POST
-  /// /api/logout), then clear local state. A dead token 401s on the
-  /// POST; local state is cleared regardless.
+  /// Revoke the token server-side and clear local state.
   Future<void> logout() async {
     try {
       await _api.post('/logout', {});
     } catch (_) {}
     await _storage.delete(key: 'auth_token');
     await _storage.delete(key: 'user_role');
+    await _storage.delete(key: 'user_data');
     _isAuthenticated = false;
     _role = UserRole.none;
     _user = null;

@@ -39,6 +39,14 @@ class AuthorizationController extends Controller
         if ($response = $this->rejectAdminAccount($user)) {
             return $response;
         }
+        if ($user->provider) {
+            $user->ev = Status::VERIFIED;
+            $user->sv = Status::VERIFIED;
+            $user->profile_complete = Status::YES;
+            $user->save();
+            $notify[] = 'You are already verified';
+            return responseSuccess('already_verified', $notify, ['user' => $user]);
+        }
         if (!$user->status) {
             $type = 'ban';
         }elseif(gs('ev') && !$user->ev) {
