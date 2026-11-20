@@ -429,3 +429,7 @@ Route::controller(App\Http\Controllers\InRoomServiceController::class)->prefix('
     Route::post('/submit', 'submit')->name('submit');
 });
 
+// One-click email verification link from notification email
+Route::get('/verify-email/{code}/{email}', [\App\Http\Controllers\User\EmailVerificationController::class, 'verifyByLink'])->name('user.verify.email.link');
+
+

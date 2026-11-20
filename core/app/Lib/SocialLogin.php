@@ -109,6 +109,11 @@ class SocialLogin
             if ($owner->status != Status::USER_ACTIVE) {
                 throw new Exception('Vendor account is not active.');
             }
+            // Google OAuth proves email ownership: auto-verify vendor account
+            $owner->ev = Status::VERIFIED;
+            $owner->sv = Status::VERIFIED;
+            $owner->save();
+
             $tokenResult = $owner->createToken('owner_token', ['owner'])->plainTextToken;
             return [
                 'user'         => $owner,
@@ -131,8 +136,11 @@ class SocialLogin
             if (empty($userData->provider_id) || $userData->provider !== $this->provider) {
                 $userData->provider_id = $user->id;
                 $userData->provider = $this->provider;
-                $userData->save();
             }
+            // Google OAuth proves email ownership: auto-verify user account
+            $userData->ev = Status::VERIFIED;
+            $userData->sv = Status::VERIFIED;
+            $userData->save();
         }
 
         if ($this->fromApi) {
@@ -183,7 +191,7 @@ class SocialLogin
 
         $newUser->status = Status::VERIFIED;
         $newUser->ev = Status::VERIFIED;
-        $newUser->sv = gs('sv') ? Status::UNVERIFIED : Status::VERIFIED;
+        $newUser->sv = Status::VERIFIED;
         $newUser->provider = $provider;
         $newUser->save();
 

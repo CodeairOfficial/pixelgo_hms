@@ -99,7 +99,23 @@ class RegisterController extends Controller
         $user->password  = Hash::make($data['password']);
         $user->ev = gs('ev') ? Status::UNVERIFIED : Status::VERIFIED;
         $user->sv = gs('sv') ? Status::UNVERIFIED : Status::VERIFIED;
+        if (gs('ev')) {
+            $user->ver_code = verificationCode(6);
+            $user->ver_code_send_at = \Carbon\Carbon::now();
+        }
         $user->save();
+
+        if (gs('ev')) {
+            try {
+                $verifyUrl = route('user.verify.email.link', ['code' => $user->ver_code, 'email' => $user->email]);
+                notify($user, 'EVER_CODE', [
+                    'code' => $user->ver_code,
+                    'link' => $verifyUrl,
+                ], ['email']);
+            } catch (\Throwable $th) {
+                \Log::warning('Email verification code dispatch failed on registration: ' . $th->getMessage());
+            }
+        }
 
 
         $adminNotification = new AdminNotification();

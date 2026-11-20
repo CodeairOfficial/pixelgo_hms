@@ -63,8 +63,10 @@ class AuthorizationController extends Controller
             $user->ver_code = verificationCode(6);
             $user->ver_code_send_at = Carbon::now();
             $user->save();
+            $verifyUrl = route('user.verify.email.link', ['code' => $user->ver_code, 'email' => $user->email]);
             notify($user, $notifyTemplate, [
-                'code' => $user->ver_code
+                'code' => $user->ver_code,
+                'link' => $verifyUrl,
             ],[$type]);
         }
 
@@ -101,8 +103,10 @@ class AuthorizationController extends Controller
             $notifyTemplate = 'SVER_CODE';
         }
 
+        $verifyUrl = route('user.verify.email.link', ['code' => $user->ver_code, 'email' => $user->email]);
         notify($user, $notifyTemplate, [
-            'code' => $user->ver_code
+            'code' => $user->ver_code,
+            'link' => $verifyUrl,
         ],[$type]);
 
         $notify[] = 'Verification code sent successfully';

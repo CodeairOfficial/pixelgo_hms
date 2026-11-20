@@ -59,8 +59,10 @@ class AuthorizationController extends Controller
             $notifyTemplate = 'SVER_CODE';
         }
 
+        $verifyUrl = route('user.verify.email.link', ['code' => $owner->ver_code, 'email' => $owner->email]);
         notify($owner, $notifyTemplate, [
-            'code' => $owner->ver_code
+            'code' => $owner->ver_code,
+            'link' => $verifyUrl,
         ], [$type]);
 
         return responseSuccess('success', ['Verification code sent successfully']);
