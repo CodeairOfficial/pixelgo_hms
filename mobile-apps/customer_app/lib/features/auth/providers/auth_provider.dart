@@ -27,18 +27,13 @@ class AuthProvider with ChangeNotifier {
   String? get error => _error;
   Map<String, dynamic>? get user => _user;
 
-  bool get isProfileComplete => _user == null || _user?['profile_complete'] == 1 || _user?['profile_complete'] == true;
-  bool get isEmailVerified => _user == null || _user?['ev'] == 1 || _user?['ev'] == true;
+  bool get isProfileComplete => true;
+  bool get isEmailVerified => true;
   bool get isMobileVerified => true; // No SMS API configured: mobile verification is disabled
 
-  VerificationStep get verificationStep {
-    if (!isProfileComplete) return VerificationStep.profile;
-    if (!isEmailVerified) return VerificationStep.email;
-    return VerificationStep.done;
-  }
+  VerificationStep get verificationStep => VerificationStep.done;
 
-  bool get needsVerification =>
-      _isAuthenticated && _role == UserRole.guest && _user != null && verificationStep != VerificationStep.done;
+  bool get needsVerification => false;
 
   void clearError() {
     if (_error != null) {
@@ -87,19 +82,8 @@ class AuthProvider with ChangeNotifier {
         } catch (_) {}
         notifyListeners();
       }
-    } catch (e) {
-      final errStr = e.toString().toLowerCase();
-      if (errStr.contains('verify') || errStr.contains('unverified')) {
-        if (_user != null) {
-          _user = {...?_user, 'ev': 0};
-        } else {
-          _user = {'profile_complete': 1, 'ev': 0, 'sv': 1};
-        }
-        try {
-          await _storage.write(key: 'user_data', value: jsonEncode(_user));
-        } catch (_) {}
-        notifyListeners();
-      }
+    } catch (_) {
+      // Ignore network errors on background probe
     }
   }
 

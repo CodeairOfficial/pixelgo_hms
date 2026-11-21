@@ -352,7 +352,7 @@ class _GuestProfileScreenState extends State<GuestProfileScreen> {
                         const SizedBox(height: 32),
                         Center(
                           child: Text(
-                            'PixelGo HMS v5.1.0 · Powered by Meta-grade Astryx',
+                            'PixelGo HMS v5.2.0 · Powered by Meta-grade Astryx',
                             style: MistralType.caption.copyWith(fontSize: 11),
                           ),
                         ),

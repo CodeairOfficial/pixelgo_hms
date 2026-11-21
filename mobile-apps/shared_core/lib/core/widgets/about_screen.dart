@@ -12,7 +12,7 @@ class AboutScreen extends StatelessWidget {
   static const String facebookUrl = 'https://facebook.com/codeairofficial';
   static const String instagramUrl = 'https://instagram.com/codeairofficial';
   static const String linkedinUrl = 'https://linkedin.com/company/codeairofficial';
-  static const String appVersion = '5.1.0 (Build 2026.11)';
+  static const String appVersion = '5.2.0 (Build 2026.11)';
 
   Future<void> _launch(BuildContext context, String urlString) async {
     final uri = Uri.parse(urlString);
