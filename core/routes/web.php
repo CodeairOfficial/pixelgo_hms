@@ -264,6 +264,7 @@ Route::controller(\App\Http\Controllers\PublicInfoController::class)->group(func
 
 Route::get('/{key}', [\App\Http\Controllers\MarketingController::class, 'show'])
     ->whereIn('key', [
+        'features',
         'hotel-management',
         'restaurant-pos',
         'bar-system',

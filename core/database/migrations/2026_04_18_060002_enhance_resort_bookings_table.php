@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -14,8 +15,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('resort_bookings', function (Blueprint $table) {
-            // Make user_id nullable for walk-in bookings
-            $table->unsignedBigInteger('user_id')->nullable()->change();
+            // ->change() needs doctrine/dbal, which is not installed.
+            // Make user_id nullable with a raw MODIFY, only if it is
+            // still NOT NULL.
+            $nullable = DB::selectOne("SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'resort_bookings' AND COLUMN_NAME = 'user_id'");
+            if ($nullable && $nullable->IS_NULLABLE === 'NO') {
+                DB::statement("ALTER TABLE `resort_bookings` MODIFY `user_id` bigint(20) UNSIGNED NULL");
+            }
 
             // Checkout date for overnight packages
             if (!Schema::hasColumn('resort_bookings', 'checkout_date')) {

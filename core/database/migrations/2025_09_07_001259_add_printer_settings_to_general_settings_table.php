@@ -13,7 +13,11 @@ return new class extends Migration
     {
         Schema::table('general_settings', function (Blueprint $table) {
             $table->string('default_printer')->nullable()->after('google_maps_api_key');
-            $table->tinyInteger('auto_scan_printers')->default(0)->after('default_printer');
+            // Base create already contains auto_scan_printers (it is the
+            // after() target of the grace-period migration).
+            if (!Schema::hasColumn('general_settings', 'auto_scan_printers')) {
+                $table->tinyInteger('auto_scan_printers')->default(0)->after('default_printer');
+            }
         });
     }
 

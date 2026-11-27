@@ -54,7 +54,7 @@
                 @endif
 
 
-                @if(false)
+                @if(hasBusinessMode('hotel')) {-- Simplification round 1: show only when the owner has this business --}
                 @can(['owner.hotel.setting.index', 'owner.hotel.room.type.all', 'owner.hotel.room.all', 'owner.hotel.extra_services.all'])
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.hotel*', 3) }}" href="javascript:void(0)">
@@ -121,7 +121,7 @@
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive(['owner.hrm.*', 'owner.staff*', 'owner.roles.*'], 3) }}" href="javascript:void(0)">
                         <i class="menu-icon las la-user-tie"></i>
-                        <span class="menu-title">@lang('HRM')</span>
+                        <span class="menu-title">@lang('Team')</span>
                     </a>
                     <div class="sidebar-submenu {{ menuActive(['owner.hrm.*', 'owner.staff*', 'owner.roles.*'], 2) }}">
                         <ul>
@@ -189,7 +189,7 @@
                             <li class="sidebar-menu-item {{ menuActive('owner.hrm.roster.index') }}">
                                 <a class="nav-link" href="{{ route('owner.hrm.roster.index') }}">
                                     <i class="menu-icon las la-dot-circle"></i>
-                                    <span class="menu-title">@lang('Duty Roster')</span>
+                                    <span class="menu-title">@lang('Shifts')</span>
                                 </a>
                             </li>
                         </ul>
@@ -233,7 +233,7 @@
                 </li>
                 @endif
 
-                @if(false)
+                @if(hasBusinessMode('hotel')) {-- Simplification round 1: show only when the owner has this business --}
                 @php
                     $manageBookingMenus = ['owner.booking.active', 'owner.booking.checked.out.list', 'owner.booking.canceled.list', 'owner.booking.refundable', 'owner.booking.checkout.delayed', 'owner.booking.all'];
                 @endphp
@@ -351,7 +351,7 @@
                     @endcan
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('restaurant')) {-- Simplification round 1: show only when the owner has this business --}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.restaurant*', 3) }}" href="javascript:void(0)">
                             <i class="menu-icon las la-utensils"></i>
@@ -491,7 +491,7 @@
                                 <li class="sidebar-menu-item {{ menuActive('owner.restaurant.pos.*') }}">
                                     <a class="nav-link" href="{{ route('owner.restaurant.pos.index') }}">
                                         <i class="menu-icon las la-cash-register"></i>
-                                        <span class="menu-title">@lang('POS')</span>
+                                        <span class="menu-title">@lang('Billing Screen')</span>
                                     </a>
                                 </li>
                             </ul>
@@ -530,7 +530,7 @@
                     </li>
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('resort')) {-- Simplification round 1: show only when the owner has this business --}
                     {{-- Manage Resort --}}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a href="javascript:void(0)" class="{{menuActive(['owner.resort.settings*', 'owner.resort.package*', 'owner.resort.activity*'],3)}}">
@@ -642,7 +642,7 @@
                     </li>
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('bar')) {-- Simplification round 1: show only when the owner has this business --}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a href="javascript:void(0)" class="{{menuActive('owner.bar*',3)}}">
                             <i class="menu-icon las la-glass-martini"></i>
@@ -653,7 +653,7 @@
                                 <li class="sidebar-menu-item {{menuActive('owner.bar.pos.index')}}">
                                     <a href="{{route('owner.bar.pos.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
-                                        <span class="menu-title">Bar POS</span>
+                                        <span class="menu-title">Bar Billing</span>
                                     </a>
                                 </li>
                                 <li class="sidebar-menu-item {{menuActive('owner.bar.orders.index')}}">
@@ -697,7 +697,7 @@
                     </li>
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('hotel') || hasBusinessMode('resort')) {-- Simplification round 1: show only when the owner has this business --}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive(['owner.housekeeping.*','owner.cleaning.*','owner.maintenance.*'], 3) }}" href="javascript:void(0)">
                         <i class="menu-icon las la-cogs"></i>
@@ -779,7 +779,7 @@
                     </div>
                 </li>
 
-                @if(false)
+                @if(hasBusinessMode('hotel') || hasBusinessMode('resort')) {-- Simplification round 1: show only when the owner has this business --}
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive(['owner.maps.*','owner.weather.*','owner.social.reviews','owner.whatsapp.*','owner.transport.*'], 3) }}" href="javascript:void(0)">
                         <i class="menu-icon las la-plug"></i>
@@ -818,7 +818,7 @@
 
                 
 
-                @if(false)
+                @if(hasBusinessMode('hotel')) {-- Simplification round 1: show only when the owner has this business --}
                 @can(['owner.request.booking.all', 'owner.booking.todays.booked', 'owner.booking.todays.checkin', 'owner.pending.booking.checkin', 'owner.booking.todays.checkout', 'owner.delayed.booking.checkout', 'owner.upcoming.booking.checkin', 'owner.upcoming.booking.checkout'])
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive(['owner.request.booking.all', 'owner.booking.todays.booked', 'owner.booking.todays.checkin', 'owner.pending.booking.checkin', 'owner.booking.todays.checkout', 'owner.delayed.booking.checkout', 'owner.upcoming.booking.checkin', 'owner.upcoming.booking.checkout'], 3) }}" href="javascript:void(0)">
@@ -931,7 +931,7 @@
                         </a>
                         <div class="sidebar-submenu {{ menuActive(['owner.report*', 'owner.restaurant.report*', 'owner.bar.report*', 'owner.banquet.report*', 'owner.gst.report*'], 2) }}">
                             <ul>
-                                @if(false)
+                                @if(hasBusinessMode('hotel')) {-- Simplification round 1: show only when the owner has this business --}
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.report*', 3) }}" href="javascript:void(0)">
                                         <i class="menu-icon las la-hotel"></i>
@@ -1015,7 +1015,7 @@
                                 </li>
                                 @endif
 
-                                @if(false)
+                                @if(hasBusinessMode('restaurant')) {-- Simplification round 1: show only when the owner has this business --}
                                 @can('owner.restaurant.report.*')
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.restaurant.report.*', 3) }}" href="javascript:void(0)">
@@ -1069,7 +1069,7 @@
                                 @endcan
                                 @endif
 
-                                @if(false)
+                                @if(hasBusinessMode('bar')) {-- Simplification round 1: show only when the owner has this business --}
                                 @can('owner.bar.report.*')
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.bar.report.*', 3) }}" href="javascript:void(0)">
@@ -1129,7 +1129,7 @@
                                 @endcan
                                 @endif
 
-                                @if(false)
+                                @if(hasBusinessMode('resort')) {-- Simplification round 1: show only when the owner has this business --}
                                 @can('owner.resort.report.*')
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.resort.report.*', 3) }}" href="javascript:void(0)">
@@ -1167,31 +1167,31 @@
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr1') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr1') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-1 (Sales)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Sales)')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr3b') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr3b') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-3B (Summary)')</span>
+                                                    <span class="menu-title">@lang('Tax Summary')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr9') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr9') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-9 (Annual)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Annual)')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.cmp08') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.cmp08') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('CMP-08 (Composition)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Small Business)')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr4') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr4') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-4 (Composition)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Small Business)')</span>
                                                 </a>
                                             </li>
                                         </ul>
@@ -1263,14 +1263,14 @@
                     <li class="sidebar-menu-item {{ menuActive('owner.kyc*') }}">
                         <a class="nav-link" href="{{ route('owner.kyc.index') }}">
                             <i class="menu-icon las la-user-shield"></i>
-                            <span class="menu-title">@lang('KYC Management')</span>
+                            <span class="menu-title">@lang('ID Check')</span>
                         </a>
                     </li>
 
                     <li class="sidebar-menu-item {{ menuActive('owner.changelog.*') }}">
                         <a class="nav-link" href="{{ route('owner.changelog.index') }}">
                             <i class="menu-icon las la-clipboard-list"></i>
-                            <span class="menu-title">@lang('Changelogs')</span>
+                            <span class="menu-title">@lang('What is New')</span>
                         </a>
                     </li>
                             </ul>

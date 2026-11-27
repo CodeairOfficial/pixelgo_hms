@@ -14,8 +14,13 @@ return new class extends Migration
     public function up()
     {
         Schema::table('bookings', function (Blueprint $table) {
-            $table->time('check_in_time')->nullable()->after('check_in');
-            $table->time('check_out_time')->nullable()->after('check_out');
+            // Base create already contains check_in_time/check_out_time.
+            if (!Schema::hasColumn('bookings', 'check_in_time')) {
+                $table->time('check_in_time')->nullable()->after('check_in');
+            }
+            if (!Schema::hasColumn('bookings', 'check_out_time')) {
+                $table->time('check_out_time')->nullable()->after('check_out');
+            }
         });
     }
 

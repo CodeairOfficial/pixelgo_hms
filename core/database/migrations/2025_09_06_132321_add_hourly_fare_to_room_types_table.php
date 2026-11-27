@@ -12,7 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('room_types', function (Blueprint $table) {
-            $table->decimal('hourly_price', 28, 8)->default(0)->after('daily_price');
+            // Base create already contains hourly_price.
+            if (!Schema::hasColumn('room_types', 'hourly_price')) {
+                $table->decimal('hourly_price', 28, 8)->default(0)->after('daily_price');
+            }
         });
     }
 

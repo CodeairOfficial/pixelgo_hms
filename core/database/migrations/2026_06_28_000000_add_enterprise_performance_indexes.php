@@ -41,22 +41,14 @@ return new class extends Migration
         }
 
         try {
-            $sm = Schema::getConnection()->getDoctrineSchemaManager();
-            $indexes = $sm->listTableIndexes($table);
-            
-            if (array_key_exists(strtolower($indexName), array_change_key_case($indexes, CASE_LOWER))) {
+            // Doctrine DBAL is not installed and getDoctrineSchemaManager()
+            // does not exist here; check with SHOW INDEX directly.
+            $exists = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
+            if (!empty($exists)) {
                 return;
             }
         } catch (\Exception $e) {
-            // Fallback check via raw query if Doctrine DBAL is not available or errors
-            try {
-                $exists = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$indexName]);
-                if (!empty($exists)) {
-                    return;
-                }
-            } catch (\Exception $ex) {
-                return;
-            }
+            return;
         }
 
         Schema::table($table, function (Blueprint $tableBlueprint) use ($columns, $indexName) {

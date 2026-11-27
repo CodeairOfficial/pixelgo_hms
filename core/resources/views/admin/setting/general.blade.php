@@ -33,28 +33,8 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('Google Maps API Key') <i class="las la-info-circle text--info" title="@lang('Required for address autocomplete and location features')"></i></label>
-                                    <div class="input-group">
-                                        <input class="form-control" type="password" id="google_maps_api_key" name="google_maps_api_key" value="{{ gs('google_maps_api_key') }}" placeholder="@lang('Enter Google Maps API Key')">
-                                        <button class="btn btn-outline-secondary" type="button" id="toggleApiKey">
-                                            <i class="las la-eye" id="toggleIcon"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('OpenWeather API Key') <i class="las la-info-circle text--info" title="@lang('Used for owner weather page; only super admin can configure')"></i></label>
-                                    <div class="input-group">
-                                        <input class="form-control" type="password" id="openweather_api_key" name="openweather_api_key" value="{{ gs('openweather_api_key') }}" placeholder="@lang('Enter OpenWeather API Key')">
-                                        <button class="btn btn-outline-secondary" type="button" id="toggleOpenWeatherKey">
-                                            <i class="las la-eye" id="toggleOpenWeatherIcon"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                            
+                            
                             <div class="form-group col-xl-3 col-sm-6">
                                 <label class="required"> @lang('Site Base Color')</label>
                                 <div class="input-group">
@@ -64,14 +44,7 @@
                                     <input type="text" class="form-control colorCode" name="base_color" value="{{ gs('base_color') }}">
                                 </div>
                             </div>
-                            <div class="form-group col-xl-3 col-sm-6">
-                                <label> @lang('Record to Display Per page')</label>
-                                <select class="select2 form-control" name="paginate_number" data-minimum-results-for-search="-1">
-                                    <option value="20" @selected(gs('paginate_number') == 20)>@lang('20 items per page')</option>
-                                    <option value="50" @selected(gs('paginate_number') == 50)>@lang('50 items per page')</option>
-                                    <option value="100" @selected(gs('paginate_number') == 100)>@lang('100 items per page')</option>
-                                </select>
-                            </div>
+                            
 
                             <div class="form-group col-xl-3 col-sm-6 ">
                                 <label class="required"> @lang('Currency Showing Format')</label>
@@ -82,71 +55,17 @@
                                 </select>
                             </div>
 
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('Maximum Star Rating')</label>
-                                    <input class="form-control" min="3" name="max_star_rating" required type="number" value="{{ gs()->max_star_rating ?? '' }}">
-                                </div>
-                            </div>
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>
-                                        @lang('Popularity Count From')
-                                        <i class="las la-info-circle text--info" title="@lang('The most popular hotels in recent times are determined by the number of bookings they have received. To ascertain their popularity, system count the bookings over a specific period of time, which you can set according to your preferences.')"></i>
-                                    </label>
-                                    <input autocomplete="off" class="form-control" min="1" name="popularity_count_from" required type="number" value="{{ gs()->popularity_count_from ?? '' }}">
-                                </div>
-                            </div>
+                            
+                            
 
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('Room Extension Time Limit') <i class="las la-info-circle text--info" title="@lang('Maximum hours allowed for room extension after checkout. After this period, room extension will not be allowed.')"></i></label>
-                                    <div class="input-group">
-                                        <input class="form-control" min="1" name="room_extension_hours_limit" required type="number" value="{{ gs()->room_extension_hours_limit ?? 3 }}">
-                                        <span class="input-group-text">@lang('Hours')</span>
-                                    </div>
-                                </div>
-                            </div>
+                            
 
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('Bill Per Month')</label>
-                                    <div class="input-group">
-                                        <input class="form-control" min="0" name="bill_per_month" required step="any" type="number" value="{{ getAmount(gs()->bill_per_month) }}">
-                                        <span class="input-group-text site_currency">{{ __(gs()->cur_text) }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('Payment Before') <i class="las la-info-circle text--info" title="@lang('The owner must pay the monthly bill before the specified number of days has passed')"></i></label>
-                                    <div class="input-group">
-                                        <input class="form-control" min="0" name="payment_before" required type="number" value="{{ gs()->payment_before }}">
-                                        <span class="input-group-text">@lang('Days')</span>
-                                    </div>
-                                </div>
-                            </div>
+                            
+                            
 
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('Maximum Payment Month') <i class="las la-info-circle text--info" title="@lang('The owner can make a payment for the maximum allowable number of months')"></i></label>
-                                    <div class="input-group">
-                                        <input class="form-control" min="0" name="maximum_payment_month" required type="number" value="{{ gs()->maximum_payment_month }}">
-                                        <span class="input-group-text">@lang('Month')</span>
-                                    </div>
-                                </div>
-                            </div>
+                            
 
-                            <div class="col-xl-3 col-sm-6">
-                                <div class="form-group">
-                                    <label>@lang('Upcoming Bill Payment Remind Before')</label>
-                                    <select class="select2 select2-multi-select" multiple name="remind_before_days[]" required>
-                                        @for ($i = 1; $i < gs()->payment_before; $i++)
-                                            <option @selected(in_array($i, gs()->remind_before_days ?? [])) value="{{ $i }}">{{ $i . ' ' . __('Day Ago') }}</option>
-                                        @endfor
-                                    </select>
-                                </div>
-                            </div>
+                            
 
                             <div class="col-xl-3 col-sm-6">
                                 <div class="form-group">
@@ -157,7 +76,106 @@
                                     <input type="file" name="app_video" class="form-control" @required(gs()->app_video == null) accept=".mp4,.mov,.ogg,.gt">
                                 </div>
                             </div>
-                            <div class="col-xl-3 col-sm-6">
+                            
+                            
+                        </div>
+
+
+                        <details class="advanced-settings border rounded p-3 mt-3">
+                            <summary>@lang('Advanced settings')</summary>
+                            <div class="row mt-2">
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Google Maps API Key') <i class="las la-info-circle text--info" title="@lang('Required for address autocomplete and location features')"></i></label>
+                                    <div class="input-group">
+                                        <input class="form-control" type="password" id="google_maps_api_key" name="google_maps_api_key" value="{{ gs('google_maps_api_key') }}" placeholder="@lang('Enter Google Maps API Key')">
+                                        <button class="btn btn-outline-secondary" type="button" id="toggleApiKey">
+                                            <i class="las la-eye" id="toggleIcon"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('OpenWeather API Key') <i class="las la-info-circle text--info" title="@lang('Used for owner weather page; only super admin can configure')"></i></label>
+                                    <div class="input-group">
+                                        <input class="form-control" type="password" id="openweather_api_key" name="openweather_api_key" value="{{ gs('openweather_api_key') }}" placeholder="@lang('Enter OpenWeather API Key')">
+                                        <button class="btn btn-outline-secondary" type="button" id="toggleOpenWeatherKey">
+                                            <i class="las la-eye" id="toggleOpenWeatherIcon"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+<div class="form-group col-xl-3 col-sm-6">
+                                <label> @lang('Rows Shown Per Page')</label>
+                                <select class="select2 form-control" name="paginate_number" data-minimum-results-for-search="-1">
+                                    <option value="20" @selected(gs('paginate_number') == 20)>@lang('20 items per page')</option>
+                                    <option value="50" @selected(gs('paginate_number') == 50)>@lang('50 items per page')</option>
+                                    <option value="100" @selected(gs('paginate_number') == 100)>@lang('100 items per page')</option>
+                                </select>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Maximum Star Rating')</label>
+                                    <input class="form-control" min="3" name="max_star_rating" required type="number" value="{{ gs()->max_star_rating ?? '' }}">
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>
+                                        @lang('Popular Hotels Count From')
+                                        <i class="las la-info-circle text--info" title="@lang('The most popular hotels in recent times are determined by the number of bookings they have received. To ascertain their popularity, system count the bookings over a specific period of time, which you can set according to your preferences.')"></i>
+                                    </label>
+                                    <input autocomplete="off" class="form-control" min="1" name="popularity_count_from" required type="number" value="{{ gs()->popularity_count_from ?? '' }}">
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Room Extension Time Limit') <i class="las la-info-circle text--info" title="@lang('Maximum hours allowed for room extension after checkout. After this period, room extension will not be allowed.')"></i></label>
+                                    <div class="input-group">
+                                        <input class="form-control" min="1" name="room_extension_hours_limit" required type="number" value="{{ gs()->room_extension_hours_limit ?? 3 }}">
+                                        <span class="input-group-text">@lang('Hours')</span>
+                                    </div>
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Bill Per Month')</label>
+                                    <div class="input-group">
+                                        <input class="form-control" min="0" name="bill_per_month" required step="any" type="number" value="{{ getAmount(gs()->bill_per_month) }}">
+                                        <span class="input-group-text site_currency">{{ __(gs()->cur_text) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Payment Before') <i class="las la-info-circle text--info" title="@lang('The owner must pay the monthly bill before the specified number of days has passed')"></i></label>
+                                    <div class="input-group">
+                                        <input class="form-control" min="0" name="payment_before" required type="number" value="{{ gs()->payment_before }}">
+                                        <span class="input-group-text">@lang('Days')</span>
+                                    </div>
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Maximum Payment Month') <i class="las la-info-circle text--info" title="@lang('The owner can make a payment for the maximum allowable number of months')"></i></label>
+                                    <div class="input-group">
+                                        <input class="form-control" min="0" name="maximum_payment_month" required type="number" value="{{ gs()->maximum_payment_month }}">
+                                        <span class="input-group-text">@lang('Month')</span>
+                                    </div>
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
+                                <div class="form-group">
+                                    <label>@lang('Upcoming Bill Payment Remind Before')</label>
+                                    <select class="select2 select2-multi-select" multiple name="remind_before_days[]" required>
+                                        @for ($i = 1; $i < gs()->payment_before; $i++)
+                                            <option @selected(in_array($i, gs()->remind_before_days ?? [])) value="{{ $i }}">{{ $i . ' ' . __('Day Ago') }}</option>
+                                        @endfor
+                                    </select>
+                                </div>
+                            </div>
+<div class="col-xl-3 col-sm-6">
                                 <div class="form-group">
                                     <label>@lang('Platform Commission Type')</label>
                                     <select class="select2 form-control" name="platform_commission_type">
@@ -166,7 +184,7 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-xl-3 col-sm-6">
+<div class="col-xl-3 col-sm-6">
                                 <div class="form-group">
                                     <label>@lang('Platform Commission Value')</label>
                                     <div class="input-group">
@@ -174,9 +192,12 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                            </div>
+                        </details>
 
                         <!-- Printer Settings Section -->
+<details class="advanced-settings border rounded p-3 mt-4">
+                            <summary>@lang('Advanced settings: printers')</summary>
                         <div class="row mt-4">
                             <div class="col-12">
                                 <h5 class="mb-3">@lang('Printer Settings')</h5>
@@ -210,6 +231,7 @@
                                 </div>
                             </div>
                         </div>
+                        </details>
 
                         <div class="row mt-4">
                             <div class="col-12">

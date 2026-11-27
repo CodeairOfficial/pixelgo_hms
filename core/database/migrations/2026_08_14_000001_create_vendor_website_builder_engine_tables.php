@@ -149,6 +149,27 @@ return new class extends Migration
                 
                 $table->foreign('owner_id')->references('id')->on('owners')->onDelete('cascade');
             });
+        } else {
+            // The first create (2025_01_26_000011) already built the table
+            // with a different schema, but the NewsletterSubscriber model
+            // uses this one. Add only the missing columns.
+            Schema::table('newsletter_subscribers', function (Blueprint $table) {
+                if (!Schema::hasColumn('newsletter_subscribers', 'outlet_id')) {
+                    $table->unsignedBigInteger('outlet_id')->nullable()->after('owner_id');
+                }
+                if (!Schema::hasColumn('newsletter_subscribers', 'business_model')) {
+                    $table->string('business_model')->default('hotel')->after('outlet_id');
+                }
+                if (!Schema::hasColumn('newsletter_subscribers', 'subscription_source')) {
+                    $table->string('subscription_source')->default('footer_widget')->after('email');
+                }
+                if (!Schema::hasColumn('newsletter_subscribers', 'status')) {
+                    $table->string('status')->default('subscribed')->after('subscription_source');
+                }
+                if (!Schema::hasColumn('newsletter_subscribers', 'subscribed_at')) {
+                    $table->timestamp('subscribed_at')->nullable()->after('status');
+                }
+            });
         }
     }
 

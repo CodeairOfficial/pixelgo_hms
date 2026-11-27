@@ -18,13 +18,16 @@ use App\Models\ResortPackage;
 use App\Models\Restaurant\RestaurantCategory;
 use App\Models\Restaurant\RestaurantItem;
 use App\Models\RoomType;
+use App\Models\User;
 use App\Models\VendorWebsite;
 use App\Models\VendorWebsiteModule;
 use App\Models\VendorWebsiteSection;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use App\Services\VendorContext;
 
@@ -520,14 +523,16 @@ class VendorWebsiteController extends Controller
      */
     public function moduleBook($subdomain, $module)
     {
-        // Booking without login is NOT allowed (owner rule): send the
-        // guest to the guest login first; redirect()->guest() keeps the
-        // booking URL as the intended destination after login.
-        if (!Auth::guard('guest')->check()) {
+        $website = $this->vendorContext->getWebsite();
+
+        // Simplification round 1: booking without an account is the
+        // default. Only a hotel that turned on "Require ID Check Before
+        // Booking" still sends the guest to log in first; redirect()
+        // ->guest() keeps the booking URL as the intended destination.
+        if (!Auth::guard('guest')->check() && $this->hotelRequiresIdBeforeBooking($website)) {
             return redirect()->guest(route('vendor.guest.login'));
         }
 
-        $website = $this->vendorContext->getWebsite();
         $activeModule = $this->resolveBookableModule($website, $module);
 
         return view('theme::module_book', $this->moduleBookViewData($website, $activeModule));
@@ -544,14 +549,15 @@ class VendorWebsiteController extends Controller
      */
     public function storeModuleBooking(Request $request, $subdomain, $module)
     {
-        // Same rule as the booking form: a module booking must belong
-        // to a logged-in guest. The POST cannot carry the form through
-        // a login, so it redirects to login; the guest re-submits after.
-        if (!Auth::guard('guest')->check()) {
+        $website = $this->vendorContext->getWebsite();
+
+        // Simplification round 1: no account needed to book. Only a
+        // hotel that turned on "Require ID Check Before Booking" still
+        // requires a logged-in guest with an approved ID check.
+        if (!Auth::guard('guest')->check() && $this->hotelRequiresIdBeforeBooking($website)) {
             return redirect()->guest(route('vendor.guest.login'));
         }
 
-        $website = $this->vendorContext->getWebsite();
         $activeModule = $this->resolveBookableModule($website, $module);
         $outletIds = $activeModule->outlet_list->pluck('id')->all();
 
@@ -568,10 +574,26 @@ class VendorWebsiteController extends Controller
 
         $outlet = \App\Models\BusinessOutlet::findOrFail($validated['outlet_id']);
 
+        // No-account booking: the request still needs a user row, because
+        // owner approval builds the Booking from $bookingRequest->user.
+        // Reuse the guest's own record when they booked before; otherwise
+        // create a passwordless guest record from the name, phone and
+        // email they just gave. It has a random password nobody knows,
+        // so it can never be logged into until the guest claims it
+        // through the normal forgot-password flow.
+        $guestId = Auth::guard('guest')->id();
+        if (!$guestId) {
+            $guestId = $this->resolveGuestCheckoutUser(
+                $validated['name'],
+                $validated['phone'],
+                $validated['email']
+            )->id;
+        }
+
         $bookingRequest = new BookingRequest();
         $bookingRequest->owner_id = $website->owner_id;
         $bookingRequest->booking_id = 0;
-        $bookingRequest->user_id = Auth::guard('guest')->id();
+        $bookingRequest->user_id = $guestId;
         $bookingRequest->total_adult = (int) $validated['party_size'];
         $bookingRequest->total_child = 0;
         $bookingRequest->check_in = $validated['date'];
@@ -591,6 +613,8 @@ class VendorWebsiteController extends Controller
             'email' => $validated['email'],
             'notes' => $validated['notes'] ?? null,
             'source' => 'guest-website',
+            'guest_checkout' => true,
+            'kyc_deferred_to_checkin' => true,
         ]);
         $bookingRequest->status = Status::BOOKING_REQUEST_PENDING;
         $bookingRequest->save();
@@ -602,6 +626,54 @@ class VendorWebsiteController extends Controller
                 ['bookingRequest' => $bookingRequest, 'pageTitle' => 'Request received']
             )
         );
+    }
+
+    /**
+     * Simplification round 1: the per-hotel strict switch. True only
+     * when the owner turned on "Require ID Check Before Booking" for
+     * this hotel. Default (off) means guests book and pay first and
+     * the ID check happens at check-in.
+     */
+    private function hotelRequiresIdBeforeBooking($website): bool
+    {
+        $setting = HotelSetting::where('owner_id', $website->owner_id)->first();
+
+        return (bool) ($setting->kyc_required_for_booking ?? false);
+    }
+
+    /**
+     * Find the guest's own user record by email or phone, or create a
+     * passwordless guest record from the booking form details. The
+     * record exists so owner approval (which builds the Booking from
+     * the request's user) keeps working for no-account bookings.
+     */
+    private function resolveGuestCheckoutUser(string $name, string $phone, string $email): User
+    {
+        $user = User::where('email', strtolower($email))->first()
+            ?? User::where('mobile', $phone)->first();
+        if ($user) {
+            return $user;
+        }
+
+        $parts = preg_split('/\s+/', trim($name), 2);
+        $base = 'guest_' . preg_replace('/\D/', '', $phone);
+        $username = $base;
+        $suffix = 1;
+        while (User::where('username', $username)->exists()) {
+            $username = $base . '_' . $suffix++;
+        }
+
+        $user = new User();
+        $user->firstname = $parts[0] !== '' ? $parts[0] : 'Guest';
+        $user->lastname = $parts[1] ?? '';
+        $user->username = $username;
+        $user->email = strtolower($email);
+        $user->mobile = $phone;
+        $user->password = Hash::make(Str::random(32));
+        $user->status = Status::USER_ACTIVE;
+        $user->save();
+
+        return $user;
     }
 
     /**

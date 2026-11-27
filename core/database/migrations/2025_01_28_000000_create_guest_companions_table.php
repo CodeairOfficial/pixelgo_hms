@@ -15,7 +15,9 @@ return new class extends Migration
     {
         Schema::create('guest_companions', function (Blueprint $table) {
             $table->id();
-            $table->bigInteger('guest_id'); // Changed from unsignedBigInteger to match guests table
+            // guests.id is bigint UNSIGNED; a signed bigInteger here
+            // mismatches it and the FK fails with errno 150.
+            $table->unsignedBigInteger('guest_id');
             $table->string('name');
             $table->string('relation')->nullable(); // Family, Friend, etc.
             $table->string('mobile')->nullable();

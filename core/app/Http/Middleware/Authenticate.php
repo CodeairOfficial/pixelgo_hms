@@ -15,7 +15,23 @@ class Authenticate extends Middleware
     protected function redirectTo($request)
     {
         if (!$request->expectsJson()) {
-            if (app()->bound(\App\Services\VendorContext::class)) {
+            // E10 fix (2026-11-27): the old code checked
+            // app()->bound(VendorContext::class), which is always true
+            // (the singleton is registered in AppServiceProvider), so
+            // every unauthenticated request was sent to the owner login,
+            // including logged-out guests hitting /guest/dashboard.
+            // Route by the requested path first, then by vendor context.
+            if ($request->is('guest/*')) {
+                return route('guest.login');
+            }
+            if ($request->is('admin/*')) {
+                return route('admin.login');
+            }
+            if ($request->is('vendor/*')) {
+                return route('owner.login');
+            }
+            if (app()->bound(\App\Services\VendorContext::class)
+                && app(\App\Services\VendorContext::class)->isVendorSite()) {
                 return route('owner.login');
             }
             if (currentAuth()['type'] == 'owner') {

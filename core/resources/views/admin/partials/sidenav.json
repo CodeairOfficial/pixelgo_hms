@@ -508,43 +508,43 @@
         "submenu": [
             {
                 "keyword": ["GSTR-1", "GST", "Sales", "Report"],
-                "title": "GSTR-1 (Sales)",
+                "title": "Tax Return (Sales)",
                 "route_name": "admin.gst.report.gstr1",
                 "menu_active": "admin.gst.report.gstr1"
             },
             {
                 "keyword": ["GSTR-3B", "GST", "Summary", "Report"],
-                "title": "GSTR-3B (Summary)",
+                "title": "Tax Summary",
                 "route_name": "admin.gst.report.gstr3b",
                 "menu_active": "admin.gst.report.gstr3b"
             },
             {
                 "keyword": ["GSTR-9", "GST", "Annual", "Report"],
-                "title": "GSTR-9 (Annual)",
+                "title": "Tax Return (Annual)",
                 "route_name": "admin.gst.report.gstr9",
                 "menu_active": "admin.gst.report.gstr9"
             },
             {
                 "keyword": ["GSTR-9C", "GST", "Audit", "Report"],
-                "title": "GSTR-9C (Audit)",
+                "title": "Tax Audit Return",
                 "route_name": "admin.gst.report.gstr9c",
                 "menu_active": "admin.gst.report.gstr9c"
             },
             {
                 "keyword": ["GSTR-8", "GST", "TCS", "Report", "Marketplace"],
-                "title": "GSTR-8 (TCS)",
+                "title": "Tax Return (Online Sales)",
                 "route_name": "admin.gst.report.gstr8",
                 "menu_active": "admin.gst.report.gstr8"
             },
             {
                 "keyword": ["GSTR-7", "GST", "TDS", "Report", "Government"],
-                "title": "GSTR-7 (TDS)",
+                "title": "Tax Return (Deductions)",
                 "route_name": "admin.gst.report.gstr7",
                 "menu_active": "admin.gst.report.gstr7"
             },
             {
                 "keyword": ["GSTR-5A", "GST", "Foreign", "Report", "SaaS"],
-                "title": "GSTR-5A (Foreign)",
+                "title": "Tax Return (Foreign Services)",
                 "route_name": "admin.gst.report.gstr5a",
                 "menu_active": "admin.gst.report.gstr5a"
             }

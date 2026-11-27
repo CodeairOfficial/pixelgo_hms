@@ -6,7 +6,10 @@
                 <form method="post">
                     @csrf
                     <div class="card-body">
-                        <ul class="list-group">
+                        <details class="advanced-settings border rounded p-3">
+                            <summary>@lang('Advanced settings')</summary>
+                            <p class="text-muted mt-2 mb-3">@lang('These switches change how the whole site behaves. Leave them alone unless support asks you to change one.')</p>
+                            <ul class="list-group">
                             <li class="list-group-item d-flex flex-wrap flex-sm-nowrap gap-2 justify-content-between align-items-center">
                                 <div>
                                     <p class="fw-bold mb-0">@lang('User Registration')</p>
@@ -159,7 +162,8 @@
                                     <input type="checkbox" data-width="100%" data-size="large" data-onstyle="-success" data-offstyle="-danger" data-bs-toggle="toggle" data-height="35" data-on="@lang('Enable')" data-off="@lang('Disable')" name="multi_language" @if (gs('multi_language')) checked @endif>
                                 </div>
                             </li>
-                        </ul>
+                            </ul>
+                        </details>
                     </div>
                     <div class="card-footer">
                         <button type="submit" class="btn btn--primary w-100 h-45">@lang('Submit')</button>

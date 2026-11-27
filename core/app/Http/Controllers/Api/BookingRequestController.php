@@ -69,6 +69,21 @@ class BookingRequestController extends Controller
         $user        = auth()->user();
         $owner       = Owner::with('hotelSetting')->find($request->owner_id);
 
+        // Simplification round 1: ID check is deferred to check-in by
+        // default. Only a hotel that turned on "Require ID Check Before
+        // Booking" blocks the request until the guest's ID check is
+        // approved (status 'approve'). Every other hotel proceeds.
+        if ($owner?->hotelSetting?->kyc_required_for_booking) {
+            // kyc_data is cast to object on the model but may arrive as
+            // an array when freshly set; read both shapes.
+            $kyc = $user->kyc_data;
+            $kycStatus = is_array($kyc) ? ($kyc['status'] ?? null) : ($kyc->status ?? null);
+            if ($kycStatus !== 'approve') {
+                $notify[] = 'This hotel needs your ID checked before booking. Please complete the ID check first.';
+                return responseError('validation_error', $notify);
+            }
+        }
+
         $checkIn     = Carbon::parse($request->check_in);
         $checkout    = Carbon::parse($request->checkout);
         $stayingDays = diffInDays($checkIn, $checkout);

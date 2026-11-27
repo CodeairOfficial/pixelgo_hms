@@ -12,7 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('room_types', function (Blueprint $table) {
-            $table->boolean('is_hourly_enabled')->default(false)->after('hourly_price');
+            // The base create already contains is_hourly_enabled (squashed
+            // in later); guard so a fresh install does not duplicate it.
+            if (!Schema::hasColumn('room_types', 'is_hourly_enabled')) {
+                $table->boolean('is_hourly_enabled')->default(false)->after('hourly_price');
+            }
         });
     }
 

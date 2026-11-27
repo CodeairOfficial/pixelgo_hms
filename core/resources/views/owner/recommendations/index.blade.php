@@ -1,6 +1,9 @@
 @extends('owner.layouts.app')
 
 @section('panel')
+<details class="advanced-settings border rounded p-3">
+    <summary>@lang('Advanced settings: suggestion models')</summary>
+    <p class="text-muted mt-2">@lang('These are the automatic suggestion models. Most hotels never need to open this.')</p>
 <div class="row">
     <div class="col-lg-12">
         <div class="card b-radius--10">
@@ -89,6 +92,7 @@
         </div>
     </div>
 </div>
+</details>
 
 <!-- Create Modal -->
 <div class="modal fade" id="createModelModal" tabindex="-1" role="dialog" aria-labelledby="createModelModalLabel" aria-hidden="true">

@@ -13,7 +13,9 @@ return new class extends Migration
     {
         Schema::create('pricing_logs', function (Blueprint $table) {
             $table->id();
-            $table->unsignedInteger('booking_id')->nullable();
+            // bookings.id is bigint UNSIGNED; unsignedInteger (32-bit)
+            // mismatches it and the FK fails with errno 150.
+            $table->unsignedBigInteger('booking_id')->nullable();
             $table->unsignedBigInteger('room_type_id');
             $table->unsignedBigInteger('owner_id');
             $table->date('booking_date');

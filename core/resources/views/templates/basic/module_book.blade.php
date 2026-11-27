@@ -24,6 +24,9 @@
                     @endif
                     <h2 class="section-title">{{ isset($bookingRequest) ? 'Request received' : $copy['cta'] }}</h2>
                     <p class="mt-3">{{ $copy['intro'] }}</p>
+                    @if(!isset($bookingRequest))
+                        <p class="text-muted small">No account needed. Just your name, phone and email.</p>
+                    @endif
                 </div>
 
                 @if(isset($bookingRequest))

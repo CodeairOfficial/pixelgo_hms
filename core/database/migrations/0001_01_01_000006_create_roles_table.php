@@ -11,12 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('roles', function (Blueprint $table) {
+        // Duplicate of 000001a: the roles table is created twice in a
+        // fresh chain. Guarded so the second create is a no-op.
+        if (!Schema::hasTable('roles')) {
+            Schema::create('roles', function (Blueprint $table) {
             $table->id();
             $table->string('name', 40);
             $table->text('permissions')->nullable();
             $table->timestamps();
-        });
+            });
+        }
     }
 
     /**

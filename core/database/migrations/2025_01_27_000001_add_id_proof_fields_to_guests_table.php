@@ -14,11 +14,22 @@ return new class extends Migration
     public function up()
     {
         Schema::table('guests', function (Blueprint $table) {
-            $table->string('id_proof_type')->nullable()->after('address');
-            $table->string('id_proof_number')->nullable()->after('id_proof_type');
-            $table->string('id_proof_front_image')->nullable()->after('id_proof_number');
-            $table->string('id_proof_back_image')->nullable()->after('id_proof_front_image');
-            $table->timestamp('id_proof_scanned_at')->nullable()->after('id_proof_back_image');
+            // Base create already contains these columns.
+            if (!Schema::hasColumn('guests', 'id_proof_type')) {
+                $table->string('id_proof_type')->nullable()->after('address');
+            }
+            if (!Schema::hasColumn('guests', 'id_proof_number')) {
+                $table->string('id_proof_number')->nullable()->after('id_proof_type');
+            }
+            if (!Schema::hasColumn('guests', 'id_proof_front_image')) {
+                $table->string('id_proof_front_image')->nullable()->after('id_proof_number');
+            }
+            if (!Schema::hasColumn('guests', 'id_proof_back_image')) {
+                $table->string('id_proof_back_image')->nullable()->after('id_proof_front_image');
+            }
+            if (!Schema::hasColumn('guests', 'id_proof_scanned_at')) {
+                $table->timestamp('id_proof_scanned_at')->nullable()->after('id_proof_back_image');
+            }
         });
     }
 

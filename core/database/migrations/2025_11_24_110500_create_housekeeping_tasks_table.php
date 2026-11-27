@@ -9,6 +9,21 @@ return new class extends Migration
     public function up(): void
     {
         if (Schema::hasTable('housekeeping_tasks')) {
+            // The first create (2025_11_23_200001) already built the table
+            // but without the columns the HousekeepingTask model uses.
+            // Add only the missing ones; floor/type are added by
+            // 2025_11_24_110700.
+            Schema::table('housekeeping_tasks', function (Blueprint $table) {
+                if (!Schema::hasColumn('housekeeping_tasks', 'instructions')) {
+                    $table->text('instructions')->nullable()->after('title');
+                }
+                if (!Schema::hasColumn('housekeeping_tasks', 'scheduled_for')) {
+                    $table->timestamp('scheduled_for')->nullable()->after('status');
+                }
+                if (!Schema::hasColumn('housekeeping_tasks', 'created_by')) {
+                    $table->unsignedBigInteger('created_by')->nullable()->after('scheduled_for');
+                }
+            });
             return;
         }
         Schema::create('housekeeping_tasks', function (Blueprint $table) {

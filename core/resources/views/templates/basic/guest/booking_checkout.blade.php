@@ -7,6 +7,7 @@
                     <div class="card">
                         <div class="card-body" id="summary"></div>
                     </div>
+                    <p class="text-muted mt-2">No account needed. You can book and pay as a guest. We check your ID at check-in.</p>
                     <div class="mt-3">
                         <a href="/booking/payment" class="btn btn--base">Continue to Payment</a>
                     </div>

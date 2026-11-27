@@ -61,8 +61,14 @@ Route::get('pwa/manifest.json', [\App\Http\Controllers\Owner\PwaController::clas
 Route::get('pwa/service-worker.js', [\App\Http\Controllers\Owner\PwaController::class, 'serviceWorker'])->name('pwa.sw');
 
 // Aliases for vendor.login and vendor.register
-Route::get('vendor/login-alias', [LoginController::class, 'showLoginForm'])->name('vendor.login');
-Route::get('vendor/register-alias', [\App\Http\Controllers\OwnerRequestController::class, 'ownerRequest'])->name('vendor.register');
+// E09 fix (2026-11-27): this file is mounted under the /vendor prefix, so
+// 'vendor/login-alias' registered the doubled /vendor/vendor/login-alias
+// and /vendor/login-alias 404d. The paths below are relative to /vendor.
+// The old doubled URLs 301 to the correct ones for existing bookmarks.
+Route::get('login-alias', [LoginController::class, 'showLoginForm'])->name('vendor.login');
+Route::get('register-alias', [\App\Http\Controllers\OwnerRequestController::class, 'ownerRequest'])->name('vendor.register');
+Route::redirect('vendor/login-alias', '/vendor/login-alias', 301);
+Route::redirect('vendor/register-alias', '/vendor/register-alias', 301);
 
 Route::middleware('owner.guest')->group(function () {
     Route::controller(LoginController::class)->group(function () {

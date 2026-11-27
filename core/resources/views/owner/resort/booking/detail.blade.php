@@ -191,53 +191,52 @@
                     <h6 class="card-title mb-0">@lang('Actions')</h6>
                 </div>
                 <div class="card-body">
-                    <div class="d-grid gap-2">
-                        {{-- Confirm --}}
+                    {{-- Primary lifecycle action: one full width button --}}
+                    <div class="d-grid gap-2 mb-2">
                         @if($booking->status == \App\Models\ResortBooking::PENDING)
                             <form action="{{ route('owner.resort.booking.confirm', $booking->id) }}" method="POST">
                                 @csrf
-                                <button type="submit" class="btn btn--primary w-100">
+                                <button type="submit" class="btn btn--primary w-100 text-nowrap">
                                     <i class="las la-check-circle"></i> @lang('Confirm Booking')
                                 </button>
                             </form>
                         @endif
 
-                        {{-- Arrive / Check-in --}}
                         @if($booking->status == \App\Models\ResortBooking::CONFIRMED)
                             <form action="{{ route('owner.resort.booking.arrive', $booking->id) }}" method="POST">
                                 @csrf
-                                <button type="submit" class="btn btn--info w-100">
+                                <button type="submit" class="btn btn--info w-100 text-nowrap">
                                     <i class="las la-sign-in-alt"></i>
                                     {{ $booking->is_overnight ? __('Check In Guest') : __('Mark Guest Arrived') }}
                                 </button>
                             </form>
                         @endif
 
-                        {{-- Complete / Check-out --}}
                         @if($booking->status == \App\Models\ResortBooking::CHECKED_IN)
                             <form action="{{ route('owner.resort.booking.complete', $booking->id) }}" method="POST">
                                 @csrf
-                                <button type="submit" class="btn btn--success w-100">
+                                <button type="submit" class="btn btn--success w-100 text-nowrap">
                                     <i class="las la-sign-out-alt"></i>
                                     {{ $booking->is_overnight ? __('Check Out Guest') : __('Complete Experience') }}
                                 </button>
                             </form>
                         @endif
+                    </div>
 
-                        {{-- Cancel --}}
+                    {{-- Secondary actions: one row --}}
+                    <div class="d-flex flex-wrap gap-2">
                         @if(in_array($booking->status, [\App\Models\ResortBooking::PENDING, \App\Models\ResortBooking::CONFIRMED]))
-                            <button type="button" class="btn btn--danger w-100" data-bs-toggle="modal" data-bs-target="#cancelModal">
-                                <i class="las la-times-circle"></i> @lang('Cancel Booking')
+                            <button type="button" class="btn btn--danger flex-fill text-nowrap" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                                <i class="las la-times-circle"></i> @lang('Cancel')
                             </button>
                         @endif
 
-                        {{-- Invoice --}}
-                        <a href="{{ route('owner.resort.booking.invoice', $booking->id) }}" class="btn btn--dark w-100" target="_blank">
-                            <i class="las la-file-invoice"></i> @lang('View Invoice')
+                        <a href="{{ route('owner.resort.booking.invoice', $booking->id) }}" class="btn btn--dark flex-fill text-nowrap" target="_blank">
+                            <i class="las la-file-invoice"></i> @lang('Invoice')
                         </a>
 
-                        <a href="{{ route('owner.resort.booking.index') }}" class="btn btn-outline--dark w-100">
-                            <i class="las la-arrow-left"></i> @lang('Back to Bookings')
+                        <a href="{{ route('owner.resort.booking.index') }}" class="btn btn-outline--dark flex-fill text-nowrap">
+                            <i class="las la-arrow-left"></i> @lang('Back')
                         </a>
                     </div>
                 </div>

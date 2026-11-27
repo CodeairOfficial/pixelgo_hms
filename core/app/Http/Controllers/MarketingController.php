@@ -208,6 +208,22 @@ class MarketingController extends Controller
                     ['title' => 'Better Business Outcomes', 'desc' => 'More control and analytics means smarter growth.'],
                 ],
             ],
+            'careers' => [
+                'title' => 'Careers',
+                'eyebrow' => 'Company',
+                'hero' => 'Build the Future of Hospitality Tech.',
+                'sub' => 'Join a team building systems that power hotels, restaurants, bars, resorts, and banquet businesses.',
+                'features' => [
+                    ['title' => 'Meaningful Problems', 'desc' => 'Solve real operational challenges for real businesses.'],
+                    ['title' => 'Product Culture', 'desc' => 'Build with craft, iterate with feedback, ship with quality.'],
+                    ['title' => 'Growth & Ownership', 'desc' => 'Take ownership and grow with the platform.'],
+                ],
+                'benefits' => [
+                    ['title' => 'Learn Fast', 'desc' => 'Work across product and operations domains.'],
+                    ['title' => 'Ship Impact', 'desc' => 'Your work shows up in real workflows daily.'],
+                ],
+                'cta' => ['label' => 'Email Your Resume', 'href' => 'mailto:careers@pixelgo.in'],
+            ],
             'partner-program' => [
                 'title' => 'Partner Program',
                 'eyebrow' => 'Partners',
@@ -224,6 +240,34 @@ class MarketingController extends Controller
                     ['title' => 'Trusted Product', 'desc' => 'Sell a system built for real hospitality operations.'],
                 ],
                 'cta' => ['label' => 'Register as Reseller', 'href' => '__URL_RESELLER_REGISTER__'],
+            ],
+            'features' => [
+                // E12 fix (2026-11-27): /features 404d because no route or
+                // pageData entry existed for it (the homepage only has a
+                // #feature anchor section). Restored as a real page that
+                // aggregates the feature lists of every module below.
+                'title' => 'Features',
+                'eyebrow' => 'Platform',
+                'hero' => 'Every Feature Your Hotel Needs — In One System.',
+                'sub' => 'Rooms, restaurant POS, bar, banquets, resorts, mobile app and analytics, built for Indian multi-outlet properties.',
+                'features' => [
+                    ['title' => 'Hotel Management', 'desc' => 'Daily, hourly and monthly bookings, room types, guest KYC, check-in and check-out automation, housekeeping and maintenance.'],
+                    ['title' => 'Restaurant POS', 'desc' => 'Table and area management, POS billing, kitchen order tickets, menu, inventory, wastage logs and outlet reporting.'],
+                    ['title' => 'Bar System', 'desc' => 'Bar billing with tight inventory control, purchase and stock logs, wastage and breakage tracking, and brand-wise performance.'],
+                    ['title' => 'Banquet & Events', 'desc' => 'Venue booking, packages, decoration pricing, BEO and event billing in one flow.'],
+                    ['title' => 'Resort Management', 'desc' => 'Resort packages, activities and bookings alongside rooms, with unified billing.'],
+                    ['title' => 'Mobile App', 'desc' => 'Staff app for housekeeping, waiter orders and offline KOT sync, plus the guest booking app.'],
+                    ['title' => 'Analytics Dashboard', 'desc' => 'Revenue, occupancy, booking trends and operational KPIs across every outlet.'],
+                    ['title' => 'Staff & HRM', 'desc' => 'Departments, positions, attendance, leave, payroll and duty rosters to run your team reliably.'],
+                    ['title' => 'Vendor Website & Booking', 'desc' => 'Control website settings, pages, sliders, and allow guest booking when enabled.'],
+                    ['title' => 'Reports & Billing', 'desc' => 'GST reports, unified billing, deposits, withdrawals and payment gateway support.'],
+                ],
+                'benefits' => [
+                    ['title' => 'Higher Occupancy', 'desc' => 'Better availability control and faster booking flow reduces lost bookings.'],
+                    ['title' => 'Less Revenue Leakage', 'desc' => 'Unified billing and tracked services ensure every charge is captured.'],
+                    ['title' => 'Faster Operations', 'desc' => 'Automation reduces manual work at the front desk and back office.'],
+                    ['title' => 'Better Guest Experience', 'desc' => 'Faster check-in, clear billing, and reliable service workflows.'],
+                ],
             ],
             'support-center' => [
                 'title' => 'Support Center',
@@ -325,6 +369,10 @@ class MarketingController extends Controller
                 'mid' => $this->mistralDataUri('img4.jpeg'),
             ],
             'mission' => [
+                'hero' => $this->mistralDataUri('img4.jpeg'),
+                'mid' => $this->mistralDataUri('img5.jpeg'),
+            ],
+            'careers' => [
                 'hero' => $this->mistralDataUri('img4.jpeg'),
                 'mid' => $this->mistralDataUri('img5.jpeg'),
             ],
