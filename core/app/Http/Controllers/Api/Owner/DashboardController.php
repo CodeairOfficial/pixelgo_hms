@@ -5,39 +5,94 @@ namespace App\Http\Controllers\Api\Owner;
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\BookingRequest;
+use App\Services\Reporting\OperationsDashboardService;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function dashboard()
+    public function __construct(private readonly OperationsDashboardService $dashboardService)
     {
-        $owner = auth()->user();
-        
-        $data['page_title'] = 'Dashboard';
-        $data['user'] = $owner;
-        
-        // Stats
-        $data['stats'] = [
-            'total_bookings' => $owner->bookings()->count(),
-            'running_bookings' => $owner->bookings()->where('status', Status::BOOKING_ACTIVE)->count(),
-            'booking_requests' => BookingRequest::where('owner_id', $owner->id)->where('status', Status::BOOKING_REQUEST_PENDING)->count(),
-            'total_rooms' => $owner->roomTypes()->withCount('rooms')->get()->sum('rooms_count'),
-            'recent_bookings' => $owner->bookings()
-                ->with(['user', 'guest', 'bookedRooms.room', 'bookedRooms.roomType'])
-                ->orderBy('id', 'desc')
-                ->take(5)
-                ->get()
-        ];
-        
-        $notify[] = 'Dashboard Data';
-        return responseSuccess('dashboard_data', $notify, $data);
     }
 
-    public function index() { return response()->json(['status' => 'success', 'data' => ['total_bookings' => 0, 'revenue' => 0]]); }
-    public function advancedAnalytics() { return response()->json(['status' => 'success', 'data' => []]); }
-    public function realTimeMetrics() { return response()->json(['status' => 'success', 'data' => []]); }
-    public function revenueAnalytics() { return response()->json(['status' => 'success', 'data' => []]); }
-    public function occupancyAnalytics() { return response()->json(['status' => 'success', 'data' => []]); }
+    public function dashboard()
+    {
+        $actor    = authOwner() ?? auth()->user();
+        $ownerId  = getOwnerParentId() ?: (int) $actor->id;
+        $outletId = (int) (session('active_outlet_id') ?: getCurrentOutletId());
 
+        $summary = $this->dashboardService->getOwnerDailySummary($ownerId, $outletId);
+        $recentBookings = Booking::currentOwner()
+            ->with(['user', 'guest', 'bookedRooms.room', 'bookedRooms.roomType'])
+            ->orderBy('id', 'desc')
+            ->take(5)
+            ->get();
+
+        $data = [
+            'page_title' => 'Dashboard',
+            'user'       => $actor,
+            'stats'      => array_merge($summary, [
+                'total_bookings'   => Booking::currentOwner()->count(),
+                'running_bookings' => $summary['active_bookings'],
+                'booking_requests' => $summary['pending_tasks'],
+                'recent_bookings'  => $recentBookings,
+            ]),
+        ];
+
+        return responseSuccess('dashboard_data', ['Dashboard Data'], $data);
+    }
+
+    public function index()
+    {
+        $ownerId  = getOwnerParentId() ?: (int) auth()->id();
+        $outletId = (int) (session('active_outlet_id') ?: getCurrentOutletId());
+        $summary  = $this->dashboardService->getOwnerDailySummary($ownerId, $outletId);
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => array_merge($summary, [
+                'total_bookings' => Booking::currentOwner()->count(),
+            ]),
+        ]);
+    }
+
+    public function advancedAnalytics()
+    {
+        return $this->index();
+    }
+
+    public function realTimeMetrics()
+    {
+        return $this->index();
+    }
+
+    public function revenueAnalytics(Request $request)
+    {
+        $ownerId  = getOwnerParentId() ?: (int) auth()->id();
+        $outletId = (int) (session('active_outlet_id') ?: getCurrentOutletId());
+        $revenue  = $this->dashboardService->getNetRevenueSummary(
+            $ownerId,
+            $outletId,
+            $request->get('from'),
+            $request->get('to')
+        );
+
+        return response()->json(['status' => 'success', 'data' => $revenue]);
+    }
+
+    public function occupancyAnalytics()
+    {
+        $ownerId  = getOwnerParentId() ?: (int) auth()->id();
+        $outletId = (int) (session('active_outlet_id') ?: getCurrentOutletId());
+        $summary  = $this->dashboardService->getOwnerDailySummary($ownerId, $outletId);
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => [
+                'total_rooms'     => $summary['total_rooms'],
+                'occupied_rooms'  => $summary['occupied_rooms'],
+                'available_rooms' => $summary['available_rooms'],
+                'occupancy_rate'  => $summary['occupancy_rate'],
+            ],
+        ]);
+    }
 }

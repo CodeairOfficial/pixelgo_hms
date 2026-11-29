@@ -16,15 +16,15 @@ class ResortBookingController extends Controller
 {
     public function getResorts()
     {
-        $owners = Owner::where('status', 1)->get()->filter(function($owner) {
-            $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-            return in_array('resort', array_map('strtolower', $modes));
-        })->values();
+        $outlets = \App\Models\BusinessOutlet::where('module', 'resort')
+            ->where('is_active', 1)
+            ->whereHas('owner', fn ($q) => $q->where('status', 1))
+            ->get(['id', 'owner_id', 'name', 'slug', 'business_name', 'city', 'state', 'address', 'logo', 'description']);
 
         return response()->json([
             'status' => 'success',
             'data' => [
-                'resorts' => $owners
+                'resorts' => $outlets,
             ]
         ]);
     }

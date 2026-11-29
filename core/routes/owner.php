@@ -60,14 +60,17 @@ use App\Http\Controllers\Owner\Restaurant\ReportController as RestoReportControl
 Route::get('pwa/manifest.json', [\App\Http\Controllers\Owner\PwaController::class, 'manifest'])->name('pwa.manifest');
 Route::get('pwa/service-worker.js', [\App\Http\Controllers\Owner\PwaController::class, 'serviceWorker'])->name('pwa.sw');
 
-// Aliases for vendor.login and vendor.register
-Route::get('vendor/login-alias', [LoginController::class, 'showLoginForm'])->name('vendor.login');
-Route::get('vendor/register-alias', [\App\Http\Controllers\OwnerRequestController::class, 'ownerRequest'])->name('vendor.register');
+// Backward-compatible registration alias (/vendor/register-alias)
+Route::get('register-alias', [\App\Http\Controllers\OwnerRequestController::class, 'ownerRequest'])->name('vendor.register');
 
 Route::middleware('owner.guest')->group(function () {
     Route::controller(LoginController::class)->group(function () {
         Route::get('/', 'showLoginForm')->name('login');
-        Route::post('/', 'login')->name('login');
+        Route::post('/', 'login');
+        Route::get('login', 'showLoginForm')->name('login.form');
+        Route::post('login', 'login')->name('login.submit');
+        Route::get('login-alias', 'showLoginForm')->name('vendor.login');
+        Route::post('login-alias', 'login');
         Route::get('logout', 'logout')->withoutMiddleware('owner.guest')->name('logout');
     });
 

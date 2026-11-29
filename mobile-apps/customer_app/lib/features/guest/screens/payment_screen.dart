@@ -213,7 +213,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
             'razorpay_order_id': result.orderId,
             'razorpay_payment_id': result.paymentId,
             'razorpay_signature': result.signature,
-            'amount': amount,
           });
           if (!mounted) return;
           showDialog(

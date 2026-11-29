@@ -161,72 +161,89 @@ class ResortBookingApiController extends Controller
             'paid_amount'       => 'nullable|numeric|min:0',
         ]);
 
-        $package = ResortPackage::currentOwner()->where('id', $request->resort_package_id)->firstOrFail();
-        $totalAmount = $package->price * $request->total_adults;
-        $activitiesData = [];
+        $requestedGuests = (int) $request->total_adults + (int) ($request->total_kids ?? 0);
 
-        if ($request->activities) {
-            foreach ($request->activities as $act) {
-                $activity = ResortActivity::currentOwner()->where('id', $act['id'])->first();
-                if ($activity) {
-                    $itemTotal = $activity->price * $act['qty'];
-                    $totalAmount += $itemTotal;
-                    $activitiesData[] = [
-                        'activity_id' => $activity->id,
-                        'qty'         => $act['qty'],
-                        'unit_price'  => $activity->price,
-                        'total_price' => $itemTotal,
-                    ];
+        try {
+            $booking = app(\App\Services\Booking\ResortAvailabilityService::class)->reserveWithLock(
+                (int) getOwnerParentId(),
+                (int) $request->resort_package_id,
+                (string) $request->date,
+                $request->checkout_date,
+                $requestedGuests,
+                function (ResortPackage $package) use ($request) {
+                    $totalAmount = $package->price * $request->total_adults;
+                    $activitiesData = [];
+
+                    if ($request->activities) {
+                        foreach ($request->activities as $act) {
+                            $activity = ResortActivity::currentOwner()->where('id', $act['id'])->first();
+                            if ($activity) {
+                                $itemTotal = $activity->price * $act['qty'];
+                                $totalAmount += $itemTotal;
+                                $activitiesData[] = [
+                                    'activity_id' => $activity->id,
+                                    'qty'         => $act['qty'],
+                                    'unit_price'  => $activity->price,
+                                    'total_price' => $itemTotal,
+                                ];
+                            }
+                        }
+                    }
+
+                    $resortSetting = ResortSetting::currentOwner()->first();
+                    $taxPct = $resortSetting ? $resortSetting->tax_percentage : 0;
+                    $totalAmount += ($totalAmount * $taxPct) / 100;
+
+                    $paidAmount = $request->paid_amount ?? 0;
+
+                    $booking = new ResortBooking();
+                    $booking->booking_number    = 'RB-' . strtoupper(Str::random(8));
+                    $booking->owner_id          = getOwnerParentId();
+                    $hotelId = getCurrentHotelId();
+                    $booking->hotel_id          = $hotelId ?: null;
+                    $booking->resort_package_id = $package->id;
+                    $booking->date              = $request->date;
+                    $booking->checkout_date     = $package->type === 'overnight' ? $request->checkout_date : null;
+                    $booking->total_adults      = $request->total_adults;
+                    $booking->total_kids        = $request->total_kids ?? 0;
+                    $booking->total_amount      = $totalAmount;
+                    $booking->payment_method    = $request->payment_method;
+                    $booking->source            = 'app';
+                    $booking->notes             = $request->notes;
+                    $booking->guest_name        = $request->guest_name;
+                    $booking->guest_phone       = $request->guest_phone;
+                    $booking->guest_email       = $request->guest_email;
+                    $booking->paid_amount       = $paidAmount;
+                    $booking->payment_status    = $paidAmount >= $totalAmount ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
+
+                    $autoConfirm = $resortSetting && $resortSetting->auto_confirm_bookings;
+                    if ($request->payment_method !== 'razorpay' && ($autoConfirm || $paidAmount >= $totalAmount)) {
+                        $booking->status       = ResortBooking::CONFIRMED;
+                        $booking->confirmed_by = authOwner()->id;
+                    } else {
+                        $booking->status = ResortBooking::PENDING;
+                        if (\Illuminate\Support\Facades\Schema::hasColumn('resort_bookings', 'expires_at')) {
+                            $booking->expires_at = now()->addMinutes(\App\Services\Booking\ResortAvailabilityService::HOLD_MINUTES);
+                        }
+                    }
+
+                    $booking->save();
+
+                    foreach ($activitiesData as $data) {
+                        ResortBookingActivity::create([
+                            'resort_booking_id'  => $booking->id,
+                            'resort_activity_id' => $data['activity_id'],
+                            'qty'                => $data['qty'],
+                            'unit_price'         => $data['unit_price'],
+                            'total_price'        => $data['total_price'],
+                        ]);
+                    }
+
+                    return $booking;
                 }
-            }
-        }
-
-        $resortSetting = ResortSetting::currentOwner()->first();
-        $taxPct = $resortSetting ? $resortSetting->tax_percentage : 0;
-        $totalAmount += ($totalAmount * $taxPct) / 100;
-
-        $paidAmount = $request->paid_amount ?? 0;
-
-        $booking = new ResortBooking();
-        $booking->booking_number    = 'RB-' . strtoupper(Str::random(8));
-        $booking->owner_id          = getOwnerParentId();
-        // Coerce hotel_id=0 (no hotel context) to null — column is nullable
-        // and ghost-row 0 would leak booking from any hotel scope.
-        $hotelId = getCurrentHotelId();
-        $booking->hotel_id          = $hotelId ?: null;
-        $booking->resort_package_id = $package->id;
-        $booking->date              = $request->date;
-        $booking->checkout_date     = $package->type === 'overnight' ? $request->checkout_date : null;
-        $booking->total_adults      = $request->total_adults;
-        $booking->total_kids        = $request->total_kids ?? 0;
-        $booking->total_amount      = $totalAmount;
-        $booking->payment_method    = $request->payment_method;
-        $booking->source            = 'app';
-        $booking->notes             = $request->notes;
-        $booking->guest_name        = $request->guest_name;
-        $booking->guest_phone       = $request->guest_phone;
-        $booking->guest_email       = $request->guest_email;
-        $booking->paid_amount       = $paidAmount;
-        $booking->payment_status    = $paidAmount >= $totalAmount ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
-
-        $autoConfirm = $resortSetting && $resortSetting->auto_confirm_bookings;
-        if ($request->payment_method !== 'razorpay' && ($autoConfirm || $paidAmount >= $totalAmount)) {
-            $booking->status       = ResortBooking::CONFIRMED;
-            $booking->confirmed_by = authOwner()->id;
-        } else {
-            $booking->status = ResortBooking::PENDING;
-        }
-
-        $booking->save();
-
-        foreach ($activitiesData as $data) {
-            ResortBookingActivity::create([
-                'resort_booking_id'  => $booking->id,
-                'resort_activity_id' => $data['activity_id'],
-                'qty'                => $data['qty'],
-                'unit_price'         => $data['unit_price'],
-                'total_price'        => $data['total_price'],
-            ]);
+            );
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
         }
 
         $payload = [
@@ -358,7 +375,7 @@ class ResortBookingApiController extends Controller
     /**
      * Verify a Razorpay payment signature and mark the booking paid.
      */
-    public function verifyRazorpay(Request $request, $id)
+    public function verifyRazorpay(Request $request, $id, \App\Services\Payments\RazorpayVerificationService $verifier)
     {
         $request->validate([
             'razorpay_order_id'   => 'required|string',
@@ -368,40 +385,38 @@ class ResortBookingApiController extends Controller
 
         $booking = ResortBooking::currentOwner()->findOrFail($id);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-
-        try {
-            $api = new RazorpayApi($key, $secret);
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
+        if (!$verifier->verifyCheckoutSignature(
+            (string) $request->razorpay_order_id,
+            (string) $request->razorpay_payment_id,
+            (string) $request->razorpay_signature
+        )) {
             return response()->json(['status' => 'error', 'message' => 'Signature verification failed'], 422);
         }
 
-        $booking->paid_amount    = $booking->total_amount;
-        $booking->payment_status = 'paid';
-        $booking->payment_method = 'razorpay';
-        if ($booking->status === ResortBooking::PENDING) {
-            $booking->status       = ResortBooking::CONFIRMED;
-            $booking->confirmed_by = authOwner()->id;
+        try {
+            $verified = $verifier->fetchAndValidatePayment(
+                (string) $request->razorpay_order_id,
+                (string) $request->razorpay_payment_id,
+                'INR'
+            );
+            $result = $verifier->settleCapturedPayment(
+                $booking,
+                $verified['order_id'],
+                $verified['payment_id'],
+                $verified['captured_amount'],
+                $verified['currency'],
+                authOwner()?->id
+            );
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 422);
         }
-        $booking->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $booking->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transfer) {
-            $transfer->status       = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
-        }
-
-        return response()->json(['status' => 'success', 'message' => 'Payment verified']);
+        return response()->json([
+            'status'          => 'success',
+            'message'         => 'Payment verified',
+            'captured_amount' => $result['captured_amount'],
+            'payment_status'  => $result['payment_status'],
+        ]);
     }
 
     /**
@@ -490,7 +505,7 @@ class ResortBookingApiController extends Controller
         $active    = ResortBooking::currentOwner()->active()->count();
         $today     = ResortBooking::currentOwner()->today()->count();
         $completed = ResortBooking::currentOwner()->completed()->count();
-        $revenue   = ResortBooking::currentOwner()->where('payment_status', 'paid')->sum('total_amount');
+        $revenue   = ResortBooking::currentOwner()->where('status', '!=', ResortBooking::CANCELLED)->sum('paid_amount');
 
         return response()->json([
             'status' => 'success',

@@ -258,39 +258,37 @@ class BarOrderController extends Controller
 
         $owner_id = getOwnerParentId() ?? auth()->user()->id;
         $order = BarOrder::where('owner_id', $owner_id)->findOrFail($id);
+        $verifier = app(\App\Services\Payments\RazorpayVerificationService::class);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-
-        try {
-            $api = new RazorpayApi($key, $secret);
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
+        if (!$verifier->verifyCheckoutSignature(
+            (string) $request->razorpay_order_id,
+            (string) $request->razorpay_payment_id,
+            (string) $request->razorpay_signature
+        )) {
             return responseError('validation_error', ['Signature verification failed'], 422);
         }
 
-        $order->paid_amount    = $order->total_amount;
-        $order->payment_status = 'paid';
-        $order->payment_method = 'razorpay';
-        $order->save();
-
-        $transfer = RazorpayTransfer::where('booking_id', $order->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transfer) {
-            $transfer->status       = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
+        try {
+            $verified = $verifier->fetchAndValidatePayment(
+                (string) $request->razorpay_order_id,
+                (string) $request->razorpay_payment_id,
+                'INR'
+            );
+            $result = $verifier->settleCapturedPayment(
+                $order,
+                $verified['order_id'],
+                $verified['payment_id'],
+                $verified['captured_amount'],
+                $verified['currency']
+            );
+        } catch (\Throwable $e) {
+            return responseError('validation_error', [$e->getMessage()], 422);
         }
 
         return responseSuccess('success', ['Payment verified'], [
-            'order_id' => $order->id,
-            'status'   => 'paid',
+            'order_id'        => $order->id,
+            'status'          => $result['payment_status'],
+            'captured_amount' => $result['captured_amount'],
         ]);
     }
 
@@ -308,16 +306,28 @@ class BarOrderController extends Controller
     {
         $request->validate([
             'status'         => 'required|in:pending,served,cancelled',
-            'payment_status' => 'required|in:pending,paid,room_charge',
+            'payment_status' => 'nullable|in:pending,paid,room_charge',
         ]);
 
         $owner_id = getOwnerParentId();
-        if (!$owner_id && auth()->user()) {
-            $owner_id = auth()->user()->id;
+        $outletId = (int) (session('active_outlet_id') ?: getCurrentOutletId());
+        $query = BarOrder::where('owner_id', $owner_id);
+        if ($outletId > 0 && \Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'outlet_id')) {
+            $query->where('outlet_id', $outletId);
         }
-        $order = BarOrder::where('owner_id', $owner_id)->findOrFail($id);
-        $order->status         = $request->status;
-        $order->payment_status = $request->payment_status;
+        $order = $query->findOrFail($id);
+
+        if ($request->filled('payment_status') && $request->payment_status === 'paid' && $order->payment_status !== 'paid') {
+            if (!in_array($order->payment_method, ['cash', 'room_charge', 'offline'], true)) {
+                return responseError('payment_verification_required', ['Online payments cannot be marked paid without gateway verification.'], 422);
+            }
+            $order->paid_amount = $order->total_amount;
+        }
+
+        $order->status = $request->status;
+        if ($request->filled('payment_status')) {
+            $order->payment_status = $request->payment_status;
+        }
         $order->save();
 
         return responseSuccess('success', ['Order status updated successfully.']);

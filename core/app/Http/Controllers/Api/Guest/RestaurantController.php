@@ -224,7 +224,7 @@ class RestaurantController extends Controller
         ]);
     }
 
-    public function verifyPayment(Request $request)
+    public function verifyPayment(Request $request, \App\Services\Payments\RazorpayVerificationService $verifier)
     {
         $request->validate([
             'order_id' => 'required|exists:restaurant_orders,id',
@@ -236,40 +236,37 @@ class RestaurantController extends Controller
                 $q->where('owner_id', getOwnerParentId())
                   ->orWhere('vendor_id', getOwnerParentId());
             })->findOrFail($request->order_id);
-        $attributes = [
-            'razorpay_order_id' => $request->razorpay_order_id,
-            'razorpay_payment_id' => $request->razorpay_payment_id,
-            'razorpay_signature' => $request->razorpay_signature,
-        ];
-        try { $this->razorpay->utility->verifyPaymentSignature($attributes); } catch (\Throwable $e) {
+
+        if (!$verifier->verifyCheckoutSignature(
+            (string) $request->razorpay_order_id,
+            (string) $request->razorpay_payment_id,
+            (string) $request->razorpay_signature
+        )) {
             return response()->json(['error' => 'Signature verification failed'], 400);
         }
-        $due = (float)$order->grand_total - (float)$order->paid_amount;
-        if ($due <= 0) { return response()->json(['error' => 'No payment due'], 400); }
-        DB::transaction(function() use ($order, $request, $due) {
-            \App\Models\Restaurant\RestaurantOrderPayment::create([
-                'vendor_id' => getOwnerParentId(),
-                'order_id' => $order->id,
-                'method' => 'razorpay',
-                'amount' => $due,
-                'reference' => $request->razorpay_payment_id,
-            ]);
 
-            $paid = (float) $order->paid_amount + (float) $due;
-            $order->paid_amount = $paid;
-            if ($paid >= (float) $order->grand_total) {
-                $order->status = 'paid';
-                $order->paid_at = now();
-            } else {
-                if ($order->status === 'open') {
-                    $order->status = 'billed';
-                    $order->billed_at = now();
-                }
-            }
-            $order->save();
-        });
-        $this->sendReceiptEmailIfAvailable($order);
-        return response()->json(['success' => true]);
+        try {
+            $verified = $verifier->fetchAndValidatePayment(
+                (string) $request->razorpay_order_id,
+                (string) $request->razorpay_payment_id,
+                'INR'
+            );
+            $result = $verifier->settleCapturedPayment(
+                $order,
+                $verified['order_id'],
+                $verified['payment_id'],
+                $verified['captured_amount'],
+                $verified['currency']
+            );
+        } catch (\Throwable $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        $this->sendReceiptEmailIfAvailable($order->fresh());
+        return response()->json([
+            'success' => true,
+            'captured_amount' => $result['captured_amount'],
+        ]);
     }
 
     public function chargeToRoom(Request $request)

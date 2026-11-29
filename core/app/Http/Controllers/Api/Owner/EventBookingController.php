@@ -55,49 +55,72 @@ class EventBookingController extends Controller
 
         $owner_id = getOwnerParentId();
 
-        // Check for double booking
-        $conflict = EventBooking::where('venue_id', $request->venue_id)
-            ->where('event_date', $request->event_date)
-            ->where(function ($query) use ($request) {
-                $query->whereBetween('start_time', [$request->start_time, $request->end_time])
-                      ->orWhereBetween('end_time', [$request->start_time, $request->end_time]);
-            })
-            ->exists();
-
-        if ($conflict) {
-            return responseError('validation_error', ['The selected venue is already booked for this time slot.']);
-            return back()->withNotify($notify)->withInput();
+        $venue = EventVenue::where('owner_id', $owner_id)->where('id', $request->venue_id)->first();
+        if (!$venue) {
+            return responseError('unauthorized_venue', ['The selected venue does not belong to your property.'], 403);
         }
 
-        $subtotal = $request->hall_price + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
-        $discount = $request->discount ?? 0;
-        $tax = ($subtotal - $discount) * 0.18; // 18% GST default
-        $total = ($subtotal - $discount) + $tax;
+        if ($request->filled('package_id')) {
+            $package = EventPackage::where('owner_id', $owner_id)->where('id', $request->package_id)->first();
+            if (!$package) {
+                return responseError('unauthorized_package', ['The selected event package does not belong to your property.'], 403);
+            }
+        }
 
-        $booking = new EventBooking();
-        $booking->owner_id = $owner_id;
-        $booking->booking_number = 'BEO-' . strtoupper(uniqid());
-        $booking->invoice_number = 'INV-E-' . strtoupper(uniqid());
-        $booking->venue_id = $request->venue_id;
-        $booking->package_id = $request->package_id;
-        $booking->event_name = $request->event_name;
-        $booking->event_date = $request->event_date;
-        $booking->start_time = $request->start_time;
-        $booking->end_time = $request->end_time;
-        $booking->guest_count = $request->guest_count;
-        $booking->hall_price = $request->hall_price;
-        $booking->catering_price = $request->catering_price ?? 0;
-        $booking->decoration_price = $request->decoration_price ?? 0;
-        $booking->subtotal = $subtotal;
-        $booking->discount = $discount;
-        $booking->tax = $tax;
-        $booking->total_amount = $total;
-        $booking->paid_amount = 0;
-        $booking->status = 'pending';
-        $booking->save();
+        if (!empty($venue->capacity) && (int) $request->guest_count > (int) $venue->capacity) {
+            return responseError('validation_error', ["Guest count exceeds venue capacity ({$venue->capacity})."], 422);
+        }
 
-        return responseSuccess('success', ['Event Booking created successfully.']);
-        return redirect()->route('owner.features.events.bookings.index')->withNotify($notify);
+        $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $owner_id, $venue) {
+            EventVenue::where('id', $venue->id)->lockForUpdate()->first();
+
+            $conflict = EventBooking::where('venue_id', $venue->id)
+                ->where('event_date', $request->event_date)
+                ->where('status', '!=', 'cancelled')
+                ->where('start_time', '<', $request->end_time)
+                ->where('end_time', '>', $request->start_time)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($conflict) {
+                return null;
+            }
+
+            $subtotal = $request->hall_price + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
+            $discount = $request->discount ?? 0;
+            $tax = max(0, ($subtotal - $discount) * 0.18);
+            $total = max(0, ($subtotal - $discount) + $tax);
+
+            $booking = new EventBooking();
+            $booking->owner_id = $owner_id;
+            $booking->booking_number = 'BEO-' . strtoupper(uniqid());
+            $booking->invoice_number = 'INV-E-' . strtoupper(uniqid());
+            $booking->venue_id = $venue->id;
+            $booking->package_id = $request->package_id;
+            $booking->event_name = $request->event_name;
+            $booking->event_date = $request->event_date;
+            $booking->start_time = $request->start_time;
+            $booking->end_time = $request->end_time;
+            $booking->guest_count = $request->guest_count;
+            $booking->hall_price = $request->hall_price;
+            $booking->catering_price = $request->catering_price ?? 0;
+            $booking->decoration_price = $request->decoration_price ?? 0;
+            $booking->subtotal = $subtotal;
+            $booking->discount = $discount;
+            $booking->tax = $tax;
+            $booking->total_amount = $total;
+            $booking->paid_amount = 0;
+            $booking->status = 'pending';
+            $booking->save();
+
+            return $booking;
+        });
+
+        if (!$booking) {
+            return responseError('validation_error', ['The selected venue is already booked for this time slot.'], 422);
+        }
+
+        return responseSuccess('success', ['Event Booking created successfully.'], ['booking' => $booking]);
     }
 
     public function beo($id)

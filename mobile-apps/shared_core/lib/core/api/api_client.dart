@@ -232,9 +232,18 @@ class ApiClient {
         }
         return rawData;
       } else {
-        final errorMsg = decoded is Map ? _extractErrorMessage(decoded['message']) : '';
+        String errorMsg = '';
+        if (decoded is Map) {
+          errorMsg = _extractErrorMessage(decoded['errors']);
+          if (errorMsg.isEmpty) {
+            errorMsg = _extractErrorMessage(decoded['message']);
+          }
+          if (errorMsg.isEmpty) {
+            errorMsg = _extractErrorMessage(decoded['error']);
+          }
+        }
         final fullMsg = errorMsg.isNotEmpty ? errorMsg : 'Server error: ${response.statusCode}';
-        LogService.instance.logError('HTTP ${response.statusCode} for [${response.request?.method}] ${response.request?.url}\nResponse: ${response.body}', tag: 'API');
+        LogService.instance.logError('HTTP ${response.statusCode} for [${response.request?.method}] ${response.request?.url}: $fullMsg', tag: 'API');
         throw Exception(fullMsg);
       }
     } catch (e, st) {

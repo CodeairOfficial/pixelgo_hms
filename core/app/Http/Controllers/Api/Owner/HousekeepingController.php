@@ -480,6 +480,9 @@ class HousekeepingController extends Controller
         $order = LaundryOrder::currentOwner()->findOrFail($id);
         $order->status = $request->status;
         if ($request->payment_status) {
+            if ($request->payment_status === 'paid' && $order->payment_status !== 'paid' && $order->payment_method === 'razorpay') {
+                return responseError('payment_verification_required', ['Online payments cannot be marked paid without gateway verification.'], 422);
+            }
             $order->payment_status = $request->payment_status;
             if ($request->payment_status == 'paid') {
                 $order->paid_amount = $order->total_amount;

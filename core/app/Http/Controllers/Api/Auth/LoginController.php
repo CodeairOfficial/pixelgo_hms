@@ -133,9 +133,12 @@ class LoginController extends Controller
         return $validate;
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
-        auth()->user()->tokens()->delete();
+        $user = $request->user() ?? auth()->user();
+        if ($user && method_exists($user, 'currentAccessToken') && $user->currentAccessToken()) {
+            $user->currentAccessToken()->delete();
+        }
 
         $notify[] = 'Logout Successful';
         return responseSuccess('logout_success', $notify);
