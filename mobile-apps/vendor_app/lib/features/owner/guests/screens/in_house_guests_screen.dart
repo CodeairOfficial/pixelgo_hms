@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../providers/guest_provider.dart';
 
@@ -44,12 +45,12 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
 
   Color _moduleColor(String? module) {
     switch (module?.toString().toLowerCase()) {
-      case 'hotel': return Colors.blue;
-      case 'restaurant': return Colors.orange;
-      case 'bar': return Colors.purple;
-      case 'banquet': return Colors.teal;
-      case 'resort': return Colors.green;
-      default: return Colors.blue;
+      case 'hotel': return MistralColors.blue;
+      case 'restaurant': return MistralColors.orange;
+      case 'bar': return MistralColors.blue;
+      case 'banquet': return MistralColors.green;
+      case 'resort': return MistralColors.green;
+      default: return MistralColors.blue;
     }
   }
 
@@ -181,17 +182,17 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+              const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
               const SizedBox(height: 12),
               const Text(
                 'Could not load in-house guests',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
                 p.inHouseError ?? '',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: const TextStyle(color: MistralColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -217,7 +218,7 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
                 child: Text(
                   'No in-house guests at the moment.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: MistralColors.muted),
                 ),
               ),
             ),
@@ -273,7 +274,7 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
                             Text(
                               name,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: MistralColors.ink,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 15,
                               ),
@@ -284,7 +285,7 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
                                   if (roomNo != null) 'Room $roomNo',
                                   if (bookingNo != null) 'Booking #$bookingNo',
                                 ].join('  \u2022  '),
-                                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                                style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                               ),
                           ],
                         ),
@@ -293,8 +294,8 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                           color: kycComplete
-                              ? Colors.green.withOpacity(0.15)
-                              : Colors.orange.withOpacity(0.15),
+                              ? MistralColors.green.withOpacity(0.15)
+                              : MistralColors.orange.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
@@ -303,13 +304,13 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
                             Icon(
                               kycComplete ? Icons.check_circle : Icons.warning_amber_rounded,
                               size: 14,
-                              color: kycComplete ? Colors.greenAccent : Colors.orangeAccent,
+                              color: kycComplete ? MistralColors.green : MistralColors.orange,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               kycComplete ? 'KYC Done' : 'KYC Pending',
                               style: TextStyle(
-                                color: kycComplete ? Colors.greenAccent : Colors.orangeAccent,
+                                color: kycComplete ? MistralColors.green : MistralColors.orange,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -348,13 +349,13 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.indigo.withOpacity(0.12),
+                              color: MistralColors.steel950.withOpacity(0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               outletName,
                               style: const TextStyle(
-                                color: Colors.indigoAccent,
+                                color: MistralColors.steel950,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -376,13 +377,13 @@ class _InHouseGuestsScreenState extends State<InHouseGuestsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.06),
+        color: MistralColors.bgSoft,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: MistralColors.line),
       ),
       child: Text(
         text,
-        style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 10),
+        style: TextStyle(color: MistralColors.ink.withOpacity(0.6), fontSize: 10),
       ),
     );
   }

@@ -54,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Phase 8 (A5): marketplace bookings change inventory, so the
+        // channel manager sync runs on create and on cancel.
+        Booking::observe(\App\Observers\BookingObserver::class);
         // Map short type aliases used by the polymorphic pricing engine
         // ("room_type", "resort_package", "event_venue") to their model
         // classes. Without this, Laravel stores the FQCN in pricable_type
@@ -62,6 +65,19 @@ class AppServiceProvider extends ServiceProvider
             'room_type'      => \App\Models\RoomType::class,
             'resort_package' => \App\Models\ResortPackage::class,
             'event_venue'    => \App\Models\EventVenue::class,
+            // Sanctum tokenables — WITHOUT these, every API login/register
+            // 500s: Sanctum's createToken() calls getMorphClass(), which
+            // throws ClassMorphViolationException ("No morph map defined
+            // for model [App\Models\User]") under enforceMorphMap.
+            // Tokenable models are the six HasApiTokens models. Existing
+            // tokens stored with the FQCN still resolve: getMorphedModel()
+            // falls back to the stored value when it is not an alias.
+            'user'           => \App\Models\User::class,
+            'owner'          => \App\Models\Owner::class,
+            'admin'          => \App\Models\Admin::class,
+            'guest'          => \App\Models\Guest::class,
+            'guest_account'  => \App\Models\GuestAccount::class,
+            'reseller'       => \App\Models\Reseller::class,
         ]);
 
         if (function_exists('ini_get') && ini_get('zlib.output_compression')) {
@@ -195,6 +211,22 @@ class AppServiceProvider extends ServiceProvider
             $aiBAH = \Illuminate\Support\Facades\DB::select('SELECT AUTO_INCREMENT AS ai FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = "booking_action_histories"');
             if (!($aiBAH && isset($aiBAH[0]) && $aiBAH[0]->ai)) {
                 \Illuminate\Support\Facades\DB::statement('ALTER TABLE `booking_action_histories` MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT');
+            }
+        } catch (\Throwable $e) {
+        }
+
+        try {
+            $rzpGateway = \App\Models\Gateway::where('code', 110)->orWhereRaw('LOWER(alias) = ?', ['razorpay'])->first();
+            if ($rzpGateway && !empty($rzpGateway->gateway_parameters)) {
+                $params = json_decode(json_encode($rzpGateway->gateway_parameters), true);
+                $keyId = $params['key_id']['value'] ?? null;
+                $keySecret = $params['key_secret']['value'] ?? null;
+                if ($keyId && $keySecret) {
+                    config([
+                        'razorpay.key' => $keyId,
+                        'razorpay.secret' => $keySecret,
+                    ]);
+                }
             }
         } catch (\Throwable $e) {
         }

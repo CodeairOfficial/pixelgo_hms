@@ -1,11 +1,18 @@
 @php
     $owner = $vendorWebsite?->owner ?? authOwner();
-    $settings = \App\Models\VendorWebsiteSetting::where('owner_id', $owner?->id ?? 1)->first();
-    $topMenus = \App\Models\VendorWebsiteMenu::where('owner_id', $owner?->id ?? 1)
+    // §20.5(b): never fall back to owner 1's settings — without a tenant
+    // there is no vendor identity to show. The session tenant id is the
+    // GuestDomainMiddleware's resolution when $vendorWebsite is absent.
+    $ownerId = $owner?->id ?? session('tenant_owner_id');
+    $settings = $ownerId ? \App\Models\VendorWebsiteSetting::where('owner_id', $ownerId)->first() : null;
+    $topMenus = $ownerId ? \App\Models\VendorWebsiteMenu::where('owner_id', $ownerId)
         ->whereNull('parent_id')
         ->with('children')
         ->orderBy('sort_order', 'asc')
-        ->get();
+        ->get() : collect();
+    $brandName = $vendorWebsite?->hotel?->name
+        ?? ($settings?->from_name ?? ($vendorWebsite?->seo_title ?? 'Our Hotel'));
+    $brandTag = strtoupper($vendorWebsite?->seo_title ?? 'Hospitality');
 
     $currencySymbol = match($settings?->currency_code ?? 'INR') {
         'USD' => '$',
@@ -48,11 +55,11 @@
         @if($settings?->logo_light)
             <img src="{{ asset('storage/' . $settings->logo_light) }}" alt="Logo" class="brand-logo-img" style="height: {{ $settings->logo_height ?? 54 }}px;">
         @else
-            <img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=120&q=80" alt="Logo" class="brand-logo-img" style="height: {{ $settings?->logo_height ?? 54 }}px; border-radius:6px; border:1px solid var(--border-gold);">
+            <div class="brand-logo-img" style="height: {{ $settings?->logo_height ?? 54 }}px; width: {{ $settings?->logo_height ?? 54 }}px; display:flex; align-items:center; justify-content:center; background:var(--accent-gold); color:#10141e; font-family:'Cinzel',serif; font-weight:700; font-size:1.4rem; border-radius:6px; border:1px solid var(--border-gold);">{{ strtoupper(substr(trim($brandName), 0, 1)) }}</div>
         @endif
         <div class="brand-text">
-            <h1>{{ $vendorWebsite?->hotel?->name ?? ($settings?->from_name ?? 'THE TAJ PALACE & TOWERS') }}</h1>
-            <span>ROYAL HERITAGE RESIDENCES</span>
+            <h1>{{ $brandName }}</h1>
+            <span>{{ $brandTag }}</span>
         </div>
     </a>
 
@@ -70,7 +77,7 @@
 
 <div class="offcanvas-drawer" id="offcanvasDrawer">
     <div style="padding:28px 36px; border-bottom:1px solid var(--border-gold); display:flex; align-items:center; justify-content:space-between;">
-        <h3 style="font-family:'Cinzel',serif; font-size:1.1rem; color:var(--accent-gold-bright); letter-spacing:0.15em;">EXPLORE PALACE</h3>
+        <h3 style="font-family:'Cinzel',serif; font-size:1.1rem; color:var(--accent-gold-bright); letter-spacing:0.15em;">EXPLORE</h3>
         <button onclick="toggleOffCanvas()" style="background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
     </div>
 

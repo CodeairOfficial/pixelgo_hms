@@ -11,6 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Merged 2026-11-28: system_alerts is already created earlier in
+        // the chain by database/migrations/2026_11_27_000005_create_system_alerts_table.php. Skip so a fresh install does not
+        // fail on a duplicate create. Live databases already
+        // ran this migration, so this never executes there.
+        if (Schema::hasTable('system_alerts')) {
+            return;
+        }
         Schema::create('system_alerts', function (Blueprint $table) {
             $table->id();
             $table->string('type')->default('system')->index(); // system, database, application, security

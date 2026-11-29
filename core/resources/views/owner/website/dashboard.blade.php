@@ -14,8 +14,8 @@
                         <div class="flex-grow-1 ms-3">
                             <h4 class="text--success mb-1">@lang('Your Multi-Business Website is Live!')</h4>
                             <p class="mb-0 text--dark">
-                                @lang('Visit at'): 
-                                <a href="http://{{ $website->subdomain }}.pixelgohms.com" target="_blank" class="fw-bold text--primary">{{ $website->subdomain }}.pixelgohms.com</a>
+                                @lang('Visit at'):
+                                <a href="{{ $liveUrl ?? '#' }}" target="_blank" class="fw-bold text--primary">{{ $liveUrl ?? __('Not set') }}</a>
                                 @if($website->custom_domain)
                                     <span class="mx-2">|</span>
                                     <a href="http://{{ $website->custom_domain }}" target="_blank" class="fw-bold text--primary">{{ $website->custom_domain }}</a>
@@ -46,26 +46,76 @@
     </div>
 </div>
 
+<!-- CMS Models + Quick Links (S14) -->
+<div class="row gy-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card b-radius--10 box--shadow1 h-100">
+            <div class="card-header bg--primary text-white">
+                <h5 class="text-white mb-0"><i class="las la-layer-group me-2"></i> @lang('Models Enabled')</h5>
+            </div>
+            <div class="card-body">
+                <h2 class="mb-1">{{ $modelsEnabled ?? 0 }} / {{ $modelsTotal ?? 5 }}</h2>
+                <p class="text-muted mb-3">@lang('business models are live on your website.')</p>
+                <a href="{{ route('owner.website.model-toggles') }}" class="btn btn-sm btn--primary">@lang('Manage Model Toggles')</a>
+                @if($website)
+                    <a href="{{ $liveUrl ?? '#' }}" target="_blank" class="btn btn-sm btn--dark">@lang('View Live Site')</a>
+                @endif
+                {{-- No Publish button: this codebase has no publish workflow — is_active on the website is the live switch, so the live-site link above is the publish action. --}}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card b-radius--10 box--shadow1 h-100">
+            <div class="card-header bg--primary text-white">
+                <h5 class="text-white mb-0"><i class="las la-th-large me-2"></i> @lang('CMS Quick Links')</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('owner.website.header') }}" class="btn btn-sm btn-outline-primary">@lang('Edit Header')</a>
+                    <a href="{{ route('owner.website.footer') }}" class="btn btn-sm btn-outline-primary">@lang('Edit Footer')</a>
+                    <a href="{{ route('owner.website.pages.index') }}" class="btn btn-sm btn-outline-primary">@lang('Pages')</a>
+                    <a href="{{ route('owner.hotel.room.type.all') }}" class="btn btn-sm btn-outline-primary">@lang('Manage Rooms')</a>
+                    <a href="{{ route('owner.website.sections') }}" class="btn btn-sm btn-outline-primary">@lang('Rooms & Sections')</a>
+                    <a href="{{ route('owner.website.menus') }}" class="btn btn-sm btn-outline-primary">@lang('Menu / Nav Links')</a>
+                    <a href="{{ route('owner.website.outlets') }}" class="btn btn-sm btn-outline-primary">@lang('Banquet Halls & Outlets')</a>
+                    <a href="{{ route('owner.website.model-toggles') }}" class="btn btn-sm btn-outline-primary">@lang('Model Toggles')</a>
+                    <a href="{{ route('owner.website.booking-settings') }}" class="btn btn-sm btn-outline-primary">@lang('Booking Settings')</a>
+                    <a href="{{ route('owner.website.media') }}" class="btn btn-sm btn-outline-primary">@lang('Media Library')</a>
+                    <a href="{{ route('owner.website.profile') }}" class="btn btn-sm btn-outline-primary">@lang('Vendor Profile')</a>
+                    <a href="{{ route('owner.website.settings') }}" class="btn btn-sm btn-outline-primary">@lang('Branding & Settings')</a>
+                    <a href="{{ route('owner.website.sliders.index') }}" class="btn btn-sm btn-outline-primary">@lang('Sliders')</a>
+                    <a href="{{ route('owner.website.faqs.index') }}" class="btn btn-sm btn-outline-primary">@lang('FAQs')</a>
+                    <a href="{{ route('owner.website.brands.index') }}" class="btn btn-sm btn-outline-primary">@lang('Brands')</a>
+                    <a href="{{ route('owner.website.testimonials.index') }}" class="btn btn-sm btn-outline-primary">@lang('Testimonials')</a>
+                    <a href="{{ route('owner.website.features.index') }}" class="btn btn-sm btn-outline-primary">@lang('Features')</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Business Module Selector Tabs -->
 <div class="row mb-4">
     <div class="col-lg-12">
         <div class="card b-radius--10 box--shadow1">
             <div class="card-body p-3">
-                <ul class="nav nav-pills nav-justified" id="cmsBusinessTabs" role="tablist">
-                    <li class="nav-item">
-                        <a class="nav-link active fw-bold" id="hotel-tab" data-bs-toggle="tab" href="#hotelCms" role="tab"><i class="las la-hotel me-1"></i> @lang('🏨 Hotel CMS')</a>
+                {{-- 390px: nav-justified squeezed 5 tabs to ~70px each and broke
+                     words mid-word ("Hote l"). Scroll the tabs instead. --}}
+                <ul class="nav nav-pills flex-nowrap overflow-auto" id="cmsBusinessTabs" role="tablist">
+                    <li class="nav-item flex-shrink-0">
+                        <a class="nav-link active fw-bold text-nowrap" id="hotel-tab" data-bs-toggle="tab" href="#hotelCms" role="tab"><i class="las la-hotel me-1"></i> @lang('🏨 Hotel CMS')</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" id="resort-tab" data-bs-toggle="tab" href="#resortCms" role="tab"><i class="las la-umbrella-beach me-1"></i> @lang('🌴 Resort CMS')</a>
+                    <li class="nav-item flex-shrink-0">
+                        <a class="nav-link fw-bold text-nowrap" id="resort-tab" data-bs-toggle="tab" href="#resortCms" role="tab"><i class="las la-umbrella-beach me-1"></i> @lang('🌴 Resort CMS')</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" id="restaurant-tab" data-bs-toggle="tab" href="#restoCms" role="tab"><i class="las la-utensils me-1"></i> @lang('🍽️ Restaurant CMS')</a>
+                    <li class="nav-item flex-shrink-0">
+                        <a class="nav-link fw-bold text-nowrap" id="restaurant-tab" data-bs-toggle="tab" href="#restoCms" role="tab"><i class="las la-utensils me-1"></i> @lang('🍽️ Restaurant CMS')</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" id="bar-tab" data-bs-toggle="tab" href="#barCms" role="tab"><i class="las la-glass-martini me-1"></i> @lang('🍸 Bar CMS')</a>
+                    <li class="nav-item flex-shrink-0">
+                        <a class="nav-link fw-bold text-nowrap" id="bar-tab" data-bs-toggle="tab" href="#barCms" role="tab"><i class="las la-glass-martini me-1"></i> @lang('🍸 Bar CMS')</a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-bold" id="banquet-tab" data-bs-toggle="tab" href="#banquetCms" role="tab"><i class="las la-glass-cheers me-1"></i> @lang('🎪 Banquet CMS')</a>
+                    <li class="nav-item flex-shrink-0">
+                        <a class="nav-link fw-bold text-nowrap" id="banquet-tab" data-bs-toggle="tab" href="#banquetCms" role="tab"><i class="las la-glass-cheers me-1"></i> @lang('🎪 Banquet CMS')</a>
                     </li>
                 </ul>
             </div>
@@ -155,7 +205,7 @@
 
     <div class="col-xxl-3 col-sm-6">
         <div class="card bg--info has-link overflow-hidden box--shadow2">
-            <a href="{{ route('owner.website.settings') }}" class="item-link"></a>
+            <a href="{{ route('owner.website.model-toggles') }}" class="item-link"></a>
             <div class="card-body">
                 <div class="row align-items-center">
                     <div class="col-4"><i class="las la-layer-group f-size--56"></i></div>
@@ -239,6 +289,30 @@
                         <h2 class="text-white">{{ $stats['total_visitors'] ?? 0 }}</h2>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity (S14) -->
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card b-radius--10 box--shadow1">
+            <div class="card-header bg--primary text-white">
+                <h5 class="text-white mb-0"><i class="las la-history me-2"></i> @lang('Recent Activity')</h5>
+            </div>
+            <div class="card-body">
+                @forelse($recentActivity ?? [] as $item)
+                    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                        <div>
+                            <span class="badge badge--primary me-2">{{ $item['type'] }}</span>
+                            <a href="{{ $item['url'] }}">{{ $item['title'] }}</a>
+                        </div>
+                        <small class="text-muted">{{ $item['date'] ? $item['date']->diffForHumans() : '' }}</small>
+                    </div>
+                @empty
+                    <p class="text-muted mb-0">@lang('No pages or testimonials yet. Create a page to see activity here.')</p>
+                @endforelse
             </div>
         </div>
     </div>

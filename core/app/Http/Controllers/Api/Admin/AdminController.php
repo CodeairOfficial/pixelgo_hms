@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
-use App\Lib\CurlRequest;
 use App\Models\AdminNotification;
 use App\Models\City;
 use App\Models\Deposit;
 use App\Models\Owner;
+use App\Models\SupportRequest;
 use App\Models\SupportTicket;
 use App\Models\Transaction;
 use App\Models\User;
@@ -17,7 +17,10 @@ use App\Rules\FileTypeValidate;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Validator;
 
 class AdminController extends Controller
 {
@@ -57,22 +60,65 @@ class AdminController extends Controller
 
 
 
+    /**
+     * Chart date range shared by the deposit/withdraw and transaction
+     * charts. The admin dashboard always sends start/end, but a bare
+     * call must not 500: missing dates default to the dashboard's own
+     * range (last 15 days: today-14d .. today, dashboard.blade.php).
+     * Invalid or reversed dates are a 422, not a 500. Returns
+     * [$startDate, $endDate] (Y-m-d) or a 422 JsonResponse.
+     */
+    private function chartDateRange(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'remark' => 'validation_error',
+                'status' => 'error',
+                'message' => ['error' => $validator->errors()->all()],
+            ], 422);
+        }
+
+        $startDate = $request->start_date ?: now()->subDays(14)->toDateString();
+        $endDate = $request->end_date ?: now()->toDateString();
+
+        if ($endDate < $startDate) {
+            return response()->json([
+                'remark' => 'validation_error',
+                'status' => 'error',
+                'message' => ['error' => ['end_date must be on or after start_date.']],
+            ], 422);
+        }
+
+        return [$startDate, $endDate];
+    }
+
     public function depositAndWithdrawReport(Request $request) {
 
-        $diffInDays = Carbon::parse($request->start_date)->diffInDays(Carbon::parse($request->end_date));
+        $range = $this->chartDateRange($request);
+        if ($range instanceof \Illuminate\Http\JsonResponse) {
+            return $range;
+        }
+        [$startDate, $endDate] = $range;
+
+        $diffInDays = Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate));
 
         $groupBy = $diffInDays > 30 ? 'months' : 'days';
         $format = $diffInDays > 30 ? '%M-%Y'  : '%d-%M-%Y';
 
         if ($groupBy == 'days') {
-            $dates = $this->getAllDates($request->start_date, $request->end_date);
+            $dates = $this->getAllDates($startDate, $endDate);
         } else {
-            $dates = $this->getAllMonths($request->start_date, $request->end_date);
+            $dates = $this->getAllMonths($startDate, $endDate);
         }
 
         $deposits = Deposit::successful()
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->where('pay_for_month', '>', 0)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
@@ -82,8 +128,8 @@ class AdminController extends Controller
 
 
         $withdrawals = Withdrawal::approved()
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
             ->latest()
@@ -120,20 +166,26 @@ class AdminController extends Controller
 
     public function transactionReport(Request $request) {
 
-        $diffInDays = Carbon::parse($request->start_date)->diffInDays(Carbon::parse($request->end_date));
+        $range = $this->chartDateRange($request);
+        if ($range instanceof \Illuminate\Http\JsonResponse) {
+            return $range;
+        }
+        [$startDate, $endDate] = $range;
+
+        $diffInDays = Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate));
 
         $groupBy = $diffInDays > 30 ? 'months' : 'days';
         $format = $diffInDays > 30 ? '%M-%Y'  : '%d-%M-%Y';
 
         if ($groupBy == 'days') {
-            $dates = $this->getAllDates($request->start_date, $request->end_date);
+            $dates = $this->getAllDates($startDate, $endDate);
         } else {
-            $dates = $this->getAllMonths($request->start_date, $request->end_date);
+            $dates = $this->getAllMonths($startDate, $endDate);
         }
 
         $plusTransactions   = Transaction::where('trx_type','+')
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
             ->latest()
@@ -141,8 +193,8 @@ class AdminController extends Controller
             ->get();
 
         $minusTransactions  = Transaction::where('trx_type','-')
-            ->whereDate('created_at', '>=', $request->start_date)
-            ->whereDate('created_at', '<=', $request->end_date)
+            ->whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
             ->selectRaw('SUM(amount) AS amount')
             ->selectRaw("DATE_FORMAT(created_at, '{$format}') as created_on")
             ->latest()
@@ -287,20 +339,7 @@ class AdminController extends Controller
 
     public function requestReport()
     {
-        
-        $arr['app_name'] = systemDetails()['name'];
-        $arr['app_url'] = env('APP_URL');
-        $arr['purchase_code'] = env('PURCHASECODE');
-        $url = "https://license.viserlab.com/issue/get?".http_build_query($arr);
-        $response = CurlRequest::curlContent($url);
-        $response = json_decode($response);
-        if (!$response || !@$response->status || !@$response->message) {
-            return to_route('admin.dashboard')->withErrors('Something went wrong');
-        }
-        if ($response->status == 'error') {
-            return to_route('admin.dashboard')->withErrors($response->message);
-        }
-        $reports = $response->message[0];
+        $reports = SupportRequest::latest()->get();
         return responseSuccess('success', ['Data fetched successfully'], ['reports' => $reports]);
     }
 
@@ -310,22 +349,25 @@ class AdminController extends Controller
             'type'=>'required|in:bug,feature',
             'message'=>'required',
         ]);
-        $url = 'https://license.viserlab.com/issue/add';
 
-        $arr['app_name'] = systemDetails()['name'];
-        $arr['app_url'] = env('APP_URL');
-        $arr['purchase_code'] = env('PURCHASECODE');
-        $arr['req_type'] = $request->type;
-        $arr['message'] = $request->message;
-        $response = CurlRequest::curlPostContent($url,$arr);
-        $response = json_decode($response);
-        if (!$response || !@$response->status || !@$response->message) {
-            return to_route('admin.dashboard')->withErrors('Something went wrong');
+        $report = SupportRequest::create([
+            'type' => $request->type,
+            'message' => $request->message,
+            'status' => 'pending',
+        ]);
+
+        try {
+            Mail::raw(
+                "New support request ({$report->type}):\n\n{$report->message}",
+                function ($message) {
+                    $message->to(config('mail.support_address'))->subject('PixelGo support request');
+                }
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Support request email failed', ['id' => $report->id, 'error' => $e->getMessage()]);
         }
-        if ($response->status == 'error') {
-            return back()->withErrors($response->message);
-        }
-        return responseSuccess('success', [$response->message]);
+
+        return responseSuccess('success', ['Report submitted successfully']);
     }
 
     public function readAllNotification(){
@@ -347,7 +389,12 @@ class AdminController extends Controller
 
     public function downloadAttachment($fileHash)
     {
-        $filePath = decrypt($fileHash);
+        try {
+            $filePath = decrypt($fileHash);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            $notify[] = 'Ticket not found';
+            return responseError('ticket_not_found', $notify)->setStatusCode(404);
+        }
         $extension = pathinfo($filePath, PATHINFO_EXTENSION);
         $title = slug(gs('site_name')).'- attachments.'.$extension;
         try {

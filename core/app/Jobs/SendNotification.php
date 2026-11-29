@@ -41,6 +41,24 @@ class SendNotification implements ShouldQueue
     }
 
     /**
+     * Group 6: guest-trigger entry point. Dispatches the job but never
+     * throws into the caller — a notification failure must not turn a
+     * successful payment/cancellation into a 500. Skips silently when
+     * there is no user to notify (guest checkout without an account).
+     */
+    public static function notifyGuest(?int $userId, string $type, array $data, string $channel = 'database'): void
+    {
+        if (!$userId) {
+            return;
+        }
+        try {
+            static::dispatch($userId, $type, $data, $channel);
+        } catch (\Throwable $e) {
+            Log::warning("Guest notification dispatch failed ({$type} for user {$userId}): " . $e->getMessage());
+        }
+    }
+
+    /**
      * Execute the job.
      */
     public function handle(): void
@@ -148,6 +166,7 @@ class SendNotification implements ShouldQueue
             'booking_cancelled' => 'Booking Cancelled',
             'payment_received' => 'Payment Received',
             'payment_failed' => 'Payment Failed',
+            'refund' => 'Refund Initiated',
             'checkin_reminder' => 'Check-in Reminder',
             'checkout_reminder' => 'Check-out Reminder',
             'review_request' => 'Please Review Your Stay',
@@ -164,27 +183,36 @@ class SendNotification implements ShouldQueue
 
     /**
      * Get notification message based on type and data.
+     *
+     * Group 6: the old code built the whole map eagerly, so EVERY
+     * dispatch touched keys only its own type carries (report_type,
+     * guest_name, ...) — Laravel turns the undefined-index warning into
+     * an ErrorException and the job died before storing anything. Every
+     * interpolation now falls back, so a dispatch can never fail on a
+     * missing optional key.
      */
     private function getNotificationMessage(): string
     {
+        $d = $this->data;
         $messages = [
-            'report_ready' => "Your {$this->data['report_type']} report is ready for download.",
-            'report_failed' => "Failed to generate your {$this->data['report_type']} report. Error: {$this->data['error']}",
-            'booking_confirmed' => "Your booking #{$this->data['booking_id']} has been confirmed.",
-            'booking_cancelled' => "Your booking #{$this->data['booking_id']} has been cancelled.",
-            'payment_received' => "Payment of {$this->data['amount']} for booking #{$this->data['booking_id']} has been received.",
-            'payment_failed' => "Payment for booking #{$this->data['booking_id']} has failed. Please update your payment method.",
-            'checkin_reminder' => "Reminder: Your check-in is scheduled for {$this->data['checkin_date']}.",
-            'checkout_reminder' => "Reminder: Your check-out is scheduled for {$this->data['checkout_date']}.",
-            'review_request' => "Please share your experience about your recent stay at {$this->data['hotel_name']}.",
-            'system_alert' => "System Alert: {$this->data['message']}",
-            'staff_assignment' => "You have been assigned a new task: {$this->data['task_title']}",
-            'maintenance_alert' => "Maintenance required for {$this->data['room_number']}: {$this->data['issue']}",
-            'inventory_low' => "Inventory alert: {$this->data['item_name']} is running low (current: {$this->data['current']}, minimum: {$this->data['minimum']})",
-            'guest_message' => "New message from {$this->data['guest_name']}: {$this->data['message_preview']}",
-            'performance_report' => "Your performance report for {$this->data['period']} is now available.",
+            'report_ready' => "Your " . ($d['report_type'] ?? 'report') . " report is ready for download.",
+            'report_failed' => "Failed to generate your " . ($d['report_type'] ?? 'report') . " report. Error: " . ($d['error'] ?? ''),
+            'booking_confirmed' => "Your booking #" . ($d['booking_id'] ?? '') . " has been confirmed.",
+            'booking_cancelled' => "Your booking #" . ($d['booking_id'] ?? '') . " has been cancelled.",
+            'payment_received' => "Payment of " . ($d['amount'] ?? '') . " for booking #" . ($d['booking_id'] ?? '') . " has been received.",
+            'payment_failed' => "Payment for booking #" . ($d['booking_id'] ?? '') . " has failed. Please update your payment method.",
+            'refund' => "A refund of " . ($d['amount'] ?? '') . " for booking #" . ($d['booking_id'] ?? '') . " has been initiated. Refunds typically take 5 to 7 business days.",
+            'checkin_reminder' => "Reminder: Your check-in is scheduled for " . ($d['checkin_date'] ?? '') . ".",
+            'checkout_reminder' => "Reminder: Your check-out is scheduled for " . ($d['checkout_date'] ?? '') . ".",
+            'review_request' => "Please share your experience about your recent stay at " . ($d['hotel_name'] ?? '') . ".",
+            'system_alert' => "System Alert: " . ($d['message'] ?? ''),
+            'staff_assignment' => "You have been assigned a new task: " . ($d['task_title'] ?? '') . "",
+            'maintenance_alert' => "Maintenance required for " . ($d['room_number'] ?? '') . ": " . ($d['issue'] ?? '') . "",
+            'inventory_low' => "Inventory alert: " . ($d['item_name'] ?? '') . " is running low (current: " . ($d['current'] ?? '') . ", minimum: " . ($d['minimum'] ?? '') . ")",
+            'guest_message' => "New message from " . ($d['guest_name'] ?? '') . ": " . ($d['message_preview'] ?? '') . "",
+            'performance_report' => "Your performance report for " . ($d['period'] ?? '') . " is now available.",
         ];
-        
+
         return $messages[$this->type] ?? 'You have a new notification.';
     }
 
@@ -250,73 +278,62 @@ class SendNotification implements ShouldQueue
 
     /**
      * Send push notification.
+     *
+     * Group 6 (FA-055): the old code queried a `user_devices` table that
+     * does not exist, then only logged "Would send push". Tokens live in
+     * device_tokens (token column, keyed on user_id / owner_id / admin_id
+     * by user type); send them through NotificationService, which talks
+     * FCM v1 and skips cleanly until the service-account file exists.
      */
     private function sendPushNotification(object $user, NotificationModel $notification): void
     {
-        // Get device tokens for the user
-        $deviceTokens = DB::table('user_devices')
-            ->where('user_id', $this->userId)
-            ->where('user_type', $this->getUserType($user))
-            ->whereNotNull('device_token')
-            ->pluck('device_token')
+        $userType = $this->getUserType($user);
+        $column = $userType === 'owner' ? 'owner_id' : ($userType === 'admin' ? 'admin_id' : 'user_id');
+
+        $deviceTokens = \App\Models\DeviceToken::where($column, $this->userId)
+            ->whereNotNull('token')
+            ->pluck('token')
             ->toArray();
-        
+
         if (empty($deviceTokens)) {
             return;
         }
-        
-        // Prepare notification payload
-        $payload = [
-            'notification' => [
-                'title' => $notification->title,
-                'body' => $notification->message,
-                'sound' => 'default',
-                'badge' => 1,
-            ],
-            'data' => array_merge($this->data, [
-                'notification_id' => $notification->id,
-                'type' => $this->type,
-                'click_action' => $this->data['click_action'] ?? 'FLUTTER_NOTIFICATION_CLICK',
-            ]),
-        ];
-        
-        // Send to each device token
-        foreach ($deviceTokens as $token) {
-            // In a real implementation, you would use Firebase Cloud Messaging or similar
-            // This is a placeholder for the actual push notification sending logic
-            Log::info("Would send push notification to token: {$token}", $payload);
-        }
+
+        app(\App\Services\NotificationService::class)
+            ->sendPushNotificationForTokens($deviceTokens, $notification->title, $notification->message);
     }
 
     /**
      * Send SMS notification.
+     *
+     * shortcut: log-only, no SMS gateway is configured for guest
+     * notifications; wire a provider here when the user picks one.
      */
     private function sendSms(object $user, NotificationModel $notification): void
     {
         if (empty($user->mobile)) {
             return;
         }
-        
+
         $message = "{$notification->title}: {$notification->message}";
-        
-        // In a real implementation, you would use an SMS gateway
-        // This is a placeholder for the actual SMS sending logic
+
         Log::info("Would send SMS to {$user->mobile}: {$message}");
     }
 
     /**
      * Send WhatsApp notification.
+     *
+     * shortcut: log-only, no WhatsApp provider is configured for guest
+     * notifications; wire one here when the user picks one.
      */
     private function sendWhatsApp(object $user, NotificationModel $notification): void
     {
         if (empty($user->mobile)) {
             return;
         }
-        
+
         $message = "{$notification->title}\n\n{$notification->message}";
-        
-        // In a real implementation, you would use WhatsApp Business API
-        // This is a placeholder for the actual WhatsApp sending logic
+
         Log::info("Would send WhatsApp to {$user->mobile}: {$message}");
     }
 

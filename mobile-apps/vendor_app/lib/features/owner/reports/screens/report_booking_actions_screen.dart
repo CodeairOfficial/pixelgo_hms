@@ -19,7 +19,7 @@ class _ReportBookingActionsScreenState extends State<ReportBookingActionsScreen>
     _config = const ReportConfig(
       title: 'Booking Actions',
       endpoint: '/report/booking-actions',
-      dataKey: 'actions',
+      dataKey: 'bookingLog',
       columns: [
         ReportColumn(header: 'Time', field: 'created_at'),
         ReportColumn(header: 'Booking', field: 'booking_number'),

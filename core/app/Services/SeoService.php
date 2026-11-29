@@ -24,7 +24,7 @@ class SeoService
         $siteName = gs()->siteName();
         
         // Generate title
-        $title = $this->generateTitle($pageTitle, $siteName);
+        $title = $this->generateTitle($pageTitle, $siteName, $customSeoContents);
         
         // Generate description
         $description = $this->generateDescription($content, $customSeoContents);
@@ -56,8 +56,12 @@ class SeoService
     /**
      * Generate page title
      */
-    protected function generateTitle($pageTitle, $siteName)
+    protected function generateTitle($pageTitle, $siteName, $customSeoContents = null)
     {
+        if ($customSeoContents && !empty($customSeoContents->social_title)) {
+            return $customSeoContents->social_title;
+        }
+
         if (empty($pageTitle)) {
             return $siteName;
         }

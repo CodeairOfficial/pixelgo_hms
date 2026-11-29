@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class EventPackagesScreen extends StatefulWidget {
@@ -77,7 +78,7 @@ class _EventPackagesScreenState extends State<EventPackagesScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -347,10 +348,10 @@ class _EventPackagesScreenState extends State<EventPackagesScreen> {
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor:
-                                  active ? Colors.green.withValues(alpha: 0.12) : Colors.red.withValues(alpha: 0.12),
+                                  active ? MistralColors.green.withValues(alpha: 0.12) : MistralColors.red.withValues(alpha: 0.12),
                               child: Icon(
                                 Icons.inventory_2,
-                                color: active ? Colors.green : Colors.red,
+                                color: active ? MistralColors.green : MistralColors.red,
                               ),
                             ),
                             title: Text(p['name']?.toString() ?? 'Unnamed package'),
@@ -363,11 +364,11 @@ class _EventPackagesScreenState extends State<EventPackagesScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  icon: const Icon(Icons.edit, color: Colors.blue),
+                                  icon: const Icon(Icons.edit, color: MistralColors.blue),
                                   onPressed: () => _showPackageForm(package: p),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                  icon: const Icon(Icons.delete_outline, color: MistralColors.red),
                                   onPressed: () => _delete(p['id'] as int),
                                 ),
                               ],

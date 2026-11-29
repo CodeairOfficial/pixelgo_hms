@@ -57,6 +57,8 @@ class Deposit extends Model
                 $html = '<span class="badge badge--success">' . trans('Succeed') . '</span>';
             } elseif ($this->status == Status::PAYMENT_REJECT) {
                 $html = '<span><span class="badge badge--danger">' . trans('Rejected') . '</span><br>' . diffForHumans($this->updated_at) . '</span>';
+            } elseif ($this->status == Status::PAYMENT_REFUNDED) {
+                $html = '<span class="badge badge--info">' . trans('Refunded') . '</span>';
             } else {
                 $html = '<span class="badge badge--dark">' . trans('Initiated') . '</span>';
             }

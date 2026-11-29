@@ -135,6 +135,17 @@ class ReportController extends Controller
             ]);
         }
         
+        // Group 9 (FA-305): the app reads item_name / qty_used /
+        // unit per row. The paginator rows carried only
+        // inventory_item_id + qty_sum.
+        $itemMeta = \App\Models\Restaurant\RestaurantInventoryItem::currentOwner()->get(['id', 'name', 'unit'])->keyBy('id');
+        $movements->getCollection()->transform(function ($row) use ($itemMeta) {
+            $row->item_name = $itemMeta[$row->inventory_item_id]->name ?? ('Item #' . $row->inventory_item_id);
+            $row->qty_used = (float) $row->qty_sum;
+            $row->unit = $itemMeta[$row->inventory_item_id]->unit ?? null;
+            return $row;
+        });
+
         $general = gs();
         return responseSuccess('success', ['Data fetched successfully'], ['movements' => $movements, 'general' => $general, 'from' => $from, 'to' => $to]);
     }
@@ -169,14 +180,26 @@ class ReportController extends Controller
         $summary = \App\Models\Restaurant\RestaurantInventoryMovement::when($allHotels, fn($q) => $q->ownerOnly(), fn($q) => $q->currentOwner())
             ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
             ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to))
-            ->select('type', DB::raw('COUNT(*) as entries'), DB::raw('SUM(qty) as qty_sum'))
-            ->groupBy('type')
-            ->orderBy('type')
+            ->select('inventory_item_id', DB::raw("SUM(CASE WHEN type IN ('purchase', 'return_in') THEN qty ELSE 0 END) as in_qty"), DB::raw("SUM(CASE WHEN type IN ('sale', 'damage', 'waste', 'return_out') THEN qty ELSE 0 END) as out_qty"), DB::raw('COUNT(*) as entries'))
+            ->groupBy('inventory_item_id')
+            ->orderBy('inventory_item_id')
             ->get();
+        $itemMeta = \App\Models\Restaurant\RestaurantInventoryItem::currentOwner()->get(['id', 'name', 'unit'])->keyBy('id');
+        // Group 9 (FA-306): the app reads one row per item (item_name,
+        // in_qty, out_qty, balance). The old rows were grouped by TYPE,
+        // so no item ever appeared.
+        $summary->transform(function ($row) use ($itemMeta) {
+            $row->item_name = $itemMeta[$row->inventory_item_id]->name ?? ('Item #' . $row->inventory_item_id);
+            $row->unit = $itemMeta[$row->inventory_item_id]->unit ?? null;
+            $row->in_qty = (float) $row->in_qty;
+            $row->out_qty = (float) $row->out_qty;
+            $row->balance = (float) $row->in_qty - (float) $row->out_qty;
+            return $row;
+        });
         if ($request->get('export') === 'csv') {
-            $lines = ["type,entries,qty_sum"];
+            $lines = ["item_name,in_qty,out_qty,balance,entries"];
             foreach ($summary as $row) {
-                $lines[] = sprintf('%s,%d,%.4f', $row->type, $row->entries, (float)$row->qty_sum);
+                $lines[] = sprintf('"%s",%.4f,%.4f,%.4f,%d', str_replace('"','""', $row->item_name), $row->in_qty, $row->out_qty, $row->balance, $row->entries);
             }
             $csv = implode("\n", $lines);
             return response($csv, 200, [

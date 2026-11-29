@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 class RestaurantVariantsScreen extends StatefulWidget {
   const RestaurantVariantsScreen({super.key});
@@ -51,7 +52,7 @@ class _RestaurantVariantsScreenState extends State<RestaurantVariantsScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: kSheetBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => Padding(
         padding: EdgeInsets.only(
           left: 20,
@@ -68,19 +69,19 @@ class _RestaurantVariantsScreenState extends State<RestaurantVariantsScreen> {
               children: [
                 Text(
                   variant == null ? 'Add Variant' : 'Edit Variant',
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
               ],
             ),
             const SizedBox(height: 12),
-            TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white), decoration: darkInput('Name *')),
+            TextField(controller: nameCtrl, style: const TextStyle(color: MistralColors.ink), decoration: adminInput('Name *')),
             const SizedBox(height: 10),
             TextField(
               controller: posCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: MistralColors.ink),
               keyboardType: TextInputType.number,
-              decoration: darkInput('Position'),
+              decoration: adminInput('Position'),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -136,7 +137,6 @@ class _RestaurantVariantsScreenState extends State<RestaurantVariantsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         backgroundColor: kAccent,
         onPressed: () => _openForm(),
@@ -145,16 +145,16 @@ class _RestaurantVariantsScreenState extends State<RestaurantVariantsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load variants', message: _loadError!, onRetry: _fetch)
+              ? AdminErrorView(title: 'Could not load variants', message: _loadError!, onRetry: _fetch)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DarkSectionTitle(title: 'Restaurant Variants'),
+                      const AdminSectionTitle(title: 'Restaurant Variants'),
                       Expanded(
                         child: _variants.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.layers_outlined,
                                 title: 'No variants yet',
                                 message: 'Variants are size/style options (e.g., Half, Full, Plate).',
@@ -164,13 +164,13 @@ class _RestaurantVariantsScreenState extends State<RestaurantVariantsScreen> {
                                 child: ListView.separated(
                                   itemCount: _variants.length,
                                   padding: const EdgeInsets.only(bottom: 80),
-                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                  separatorBuilder: (_, __) => Divider(height: 1),
                                   itemBuilder: (ctx, i) {
                                     final v = _variants[i];
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: Colors.white.withOpacity(0.1),
-                                        child: const Icon(Icons.layers, color: Colors.lightBlueAccent),
+                                        backgroundColor: MistralColors.bgSoft,
+                                        child: const Icon(Icons.layers, color: MistralColors.orange),
                                       ),
                                       title: v['name']?.toString() ?? '',
                                       subtitle: 'Position: ${v['position'] ?? 0}',
@@ -179,10 +179,10 @@ class _RestaurantVariantsScreenState extends State<RestaurantVariantsScreen> {
                                         children: [
                                           IconButton(
                                             onPressed: () => _openForm(variant: v),
-                                            icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                            icon: const Icon(Icons.edit, color: MistralColors.orange),
                                           ),
                                           IconButton(
-                                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                            icon: const Icon(Icons.delete_outline, color: MistralColors.red),
                                             onPressed: () async {
                                               if (await confirmDelete(context, title: 'Delete Variant')) {
                                                 await _delete(v['id']);

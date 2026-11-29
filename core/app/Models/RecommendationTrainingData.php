@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RecommendationTrainingData extends Model
 {
+    // A2: the live table is the singular `recommendation_training_data`
+    // (2026_04_21_152000); Laravel would pluralise to the missing
+    // `recommendation_training_datas`.
+    protected $table = 'recommendation_training_data';
+
     protected $fillable = [
         'model_id',
         'user_id',
@@ -156,9 +161,11 @@ class RecommendationTrainingData extends Model
     /**
      * Get feature distribution
      */
-    public static function getFeatureDistribution(int $modelId, string $featureKey, int $buckets = 10): array
+    public static function getFeatureDistribution(?int $modelId, string $featureKey, int $buckets = 10): array
     {
-        $data = self::where('model_id', $modelId)
+        // $modelId is null when the endpoint is called without one
+        // (getStatistics() is nullable the same way); no filter then.
+        $data = self::when($modelId, fn ($q) => $q->where('model_id', $modelId))
             ->whereNotNull('features')
             ->get();
 

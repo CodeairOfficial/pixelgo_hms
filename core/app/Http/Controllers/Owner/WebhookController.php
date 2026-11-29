@@ -341,7 +341,7 @@ class WebhookController extends Controller
         ]);
     }
 
-    public function create() { return view('owner.webhooks.create', ['pageTitle' => 'Create Webhook']); }
+    public function create() { return view('owner.webhooks.create', ['pageTitle' => 'Create Webhook', 'events' => $this->webhookService->getAvailableEvents()]); }
     public function edit($id) { return $this->show($id); }
     public function toggle($id) { return response()->json(['status' => 'success', 'message' => 'Status toggled']); }
     public function testSend($id) { return $this->test($id); }

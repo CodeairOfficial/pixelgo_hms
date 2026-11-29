@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../../providers/discovery_provider.dart';
 
@@ -14,7 +17,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   final _searchController = TextEditingController();
   List<Map<String, dynamic>> _searchResults = [];
   Timer? _debounce;
-  bool _detecting = false;
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -33,37 +36,101 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
   void _onSearchChanged(String query) {
     _debounce?.cancel();
-    if (query.trim().length < 2) {
-      setState(() => _searchResults = []);
+    final q = query.trim();
+    if (q.length < 2) {
+      setState(() {
+        _isSearching = false;
+        _searchResults = [];
+      });
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
+    setState(() => _isSearching = true);
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
       final provider = context.read<DiscoveryProvider>();
-      final results = await provider.searchCities(query.trim());
+      final results = await provider.searchCities(q);
       if (!mounted) return;
-      setState(() => _searchResults = results);
+      setState(() {
+        _isSearching = false;
+        _searchResults = results;
+      });
     });
   }
 
   void _selectCity(String city) {
     context.read<DiscoveryProvider>().setCity(city);
-    Navigator.of(context).pushReplacementNamed('/guest/home-feed');
+    // Home/search screens watch the provider, so they refetch on their own.
+    Navigator.of(context).pop();
   }
 
-  void _useCurrentLocation() {
-    setState(() => _detecting = true);
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      setState(() => _detecting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Location detection requires GPS permissions. '
-            'Please search or select a city manually.',
-          ),
-        ),
+  // S4-10: real GPS via geolocator, matched to the nearest city the
+  // backend serves (locations carry average outlet coordinates). On
+  // denial / no service / no city with coordinates, the screen says so
+  // honestly instead of pretending to detect anything.
+  bool _locating = false;
+
+  Future<void> _useCurrentLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    try {
+      final serviceOn = await Geolocator.isLocationServiceEnabled();
+      if (!serviceOn) {
+        _showLocationNote('Location services are off. Please turn them on, or pick a city manually.');
+        return;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        _showLocationNote('Location permission is off. Please pick a city manually, or enable it in Settings.');
+        return;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.medium,
+        timeLimit: const Duration(seconds: 10),
       );
-    });
+      final provider = context.read<DiscoveryProvider>();
+
+      // 1. Try real reverse geocode first using Google Maps Geocoding API from backend
+      final resolved = await provider.reverseGeocode(position.latitude, position.longitude);
+      if (resolved != null && resolved['city'] != null && resolved['city'].toString().isNotEmpty) {
+        if (!mounted) return;
+        _selectCity(resolved['city'].toString());
+        return;
+      }
+
+      // 2. Fallback to nearest city with coordinates from provider.locations
+      if (provider.locations.isEmpty) await provider.fetchLocations();
+      String? nearest;
+      var nearestKm = double.infinity;
+      for (final loc in provider.locations) {
+        final lat = (loc['latitude'] as num?)?.toDouble();
+        final lng = (loc['longitude'] as num?)?.toDouble();
+        if (lat == null || lng == null) continue;
+        final km = Geolocator.distanceBetween(position.latitude, position.longitude, lat, lng) / 1000;
+        if (km < nearestKm) {
+          nearestKm = km;
+          nearest = loc['city']?.toString() ?? loc['name']?.toString();
+        }
+      }
+      if (nearest != null && nearest.isNotEmpty) {
+        if (!mounted) return;
+        _selectCity(nearest!);
+        return;
+      }
+
+      _showLocationNote('Could not resolve your city from GPS coordinates. Please select from the list below.');
+    } catch (e) {
+      _showLocationNote('Could not detect your location. Please pick a city manually.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  void _showLocationNote(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -90,20 +157,11 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
                   children: [
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
-                      onPressed: _detecting ? null : _useCurrentLocation,
-                      icon: _detecting
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
-                            )
+                      onPressed: _locating ? null : _useCurrentLocation,
+                      icon: _locating
+                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Icon(Icons.my_location),
-                      label: Text(
-                        _detecting
-                            ? 'Detecting location...'
-                            : 'Use Current Location',
-                      ),
+                      label: Text(_locating ? 'Detecting…' : 'Use Current Location'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(double.infinity, 52),
                         shape: RoundedRectangleBorder(
@@ -152,16 +210,45 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   }
 
   Widget _buildSearchResultsList(ThemeData theme) {
-    if (_searchResults.isEmpty) {
+    if (_isSearching) {
       return const SliverFillRemaining(
         child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    final query = _searchController.text.trim();
+
+    if (_searchResults.isEmpty) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.location_city, size: 48, color: Colors.grey),
-              SizedBox(height: 12),
-              Text('No cities found',
-                  style: TextStyle(color: Colors.grey)),
+              Card(
+                elevation: 0,
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.3)),
+                ),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: theme.colorScheme.primary,
+                    child: const Icon(Icons.check, color: Colors.white, size: 20),
+                  ),
+                  title: Text('Use "$query"', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text('Search all venues & hotels in $query'),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => _selectCity(query),
+                ),
+              ),
+              const SizedBox(height: 32),
+              const Icon(Icons.location_city, size: 48, color: MistralColors.muted),
+              const SizedBox(height: 12),
+              Text('No matching pre-indexed cities for "$query"',
+                  style: const TextStyle(color: MistralColors.muted)),
             ],
           ),
         ),
@@ -173,23 +260,35 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           final city = _searchResults[index];
           final name =
               city['name']?.toString() ?? city['city']?.toString() ?? '';
+          final label = city['label']?.toString() ?? '';
           final country = city['country']?.toString() ?? '';
           final vendorCount =
-              city['vendor_count'] ?? city['vendors_count'] ?? 0;
+              int.tryParse(city['vendor_count']?.toString() ?? '0') ?? 0;
+          final isLocal = city['is_local'] == true;
+
           return ListTile(
             leading: CircleAvatar(
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: Icon(Icons.location_city,
-                  color: theme.colorScheme.primary),
+              backgroundColor: isLocal
+                  ? const Color(0xFFFF8204).withValues(alpha: 0.12)
+                  : theme.colorScheme.primaryContainer,
+              child: Icon(
+                isLocal ? Icons.hotel : Icons.location_on_outlined,
+                color: isLocal ? const Color(0xFFFF8204) : theme.colorScheme.primary,
+                size: 20,
+              ),
             ),
             title: Text(name,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
             subtitle: Text(
-              [country, '$vendorCount venues']
-                  .where((s) => s.toString().isNotEmpty)
-                  .join(' · '),
+              label.isNotEmpty
+                  ? (vendorCount > 0 ? '$label · $vendorCount venues' : label)
+                  : (vendorCount > 0 ? '$country · $vendorCount venues' : country),
+              style: TextStyle(
+                fontSize: 12,
+                color: isLocal ? const Color(0xFFFF8204) : MistralColors.muted,
+              ),
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right, size: 18),
             onTap: () => _selectCity(name),
           );
         },
@@ -210,7 +309,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
               const SizedBox(height: 12),
               Text(provider.error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -227,7 +326,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       return const SliverFillRemaining(
         child: Center(
           child: Text('No cities available',
-              style: TextStyle(color: Colors.grey)),
+              style: TextStyle(color: MistralColors.muted)),
         ),
       );
     }

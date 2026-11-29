@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Multi-currency configuration screen — calls /api/v1/owner/currencies.
@@ -76,7 +77,7 @@ class _CurrencyScreenState extends State<CurrencyScreen> {
             ]),
             const SizedBox(height: 12),
             if (_error != null)
-              Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+              Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -89,7 +90,7 @@ class _CurrencyScreenState extends State<CurrencyScreen> {
                         const Text('Default Currency', style: TextStyle(fontWeight: FontWeight.bold)),
                         Text(
                           _config['default_currency']?.toString() ?? '—',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.indigo),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: MistralColors.steel950),
                         ),
                       ],
                     ),
@@ -100,15 +101,15 @@ class _CurrencyScreenState extends State<CurrencyScreen> {
                     ]),
                     if (_config['last_updated'] != null) ...[
                       const SizedBox(height: 4),
-                      Text('Last updated: ${_config['last_updated']}', style: TextStyle(color: Colors.grey[700], fontSize: 12)),
+                      Text('Last updated: ${_config['last_updated']}', style: TextStyle(color: MistralColors.ink2, fontSize: 12)),
                     ],
                     if (_config['needs_update'] == true) ...[
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
+                        decoration: BoxDecoration(color: MistralColors.orange.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
                         child: Row(children: const [
-                          Icon(Icons.warning_amber, color: Colors.orange, size: 18),
+                          Icon(Icons.warning_amber, color: MistralColors.orange, size: 18),
                           SizedBox(width: 6),
                           Text('Exchange rates need refresh', style: TextStyle(fontSize: 12)),
                         ]),
@@ -149,9 +150,9 @@ class _CurrencyScreenState extends State<CurrencyScreen> {
                           return ListTile(
                             dense: true,
                             leading: CircleAvatar(
-                              backgroundColor: Colors.indigo.withValues(alpha: 0.12),
+                              backgroundColor: MistralColors.steel950.withValues(alpha: 0.12),
                               radius: 18,
-                              child: const Icon(Icons.swap_horiz, color: Colors.indigo, size: 18),
+                              child: const Icon(Icons.swap_horiz, color: MistralColors.steel950, size: 18),
                             ),
                             title: Text('${r['from_currency']} → ${r['to_currency']}'),
                             subtitle: Text('Inverse: ${r['inverse_rate'] ?? '—'} • via ${r['provider'] ?? '—'}'),

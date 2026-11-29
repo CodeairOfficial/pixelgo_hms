@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Models\GuestAccount;
 use App\Models\Guest;
 use App\Models\BusinessOutlet;
 use App\Models\VendorWebsite;
@@ -19,17 +18,17 @@ class GuestManagementController extends Controller
         $pageTitle = 'Guest Management';
         $owner = authOwner();
 
-        // Website guests (GuestAccount)
-        $query = GuestAccount::where('owner_id', $owner->id)
+        // Website guests — unified identity (2026-11-13): Guest rows
+        // belonging to this owner's hotels. (Was GuestAccount.)
+        $query = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $owner->id))
             ->with(['outlet', 'hotel', 'bookings']);
 
         if ($request->search) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('firstname', 'like', "%{$search}%")
-                    ->orWhere('lastname', 'like', "%{$search}%")
+                $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                    ->orWhere('mobile', 'like', "%{$search}%");
             });
         }
 
@@ -58,7 +57,7 @@ class GuestManagementController extends Controller
         $pageTitle = 'Guest Details';
         $owner = authOwner();
 
-        $guest = GuestAccount::where('owner_id', $owner->id)
+        $guest = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $owner->id))
             ->with(['outlet', 'hotel.owner', 'bookings', 'preferences', 'wishlist', 'testimonials'])
             ->findOrFail($id);
 
@@ -111,8 +110,8 @@ class GuestManagementController extends Controller
     public function toggleStatus($id)
     {
         $owner = authOwner();
-        $guest = GuestAccount::where('owner_id', $owner->id)->findOrFail($id);
-        $guest->update(['is_active' => !$guest->is_active]);
+        $guest = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $owner->id))->findOrFail($id);
+        $guest->update(['status' => !$guest->status]);
 
         $status = $guest->is_active ? 'activated' : 'deactivated';
         $notify[] = ['success', "Guest {$status} successfully!"];
@@ -126,7 +125,7 @@ class GuestManagementController extends Controller
     {
         $owner = authOwner();
 
-        $query = GuestAccount::where('owner_id', $owner->id)
+        $query = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $owner->id))
             ->with(['outlet', 'hotel']);
 
         if ($request->module_type) {

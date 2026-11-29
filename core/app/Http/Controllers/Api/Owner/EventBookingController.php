@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Owner;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\EventBooking;
+use App\Models\AdminNotification;
 use App\Models\EventVenue;
 use App\Models\EventPackage;
 use App\Models\Owner;
@@ -166,45 +167,63 @@ class EventBookingController extends Controller
                 ],
             ];
 
-            $vendor        = Owner::find($booking->owner_id);
-            $platformFee   = 0.0;
-            $vendorAmount  = 0.0;
+            $vendor = Owner::find($booking->owner_id);
+            // Shared split resolver (commission + franchise two-transfer):
+            // a blocked franchise outlet throws here, before any order.
+            $split = (new \App\Services\RazorpayVerifyService())->buildSplitTransfers(
+                $due, $vendor, function_exists('getCurrentOutletId') ? getCurrentOutletId() : null,
+                $booking->id, ['event_booking_id' => $booking->id]
+            );
+            if ($split['blocked'] !== null) {
+                \App\Services\RazorpayVerifyService::recordUnlinkedPayable($split, $booking->id);
+                throw new \RuntimeException($split['blocked']);
+            }
+            $platformFee = $split['platform_fee'];
+            $vendorAmount = $split['vendor_amount'];
+            if (!empty($split['transfers'])) {
+                $orderData['transfers'] = $split['transfers'];
+            }
+
             $splitAttached = false;
-
-            if ($vendor && $vendor->razorpay_account_id) {
-                $commissionType  = gs('platform_commission_type');
-                $commissionValue = (float) gs('platform_commission_value');
-
-                $platformFee  = $commissionType === 'percentage'
-                    ? ($due * $commissionValue) / 100
-                    : $commissionValue;
-                $vendorAmount = $due - $platformFee;
-
-                if ($vendorAmount > 0) {
-                    $orderData['transfers'] = [[
-                        'account'  => $vendor->razorpay_account_id,
-                        'amount'   => (int) round($vendorAmount * 100),
-                        'currency' => 'INR',
-                        'notes'    => [
-                            'event_booking_id' => $booking->id,
-                        ],
-                        'on_hold'  => 0,
-                    ]];
-                    $splitAttached = true;
+            try {
+                $order = $api->order->create($orderData);
+                $splitAttached = isset($orderData['transfers']);
+            } catch (\Throwable $e) {
+                if (isset($orderData['transfers'])) {
+                    // Route split rejected: fail loudly, never collect the
+                    // vendor's share without the split. No order is created
+                    // and no money moves; the admin notification below is
+                    // the manual-review task.
+                    \Illuminate\Support\Facades\Log::error("Razorpay Route split rejected for " . 'event booking #' . $booking->id . " (vendor #" . ($vendor->id ?? 0) . "): " . $e->getMessage() . '. Order NOT created.');
+                    try {
+                        $adminNotification = new AdminNotification();
+                        $adminNotification->owner_id = $vendor->id ?? 0;
+                        $adminNotification->title = 'Manual review: Razorpay Route split rejected for ' . 'event booking #' . $booking->id . ' (vendor #' . ($vendor->id ?? 0) . '). Guest must retry after the vendor linked account is fixed.';
+                        $adminNotification->save();
+                    } catch (\Throwable $notifyError) {
+                        \Illuminate\Support\Facades\Log::warning('Could not queue Route split manual-review notification: ' . $notifyError->getMessage());
+                    }
+                    throw $e;
+                } else {
+                    throw $e;
                 }
             }
 
-            $order = $api->order->create($orderData);
-
             if ($splitAttached) {
-                RazorpayTransfer::create([
-                    'payment_log_id'        => 0,
-                    'booking_id'            => $booking->id,
-                    'owner_id'              => $vendor->id,
-                    'amount'                => $vendorAmount,
-                    'platform_fee_retained' => $platformFee,
-                    'status'                => 'pending',
-                ]);
+                foreach ($split['rows'] as $row) {
+                    RazorpayTransfer::create([
+                        'payment_log_id' => 0,
+                        'booking_id' => $booking->id,
+                        'owner_id' => $row['owner_id'],
+                        'amount' => $row['amount'],
+                        'platform_fee_retained' => $row['platform_fee_retained'],
+                        'status' => 'pending',
+                        'outlet_id' => $split['outlet_id'],
+                        'franchise_agreement_id' => $split['agreement']?->id,
+                        'transfer_role' => $row['role'],
+                        'razorpay_account_id' => $row['account'],
+                    ]);
+                }
             }
 
             return responseSuccess('event_razorpay_initiated',
@@ -230,6 +249,13 @@ class EventBookingController extends Controller
     /**
      * Verify the Razorpay signature returned by the native checkout and mark
      * the event booking as paid + confirmed.
+     *
+     * Group 2 (FA-016/PAY-33, FA-061/X1, FA-062/X2, X3): the old code
+     * verified the signature alone and set paid_amount to the full total.
+     * Now the payment is fetched from Razorpay, must be captured, must
+     * belong to an order our server created for THIS event booking
+     * (receipt "eb_{id}_..." or "banquet_{id}_..."), and exactly the
+     * confirmed amount is credited. Confirmed flips only on full payment.
      */
     public function verifyRazorpay(Request $request, $id)
     {
@@ -242,37 +268,45 @@ class EventBookingController extends Controller
         $owner_id = getOwnerParentId() ?? auth()->user()->id;
         $booking = EventBooking::where('owner_id', $owner_id)->findOrFail($id);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
+        $due = max(0, (float) $booking->total_amount - (float) $booking->paid_amount);
+        if ($due <= 0) {
+            return responseError('validation_error', ['No amount due for this booking.']);
+        }
+
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+
+        if ($verify->alreadyCredited($request->razorpay_payment_id)) {
+            return responseError('validation_error', ['This payment has already been processed'], 422);
+        }
 
         try {
-            $api = new RazorpayApi($key, $secret);
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
-            return responseError('validation_error', ['Signature verification failed'], 422);
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['eb_' . $booking->id . '_', 'banquet_' . $booking->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('validation_error', [$e->getMessage()], 422);
         }
 
-        $booking->paid_amount = $booking->total_amount;
-        $booking->status      = 'confirmed';
+        $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
+        if ((float) $booking->paid_amount >= (float) $booking->total_amount) {
+            $booking->status = 'confirmed';
+        }
         $booking->save();
 
-        $transfer = RazorpayTransfer::where('booking_id', $booking->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transfer) {
-            $transfer->status       = 'processed';
-            $transfer->processed_at = now();
-            $transfer->save();
-        }
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $booking->id,
+            null,
+            $api
+        );
 
         return responseSuccess('event_razorpay_verified', ['Payment verified'], [
             'booking_id' => $booking->id,
-            'status'     => 'confirmed',
+            'status'     => $booking->status,
         ]);
     }
 }

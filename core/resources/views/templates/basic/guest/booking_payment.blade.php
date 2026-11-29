@@ -11,8 +11,15 @@
                                 @csrf
                                 <div class="row g-3">
                                     <div class="col-md-4">
-                                        <label class="form-label">Booking ID</label>
-                                        <input type="number" class="form-control" id="booking_id" placeholder="Enter booking ID" />
+                                        <label class="form-label">Booking</label>
+                                        {{-- Group 10 (W34): the booking id
+                                        comes from checkoutData (the
+                                        pending booking created at
+                                        selection time). It is never typed
+                                        by hand — the old input let a guest
+                                        pay against any booking id. --}}
+                                        <input type="hidden" id="booking_id" />
+                                        <input type="text" class="form-control" id="booking_ref" readonly placeholder="No booking selected" />
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label">Gateway</label>
@@ -44,7 +51,9 @@
             const box = document.getElementById('paymentInfo');
             if (!json.success) { box.innerHTML = '<div class="alert alert--danger">No selection</div>'; return; }
             const d = json.data;
-            box.innerHTML = 'Payable: ' + d.price;
+            document.getElementById('booking_id').value = d.booking_id || '';
+            document.getElementById('booking_ref').value = d.booking_number ? ('#' + d.booking_number) : 'No booking selected';
+            box.innerHTML = 'Payable: ' + d.price + (d.tax_charge ? ' (incl. GST ' + d.tax_charge + ')' : '');
         }
         load();
 
@@ -90,7 +99,11 @@
                     });
                     const vJson = await vRes.json();
                     if (vJson.success) {
-                        alert('Payment successful');
+                        // Group 10 (W34): when the payment went through
+                        // but no room was free at activation, the booking
+                        // stays pending (paid) — the verify response says
+                        // so; surface it instead of a bare "successful".
+                        alert(vJson.message || 'Payment successful');
                         window.location.href = '/guest/dashboard';
                     } else {
                         alert(vJson.error || 'Payment verification failed');

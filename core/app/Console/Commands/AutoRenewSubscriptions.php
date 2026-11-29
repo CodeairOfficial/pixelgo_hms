@@ -3,12 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Constants\Status;
-use App\Models\Deposit;
 use App\Models\Owner;
-use App\Models\Transaction;
 use Illuminate\Console\Command;
-use Razorpay\Api\Api;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class AutoRenewSubscriptions extends Command
 {
@@ -43,97 +40,34 @@ class AutoRenewSubscriptions extends Command
         $this->info("Found {$expiredOwners->count()} owners for auto-renewal");
 
         foreach ($expiredOwners as $owner) {
-            try {
-                $this->renewSubscription($owner);
-                $this->info("Successfully renewed subscription for owner: {$owner->username}");
-            } catch (\Exception $e) {
-                $this->error("Failed to renew subscription for owner {$owner->username}: " . $e->getMessage());
-                $this->markAutoPayFailed($owner);
-            }
+            $this->renewSubscription($owner);
         }
 
         $this->info('Auto-renewal process completed.');
     }
 
+    /**
+     * Group 3 (FA-207): the old version called a payment-create method
+     * which does not exist in the Razorpay SDK, so every run failed and
+     * then DISABLED the owner's autopay for a charge that was never made.
+     * No checkout in this codebase stores a saved card token, so there is
+     * nothing real to charge against. Until Razorpay Subscriptions with a
+     * saved payment method is built (see shortcut below), this command
+     * renews nothing: it only reports the due owners so they can renew
+     * manually, and leaves their subscription and autopay untouched.
+     *
+     * shortcut: real auto-renew needs Razorpay Subscriptions (plan +
+     * subscription created at checkout, saved card token stored, charge
+     * on subscription.charged webhook); build that before re-enabling
+     * automatic charging here.
+     */
     private function renewSubscription($owner)
     {
-        $monthlyAmount = gs('bill_per_month');
-        
-        try {
-            $api = new Api(config('razorpay.key'), config('razorpay.secret'));
-            
-            // Create payment for 1 month subscription
-            $paymentData = [
-                'amount' => $monthlyAmount * 100, // Amount in paise
-                'currency' => 'INR',
-                'customer_id' => $owner->razorpay_customer_id,
-                'description' => 'Auto-renewal subscription payment',
-                'notes' => [
-                    'owner_id' => $owner->id,
-                    'auto_renewal' => true
-                ]
-            ];
-
-            // Create payment (this would typically use saved payment method)
-            $payment = $api->payment->create($paymentData);
-            
-            if ($payment['status'] === 'captured' || $payment['status'] === 'authorized') {
-                // Create deposit record
-                $deposit = new Deposit();
-                $deposit->owner_id = $owner->id;
-                $deposit->method_code = 0;
-                $deposit->method_currency = gs('cur_text');
-                $deposit->amount = $monthlyAmount;
-                $deposit->charge = 0;
-                $deposit->rate = 1;
-                $deposit->final_amount = $monthlyAmount;
-                $deposit->btc_amo = 0;
-                $deposit->btc_wallet = '';
-                $deposit->trx = getTrx();
-                $deposit->pay_for_month = 1;
-                $deposit->status = Status::PAYMENT_SUCCESS;
-                $deposit->save();
-
-                // Extend subscription
-                $owner->expire_at = $owner->expire_at->addMonth();
-                $owner->save();
-
-                // Create transaction record
-                $transaction = new Transaction();
-                $transaction->owner_id = $owner->id;
-                $transaction->amount = $monthlyAmount;
-                $transaction->post_balance = $owner->balance;
-                $transaction->charge = 0;
-                $transaction->trx_type = '-';
-                $transaction->details = 'Auto-renewal subscription payment via Razorpay';
-                $transaction->trx = $deposit->trx;
-                $transaction->remark = 'auto_subscription_payment';
-                $transaction->save();
-
-                // Send notification
-                notify($owner, 'AUTO_SUBSCRIPTION_RENEWED', [
-                    'amount' => showAmount($monthlyAmount, currencyFormat: false),
-                    'expire_at' => showDateTime($owner->expire_at, 'd M, Y'),
-                    'trx' => $transaction->trx
-                ]);
-            } else {
-                throw new \Exception('Payment failed with status: ' . $payment['status']);
-            }
-        } catch (\Exception $e) {
-            throw $e;
-        }
-    }
-
-    private function markAutoPayFailed($owner)
-    {
-        // Disable autopay after failure
-        $owner->auto_payment = 0;
-        $owner->save();
-
-        // Send failure notification
-        notify($owner, 'AUTO_SUBSCRIPTION_FAILED', [
-            'username' => $owner->username,
-            'expire_at' => showDateTime($owner->expire_at, 'd M, Y')
+        $message = "Auto-renew skipped for owner {$owner->username} (id {$owner->id}): no saved payment method on file; subscription expires {$owner->expire_at}. Owner must renew manually.";
+        $this->warn($message);
+        Log::warning('Auto-renew skipped: no saved payment method.', [
+            'owner_id' => $owner->id,
+            'expire_at' => (string) $owner->expire_at,
         ]);
     }
 }

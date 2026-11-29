@@ -21,11 +21,15 @@ class LogService {
   String currentRoute = 'Unknown';
 
   Future<void> init() async {
+    // Web has no application-documents directory (path_provider throws
+    // MissingPluginException there); file logging is skipped on web and
+    // logs stay in memory only (see _processQueue).
+    if (kIsWeb) return;
     try {
       final directory = await getApplicationDocumentsDirectory();
       _logFile = File('${directory.path}/$_logFileName');
       _backupLogFile = File('${directory.path}/$_backupLogFileName');
-      
+
       // Write an initial boot log
       await logInfo('--- App started / LogService initialized ---', tag: 'SYSTEM');
     } catch (e) {
@@ -75,6 +79,19 @@ class LogService {
     _isWriting = true;
 
     try {
+      // Web has no application-documents directory: path_provider throws
+      // MissingPluginException there. The old code re-queued the failed
+      // entry forever (the finally block re-invoked _processQueue while
+      // the entry was still pending), which spun the event loop and
+      // wedged the whole web app before its first frame (renderer ~80%
+      // CPU, no frame, CDP evaluate starved; 447 identical
+      // MissingPluginException prints in 75s). On web, keep logs in
+      // memory only.
+      if (kIsWeb) {
+        _pendingLogs.clear();
+        return;
+      }
+
       if (_logFile == null) {
         final directory = await getApplicationDocumentsDirectory();
         _logFile = File('${directory.path}/$_logFileName');
@@ -88,6 +105,9 @@ class LogService {
       }
     } catch (e) {
       debugPrint('Error writing log to file: $e');
+      // Drop the failed batch: re-queueing it unconditionally used to
+      // spin forever when file setup itself failed (web).
+      _pendingLogs.clear();
     } finally {
       _isWriting = false;
       // If new logs were added while writing, process them

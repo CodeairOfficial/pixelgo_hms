@@ -241,15 +241,6 @@ class SiteController extends Controller
         return back();
     }
 
-    public function blogDetails($slug)
-    {
-        $blog = Frontend::where('slug', $slug)->where('data_keys', 'blog.element')->first();
-        $pageTitle = $blog->data_values->title ?? 'Blog Details';
-        $seoContents = $blog->seo_content ?? null;
-        $seoImage = @$seoContents->image ? frontendImage('blog', $seoContents->image, getFileSize('seo'), true) : null;
-        return view('Template::blog_details', compact('blog', 'pageTitle', 'seoContents', 'seoImage'));
-    }
-
 
     public function cookieAccept()
     {
@@ -267,8 +258,17 @@ class SiteController extends Controller
 
     public function placeholderImage($size = null)
     {
-        $imgWidth = explode('x', $size)[0];
-        $imgHeight = explode('x', $size)[1];
+        // Group 10 (W09): the old code did explode('x', $size)[0]/[1]
+        // with no validation — a malformed size 500d, and a huge size
+        // (e.g. 99999x99999) tried to allocate a giant GD canvas.
+        if (!is_string($size) || !preg_match('/^(\d+)x(\d+)$/', $size, $m)) {
+            abort(400, 'Invalid size. Use WIDTHxHEIGHT, e.g. 800x600.');
+        }
+        $imgWidth = (int) $m[1];
+        $imgHeight = (int) $m[2];
+        if ($imgWidth < 1 || $imgHeight < 1 || $imgWidth > 2000 || $imgHeight > 2000) {
+            abort(400, 'Size must be between 1x1 and 2000x2000.');
+        }
         $text = $imgWidth . '×' . $imgHeight;
         $fontFile = realpath('assets/font/solaimanLipi_bold.ttf');
         $fontSize = round(($imgWidth - 50) / 8);
@@ -288,10 +288,17 @@ class SiteController extends Controller
         $textHeight = abs($textBox[5] - $textBox[1]);
         $textX      = ($imgWidth - $textWidth) / 2;
         $textY      = ($imgHeight + $textHeight) / 2;
-        header('Content-Type: image/jpeg');
         imagettftext($image, $fontSize, 0, $textX, $textY, $colorFill, $fontFile, $text);
+        // Group 10 (W09): the old code echoed the JPEG with a raw
+        // header() call, so the QueryPerformanceMiddleware's later
+        // header() failed with "headers already sent" (logged on every
+        // placeholder hit). Buffer the bytes and return a Response.
+        ob_start();
         imagejpeg($image);
         imagedestroy($image);
+        $bytes = ob_get_clean();
+
+        return response($bytes, 200)->header('Content-Type', 'image/jpeg');
     }
 
     public function maintenance()

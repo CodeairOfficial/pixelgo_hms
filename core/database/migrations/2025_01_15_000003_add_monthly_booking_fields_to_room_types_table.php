@@ -12,13 +12,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('room_types', function (Blueprint $table) {
-            // Rename fare to daily_price for clarity
-            $table->renameColumn('fare', 'daily_price');
-            
-            // Add monthly pricing fields
-            $table->decimal('monthly_price', 28, 8)->default(0)->after('hourly_price');
-            $table->boolean('is_daily_enabled')->default(true)->after('is_hourly_enabled');
-            $table->boolean('is_monthly_enabled')->default(false)->after('is_daily_enabled');
+            // Base create already has daily_price (the old `fare` column
+            // was renamed in the file); only rename on a database that
+            // still has the old name.
+            if (Schema::hasColumn('room_types', 'fare') && !Schema::hasColumn('room_types', 'daily_price')) {
+                $table->renameColumn('fare', 'daily_price');
+            }
+
+            // Add monthly pricing fields (guarded: base create already
+            // contains monthly_price / is_monthly_enabled).
+            if (!Schema::hasColumn('room_types', 'monthly_price')) {
+                $table->decimal('monthly_price', 28, 8)->default(0)->after('hourly_price');
+            }
+            if (!Schema::hasColumn('room_types', 'is_daily_enabled')) {
+                $table->boolean('is_daily_enabled')->default(true)->after('is_hourly_enabled');
+            }
+            if (!Schema::hasColumn('room_types', 'is_monthly_enabled')) {
+                $table->boolean('is_monthly_enabled')->default(false)->after('is_daily_enabled');
+            }
         });
     }
 

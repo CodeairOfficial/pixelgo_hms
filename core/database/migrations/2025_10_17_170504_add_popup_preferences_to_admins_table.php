@@ -12,8 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('admins', function (Blueprint $table) {
-            $table->boolean('hide_cron_popup')->default(false)->after('remember_token');
-            $table->boolean('hide_changelog_popup')->default(false)->after('hide_cron_popup');
+            // Base create already contains both columns.
+            if (!Schema::hasColumn('admins', 'hide_cron_popup')) {
+                $table->boolean('hide_cron_popup')->default(false)->after('remember_token');
+            }
+            if (!Schema::hasColumn('admins', 'hide_changelog_popup')) {
+                $table->boolean('hide_changelog_popup')->default(false)->after('hide_cron_popup');
+            }
         });
     }
 

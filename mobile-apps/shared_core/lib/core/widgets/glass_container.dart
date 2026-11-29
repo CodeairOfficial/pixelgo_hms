@@ -1,11 +1,13 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
+/// Plain Mistral card. Was a frosted-glass container (blur + gradient);
+/// glass/blur decoration is banned by the Laravel design tokens, so this is
+/// now a white surface with a 1px line border and 12px radius, never both
+/// border and shadow. Same constructor shape as before minus the removed
+/// `sigmaX`/`sigmaY`/`opacity` blur params.
 class GlassContainer extends StatelessWidget {
   final Widget child;
-  final double sigmaX;
-  final double sigmaY;
-  final double opacity;
   final double borderRadius;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
@@ -16,10 +18,7 @@ class GlassContainer extends StatelessWidget {
   const GlassContainer({
     super.key,
     required this.child,
-    this.sigmaX = 16.0,
-    this.sigmaY = 16.0,
-    this.opacity = 0.08,
-    this.borderRadius = 16.0,
+    this.borderRadius = 12.0,
     this.padding,
     this.margin,
     this.width,
@@ -33,41 +32,13 @@ class GlassContainer extends StatelessWidget {
       margin: margin,
       width: width,
       height: height,
+      padding: padding,
       decoration: BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 30,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: ClipRRect(
+        color: MistralColors.surface,
         borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: sigmaX, sigmaY: sigmaY),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(borderRadius),
-              color: Colors.white.withOpacity(opacity),
-              border: border ?? Border.all(
-                color: Colors.white.withOpacity(0.15),
-                width: 1.5,
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(opacity * 1.8),
-                  Colors.white.withOpacity(opacity * 0.4),
-                ],
-              ),
-            ),
-            child: child,
-          ),
-        ),
+        border: border ?? Border.all(color: MistralColors.line),
       ),
+      child: child,
     );
   }
 }

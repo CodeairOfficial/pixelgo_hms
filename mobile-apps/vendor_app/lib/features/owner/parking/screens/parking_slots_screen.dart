@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class ParkingSlotsScreen extends StatefulWidget {
@@ -254,7 +255,7 @@ class _ParkingSlotsScreenState extends State<ParkingSlotsScreen> {
                       children: [
                         IconButton(icon: const Icon(Icons.edit), onPressed: () => _openForm(slot: s)),
                         IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.redAccent),
+                          icon: const Icon(Icons.delete, color: MistralColors.red),
                           onPressed: () async {
                             final ok = await showDialog<bool>(
                               context: context,

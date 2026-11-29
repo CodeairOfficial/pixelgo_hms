@@ -50,44 +50,39 @@ class OwnerController extends Controller
 
     public function pricingDashboard()
     {
-        
-        
-        // Mock data for pricing dashboard - in real implementation, these would come from services
+        $ownerId = getOwnerParentId();
+
+        // Real counts from the pricing-rule tables for this owner.
         $widget = [
-            'seasonal_rules' => 5,
-            'demand_rules' => 3,
-            'discount_rules' => 8,
-            'corporate_rates' => 12
+            'seasonal_rules' => \App\Models\SeasonalPricingRule::where('owner_id', $ownerId)->count(),
+            'demand_rules' => \App\Models\DemandPricingRule::where('owner_id', $ownerId)->count(),
+            'discount_rules' => \App\Models\DiscountRule::where('owner_id', $ownerId)->count(),
+            'corporate_rates' => \App\Models\CorporateRate::where('owner_id', $ownerId)->count(),
         ];
-        
-        // Mock recent pricing activity
-        $recentActivity = [
-            [
-                'type' => 'Seasonal Rule',
-                'name' => 'Summer Peak Season',
-                'action' => 'Created',
-                'date' => now()->subDays(1)->format('M d, Y'),
-                'user' => auth()->user()->firstname . ' ' . auth()->user()->lastname
-            ],
-            [
-                'type' => 'Discount',
-                'name' => 'Early Bird Discount',
-                'action' => 'Updated',
-                'date' => now()->subDays(2)->format('M d, Y'),
-                'user' => auth()->user()->firstname . ' ' . auth()->user()->lastname
-            ],
-            [
-                'type' => 'Corporate Rate',
-                'name' => 'ABC Corp Agreement',
-                'action' => 'Activated',
-                'date' => now()->subDays(3)->format('M d, Y'),
-                'user' => auth()->user()->firstname . ' ' . auth()->user()->lastname
-            ]
-        ];
-        
+
+        // Real recent activity: the latest pricing logs, with the rule
+        // types actually applied. Empty when nothing was ever priced.
+        $recentActivity = \App\Models\PricingLog::where('owner_id', $ownerId)
+            ->with('roomType:id,name')
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get()
+            ->map(function ($log) {
+                $applied = collect($log->applied_rules ?? []);
+                $first = $applied->first();
+                return [
+                    'type' => is_array($first) ? ($first['type'] ?? 'Pricing') : 'Pricing',
+                    'name' => $log->roomType?->name ?? ('Room Type #' . $log->room_type_id),
+                    'action' => 'Applied',
+                    'date' => $log->created_at->format('M d, Y'),
+                    'user' => auth()->user()->firstname . ' ' . auth()->user()->lastname,
+                ];
+            })
+            ->all();
+
         // Get room types for the current owner
         $roomTypes = \App\Models\RoomType::currentOwner()->active()->get();
-        
+
         return responseSuccess('success', ['Data fetched successfully'], ['widget' => $widget, 'recentActivity' => $recentActivity, 'roomTypes' => $roomTypes]);
     }
 
@@ -109,8 +104,36 @@ class OwnerController extends Controller
 
     public function documentation()
     {
-        
-        return responseSuccess('success', ['Data fetched successfully'], []);
+        // The real owner guide lives in the web documentation page
+        // (owner.documentation blade). The API returns its section index
+        // so the endpoint is never an empty payload.
+        $sections = [
+            ['anchor' => 'intro', 'title' => 'Introduction', 'group' => 'Getting Started'],
+            ['anchor' => 'dashboard', 'title' => 'Dashboard', 'group' => 'Getting Started'],
+            ['anchor' => 'booking-management', 'title' => 'Booking Mgmt', 'group' => 'Front Office'],
+            ['anchor' => 'room-management', 'title' => 'Room Mgmt', 'group' => 'Front Office'],
+            ['anchor' => 'events-banquets', 'title' => 'Events & Banquets', 'group' => 'Operations'],
+            ['anchor' => 'bar-operations', 'title' => 'Bar & Liquor', 'group' => 'Operations'],
+            ['anchor' => 'restaurant-management', 'title' => 'Restaurant & POS', 'group' => 'Operations'],
+            ['anchor' => 'master-bill', 'title' => 'Master Guest Ledger', 'group' => 'Operations'],
+            ['anchor' => 'resort-management', 'title' => 'Resort Management', 'group' => 'Operations'],
+            ['anchor' => 'day-shift', 'title' => 'Day Shift', 'group' => 'Operations'],
+            ['anchor' => 'housekeeping', 'title' => 'Housekeeping', 'group' => 'Operations'],
+            ['anchor' => 'maintenance', 'title' => 'Maintenance', 'group' => 'Operations'],
+            ['anchor' => 'demand-pricing', 'title' => 'Demand Pricing', 'group' => 'Back Office'],
+            ['anchor' => 'inventory', 'title' => 'Inventory', 'group' => 'Back Office'],
+            ['anchor' => 'hrm-management', 'title' => 'HRM & Payroll', 'group' => 'Back Office'],
+            ['anchor' => 'parking-management', 'title' => 'Parking', 'group' => 'Back Office'],
+            ['anchor' => 'reports-analytics', 'title' => 'Reports', 'group' => 'Admin & Config'],
+            ['anchor' => 'vendor-onboarding', 'title' => 'Business Modes & KYC', 'group' => 'Admin & Config'],
+            ['anchor' => 'system-settings', 'title' => 'Settings', 'group' => 'Admin & Config'],
+        ];
+
+        return responseSuccess('success', ['Data fetched successfully'], [
+            'title' => 'How to Use - Hotel Management Guide',
+            'web_url' => route('owner.documentation'),
+            'sections' => $sections,
+        ]);
     }
 
     public function bookingReport(Request $request)
@@ -364,14 +387,18 @@ class OwnerController extends Controller
 
     public function notifications()
     {
-        $notifications = OwnerNotification::orderBy('id', 'desc')->with('user')->paginate(getPaginate());
-        
+        // Group 6 (FA-027): the old query returned EVERY owner's
+        // notifications. Scope to the signed-in owner.
+        $notifications = OwnerNotification::where('owner_id', auth()->id())->orderBy('id', 'desc')->with('user')->paginate(getPaginate());
+
         return responseSuccess('success', ['Data fetched successfully'], ['notifications' => $notifications]);
     }
 
     public function notificationRead($id)
     {
-        $notification = OwnerNotification::findOrFail($id);
+        // Group 6 (same leak as FA-027/028): one owner could mark (and
+        // follow the link of) another owner's notification.
+        $notification = OwnerNotification::where('owner_id', auth()->id())->findOrFail($id);
         $notification->is_read = Status::YES;
         $notification->save();
         $url = $notification->click_url;
@@ -383,7 +410,9 @@ class OwnerController extends Controller
 
     public function readAll()
     {
-        OwnerNotification::where('is_read', Status::NO)->update([
+        // Group 6 (FA-028): the old query marked EVERY owner's
+        // notifications read. Scope to the signed-in owner.
+        OwnerNotification::where('owner_id', auth()->id())->where('is_read', Status::NO)->update([
             'is_read' => Status::YES
         ]);
         return responseSuccess('success', ['Notifications read successfully']);
@@ -391,7 +420,12 @@ class OwnerController extends Controller
 
     public function downloadAttachment($fileHash)
     {
-        $filePath = decrypt($fileHash);
+        try {
+            $filePath = decrypt($fileHash);
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            $notify[] = 'Ticket not found';
+            return responseError('ticket_not_found', $notify)->setStatusCode(404);
+        }
         $extension = pathinfo($filePath, PATHINFO_EXTENSION);
         $title = slug(gs('site_name')) . '- attachments.' . $extension;
         $mimetype = mime_content_type($filePath);

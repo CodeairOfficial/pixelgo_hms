@@ -105,7 +105,7 @@ class GuestProvider with ChangeNotifier {
       final qs = params.entries
           .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
           .join('&');
-      final res = await _api.get('/owner/guests?$qs');
+      final res = await _api.get('/guests?$qs');
 
       if (res is Map) {
         final data = res['data'] is List
@@ -167,7 +167,7 @@ class GuestProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await _api.get('/owner/guests/$guestId');
+      final res = await _api.get('/guests/$guestId');
       if (res is Map) {
         _guestDetail = Map<String, dynamic>.from(res);
       }
@@ -221,8 +221,8 @@ class GuestProvider with ChangeNotifier {
           .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
           .join('&');
       final endpoint = qs.isNotEmpty
-          ? '/owner/guests/in-house?$qs'
-          : '/owner/guests/in-house';
+          ? '/guests/in-house?$qs'
+          : '/guests/in-house';
       final res = await _api.get(endpoint);
 
       if (res is Map) {
@@ -254,7 +254,7 @@ class GuestProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await _api.get('/owner/guests/outlets?module=$module');
+      final res = await _api.get('/guests/outlets?module=$module');
       if (res is Map) {
         final list = res['outlets'] ?? res['data'] ?? [];
         _outlets = list is List
@@ -279,7 +279,7 @@ class GuestProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      await _api.post('/owner/guests/$guestId/toggle', {});
+      await _api.post('/guests/$guestId/toggle', {});
       if (_guestDetail != null && _guestDetail!['id'] == guestId) {
         final updated = Map<String, dynamic>.from(_guestDetail!);
         final currentStatus = updated['is_active'];
@@ -322,7 +322,7 @@ class GuestProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      await _api.get('/owner/guests/export/csv');
+      await _api.get('/guests/export/csv');
     } catch (_) {
     } finally {
       _exporting = false;

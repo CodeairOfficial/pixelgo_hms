@@ -23,8 +23,8 @@
     <div class="email-container">
         <div class="email-header">
             <div>
-                <h1 class="hotel-title">{{ $booking->hotel?->name ?? 'THE TAJ MAHAL PALACE' }}</h1>
-                <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">Apollo Bunder, Colaba, Mumbai, Maharashtra 400001</p>
+                <h1 class="hotel-title">{{ $booking->hotel?->name ?? '' }}</h1>
+                <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;"></p>
             </div>
             <span class="booking-ref-badge">CONFIRMED</span>
         </div>
@@ -34,7 +34,7 @@
             <p style="color: #94a3b8; font-size: 14px;">Dear {{ $booking->guest_name ?? 'Valued Guest' }}, thank you for choosing our heritage residences. Your booking is confirmed.</p>
 
             <table class="data-table">
-                <tr><th>Booking Reference</th><td><strong>{{ $booking->booking_number ?? 'BK-TAJ-8812' }}</strong></td></tr>
+                <tr><th>Booking Reference</th><td><strong>{{ $booking->booking_number ?? '' }}</strong></td></tr>
                 <tr><th>Guest Name</th><td>{{ $booking->guest_name }} ({{ $booking->mobile }})</td></tr>
                 <tr><th>Identity Status</th><td><span style="color:#4ade80; font-weight:700;">VERIFIED {{ $frro?->nationality_type == 'INTERNATIONAL' ? 'FRRO FORM C COMPLIANT' : 'DOMESTIC ID' }}</span></td></tr>
                 <tr><th>Stay Schedule</th><td>{{ $booking->check_in }} to {{ $booking->check_out }}</td></tr>

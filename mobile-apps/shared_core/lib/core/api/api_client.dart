@@ -36,15 +36,16 @@ class ApiClient {
   Future<Map<String, String>> _getHeaders() async {
     final token = await _storage.read(key: 'auth_token');
     final activeHotelId = await _storage.read(key: 'active_hotel_id');
+    final activePropertyId = await _storage.read(key: 'active_property_id');
     final activeOutletId = await _storage.read(key: 'active_outlet_id');
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'User-Agent': 'PixelGo-HMS-App',
       if (token != null) 'Authorization': 'Bearer $token',
-      // X-Outlet-Id is the canonical scope key going forward; X-Hotel-Id is kept
-      // as a compat shim for routes that haven't migrated to outlet scoping yet.
+      // X-Outlet-Id and X-Property-Id are the canonical scope keys
       if (activeOutletId != null && activeOutletId.isNotEmpty) 'X-Outlet-Id': activeOutletId,
+      if (activePropertyId != null && activePropertyId.isNotEmpty) 'X-Property-Id': activePropertyId,
       if (activeHotelId != null && activeHotelId.isNotEmpty) 'X-Hotel-Id': activeHotelId,
     };
   }
@@ -53,6 +54,20 @@ class ApiClient {
     final headers = await _getHeaders();
     headers.remove('Content-Type');
     return headers;
+  }
+
+  Future<String?> getCurrentPropertyId() async {
+    return _storage.read(key: 'active_property_id');
+  }
+
+  Future<void> setCurrentPropertyId(String? propertyId) async {
+    if (propertyId == null || propertyId.isEmpty) {
+      await _storage.delete(key: 'active_property_id');
+      await _storage.delete(key: 'active_hotel_id');
+    } else {
+      await _storage.write(key: 'active_property_id', value: propertyId);
+      await _storage.write(key: 'active_hotel_id', value: propertyId);
+    }
   }
 
   Future<String?> getCurrentOutletId() async {
@@ -91,6 +106,30 @@ class ApiClient {
     return _processResponse(response);
   }
 
+  /// Public (unauthenticated) endpoints live only under `/api` — never under
+  /// a role base. [_getBaseUrl] defaults to `/api/owner` when no role is
+  /// stored, so calling a public endpoint through [get]/[post] 404s for
+  /// every logged-out user. Use these for `public/*`, `general-setting`,
+  /// `bookings/lookup` and any other role-independent path.
+  Future<dynamic> getPublic(String endpoint) async {
+    final path = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
+    final response = await _withTimeout(http.get(
+      Uri.parse('$baseDomain/api/$path'),
+      headers: await _getHeaders(),
+    ));
+    return _processResponse(response);
+  }
+
+  Future<dynamic> postPublic(String endpoint, Map<String, dynamic> data) async {
+    final path = endpoint.startsWith('/') ? endpoint.substring(1) : endpoint;
+    final response = await _withTimeout(http.post(
+      Uri.parse('$baseDomain/api/$path'),
+      headers: await _getHeaders(),
+      body: jsonEncode(data),
+    ));
+    return _processResponse(response);
+  }
+
   Future<dynamic> post(String endpoint, Map<String, dynamic> data) async {
     final baseUrl = await _getBaseUrl();
     final response = await _withTimeout(http.post(
@@ -101,11 +140,33 @@ class ApiClient {
     return _processResponse(response);
   }
 
-  Future<dynamic> postRaw(String path, Map<String, dynamic> data) async {
+  Future<dynamic> postRaw(String path, Map<String, dynamic> data,
+      {Map<String, String>? extraHeaders}) async {
+    final headers = await _getHeaders();
+    if (extraHeaders != null) headers.addAll(extraHeaders);
     final response = await _withTimeout(http.post(
+      Uri.parse('$baseDomain$path'),
+      headers: headers,
+      body: jsonEncode(data),
+    ));
+    return _processResponse(response);
+  }
+
+  /// PATCH with an absolute path (marketplace modify-booking endpoint).
+  Future<dynamic> patchRaw(String path, Map<String, dynamic> data) async {
+    final response = await _withTimeout(http.patch(
       Uri.parse('$baseDomain$path'),
       headers: await _getHeaders(),
       body: jsonEncode(data),
+    ));
+    return _processResponse(response);
+  }
+
+  /// DELETE with an absolute path (marketplace price-alert removal).
+  Future<dynamic> deleteRaw(String path) async {
+    final response = await _withTimeout(http.delete(
+      Uri.parse('$baseDomain$path'),
+      headers: await _getHeaders(),
     ));
     return _processResponse(response);
   }
@@ -212,6 +273,19 @@ class ApiClient {
       LogService.instance.logWarning('Session expired (401 Unauthorized) for URL: ${response.request?.url}', tag: 'API');
       throw UnauthorizedException();
     }
+    if (response.statusCode == 429) {
+      // Rate limit: the body is a plain {"message","retry_after"} envelope,
+      // not the usual {status,message,data} shape.
+      var retryAfter = 60;
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['retry_after'] is num) {
+          retryAfter = (decoded['retry_after'] as num).toInt();
+        }
+      } catch (_) {}
+      final minutes = (retryAfter / 60).ceil();
+      throw Exception('Too many attempts. Please try again in $minutes minute${minutes == 1 ? '' : 's'}.');
+    }
     try {
       final decoded = jsonDecode(response.body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -248,9 +322,10 @@ class ApiClient {
       }
     } catch (e, st) {
       if (e is FormatException) {
-        final errorText = 'Invalid JSON response format from ${response.request?.url}';
-        LogService.instance.logError(errorText, tag: 'API', error: e, stackTrace: st);
-        throw Exception('Invalid server response: ${response.statusCode} - ${response.body.length > 100 ? response.body.substring(0, 100) : response.body}');
+        // Non-JSON body (typically a 500 HTML error page). Never leak raw
+        // HTML into the UI: log the detail, show a plain message.
+        LogService.instance.logError('Non-JSON response (${response.statusCode}) from ${response.request?.url}', tag: 'API', error: e, stackTrace: st);
+        throw Exception('Something went wrong on the server. Please try again.');
       }
       LogService.instance.logError('Exception during response processing for ${response.request?.url}', tag: 'API', error: e, stackTrace: st);
       rethrow;

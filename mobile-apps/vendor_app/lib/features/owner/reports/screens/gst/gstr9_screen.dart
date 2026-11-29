@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class OwnerGstr9Screen extends StatefulWidget {
@@ -345,7 +346,7 @@ class _OwnerGstr9ScreenState extends State<OwnerGstr9Screen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.error_outline,
-                            size: 48, color: Colors.red),
+                            size: 48, color: MistralColors.red),
                         const SizedBox(height: 12),
                         Text(_error!, textAlign: TextAlign.center),
                         const SizedBox(height: 16),

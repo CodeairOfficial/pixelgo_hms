@@ -28,7 +28,13 @@ class CurrencyConfiguration extends Model
         'default_surcharge_percentage' => 'decimal:2',
         'round_converted_amounts' => 'boolean',
         'rounding_decimals' => 'integer',
-        'metadata' => 'array'
+        'metadata' => 'array',
+        // Gate item 6 follow-up (2026-11-15): api_key is the
+        // exchange-rate provider key. Read/write both go through this
+        // model (CurrencyExchangeService / CurrencyController), so the
+        // cast decrypts/encrypts transparently. Existing rows are
+        // re-encrypted by migration 2026_11_15_000001.
+        'api_key' => 'encrypted'
     ];
 
     /**

@@ -15,6 +15,8 @@ use App\Http\Middleware\RedirectIfNotAdmin;
 use App\Http\Middleware\RedirectIfNotOwner;
 use App\Http\Middleware\RedirectIfOwner;
 use App\Http\Middleware\RegistrationStep;
+use App\Http\Middleware\RequireOwnerApi;
+use App\Http\Middleware\RequireStaffPermission;
 use App\Http\Middleware\TenantCustomDomainMiddleware;
 use App\Http\Middleware\ApiVersioning;
 use Illuminate\Foundation\Application;
@@ -102,10 +104,17 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 Route::middleware(['web', 'maintenance'])->prefix('user')->group(base_path('routes/user.php'));
 
+                // Group 10: vendor (subdomain / custom-domain) routes MUST
+                // register BEFORE web.php - web.php's /{slug} catch-all and
+                // /{key} marketing routes would otherwise swallow every
+                // subdomain path (/rooms, /about, /rooms/{slug}) before the
+                // domain-constrained vendor routes are even considered.
+                // Main-domain requests are unaffected: the vendor groups
+                // only match their domain constraint and fall through.
+                require base_path('routes/vendor.php');
+
                 Route::middleware(['web', 'maintenance'])->group(base_path('routes/web.php'));
             });
-
-            require base_path('routes/vendor.php');
         }
     )
     ->withMiddleware(function (Middleware $middleware) {
@@ -140,12 +149,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'query.performance' => QueryPerformanceMiddleware::class,
             'api.version' => ApiVersioning::class,
 
-            'admin' => RedirectIfNotAdmin::class,
+            'admin' => RedirectIfNotAdmin::class,            'admin.api' => \App\Http\Middleware\RequireAdminApi::class,
             'admin.guest' => RedirectIfAdmin::class,
 
             'owner'                  => RedirectIfNotOwner::class,
+            'owner.api'              => RequireOwnerApi::class,
             'owner.guest'            => RedirectIfOwner::class,
             'staff'                  => EnsureStaff::class,
+            'staff.permission'       => RequireStaffPermission::class,
+            'check.permission'       => \App\Http\Middleware\CheckPermission::class,
+            'permission'             => \App\Http\Middleware\CheckPermission::class,
             'check.owner.status'     => CheckOwnerStatus::class,
             'owner.permission'       => OwnerPermissionMiddleware::class,
             'owner.validity'         => OwnerValidity::class,
@@ -167,7 +180,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->validateCsrfTokens(
-            except: ['user/deposit', 'ipn*', 'subscription/checkout/*/verify', 'webhook/razorpay/*']
+            except: ['user/deposit', 'ipn*', 'subscription/checkout/*/verify', 'webhook/razorpay/*', 'webhook/razorpayx', 'webhook/payment/*', 'facebook/data-deletion'] // Group 2 (FA-120/PAY-12): the vendor webhook lives at webhook/payment/{gateway}/{owner_id}, which the old 'webhook/razorpay/*' pattern did NOT cover, so every real Razorpay webhook POST was rejected with 419 before reaching the handler. facebook/data-deletion is Facebook's external POST (it verifies its own HMAC signature, not a CSRF token).
         );
     })
     ->withExceptions(function (Exceptions $exceptions) {
@@ -175,6 +188,12 @@ return Application::configure(basePath: dirname(__DIR__))
             if (request()->is('api/*')) {
                 return true;
             }
+            // P1 fix 2026-11-13: returning null here (implicit) replaced the
+            // framework's expectsJson() fallback, so every unauthenticated XHR
+            // on a web route fell into the redirect branch, which calls
+            // route('login') - a route that does not exist - and 500'd.
+            // Fall through to expectsJson() so XHR gets a clean 401.
+            return request()->expectsJson();
         });
 
         // Log every uncaught 5xx / non-HTTP exception on API routes with full context
@@ -210,7 +229,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         'remark' => 'unauthenticated',
                         'status' => 'error',
                         'message' => ['error' => $notify]
-                    ]);
+                    ], 401);
                 }
             }
             return $response;

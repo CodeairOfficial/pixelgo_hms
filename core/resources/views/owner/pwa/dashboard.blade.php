@@ -174,7 +174,7 @@
                     <a href="{{ route('owner.pwa.waiter') }}" class="menu-card">
                         <i class="las la-utensils menu-icon"></i>
                         <div class="menu-title">{{ $t['waiter'] }}</div>
-                        <div class="menu-desc">Take table orders and view KOT status</div>
+                        <div class="menu-desc">Take table orders and view kitchen order status</div>
                     </a>
                 </div>
             @endif

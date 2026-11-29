@@ -185,7 +185,11 @@ class ManageResellersController extends Controller
     {
         $reseller = \App\Models\Reseller::findOrFail($id);
         $pageTitle = 'Reseller Login History - ' . $reseller->username;
-        $loginLogs = \App\Models\UserLogin::where('reseller_id', $id)->orderBy('id', 'desc')->with('user')->paginate(getPaginate());
+        // S5: reseller logins are never recorded — user_logins has no
+        // reseller_id, there is no ResellerLogin model, and the reseller
+        // auth flow writes no login row. Return an empty page rather
+        // than querying a column that does not exist.
+        $loginLogs = \App\Models\UserLogin::whereRaw('1 = 0')->orderBy('id', 'desc')->with('user')->paginate(getPaginate());
         return view('admin.reports.logins', compact('pageTitle', 'loginLogs'));
     }
     public function loginIpHistory($ip)

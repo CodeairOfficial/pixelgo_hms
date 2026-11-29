@@ -14,6 +14,7 @@ class TicketController extends Controller
     {
         parent::__construct();
         $this->user = auth()->user();
+        $this->apiRequest = true; // API controller: JSON responses, like the guest ticket controller.
         $this->activeTemplate = null;
         $this->redirectLink = 'owner.ticket.view';
         $this->layout = null;

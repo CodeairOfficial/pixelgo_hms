@@ -152,7 +152,7 @@
                 @endcan
 
                 @if(true)
-                @can(['owner.hotel.setting.index', 'owner.hotel.setting.payment.systems', 'owner.hotel.room.type.all', 'owner.hotel.room.all', 'owner.hotel.extra_services.all'])
+                @can(['owner.hotel.setting.index', 'owner.hotel.room.type.all', 'owner.hotel.room.all', 'owner.hotel.extra_services.all'])
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.hotel*', 3) }}" href="javascript:void(0)">
                             <i class="menu-icon las la-city"></i>
@@ -165,15 +165,6 @@
                                         <a class="nav-link" href="{{ route('owner.hotel.setting.index') }}">
                                             <i class="menu-icon las la-dot-circle"></i>
                                             <span class="menu-title">@lang('Settings')</span>
-                                        </a>
-                                    </li>
-                                @endcan
-
-                                @can('owner.hotel.setting.payment.systems')
-                                    <li class="sidebar-menu-item {{ menuActive('owner.hotel.setting.payment.systems') }}">
-                                        <a class="nav-link" href="{{ route('owner.hotel.setting.payment.systems') }}">
-                                            <i class="menu-icon las la-dot-circle"></i>
-                                            <span class="menu-title">@lang('Payment Systems')</span>
                                         </a>
                                     </li>
                                 @endcan
@@ -227,7 +218,7 @@
                 <li class="sidebar-menu-item sidebar-dropdown">
                     <a class="{{ menuActive(['owner.hrm.*', 'owner.staff*', 'owner.roles.*'], 3) }}" href="javascript:void(0)">
                         <i class="menu-icon las la-user-tie"></i>
-                        <span class="menu-title">@lang('HRM')</span>
+                        <span class="menu-title">@lang('Team')</span>
                     </a>
                     <div class="sidebar-submenu {{ menuActive(['owner.hrm.*', 'owner.staff*', 'owner.roles.*'], 2) }}">
                         <ul>
@@ -295,7 +286,7 @@
                             <li class="sidebar-menu-item {{ menuActive('owner.hrm.roster.index') }}">
                                 <a class="nav-link" href="{{ route('owner.hrm.roster.index') }}">
                                     <i class="menu-icon las la-dot-circle"></i>
-                                    <span class="menu-title">@lang('Duty Roster')</span>
+                                    <span class="menu-title">@lang('Shifts')</span>
                                 </a>
                             </li>
                         </ul>
@@ -457,7 +448,7 @@
                     @endcan
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('restaurant')) {-- Simplification round 1: show only when the owner has this business --}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a class="{{ menuActive('owner.restaurant*', 3) }}" href="javascript:void(0)">
                             <i class="menu-icon las la-utensils"></i>
@@ -597,7 +588,7 @@
                                 <li class="sidebar-menu-item {{ menuActive('owner.restaurant.pos.*') }}">
                                     <a class="nav-link" href="{{ route('owner.restaurant.pos.index') }}">
                                         <i class="menu-icon las la-cash-register"></i>
-                                        <span class="menu-title">@lang('POS')</span>
+                                        <span class="menu-title">@lang('Billing Screen')</span>
                                     </a>
                                 </li>
                             </ul>
@@ -605,7 +596,7 @@
                     </li>
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('banquet')) {-- Simplification round 1: show only when the owner has this business --}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a href="javascript:void(0)" class="{{menuActive('owner.features.events*',3)}}">
                             <i class="menu-icon las la-glass-cheers"></i>
@@ -636,7 +627,7 @@
                     </li>
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('resort')) {-- Simplification round 1: show only when the owner has this business --}
                     {{-- Manage Resort --}}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a href="javascript:void(0)" class="{{menuActive(['owner.resort.settings*', 'owner.resort.package*', 'owner.resort.activity*'],3)}}">
@@ -748,7 +739,7 @@
                     </li>
                     @endif
 
-                    @if(false)
+                    @if(hasBusinessMode('bar')) {-- Simplification round 1: show only when the owner has this business --}
                     <li class="sidebar-menu-item sidebar-dropdown">
                         <a href="javascript:void(0)" class="{{menuActive('owner.bar*',3)}}">
                             <i class="menu-icon las la-glass-martini"></i>
@@ -759,7 +750,7 @@
                                 <li class="sidebar-menu-item {{menuActive('owner.bar.pos.index')}}">
                                     <a href="{{route('owner.bar.pos.index')}}" class="nav-link">
                                         <i class="menu-icon las la-dot-circle"></i>
-                                        <span class="menu-title">Bar POS</span>
+                                        <span class="menu-title">Bar Billing</span>
                                     </a>
                                 </li>
                                 <li class="sidebar-menu-item {{menuActive('owner.bar.orders.index')}}">
@@ -1121,7 +1112,7 @@
                                 </li>
                                 @endif
 
-                                @if(false)
+                                @if(hasBusinessMode('restaurant')) {-- Simplification round 1: show only when the owner has this business --}
                                 @can('owner.restaurant.report.*')
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.restaurant.report.*', 3) }}" href="javascript:void(0)">
@@ -1175,7 +1166,7 @@
                                 @endcan
                                 @endif
 
-                                @if(false)
+                                @if(hasBusinessMode('bar')) {-- Simplification round 1: show only when the owner has this business --}
                                 @can('owner.bar.report.*')
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.bar.report.*', 3) }}" href="javascript:void(0)">
@@ -1208,7 +1199,7 @@
                                 @endcan
                                 @endif
 
-                                @if(false)
+                                @if(hasBusinessMode('banquet')) {-- Simplification round 1: show only when the owner has this business --}
                                 @can('owner.banquet.report.*')
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.banquet.report.*', 3) }}" href="javascript:void(0)">
@@ -1235,7 +1226,7 @@
                                 @endcan
                                 @endif
 
-                                @if(false)
+                                @if(hasBusinessMode('resort')) {-- Simplification round 1: show only when the owner has this business --}
                                 @can('owner.resort.report.*')
                                 <li class="sidebar-menu-item sidebar-dropdown">
                                     <a class="{{ menuActive('owner.resort.report.*', 3) }}" href="javascript:void(0)">
@@ -1273,31 +1264,31 @@
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr1') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr1') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-1 (Sales)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Sales)')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr3b') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr3b') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-3B (Summary)')</span>
+                                                    <span class="menu-title">@lang('Tax Summary')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr9') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr9') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-9 (Annual)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Annual)')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.cmp08') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.cmp08') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('CMP-08 (Composition)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Small Business)')</span>
                                                 </a>
                                             </li>
                                             <li class="sidebar-menu-item {{ menuActive('owner.gst.report.gstr4') }}">
                                                 <a class="nav-link" href="{{ route('owner.gst.report.gstr4') }}">
                                                     <i class="menu-icon las la-dot-circle"></i>
-                                                    <span class="menu-title">@lang('GSTR-4 (Composition)')</span>
+                                                    <span class="menu-title">@lang('Tax Return (Small Business)')</span>
                                                 </a>
                                             </li>
                                         </ul>
@@ -1369,14 +1360,14 @@
                     <li class="sidebar-menu-item {{ menuActive('owner.kyc*') }}">
                         <a class="nav-link" href="{{ route('owner.kyc.index') }}">
                             <i class="menu-icon las la-user-shield"></i>
-                            <span class="menu-title">@lang('KYC Management')</span>
+                            <span class="menu-title">@lang('ID Check')</span>
                         </a>
                     </li>
 
                     <li class="sidebar-menu-item {{ menuActive('owner.changelog.*') }}">
                         <a class="nav-link" href="{{ route('owner.changelog.index') }}">
                             <i class="menu-icon las la-clipboard-list"></i>
-                            <span class="menu-title">@lang('Changelogs')</span>
+                            <span class="menu-title">@lang('What is New')</span>
                         </a>
                     </li>
                             </ul>
@@ -1387,9 +1378,9 @@
                 
             </ul>
         </div>
-        <div class="sidebar__footer text-uppercase text-center" style="position: absolute; bottom: 0; width: 100%; padding: 15px 0; background: inherit; border-top: 1px solid rgba(255,255,255,0.05); z-index: 10;">
-            <span class="text--primary fw-bold">{{ __(systemDetails()['name']) }}</span>
-            <span class="text--success fw-bold">@lang('V'){{ systemDetails()['version'] }} </span>
+        <div class="sidebar__footer text-uppercase text-center" style="position: absolute; bottom: 0; left: 0; width: 100%; height: 48px; background: #0c1022; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 1000; box-shadow: 0 -4px 12px rgba(0,0,0,0.35);">
+            <span style="font-weight: 700; font-size: 11px; letter-spacing: 0.8px; color: #7367f0;">{{ __(systemDetails()['name']) }}</span>
+            <span style="background: rgba(40, 199, 111, 0.15); color: #28c76f; font-weight: 700; font-size: 10px; padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(40, 199, 111, 0.3);">V{{ systemDetails()['version'] }}</span>
         </div>
     </div>
 </div>
@@ -1400,10 +1391,19 @@
         .transform-rotate-180 {
             transform: rotate(180deg)
         }
+        .sidebar {
+            height: 100vh !important;
+            overflow: hidden !important;
+        }
+        .sidebar__inner {
+            height: 100vh !important;
+            position: relative !important;
+        }
         #sidebar__menuWrapper {
-            overflow-y: auto;
-            max-height: calc(100vh - 150px);
-            padding-bottom: 50px;
+            overflow-y: auto !important;
+            height: calc(100vh - 125px) !important;
+            max-height: calc(100vh - 125px) !important;
+            padding-bottom: 55px !important;
         }
         #sidebar__menuWrapper::-webkit-scrollbar {
             width: 5px;

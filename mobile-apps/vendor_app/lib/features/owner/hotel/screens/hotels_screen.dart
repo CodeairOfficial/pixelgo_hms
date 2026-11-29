@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class HotelsScreen extends StatefulWidget {
@@ -210,8 +211,8 @@ class _HotelsScreenState extends State<HotelsScreen> {
                         if (h['is_default'] == 1)
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(color: Colors.green.shade600, borderRadius: BorderRadius.circular(4)),
-                            child: const Text('Default', style: TextStyle(color: Colors.white, fontSize: 12)),
+                            decoration: BoxDecoration(color: MistralColors.green, borderRadius: BorderRadius.circular(4)),
+                            child: const Text('Default', style: TextStyle(color: MistralColors.ink, fontSize: 12)),
                           ),
                       ],
                     ),
@@ -236,7 +237,7 @@ class _HotelsScreenState extends State<HotelsScreen> {
                         ),
                         IconButton(
                           tooltip: 'Delete',
-                          icon: const Icon(Icons.delete, color: Colors.redAccent),
+                          icon: const Icon(Icons.delete, color: MistralColors.red),
                           onPressed: () async {
                             final ok = await showDialog<bool>(
                               context: context,

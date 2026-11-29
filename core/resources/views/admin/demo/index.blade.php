@@ -28,18 +28,18 @@
                 @endif
 
                 <div class="row g-3 mt-2">
-                    <div class="col-sm-6">
+                    <div class="col-6">
                         <button class="btn btn--primary btn-lg w-100 py-3 demoBtn" data-action="seed">
                             <i class="las la-play-circle fa-lg"></i><br>
-                            <strong>@lang('Import Demo Data')</strong><br>
-                            <small>@lang('Hotels · Restaurant · Bar · Banquet · Resort')</small>
+                            <strong>@lang('Import Data')</strong><br>
+                            <small>@lang('All 5 models')</small>
                         </button>
                     </div>
-                    <div class="col-sm-6">
+                    <div class="col-6">
                         <button class="btn btn--danger btn-lg w-100 py-3 demoBtn" data-action="clean" @if(!$demoExists) disabled @endif>
                             <i class="las la-trash-alt fa-lg"></i><br>
-                            <strong>@lang('Delete All Demo Data')</strong><br>
-                            <small>@lang('Rooms, bookings, menus, staff, website')</small>
+                            <strong>@lang('Delete Data')</strong><br>
+                            <small>@lang('Rooms, menus, staff')</small>
                         </button>
                     </div>
                 </div>

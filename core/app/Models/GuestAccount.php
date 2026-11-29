@@ -7,9 +7,17 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * LEGACY identity — DEPRECATED 2026-11-13 (GuestAccount-vs-Guest
+ * unification). New vendor-site registrations write App\Models\Guest,
+ * the model the `guest` guard resolves; the live rows were merged into
+ * `guests` (migration 2026_11_13_000001 + GuestIdentityMerger). This
+ * table is kept as an archive only — do not create new rows from it,
+ * and do not log a GuestAccount into the `guest` guard (its provider
+ * resolves Guest, so the session would load the wrong row).
+ */
 class GuestAccount extends Authenticatable
 {
     use HasApiTokens, Notifiable, SoftDeletes;
@@ -53,15 +61,11 @@ class GuestAccount extends Authenticatable
         return $this->hasMany(Booking::class, 'guest_account_id');
     }
 
-    public function preferences(): HasOne
-    {
-        return $this->hasOne(GuestPreference::class);
-    }
-
-    public function wishlist(): HasMany
-    {
-        return $this->hasMany(GuestWishlist::class, 'guest_account_id');
-    }
+    // C3: preferences()/wishlist() were removed — guest_preferences and
+    // guest_wishlist are keyed by guest_id since the 2026-11-13
+    // GuestAccount-vs-Guest unification, and this legacy archive table
+    // has no guest_id. The live relations are Guest::preferences() /
+    // Guest::wishlist().
 
     public function testimonials(): HasMany
     {

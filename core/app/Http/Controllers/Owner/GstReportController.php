@@ -164,7 +164,11 @@ class GstReportController extends Controller
 
     private function ownerId(): int
     {
-        return (int) auth()->guard('owner')->id();
+        // Web requests authenticate via the session 'owner' guard;
+        // API requests authenticate via a Sanctum token whose
+        // tokenable is the Owner model (guard('owner') is null there).
+        // authOwner() covers both, in that order.
+        return (int) (authOwner()?->id ?? 0);
     }
 
     private function getPeriodInvoices(Carbon $from, Carbon $to): array
@@ -173,6 +177,12 @@ class GstReportController extends Controller
         $ownerId = $this->ownerId();
 
         // 1. Hotel Bookings
+        // NOTE (GST position, decided): credit notes (gst_credit_notes)
+        // are intentionally NOT netted off here. The Section 34(2)
+        // proviso bars any output-tax reduction where the tax incidence
+        // was passed on to the guest — on a cancelled B2C booking the GST
+        // is retained, so the original invoice stands as filed. Never
+        // declare a credit note in this report (see CN-2627-000001).
         $bookings = Booking::where('owner_id', $ownerId)
             ->whereBetween('created_at', [$from, $to])
             ->where('status', '!=', 0)
@@ -237,7 +247,9 @@ class GstReportController extends Controller
                 $bOrders->where('owner_id', $ownerId);
             }
             foreach ($bOrders->get() as $bo) {
-                $tax = (float) $bo->tax_total;
+                // bar_orders has no tax_total column; the tax column
+                // is `tax` (cgst/sgst/igst are split out separately).
+                $tax = (float) $bo->tax;
                 $taxable = (float) $bo->subtotal;
                 $gross = (float) $bo->total_amount;
                 $invoices[] = [
@@ -272,7 +284,7 @@ class GstReportController extends Controller
                 $gross = (float) $rb->total_amount;
                 $invoices[] = [
                     'type' => 'resort',
-                    'invoice_number' => $rb->gst_invoice_number ?: $rb->booking_number,
+                    'invoice_number' => ($rb->gst_invoice_number ?? null) ?: ($rb->booking_number ?? ('RESORT-' . $rb->id)),
                     'date' => Carbon::parse($rb->created_at),
                     'taxable_value' => $taxable,
                     'tax_amount' => $tax,
@@ -302,7 +314,7 @@ class GstReportController extends Controller
                 $gross = (float) $eb->total_amount;
                 $invoices[] = [
                     'type' => 'event',
-                    'invoice_number' => $eb->gst_invoice_number ?: $eb->booking_number,
+                    'invoice_number' => ($eb->gst_invoice_number ?? null) ?: ($eb->booking_number ?? ('EVENT-' . $eb->id)),
                     'date' => Carbon::parse($eb->created_at),
                     'taxable_value' => $taxable,
                     'tax_amount' => $tax,
@@ -392,11 +404,23 @@ class GstReportController extends Controller
             $b2csFormatted[] = $b;
         }
 
+        // Gross turnover: cur_gt is the taxable value of this
+        // period's invoices (the same txval summed into b2b/b2cs
+        // above); gt is the taxable value of the previous financial
+        // year (Apr-Mar), from the same invoice sources.
+        $curGt = round(array_sum(array_column($invoices, 'taxable_value')), 2);
+        $fyStartYear = $from->month >= 4 ? $from->year : $from->year - 1;
+        $prevFyInvoices = $this->getPeriodInvoices(
+            Carbon::create($fyStartYear - 1, 4, 1)->startOfDay(),
+            Carbon::create($fyStartYear, 3, 31)->endOfDay()
+        );
+        $gt = round(array_sum(array_column($prevFyInvoices, 'taxable_value')), 2);
+
         $payload = [
             'gstin' => $ownerGstin,
             'fp' => $from->format('mY'),
-            'gt' => 0.0, // Gross turnover placeholder
-            'cur_gt' => 0.0,
+            'gt' => $gt,
+            'cur_gt' => $curGt,
             'b2b' => array_values($b2b),
             'b2cs' => $b2csFormatted
         ];

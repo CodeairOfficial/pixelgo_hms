@@ -11,6 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Merged 2026-11-28: room_types is already created earlier in
+        // the chain by database/migrations/0001_01_01_000003b_create_room_types_table.php. Skip so a fresh install does not
+        // fail on a duplicate create. Live databases already
+        // ran this migration, so this never executes there.
+        if (Schema::hasTable('room_types')) {
+            return;
+        }
         Schema::create('room_types', function (Blueprint $table) {
             $table->id();
             $table->string('name', 40);

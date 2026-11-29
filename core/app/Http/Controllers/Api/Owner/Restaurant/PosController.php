@@ -54,7 +54,7 @@ class PosController extends Controller
             'booking_id' => 'nullable|exists:bookings,id',
             'charge_to_room' => 'nullable|boolean',
             'guest_name' => 'nullable|string|max:120',
-            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,upi,card,online',
+            'payment_method' => 'required_if:guest_type,new|nullable|in:cash,upi,card,online,razorpay',
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|exists:restaurant_items,id',
             'items.*.quantity' => 'required|integer|min:1',
@@ -102,6 +102,13 @@ class PosController extends Controller
             $order->discount_total = 0;
             $order->grand_total = 0;
             $order->paid_amount = 0;
+            // Group 9 (FA-101): an order placed here goes straight to the
+            // kitchen. The old code never set a status, so the row stayed
+            // 'open' and KitchenController::index (status='in_kitchen')
+            // never listed it - POS orders never reached the KDS.
+            $order->status = 'in_kitchen';
+            $order->kitchen_status = 'received';
+            $order->in_kitchen_at = now();
             // Fallback to handle the id=0 PRIMARY KEY collision on legacy DBs
             // where AUTO_INCREMENT was dropped. The migration
             // 2026_06_06_120000_ensure_restaurant_order_pks_autoincrement
@@ -279,49 +286,61 @@ class PosController extends Controller
             'notes' => ['restaurant_order_id' => $order->id],
         ];
 
-        // Vendor Route split — mirror the Resort/Event pattern so the vendor
-        // share auto-routes into their linked sub-merchant account, minus the
-        // platform commission. Without this block the order would land
-        // entirely in admin's account.
-        $vendor        = \App\Models\Owner::find(getOwnerParentId());
-        $platformFee   = 0.0;
-        $vendorAmount  = 0.0;
-        $splitAttached = false;
-
-        if ($vendor && $vendor->razorpay_account_id) {
-            $commissionType  = gs('platform_commission_type');
-            $commissionValue = (float) gs('platform_commission_value');
-
-            $platformFee  = $commissionType === 'percentage'
-                ? ($payable * $commissionValue) / 100
-                : $commissionValue;
-            $vendorAmount = $payable - $platformFee;
-
-            if ($vendorAmount > 0) {
-                $orderData['transfers'] = [[
-                    'account'  => $vendor->razorpay_account_id,
-                    'amount'   => (int) round($vendorAmount * 100),
-                    'currency' => 'INR',
-                    'notes'    => [
-                        'restaurant_order_id' => $order->id,
-                    ],
-                    'on_hold'  => 0,
-                ]];
-                $splitAttached = true;
-            }
+        // Vendor Route split via the shared resolver (commission +
+        // franchise two-transfer). A blocked franchise outlet throws
+        // before any order is created.
+        $vendor = \App\Models\Owner::find(getOwnerParentId());
+        $split = (new \App\Services\RazorpayVerifyService())->buildSplitTransfers(
+            $payable, $vendor, function_exists('getCurrentOutletId') ? getCurrentOutletId() : null,
+            $order->id, ['restaurant_order_id' => $order->id]
+        );
+        if ($split['blocked'] !== null) {
+            \App\Services\RazorpayVerifyService::recordUnlinkedPayable($split, $order->id);
+            return response()->json(['error' => $split['blocked']], 502);
+        }
+        $platformFee = $split['platform_fee'];
+        $vendorAmount = $split['vendor_amount'];
+        $splitAttached = !empty($split['transfers']);
+        if ($splitAttached) {
+            $orderData['transfers'] = $split['transfers'];
         }
 
-        $rzpOrder = $this->razorpay->order->create($orderData);
+        // Phase 1 defect (a): a Razorpay rejection here used to surface
+        // as an unhandled 500. Return the same clean 502 the other
+        // split callers return, and queue manual review when the split
+        // was attached.
+        try {
+            $rzpOrder = $this->razorpay->order->create($orderData);
+        } catch (\Throwable $e) {
+            Log::error('Razorpay Route split rejected for restaurant order #' . $order->id . ': ' . $e->getMessage() . '. Order NOT created.');
+            if ($splitAttached) {
+                try {
+                    $note = new \App\Models\AdminNotification();
+                    $note->owner_id = $vendor->id ?? 0;
+                    $note->title = 'Manual review: Razorpay Route split rejected for restaurant order #' . $order->id . ' (vendor #' . ($vendor->id ?? 0) . '). Guest must retry after the vendor linked account is fixed.';
+                    $note->save();
+                } catch (\Throwable $notifyError) {
+                    Log::warning('Could not queue Route split manual-review notification: ' . $notifyError->getMessage());
+                }
+            }
+            return response()->json(['error' => 'Payment gateway could not attach the vendor split. Please ask the vendor to fix their linked Razorpay account and try again.'], 502);
+        }
 
         if ($splitAttached) {
-            \App\Models\RazorpayTransfer::create([
-                'payment_log_id'         => 0,
-                'booking_id'             => $order->id,
-                'owner_id'               => $vendor->id,
-                'amount'                 => $vendorAmount,
-                'platform_fee_retained'  => $platformFee,
-                'status'                 => 'pending',
-            ]);
+            foreach ($split['rows'] as $row) {
+                \App\Models\RazorpayTransfer::create([
+                    'payment_log_id' => 0,
+                    'booking_id' => $order->id,
+                    'owner_id' => $row['owner_id'],
+                    'amount' => $row['amount'],
+                    'platform_fee_retained' => $row['platform_fee_retained'],
+                    'status' => 'pending',
+                    'outlet_id' => $split['outlet_id'],
+                    'franchise_agreement_id' => $split['agreement']?->id,
+                    'transfer_role' => $row['role'],
+                    'razorpay_account_id' => $row['account'],
+                ]);
+            }
         }
 
         return response()->json([
@@ -372,23 +391,35 @@ class PosController extends Controller
         $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($request->order_id);
 
-        $attributes = [
-            'razorpay_order_id' => $request->razorpay_order_id,
-            'razorpay_payment_id' => $request->razorpay_payment_id,
-            'razorpay_signature' => $request->razorpay_signature,
-        ];
-
-        try {
-            $this->razorpay->utility->verifyPaymentSignature($attributes);
-        } catch (\Throwable $e) {
-            return response()->json(['error' => 'Signature verification failed'], 400);
-        }
-
+        // Group 2 (FA-014/PAY-23, FA-061/X1, FA-062/X2, X3): the old code
+        // verified the signature alone and credited a client-supplied
+        // amount (or the full due). Now the payment is fetched from
+        // Razorpay, must be captured, must belong to an order our server
+        // created for THIS restaurant order (receipt "restaurant_{id}_..."),
+        // and exactly the confirmed amount is credited, once.
         $due = (float) $order->grand_total - (float) $order->paid_amount;
         if ($due <= 0) {
             return response()->json(['error' => 'No payment due'], 400);
         }
-        $amount = $request->has('amount') ? min($due, (float) $request->amount) : $due;
+
+        if (\App\Models\Restaurant\RestaurantOrderPayment::where('order_id', $order->id)
+            ->where('reference', $request->razorpay_payment_id)->exists()) {
+            return response()->json(['error' => 'This payment has already been processed'], 422);
+        }
+
+        try {
+            $confirmed = app(\App\Services\RazorpayVerifyService::class)->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['restaurant_' . $order->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        $amount = $confirmed['amount'];
 
         DB::transaction(function() use ($order, $amount, $request) {
             \App\Models\Restaurant\RestaurantOrderPayment::create([
@@ -411,6 +442,14 @@ class PosController extends Controller
             }
             $order->save();
         });
+
+        // Group 2 & Issue 2/6: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $order->id,
+            null,
+            $this->razorpay
+        );
 
         return response()->json(['success' => true, 'message' => 'Payment successful']);
     }

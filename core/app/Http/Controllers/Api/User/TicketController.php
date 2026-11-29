@@ -40,7 +40,7 @@ class TicketController extends Controller
      */
     public function show($id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
@@ -65,7 +65,7 @@ class TicketController extends Controller
      */
     public function reply(Request $request, $id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
@@ -76,6 +76,17 @@ class TicketController extends Controller
 
         if (!$ticket) {
             return responseError('not_found', 'Ticket not found');
+        }
+
+        // Validate first: validation() is what populates $this->files (and
+        // enforces the allowed extensions); without it
+        // storeSupportAttachments() foreach()d null and 500d on any reply
+        // with attachments. Same validation as the trait's replyTicket(),
+        // with ticket_reply set so subject/priority are not required.
+        $request->merge(['ticket_reply' => 1]);
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), $this->validation($request));
+        if ($validator->fails()) {
+            return responseError('validation_error', $validator->errors());
         }
 
         $message = new \App\Models\SupportMessage();
@@ -103,7 +114,7 @@ class TicketController extends Controller
      */
     public function close(Request $request, $id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
@@ -130,7 +141,7 @@ class TicketController extends Controller
      */
     public function download($id, $attachmentId)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         if (!$user) {
             return responseError('unauthorized', 'User not authenticated');
         }
@@ -143,8 +154,11 @@ class TicketController extends Controller
             return responseError('not_found', 'Ticket not found');
         }
 
+        // whereIn, not where: the subquery returns one id per message on
+        // the ticket, and '=' on a multi-row subquery 500d (1242) on any
+        // ticket with more than one message, i.e. any replied-to ticket.
         $attachment = \App\Models\SupportAttachment::where('id', $attachmentId)
-            ->where('support_message_id', function($query) use ($ticket) {
+            ->whereIn('support_message_id', function($query) use ($ticket) {
                 $query->select('id')
                     ->from('support_messages')
                     ->where('support_ticket_id', $ticket->id);

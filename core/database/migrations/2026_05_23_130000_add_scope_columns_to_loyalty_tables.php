@@ -32,20 +32,21 @@ return new class extends Migration
                 }
             });
 
-            // Composite index (owner_id, outlet_id) for scoped queries
-            $sm = Schema::getConnection()->getDoctrineSchemaManager();
-            $indexes = collect($sm->listTableIndexes($table))->keys()->toArray();
+            // Composite index (owner_id, outlet_id) for scoped queries.
+            // (Was Schema::getConnection()->getDoctrineSchemaManager();
+            // doctrine/dbal is not installed. Use INFORMATION_SCHEMA.)
             $idxName = "{$table}_owner_outlet_idx";
-            if (!in_array($idxName, $indexes)) {
+            $idxExists = DB::selectOne("SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?", [$table, $idxName]);
+            if (!$idxExists) {
                 Schema::table($table, function (Blueprint $t) use ($idxName) {
                     $t->index(['owner_id', 'outlet_id'], $idxName);
                 });
             }
 
             // FK to business_outlets (set null on delete)
-            $fks = collect($sm->listTableForeignKeys($table))->map->getName()->toArray();
             $fkName = "{$table}_outlet_id_foreign";
-            if (!in_array($fkName, $fks) && Schema::hasTable('business_outlets')) {
+            $fkExists = DB::selectOne("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL", [$table, $fkName]);
+            if (!$fkExists && Schema::hasTable('business_outlets')) {
                 Schema::table($table, function (Blueprint $t) use ($fkName) {
                     $t->foreign('outlet_id', $fkName)
                         ->references('id')->on('business_outlets')
@@ -110,19 +111,17 @@ return new class extends Migration
                 continue;
             }
 
-            $sm = Schema::getConnection()->getDoctrineSchemaManager();
-
-            $fks = collect($sm->listTableForeignKeys($table))->map->getName()->toArray();
             $fkName = "{$table}_outlet_id_foreign";
-            if (in_array($fkName, $fks)) {
+            $fkExists = DB::selectOne("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND CONSTRAINT_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL", [$table, $fkName]);
+            if ($fkExists) {
                 Schema::table($table, function (Blueprint $t) use ($fkName) {
                     $t->dropForeign($fkName);
                 });
             }
 
-            $indexes = collect($sm->listTableIndexes($table))->keys()->toArray();
             $idxName = "{$table}_owner_outlet_idx";
-            if (in_array($idxName, $indexes)) {
+            $idxExists = DB::selectOne("SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?", [$table, $idxName]);
+            if ($idxExists) {
                 Schema::table($table, function (Blueprint $t) use ($idxName) {
                     $t->dropIndex($idxName);
                 });

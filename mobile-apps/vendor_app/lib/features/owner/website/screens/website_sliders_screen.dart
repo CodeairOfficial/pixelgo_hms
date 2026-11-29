@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class WebsiteSlidersScreen extends StatefulWidget {
@@ -271,7 +272,7 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
                                   onPressed: id == null ? null : () => updateImagePosition(id, pos),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                  icon: const Icon(Icons.delete, color: MistralColors.red),
                                   onPressed: id == null ? null : () => deleteImage(id),
                                 ),
                               ],
@@ -317,8 +318,8 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
                     final slider = _sliders[index];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: slider['is_active'] == 1 ? Colors.green.shade100 : Colors.red.shade100,
-                        child: Icon(Icons.view_carousel, color: slider['is_active'] == 1 ? Colors.green : Colors.red),
+                        backgroundColor: slider['is_active'] == 1 ? MistralColors.mint : MistralColors.errorTint,
+                        child: Icon(Icons.view_carousel, color: slider['is_active'] == 1 ? MistralColors.green : MistralColors.red),
                       ),
                       title: Text(slider['name'] ?? 'Unnamed Slider'),
                       subtitle: Text("Type: ${ (slider['slider_type'] ?? 'N/A').toString().toUpperCase() } • Images: ${ (slider['images'] is List) ? (slider['images'] as List).length : 0 }"),
@@ -326,18 +327,18 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.image, color: Colors.purple),
+                            icon: const Icon(Icons.image, color: MistralColors.blue),
                             tooltip: 'Manage Images',
                             onPressed: () {
                               _manageImages(slider);
                             },
                           ),
                           IconButton(
-                            icon: const Icon(Icons.edit, color: Colors.blue),
+                            icon: const Icon(Icons.edit, color: MistralColors.blue),
                             onPressed: () => _showSliderForm(slider: slider),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
+                            icon: const Icon(Icons.delete, color: MistralColors.red),
                             onPressed: () {
                               showDialog(
                                 context: context,
@@ -351,7 +352,7 @@ class _WebsiteSlidersScreenState extends State<WebsiteSlidersScreen> {
                                         Navigator.pop(context);
                                         _deleteSlider(slider['id']);
                                       },
-                                      child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                      child: const Text('Delete', style: TextStyle(color: MistralColors.red)),
                                     ),
                                   ],
                                 ),

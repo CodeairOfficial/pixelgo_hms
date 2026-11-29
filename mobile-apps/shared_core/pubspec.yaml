@@ -1,10 +1,10 @@
 name: shared_core
 description: "A new Flutter package project."
-version: 0.0.1
+version: 5.1.0
 homepage:
 
 environment:
-  sdk: ^3.11.0
+  sdk: '>=3.10.0 <4.0.0'
   flutter: ">=1.17.0"
 
 dependencies:
@@ -24,6 +24,7 @@ dependencies:
   flutter_local_notifications: ^21.0.0
   path_provider: ^2.1.5
   razorpay_flutter: ^1.4.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -35,6 +36,22 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Laravel Mistral tokens: --font-d Inter Tight (headings),
+  # --font-b Inter (body), --font-m Space Mono (data/tags/numbers).
+  # Variable fonts (Inter, Inter Tight) cover the full weight range.
+  # Source: google/fonts (OFL).
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Inter Tight
+      fonts:
+        - asset: assets/fonts/InterTight.ttf
+    - family: Space Mono
+      fonts:
+        - asset: assets/fonts/SpaceMono-Regular.ttf
+        - asset: assets/fonts/SpaceMono-Bold.ttf
+          weight: 700
 
   # To add assets to your package, add an assets section, like this:
   # assets:

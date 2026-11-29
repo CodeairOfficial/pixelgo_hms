@@ -118,8 +118,16 @@ class RestaurantController extends Controller
             $order->mode = 'takeaway';
             $order->charge_to_room = false;
             $order->payment_method = 'online';
-            $order->status = 'open';
+            // Group 10 (W45): mirror the POS order (PosController):
+            // a guest order goes straight to the kitchen, and it carries
+            // F&B GST. The old code left status 'open' with NO tax, so
+            // the order never appeared on the KDS and the guest was
+            // charged (and the vendor taxed) on a tax-free total.
+            $order->status = 'in_kitchen';
+            $order->kitchen_status = 'received';
+            $order->in_kitchen_at = now();
             $order->subtotal = 0;
+            $order->tax_total = 0;
             $order->grand_total = 0;
             $order->paid_amount = 0;
             $order->save();
@@ -135,8 +143,22 @@ class RestaurantController extends Controller
                 ]);
                 $total += $lineTotal;
             }
+
+            $hotelSetting = $setting;
+            if (!$hotelSetting) {
+                $parentOwner = \App\Models\Owner::where('id', getOwnerParentId())->with('hotelSetting')->first();
+                $hotelSetting = $parentOwner ? $parentOwner->hotelSetting : null;
+            }
+            $gstRate = \App\Lib\TaxHelper::computeFnbGstRate($hotelSetting, 5.0);
+            $taxAmount = ($total * $gstRate) / 100;
+            $splits = \App\Lib\TaxHelper::computeGstSplit($total, $gstRate, 'intra');
+
             $order->subtotal = $total;
-            $order->grand_total = $total;
+            $order->tax_total = $taxAmount;
+            $order->cgst_amount = $splits['cgst'];
+            $order->sgst_amount = $splits['sgst'];
+            $order->igst_amount = 0;
+            $order->grand_total = $total + $taxAmount;
             $order->save();
 
             DB::commit();
@@ -216,20 +238,33 @@ class RestaurantController extends Controller
             })->findOrFail($request->order_id);
         $due = (float)$order->grand_total - (float)$order->paid_amount;
         if ($due <= 0) { return response()->json(['error' => 'No payment due'], 400); }
-        $rzpOrder = $this->razorpay->order->create([
-            'receipt' => 'restaurant_' . $order->id . '_' . time(),
-            'amount' => round($due * 100),
-            'currency' => 'INR',
-            'notes' => ['restaurant_order_id' => $order->id],
-        ]);
+
+        $vendorId = $order->vendor_id ?: ($order->owner_id ?: getOwnerParentId());
+        $vendor = \App\Models\Owner::find($vendorId);
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        try {
+            $splitResult = $verify->createOrderWithSplit([
+                'receipt' => 'restaurant_' . $order->id . '_' . time(),
+                'amount' => (int) round($due * 100),
+                'currency' => 'INR',
+                'notes' => ['restaurant_order_id' => $order->id],
+            ], $vendor, (float) $due, $order->id, $this->razorpay, (int) ($order->outlet_id ?? 0) ?: (function_exists('getCurrentOutletId') ? getCurrentOutletId() : null));
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            // Phase 2: surface the blocked-vendor message (offer UPI).
+            return response()->json(['error' => $e->getMessage()], 502);
+        }
+
+        $rzpOrderId = $splitResult['order_id'];
+
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
-            'rzp_order_id' => $rzpOrder->id,
+            'rzp_order_id' => $rzpOrderId,
             'amount' => $due,
             'currency' => 'INR',
+            'split_attached' => $splitResult['split_attached'],
             'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
-            'redirect_url' => route('guest.restaurant.payment.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrder->id])
+            'redirect_url' => route('guest.restaurant.payment.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrderId])
         ]);
     }
 
@@ -241,6 +276,19 @@ class RestaurantController extends Controller
             })->findOrFail($orderId);
         $due = (float)$order->grand_total - (float)$order->paid_amount;
         if ($due <= 0) { return response()->json(['error' => 'No payment due'], 400); }
+        // Group 2 (FA-416/PAY-20): the order id in the URL must be an order
+        // our server created for THIS restaurant order, for this due. A
+        // client-supplied id for another order (or a minted cheap order) is
+        // rejected before any checkout data is handed out.
+        try {
+            $fetched = app(\App\Services\RazorpayVerifyService::class)->fetchOrder($rzp);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => 'Could not validate the order'], 400);
+        }
+        if (!str_starts_with((string) ($fetched['receipt'] ?? ''), 'restaurant_' . $order->id . '_')
+            || (int) ($fetched['amount'] ?? -1) !== (int) round($due * 100)) {
+            return response()->json(['error' => 'Order does not match this restaurant order'], 422);
+        }
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
@@ -263,26 +311,40 @@ class RestaurantController extends Controller
                 $q->where('owner_id', getOwnerParentId())
                   ->orWhere('vendor_id', getOwnerParentId());
             })->findOrFail($request->order_id);
-        $attributes = [
-            'razorpay_order_id' => $request->razorpay_order_id,
-            'razorpay_payment_id' => $request->razorpay_payment_id,
-            'razorpay_signature' => $request->razorpay_signature,
-        ];
-        try { $this->razorpay->utility->verifyPaymentSignature($attributes); } catch (\Throwable $e) {
-            return response()->json(['error' => 'Signature verification failed'], 400);
-        }
+        // Group 2 (FA-053/PAY-21, FA-061/X1, FA-062/X2, X3): the old code
+        // verified the signature alone and credited the full server-side
+        // due. Now the payment is fetched from Razorpay, must be captured,
+        // must belong to an order our server created for THIS restaurant
+        // order (receipt "restaurant_{id}_..."), and exactly the confirmed
+        // amount is credited, once.
         $due = (float)$order->grand_total - (float)$order->paid_amount;
         if ($due <= 0) { return response()->json(['error' => 'No payment due'], 400); }
-        DB::transaction(function() use ($order, $request, $due) {
+        if (\App\Models\Restaurant\RestaurantOrderPayment::where('order_id', $order->id)
+            ->where('reference', $request->razorpay_payment_id)->exists()) {
+            return response()->json(['error' => 'This payment has already been processed'], 422);
+        }
+        try {
+            $confirmed = app(\App\Services\RazorpayVerifyService::class)->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['restaurant_' . $order->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+        $amount = $confirmed['amount'];
+        DB::transaction(function() use ($order, $request, $amount) {
             \App\Models\Restaurant\RestaurantOrderPayment::create([
                 'vendor_id' => getOwnerParentId(),
                 'order_id' => $order->id,
                 'method' => 'razorpay',
-                'amount' => $due,
+                'amount' => $amount,
                 'reference' => $request->razorpay_payment_id,
             ]);
 
-            $paid = (float) $order->paid_amount + (float) $due;
+            $paid = (float) $order->paid_amount + (float) $amount;
             $order->paid_amount = $paid;
             if ($paid >= (float) $order->grand_total) {
                 $order->status = 'paid';
@@ -296,6 +358,15 @@ class RestaurantController extends Controller
             $order->save();
         });
         $this->sendReceiptEmailIfAvailable($order);
+
+        // Group 2 & Issue 2/6: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $order->id,
+            null,
+            $this->razorpay
+        );
+
         return response()->json(['success' => true]);
     }
 
@@ -430,6 +501,14 @@ class RestaurantController extends Controller
         return response()->json(['success' => true, 'redirect_url' => url('/restaurant/menu')]);
     }
 
+    /**
+     * Group 10 (W50): the old version created a Guest row from
+     * unauthenticated request input — anyone could mint Guest rows and
+     * attach any email/mobile to orders. The identity is now only a
+     * label on the caller's OWN session orders (name/email/mobile for
+     * the receipt): no Guest row is ever created here, and the orders
+     * touched are strictly the ones in this session.
+     */
     public function saveIdentity(Request $request)
     {
         $request->validate([
@@ -441,25 +520,10 @@ class RestaurantController extends Controller
         if (!$ids || count($ids) === 0) {
             return response()->json(['error' => 'No orders found in session'], 404);
         }
-        $guest = null;
-        if ($request->email || $request->mobile) {
-            $guest = Guest::where(function($q) use ($request){
-                if ($request->email) { $q->orWhere('email', $request->email); }
-                if ($request->mobile) { $q->orWhere('mobile', $request->mobile); }
-            })->first();
-            if (!$guest) {
-                $guest = new Guest();
-                $guest->name = $request->name;
-                $guest->email = $request->email;
-                $guest->mobile = $request->mobile;
-                $guest->save();
-            }
-        }
         RestaurantOrder::where(function($q){
                 $q->where('owner_id', getOwnerParentId())
                   ->orWhere('vendor_id', getOwnerParentId());
             })->whereIn('id', $ids)->update([
-                'guest_id' => $guest?->id,
                 'guest_name' => $request->name,
                 'guest_email' => $request->email,
                 'guest_mobile' => $request->mobile,
@@ -473,9 +537,45 @@ class RestaurantController extends Controller
         return response()->json(['success' => true]);
     }
 
+    /**
+     * Group 10 (W50): the old version listed ANY guest's orders by an
+     * email supplied in the request — an enumeration hole. The email
+     * must now be provable: it has to match the signed-in guest, the
+     * guest on this session's active booking, or an email already
+     * saved on this session's orders. Anything else returns an empty
+     * list (no existence leak).
+     */
     public function ordersByIdentity(Request $request)
     {
         $request->validate(['email' => 'required|email']);
+        $email = strtolower($request->email);
+
+        $allowed = [];
+        $authGuest = auth('guest')->user();
+        if ($authGuest && $authGuest->email) {
+            $allowed[] = strtolower($authGuest->email);
+        }
+        $bookingId = session()->get('guest_active_booking_id');
+        if ($bookingId) {
+            $booking = \App\Models\Booking::with('user', 'guest')->find($bookingId);
+            if ($booking) {
+                $bookingEmail = $booking->guest?->email ?? $booking->user?->email;
+                if ($bookingEmail) {
+                    $allowed[] = strtolower($bookingEmail);
+                }
+            }
+        }
+        $sessionOrderEmails = RestaurantOrder::whereIn('id', (array) session()->get('guest_restaurant_orders', []))
+            ->whereNotNull('guest_email')
+            ->pluck('guest_email')
+            ->map(fn ($e) => strtolower($e))
+            ->all();
+        $allowed = array_merge($allowed, $sessionOrderEmails);
+
+        if (!in_array($email, $allowed, true)) {
+            return response()->json(['success' => true, 'orders' => []]);
+        }
+
         $orders = RestaurantOrder::where(function($q){
                 $q->where('owner_id', getOwnerParentId())
                   ->orWhere('vendor_id', getOwnerParentId());

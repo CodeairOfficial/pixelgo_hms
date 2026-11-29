@@ -76,7 +76,9 @@ class ProcessController extends Controller
     {
         $paymentId = json_decode(json_encode($request->all()))->data->id;
         $gateway = Gateway::where('alias','MercadoPago')->first();
-        $param = json_decode($gateway->gateway_parameters);
+        // gateway_parameters is already an object via the Gateway cast
+        // (json_decode() on it is a TypeError); the cast also decrypts it.
+        $param = $gateway->gateway_parameters;
 
         $paymentUrl = "https://api.mercadopago.com/v1/payments/" . $paymentId . "?access_token=" . $param->access_token->value;
 

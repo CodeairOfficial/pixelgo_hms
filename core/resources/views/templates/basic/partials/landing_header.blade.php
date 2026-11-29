@@ -923,9 +923,6 @@ body:not(.landing-page) .page-hero-inner {
         <a href="{{ route('marketing.show', 'about') }}" class="dropdown-item">
           <span>🏢</span><span>About Us</span>
         </a>
-        <a href="{{ route('marketing.show', 'careers') }}" class="dropdown-item">
-          <span>💼</span><span>Careers</span>
-        </a>
         <a href="{{ route('marketing.show', 'partner-program') }}" class="dropdown-item">
           <span>🤝</span><span>Partner Program</span>
         </a>
@@ -1037,13 +1034,6 @@ body:not(.landing-page) .page-hero-inner {
           <div class="mobile-mega-left">
             <span class="mobile-mega-icon">🏢</span>
             <span class="mobile-mega-title">About Us</span>
-          </div>
-          <span class="mobile-mega-arrow">›</span>
-        </a>
-        <a href="{{ route('marketing.show', 'careers') }}" class="mobile-mega-item">
-          <div class="mobile-mega-left">
-            <span class="mobile-mega-icon">💼</span>
-            <span class="mobile-mega-title">Careers</span>
           </div>
           <span class="mobile-mega-arrow">›</span>
         </a>

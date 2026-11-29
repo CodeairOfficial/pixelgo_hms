@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class GuestAnalyticsScreen extends StatefulWidget {
@@ -86,9 +87,9 @@ class _GuestAnalyticsScreenState extends State<GuestAnalyticsScreen> {
             mainAxisSpacing: 16,
             childAspectRatio: 2.4,
             children: [
-              _StatCard(title: 'Total Guests', value: totalGuests, icon: Icons.groups, color: Colors.blue),
-              _StatCard(title: 'Repeat Guests', value: repeatGuests, icon: Icons.repeat, color: Colors.orange),
-              _StatCard(title: 'Average Spend', value: avgSpend, icon: Icons.attach_money, color: Colors.green),
+              _StatCard(title: 'Total Guests', value: totalGuests, icon: Icons.groups, color: MistralColors.blue),
+              _StatCard(title: 'Repeat Guests', value: repeatGuests, icon: Icons.repeat, color: MistralColors.orange),
+              _StatCard(title: 'Average Spend', value: avgSpend, icon: Icons.attach_money, color: MistralColors.green),
             ],
           ),
           const SizedBox(height: 24),
@@ -141,7 +142,7 @@ class _StatCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(title, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                  Text(title, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
                   const SizedBox(height: 4),
                   Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 ],

@@ -13,6 +13,7 @@
                                     <th>@lang('Hourly Price')</th>
                                     <th>@lang('Monthly Price')</th>
                                     <th>@lang('Rooms')</th>
+                                    <th>@lang('Size')</th>
                                     <th>@lang('Adult')</th>
                                     <th>@lang('Child')</th>
                                     <th>@lang('Feature Status')</th>
@@ -46,6 +47,8 @@
                         </td>
 
                                         <td>{{ $type->rooms_count ?? 0 }}</td>
+
+                                        <td>{{ $type->room_size ? rtrim(rtrim(number_format((float) $type->room_size, 2), '0'), '.') . ' sq ft' : '—' }}</td>
 
                                         <td>{{ $type->total_adult }}</td>
 

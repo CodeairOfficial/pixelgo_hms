@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../providers/outlet_provider.dart';
 
@@ -33,7 +34,7 @@ class _OwnerOutletsScreenState extends State<OwnerOutletsScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                      const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
                       const SizedBox(height: 12),
                       Text(provider.error!, textAlign: TextAlign.center),
                       const SizedBox(height: 12),
@@ -95,7 +96,7 @@ class _OwnerOutletsScreenState extends State<OwnerOutletsScreen> {
                                         onPressed: () => provider.setCurrentOutlet(o),
                                       ),
                                     if (isCurrent)
-                                      const Icon(Icons.check_circle, color: Colors.green),
+                                      const Icon(Icons.check_circle, color: MistralColors.green),
                                     IconButton(
                                       icon: const Icon(Icons.edit),
                                       onPressed: () => _showForm(context, outlet: o),

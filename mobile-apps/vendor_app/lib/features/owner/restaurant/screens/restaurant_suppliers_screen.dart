@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import '../../widgets/admin_primitives.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -42,23 +44,6 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
     }
   }
 
-  InputDecoration _dark(String label) {
-    return InputDecoration(
-      isDense: true,
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
-      filled: true,
-      fillColor: Colors.white.withOpacity(0.06),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-    );
-  }
 
   Future<void> _openForm({Map<String, dynamic>? supplier}) async {
     final nameCtrl = TextEditingController(text: supplier?['name']?.toString() ?? '');
@@ -70,8 +55,8 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      backgroundColor: MistralColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => Padding(
         padding: EdgeInsets.only(
           left: 20,
@@ -89,21 +74,21 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
                 children: [
                   Text(
                     supplier == null ? 'Add Supplier' : 'Edit Supplier',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                  IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
                 ],
               ),
               const SizedBox(height: 12),
-              TextField(controller: nameCtrl, style: const TextStyle(color: Colors.white), decoration: _dark('Name *')),
+              TextField(controller: nameCtrl, style: const TextStyle(color: MistralColors.ink), decoration: adminInput('Name *')),
               const SizedBox(height: 10),
-              TextField(controller: contactCtrl, style: const TextStyle(color: Colors.white), decoration: _dark('Contact person')),
+              TextField(controller: contactCtrl, style: const TextStyle(color: MistralColors.ink), decoration: adminInput('Contact person')),
               const SizedBox(height: 10),
-              TextField(controller: phoneCtrl, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.phone, decoration: _dark('Phone')),
+              TextField(controller: phoneCtrl, style: const TextStyle(color: MistralColors.ink), keyboardType: TextInputType.phone, decoration: adminInput('Phone')),
               const SizedBox(height: 10),
-              TextField(controller: emailCtrl, style: const TextStyle(color: Colors.white), keyboardType: TextInputType.emailAddress, decoration: _dark('Email')),
+              TextField(controller: emailCtrl, style: const TextStyle(color: MistralColors.ink), keyboardType: TextInputType.emailAddress, decoration: adminInput('Email')),
               const SizedBox(height: 10),
-              TextField(controller: addrCtrl, style: const TextStyle(color: Colors.white), maxLines: 2, decoration: _dark('Address')),
+              TextField(controller: addrCtrl, style: const TextStyle(color: MistralColors.ink), maxLines: 2, decoration: adminInput('Address')),
               const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
@@ -111,7 +96,7 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
                   icon: const Icon(Icons.save),
                   label: Text(supplier == null ? 'Add Supplier' : 'Save Changes'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6366F1),
+                    backgroundColor: MistralColors.steel950,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
@@ -163,13 +148,13 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3B),
-        title: const Text('Delete Supplier', style: TextStyle(color: Colors.white)),
-        content: const Text('Are you sure you want to delete this supplier?', style: TextStyle(color: Colors.white70)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Delete Supplier', style: TextStyle(color: MistralColors.ink)),
+        content: const Text('Are you sure you want to delete this supplier?', style: TextStyle(color: MistralColors.muted)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Delete'),
           ),
@@ -188,9 +173,8 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: MistralColors.steel950,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Supplier'),
@@ -221,15 +205,15 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.local_shipping_outlined, color: Colors.white24, size: 64),
+            const Icon(Icons.local_shipping_outlined, color: MistralColors.line, size: 64),
             const SizedBox(height: 12),
             const Text('No suppliers yet',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text(
-              'Add suppliers you buy inventory from so you can₹nlink them to Purchase Receipts later.',
+              'Add suppliers you buy inventory from so you can\nlink them to Purchase Receipts later.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -237,7 +221,7 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Add first supplier'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6366F1),
+                backgroundColor: MistralColors.steel950,
                 foregroundColor: Colors.white,
               ),
             ),
@@ -254,31 +238,31 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
     ].where((x) => x != null && x.toString().isNotEmpty).join(' • ');
     final contactName = s['contact_name']?.toString() ?? '';
     return Card(
-      color: Colors.white.withOpacity(0.05),
+      color: MistralColors.bgSoft,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Colors.white.withOpacity(0.08)),
+        side: BorderSide(color: MistralColors.line),
       ),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: Colors.white.withOpacity(0.1),
-          child: const Icon(Icons.local_shipping, color: Colors.lightBlueAccent),
+          backgroundColor: MistralColors.bgSoft,
+          child: const Icon(Icons.local_shipping, color: MistralColors.orange),
         ),
         title: Text(
           s['name']?.toString() ?? '',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (contactName.isNotEmpty)
-              Text(contactName, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(contactName, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             if (contact.isNotEmpty)
-              Text(contact, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+              Text(contact, style: const TextStyle(color: MistralColors.muted, fontSize: 11)),
             if (s['address']?.toString().isNotEmpty == true)
               Text(s['address'].toString(),
-                  style: const TextStyle(color: Colors.white54, fontSize: 11),
+                  style: const TextStyle(color: MistralColors.muted, fontSize: 11),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis),
           ],
@@ -288,12 +272,12 @@ class _RestaurantSuppliersScreenState extends State<RestaurantSuppliersScreen> {
           children: [
             IconButton(
               tooltip: 'Edit',
-              icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+              icon: const Icon(Icons.edit, color: MistralColors.orange),
               onPressed: () => _openForm(supplier: s),
             ),
             IconButton(
               tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              icon: const Icon(Icons.delete_outline, color: MistralColors.red),
               onPressed: () => _delete(s['id']),
             )
           ],
@@ -316,12 +300,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load suppliers',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

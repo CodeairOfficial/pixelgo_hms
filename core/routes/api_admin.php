@@ -5,7 +5,9 @@ use Illuminate\Support\Facades\Route;
 Route::post('login', [\App\Http\Controllers\Api\Admin\Auth\LoginController::class, 'login']);
 
 
-Route::middleware(['auth:sanctum'])->group(function () {
+// E2E A9: auth:sanctum alone lets any Owner/User token read super-admin
+// data — RequireAdminApi (admin.api) 403s every non-Admin tokenable.
+Route::middleware(['auth:sanctum', 'admin.api'])->group(function () {
     Route::controller('AdminController')->group(function () {
         Route::get('dashboard', 'dashboard');
         Route::get('chart/deposit-withdraw', 'depositAndWithdrawReport');
@@ -91,7 +93,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('update/{id}', 'update');
         Route::get('send-notification/{id}', 'showNotificationSingleForm');
         Route::post('send-notification/{id}', 'sendNotificationSingle');
-        Route::get('login/{id}', 'login');
         Route::post('status/{id}', 'status');
 
         Route::get('send-notification', 'showNotificationAllForm');
@@ -109,6 +110,15 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('request/approve/{id}', 'approveRequest');
     });
 
+    // Phase 8 (A5): per-vendor / per-outlet commission overrides.
+    // Admin only (the controller 403s non-admin tokens); every change
+    // writes an audit_logs row.
+    Route::controller('CommissionOverrideController')->prefix('commission-overrides')->group(function () {
+        Route::get('', 'index');
+        Route::post('', 'store');
+        Route::post('{id}/deactivate', 'deactivate');
+    });
+
     // Owner Manager
     Route::controller('ManageOwnersController')->prefix('hotels')->group(function () {
         Route::get('all', 'allOwners');
@@ -124,7 +134,6 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('send-notification/{id}', 'showNotificationSingleForm');
         Route::post('send-notification/{id}', 'sendNotificationSingle');
 
-        Route::get('login/{id}', 'login');
         Route::post('status/{id}', 'status');
         Route::post('add-sub-balance/{id}', 'addSubBalance');
 

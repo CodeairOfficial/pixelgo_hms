@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Role + permission matrix manager — /roles + permissions.
@@ -55,7 +56,7 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -69,6 +70,42 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+      }
+    }
+  }
+
+  Future<void> _seedTemplates() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Seed 11 Standard Templates?'),
+        content: const Text(
+          'This will seed or re-synchronize the 11 standard industry roles '
+          '(Property Manager, Branch Manager, Front Desk, Housekeeper, Chef, Bar Operator, Accounts, Auditor, etc.) '
+          'with their recommended permission matrices.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Seed Templates'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _loading = true);
+    try {
+      await _api.post('/roles/seed-templates', {});
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Standard role templates seeded successfully!')),
+      );
+      _load();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Seed failed: $e')));
       }
     }
   }
@@ -174,7 +211,7 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
                               dense: true,
                               title: Text(p['name']?.toString() ?? p['code']?.toString() ?? '—'),
                               subtitle: p['code'] != null
-                                  ? Text(p['code'].toString(), style: const TextStyle(fontSize: 10, color: Colors.grey))
+                                  ? Text(p['code'].toString(), style: const TextStyle(fontSize: 10, color: MistralColors.muted))
                                   : null,
                               value: checked,
                               onChanged: (v) {
@@ -244,6 +281,16 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
           children: [
             Row(children: [
               const Expanded(child: Text('Roles & Permissions', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
+              OutlinedButton.icon(
+                onPressed: _seedTemplates,
+                icon: const Icon(Icons.auto_awesome, size: 16),
+                label: const Text('Seed Templates'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+              const SizedBox(width: 8),
               IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
             ]),
             const SizedBox(height: 8),
@@ -258,7 +305,7 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
                           final r = _roles[i];
                           return ListTile(
                             leading: const CircleAvatar(
-                              backgroundColor: Colors.indigo,
+                              backgroundColor: MistralColors.steel950,
                               child: Icon(Icons.badge, color: Colors.white),
                             ),
                             title: Text(r['name']?.toString() ?? '—'),
@@ -266,8 +313,8 @@ class _OwnerRolesScreenState extends State<OwnerRolesScreen> {
                                 ? Text('${r['permissions_count']} permissions')
                                 : null,
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                              IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _showForm(role: r)),
-                              IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _delete(r['id'] as int)),
+                              IconButton(icon: const Icon(Icons.edit, color: MistralColors.blue), onPressed: () => _showForm(role: r)),
+                              IconButton(icon: const Icon(Icons.delete_outline, color: MistralColors.red), onPressed: () => _delete(r['id'] as int)),
                             ]),
                           );
                         },

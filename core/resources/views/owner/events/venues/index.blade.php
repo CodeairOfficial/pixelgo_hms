@@ -9,7 +9,6 @@
                         <thead>
                             <tr>
                                 <th>Name</th>
-                                <th>Type</th>
                                 <th>Capacity</th>
                                 <th>Rates (Hourly / Daily)</th>
                                 <th>Status</th>
@@ -20,9 +19,11 @@
                             @forelse($venues as $venue)
                             <tr>
                                 <td><span class="fw-bold">{{ $venue->name }}</span></td>
-                                <td>{{ ucfirst(str_replace('_', ' ', $venue->type)) }}</td>
                                 <td>{{ $venue->capacity }} Guests</td>
-                                <td>{{ getAmount($venue->hourly_rate) }} / {{ getAmount($venue->daily_rate) }}</td>
+                                {{-- event_venues has hourly_price/daily_price (no
+                                     hourly_rate/daily_rate, no type column) — the
+                                     old names rendered 0.00 rates. --}}
+                                <td>{{ showAmount($venue->hourly_price) }} / {{ showAmount($venue->daily_price) }}</td>
                                 <td>
                                     @if($venue->status == 1)
                                         <span class="badge badge--success">Active</span>

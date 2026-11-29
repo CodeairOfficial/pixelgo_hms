@@ -12,9 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('bookings', function (Blueprint $table) {
-            $table->integer('grace_period_minutes')->nullable()->after('duration_months')->comment('Grace period in minutes for late checkout');
-            $table->enum('late_checkout_type', ['hourly', 'daily'])->nullable()->after('grace_period_minutes')->comment('Type of late checkout charge applied');
-            $table->decimal('waived_off_amount', 10, 2)->default(0.00)->after('late_checkout_type')->comment('Amount waived off for loyalty/goodwill');
+            // Base create already contains these columns (squashed in
+            // later); guard so a fresh install does not duplicate them.
+            if (!Schema::hasColumn('bookings', 'grace_period_minutes')) {
+                $table->integer('grace_period_minutes')->nullable()->after('duration_months')->comment('Grace period in minutes for late checkout');
+            }
+            if (!Schema::hasColumn('bookings', 'late_checkout_type')) {
+                $table->enum('late_checkout_type', ['hourly', 'daily'])->nullable()->after('grace_period_minutes')->comment('Type of late checkout charge applied');
+            }
+            if (!Schema::hasColumn('bookings', 'waived_off_amount')) {
+                $table->decimal('waived_off_amount', 10, 2)->default(0.00)->after('late_checkout_type')->comment('Amount waived off for loyalty/goodwill');
+            }
         });
     }
 

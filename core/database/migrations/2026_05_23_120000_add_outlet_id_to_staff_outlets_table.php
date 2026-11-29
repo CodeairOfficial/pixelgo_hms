@@ -60,17 +60,17 @@ return new class extends Migration
             }
         }
 
-        // Add FK after backfill
-        Schema::table('staff_outlets', function (Blueprint $table) {
-            $sm = $table->getConnection()->getDoctrineSchemaManager();
-            $existingFks = collect($sm->listTableForeignKeys('staff_outlets'))->map->getName()->toArray();
-
-            if (!in_array('staff_outlets_outlet_id_foreign', $existingFks)) {
+        // Add FK after backfill. (Was Blueprint::getConnection()
+        // ->getDoctrineSchemaManager(); Blueprint has no getConnection
+        // and doctrine/dbal is not installed. Use INFORMATION_SCHEMA.)
+        $fkExists = DB::selectOne("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'staff_outlets' AND CONSTRAINT_NAME = 'staff_outlets_outlet_id_foreign' AND REFERENCED_TABLE_NAME IS NOT NULL");
+        if (!$fkExists && Schema::hasColumn('staff_outlets', 'outlet_id')) {
+            Schema::table('staff_outlets', function (Blueprint $table) {
                 $table->foreign('outlet_id', 'staff_outlets_outlet_id_foreign')
                     ->references('id')->on('business_outlets')
                     ->onDelete('set null');
-            }
-        });
+            });
+        }
     }
 
     public function down(): void
@@ -79,19 +79,21 @@ return new class extends Migration
             return;
         }
 
-        Schema::table('staff_outlets', function (Blueprint $table) {
-            $sm = $table->getConnection()->getDoctrineSchemaManager();
-            $existingFks = collect($sm->listTableForeignKeys('staff_outlets'))->map->getName()->toArray();
-
-            if (in_array('staff_outlets_outlet_id_foreign', $existingFks)) {
+        $fkExists = DB::selectOne("SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'staff_outlets' AND CONSTRAINT_NAME = 'staff_outlets_outlet_id_foreign' AND REFERENCED_TABLE_NAME IS NOT NULL");
+        if ($fkExists) {
+            Schema::table('staff_outlets', function (Blueprint $table) {
                 $table->dropForeign('staff_outlets_outlet_id_foreign');
-            }
+            });
+        }
 
-            $indexes = collect($sm->listTableIndexes('staff_outlets'))->keys()->toArray();
-            if (in_array('staff_outlets_staff_outlet_idx', $indexes)) {
+        $indexExists = DB::selectOne("SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'staff_outlets' AND INDEX_NAME = 'staff_outlets_staff_outlet_idx'");
+        if ($indexExists) {
+            Schema::table('staff_outlets', function (Blueprint $table) {
                 $table->dropIndex('staff_outlets_staff_outlet_idx');
-            }
+            });
+        }
 
+        Schema::table('staff_outlets', function (Blueprint $table) {
             if (Schema::hasColumn('staff_outlets', 'outlet_id')) {
                 $table->dropColumn('outlet_id');
             }

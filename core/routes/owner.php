@@ -60,8 +60,10 @@ use App\Http\Controllers\Owner\Restaurant\ReportController as RestoReportControl
 Route::get('pwa/manifest.json', [\App\Http\Controllers\Owner\PwaController::class, 'manifest'])->name('pwa.manifest');
 Route::get('pwa/service-worker.js', [\App\Http\Controllers\Owner\PwaController::class, 'serviceWorker'])->name('pwa.sw');
 
-// Backward-compatible registration alias (/vendor/register-alias)
+// Backward-compatible registration & doubled-prefix aliases (/vendor/*)
 Route::get('register-alias', [\App\Http\Controllers\OwnerRequestController::class, 'ownerRequest'])->name('vendor.register');
+Route::redirect('vendor/login-alias', '/vendor/login-alias', 301);
+Route::redirect('vendor/register-alias', '/vendor/register-alias', 301);
 
 Route::middleware('owner.guest')->group(function () {
     Route::controller(LoginController::class)->group(function () {
@@ -140,7 +142,13 @@ Route::middleware('owner')->group(function () {
             Route::get('staff-hub', 'staffHub')->name('staff.hub');
             Route::get('documentation', 'documentation')->name('documentation');
             Route::get('hotels/switch/{id}', 'switchHotel')->name('hotels.switch');
-            Route::get('outlets/switch/{id}', 'switchHotel')->name('outlets.switch');
+            // Group 10 (FA-424): the outlets/switch/{id} registration
+            // that used to sit here is DELETED — it registered the same
+            // URI + name as Owner\OutletController@switchOutlet (the
+            // owner.php:1020 group) with a different handler, and was
+            // shadowed dead. The topnav resolves to the OutletController
+            // registration. hotels/switch above stays (switchHotel is
+            // still used by it).
 
             Route::get('chart/booking-report', 'bookingReport')->name('chart.booking');
             Route::get('chart/payment-report', 'paymentReport')->name('chart.payment');
@@ -171,6 +179,7 @@ Route::middleware('owner')->group(function () {
         Route::controller(\App\Http\Controllers\Owner\PaymentGatewayController::class)->prefix('payment-gateways')->name('payment-gateways.')->group(function(){
             Route::get('/', 'index')->name('index');
             Route::post('/update', 'update')->name('update');
+            Route::post('/sync', 'syncStatus')->name('sync');
         });
 
         // Transactions
@@ -198,7 +207,9 @@ Route::middleware('owner')->group(function () {
                 Route::get('', 'index')->name('index');
                 Route::post('save/{id?}', 'save')->name('save');
                 Route::post('switch-status/{id}', 'status')->name('status');
-                Route::get('login/{id}', 'login')->name('login');
+                // NOTE: GET login/{id} (staff impersonation via loginUsingId)
+                // was removed (post-gate fix 2026-11-12). Staff sign in only
+                // through POST /api/staff/login with email + password.
             });
 
             Route::controller(RolesController::class)->prefix('roles')->name('roles.')->group(function () {
@@ -636,6 +647,20 @@ Route::middleware('owner')->group(function () {
                 Route::post('setup', 'storeSetup')->name('setup.store');
                 Route::get('settings', 'settings')->name('settings');
                 Route::post('settings', 'updateSettings')->name('settings.update');
+                // CMS screens (wireframe S15/S16/S22/S23/S24/S26)
+                Route::get('header', 'headerForm')->name('header');
+                Route::post('header', 'updateHeader')->name('header.update');
+                Route::get('footer', 'footerForm')->name('footer');
+                Route::post('footer', 'updateFooter')->name('footer.update');
+                Route::get('model-toggles', 'modelToggles')->name('model-toggles');
+                Route::post('model-toggles', 'updateModelToggles')->name('model-toggles.update');
+                Route::get('booking-settings', 'bookingSettings')->name('booking-settings');
+                Route::post('booking-settings', 'updateBookingSettings')->name('booking-settings.update');
+                Route::get('media', 'mediaLibrary')->name('media');
+                Route::post('media', 'uploadMedia')->name('media.upload');
+                Route::post('media/use-hero', 'useMediaAsHero')->name('media.use-hero');
+                Route::get('profile', 'profileForm')->name('profile');
+                Route::post('profile', 'updateProfile')->name('profile.update');
                 Route::get('sections', 'sections')->name('sections');
                 Route::post('sections/{id}', 'updateSection')->name('sections.update');
                 Route::get('menus', 'menus')->name('menus');
@@ -658,6 +683,7 @@ Route::middleware('owner')->group(function () {
                     Route::post('store', 'storePage')->name('store');
                     Route::get('edit/{id}', 'editPageForm')->name('edit');
                     Route::post('update/{id}', 'updatePage')->name('update');
+                    Route::post('publish/{id}', 'publishPage')->name('publish');
                     Route::post('delete/{id}', 'deletePage')->name('delete');
                 });
 
@@ -1000,6 +1026,10 @@ Route::middleware('owner')->group(function () {
                 Route::get('show/{guest}', 'show')->name('show');
                 Route::get('download/{guest}/{type}', 'download')->name('download');
                 Route::get('export', 'export')->name('export');
+                // Group 10 (K5): the verify/reject actions that never
+                // existed — without them every guest stayed 'pending'.
+                Route::post('verify/{guest}', 'verify')->name('verify');
+                Route::post('reject/{guest}', 'reject')->name('reject');
             });
 
             // Changelog
@@ -1280,12 +1310,13 @@ Route::middleware('owner')->group(function () {
 
     });
 
-});
-
-    // In-Room Guest Service Requests
+    // In-Room Guest Service Requests — inside the `owner` middleware
+    // group, so unauthenticated callers redirect to owner login instead
+    // of rendering the owner layout with a null owner (500 on topnav).
     Route::controller('GuestRequestController')->prefix('guest-requests')->name('guest_requests.')->group(function(){
         Route::get('/', 'index')->name('index');
         Route::get('/live-api', 'liveApi')->name('live_api');
         Route::post('/{id}/status', 'updateStatus')->name('status');
     });
 
+});

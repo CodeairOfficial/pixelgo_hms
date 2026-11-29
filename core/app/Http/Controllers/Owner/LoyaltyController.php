@@ -136,33 +136,12 @@ class LoyaltyController extends Controller
             return back()->withNotify($notify);
         }
 
+        // Group 7: settlement lives in LoyaltyService (see the API
+        // controller note); this only delegates.
         DB::transaction(function () use ($redemption, $request) {
-            $update = ['status' => 'fulfilled'];
-            if (Schema::hasColumn('loyalty_redemptions', 'fulfilled_at')) {
-                $update['fulfilled_at'] = now();
-            }
-            if (Schema::hasColumn('loyalty_redemptions', 'fulfillment_note') && $request->filled('note')) {
-                $update['fulfillment_note'] = $request->input('note');
-            }
-            $redemption->update($update);
-
-            $payload = [
-                'user_id'     => $redemption->user_id,
-                'points'      => -1 * (int) $redemption->points_used,
-                'type'        => 'redeemed',
-                'description' => 'Reward redemption #' . $redemption->id . ' fulfilled',
-                'expires_at'  => null,
-            ];
-            foreach (['owner_id', 'hotel_id', 'outlet_id'] as $col) {
-                if (Schema::hasColumn('loyalty_point_histories', $col) && $redemption->{$col}) {
-                    $payload[$col] = $redemption->{$col};
-                }
-            }
-            LoyaltyPointHistory::create($payload);
-
-            User::where('id', $redemption->user_id)->update([
-                'loyalty_points' => DB::raw('GREATEST(COALESCE(loyalty_points, 0) - ' . (int) $redemption->points_used . ', 0)'),
-            ]);
+            app(\App\Services\LoyaltyService::class)->fulfillRedemption(
+                $redemption, $request->input('note')
+            );
         });
 
         $notify[] = ['success', 'Redemption has been fulfilled.'];
@@ -185,9 +164,15 @@ class LoyaltyController extends Controller
             }
             $redemption->update($update);
 
-            User::where('id', $redemption->user_id)->update([
-                'available_loyalty_points' => DB::raw('COALESCE(available_loyalty_points, 0) + ' . (int) $redemption->points_used),
-            ]);
+            // Group 7: new-flow rows refund both balances + a history row;
+            // legacy rows refund available points only.
+            if ($redemption->code) {
+                app(\App\Services\LoyaltyService::class)->refundRedemption($redemption);
+            } else {
+                User::where('id', $redemption->user_id)->update([
+                    'available_loyalty_points' => DB::raw('COALESCE(available_loyalty_points, 0) + ' . (int) $redemption->points_used),
+                ]);
+            }
         });
 
         $notify[] = ['success', 'Redemption cancelled and points refunded.'];

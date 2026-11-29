@@ -154,15 +154,15 @@
                                         </div>
 
                                         <!-- Action Buttons -->
-                                        <div class="d-grid gap-2">
-                                            <button type="button" class="btn btn-primary" id="previewReportBtn">
-                                                <i class="las la-eye"></i> @lang('Preview Report')
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <button type="button" class="btn btn-primary flex-fill text-nowrap" id="previewReportBtn">
+                                                <i class="las la-eye"></i> @lang('Preview')
                                             </button>
-                                            <button type="button" class="btn btn-success" id="saveReportBtn">
-                                                <i class="las la-save"></i> @lang('Save & Generate')
+                                            <button type="button" class="btn btn-success flex-fill text-nowrap" id="saveReportBtn">
+                                                <i class="las la-save"></i> @lang('Save')
                                             </button>
-                                            <button type="button" class="btn btn-outline-secondary" id="saveTemplateBtn">
-                                                <i class="las la-file-alt"></i> @lang('Save as Template')
+                                            <button type="button" class="btn btn-outline-secondary flex-fill text-nowrap" id="saveTemplateBtn">
+                                                <i class="las la-file-alt"></i> @lang('Template')
                                             </button>
                                         </div>
                                     </form>

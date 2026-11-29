@@ -11,7 +11,15 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FirebaseMessaging _fcm = FirebaseMessaging.instance;
+  // _fcm is LAZY on purpose: reading FirebaseMessaging.instance calls
+  // Firebase.app(), which throws on web (Firebase is never initialized
+  // there — no web app in the Firebase project, no JS SDK loaded; see
+  // main.dart). This singleton is constructed from AuthProvider.login()
+  // on web, so an eager initializer throws on EVERY successful web login
+  // (after the token is already stored): "type 'NullError' is not a
+  // subtype of type 'JavaScriptObject'". FCM entry points below return
+  // early on web, so _fcm is never touched there.
+  late final FirebaseMessaging _fcm = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
   final ApiClient _api = ApiClient();
   final _storage = const FlutterSecureStorage();
@@ -20,6 +28,8 @@ class NotificationService {
   static final StreamController<Map<String, dynamic>> onClickNotification = StreamController<Map<String, dynamic>>.broadcast();
 
   Future<void> initialize() async {
+    // No Firebase on web (see main.dart): never touch FCM here.
+    if (kIsWeb) return;
     // 1. Request permissions
     await _fcm.requestPermission(
       alert: true,
@@ -116,7 +126,22 @@ class NotificationService {
         'staff' => '/api/staff/notifications/update-fcm-token',
         _       => '/api/owner/notifications/update-fcm-token',
       };
-      await _api.postRaw(endpoint, {'token': token});
+      // B4: register the token with the role + scope it serves, so the
+      // server can route pushes by role and outlet instead of blasting
+      // every device the vendor owns. Scope keys are the same ones
+      // ApiClient persists for the X-Property-Id / X-Outlet-Id headers.
+      final payload = <String, dynamic>{'token': token};
+      if (roleStr == 'owner' || roleStr == 'staff') {
+        final roleName = await _storage.read(key: 'user_role_name');
+        final propertyId = await _storage.read(key: 'active_property_id');
+        final outletId = await _storage.read(key: 'active_outlet_id');
+        if (roleName != null && roleName.isNotEmpty) payload['role'] = roleName;
+        final prop = int.tryParse(propertyId ?? '');
+        if (prop != null && prop > 0) payload['property_id'] = prop;
+        final out = int.tryParse(outletId ?? '');
+        if (out != null && out > 0) payload['outlet_id'] = out;
+      }
+      await _api.postRaw(endpoint, payload);
     } catch (e) {
       if (kDebugMode) {
         print('Failed to sync FCM token: $e');
@@ -132,6 +157,9 @@ class NotificationService {
   /// `initialize()` runs at app boot — at which point `user_role` is unset,
   /// so the initial token sync silently no-ops. This method bridges that gap.
   Future<void> syncTokenNow() async {
+    // No Firebase on web (see main.dart): there is no FCM token to sync.
+    // Do NOT touch _fcm here — its lazy initializer throws on web.
+    if (kIsWeb) return;
     try {
       final token = await _fcm.getToken();
       if (token != null) {

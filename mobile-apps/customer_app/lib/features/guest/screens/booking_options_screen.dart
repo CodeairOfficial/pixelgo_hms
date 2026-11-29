@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 import 'banquet_venues_screen.dart';
@@ -29,23 +30,23 @@ class BookingOptionsScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: const BoxDecoration(
-                  color: Colors.white24,
+                  color: MistralColors.line,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: Colors.white, size: 40),
+                child: Icon(icon, color: MistralColors.ink, size: 40),
               ),
               const SizedBox(width: 20),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+                    Text(title, style: const TextStyle(color: MistralColors.ink, fontSize: 22, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 5),
-                    Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                    Text(subtitle, style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios, color: Colors.white, size: 20),
+              const Icon(Icons.arrow_forward_ios, color: MistralColors.ink, size: 20),
             ],
           ),
         ),
@@ -58,10 +59,10 @@ class BookingOptionsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(AppStrings.t(context, 'booking.my_bookings'),
-            style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold)),
+            style: const TextStyle(color: MistralColors.ink2, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black87),
+        iconTheme: const IconThemeData(color: MistralColors.ink2),
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
@@ -69,14 +70,14 @@ class BookingOptionsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Text(AppStrings.t(context, 'home.what_to_book'),
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.black87)),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: MistralColors.ink2)),
           ),
           _buildOptionCard(
             context,
             AppStrings.t(context, 'home.hotel'),
             AppStrings.t(context, 'home.hotel_sub'),
             Icons.hotel,
-            Colors.blue.shade600,
+            MistralColors.sky,
             () => context.push('/guest/search'),
           ),
           _buildOptionCard(
@@ -84,7 +85,7 @@ class BookingOptionsScreen extends StatelessWidget {
             AppStrings.t(context, 'home.resort'),
             AppStrings.t(context, 'home.resort_sub'),
             Icons.pool,
-            Colors.teal.shade500,
+            MistralColors.mint,
             () => context.push('/guest/resorts'),
           ),
           _buildOptionCard(
@@ -92,7 +93,7 @@ class BookingOptionsScreen extends StatelessWidget {
             AppStrings.t(context, 'home.banquet'),
             AppStrings.t(context, 'home.banquet_sub'),
             Icons.celebration,
-            Colors.purple.shade500,
+            MistralColors.sky,
             // Land on the venue browse screen first — picking a real venue
             // gives BanquetBookingScreen a populated map. The previous
             // `BanquetBookingScreen(venue: {})` shortcut couldn't book anything

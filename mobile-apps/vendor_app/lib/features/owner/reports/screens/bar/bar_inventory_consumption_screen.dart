@@ -19,7 +19,7 @@ class _BarInventoryConsumptionScreenState extends State<BarInventoryConsumptionS
     _config = const ReportConfig(
       title: 'Bar Inventory Consumption',
       endpoint: '/bar/report/inventory-consumption',
-      dataKey: 'items',
+      dataKey: 'consumption',
       columns: [
         ReportColumn(header: 'Item', field: 'name'),
         ReportColumn(header: 'Opening Stock', field: 'opening_stock'),

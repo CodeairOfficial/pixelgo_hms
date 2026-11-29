@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class AttendanceScreen extends StatefulWidget {
@@ -174,11 +175,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Color _statusColor(String? s) {
     switch ((s ?? '').toLowerCase()) {
       case 'present':
-        return Colors.green;
+        return MistralColors.green;
       case 'leave':
-        return Colors.blue;
+        return MistralColors.blue;
       default:
-        return Colors.red;
+        return MistralColors.red;
     }
   }
 
@@ -218,8 +219,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _showForm(record: r)),
-                          IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () {
+                          IconButton(icon: const Icon(Icons.edit, color: MistralColors.blue), onPressed: () => _showForm(record: r)),
+                          IconButton(icon: const Icon(Icons.delete, color: MistralColors.red), onPressed: () {
                             showDialog(
                               context: context,
                               builder: (context) => AlertDialog(
@@ -227,7 +228,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                 content: const Text('Delete this attendance record?'),
                                 actions: [
                                   TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-                                  TextButton(onPressed: () { Navigator.pop(context); _delete(r['id']); }, child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                                  TextButton(onPressed: () { Navigator.pop(context); _delete(r['id']); }, child: const Text('Delete', style: TextStyle(color: MistralColors.red))),
                                 ],
                               ),
                             );

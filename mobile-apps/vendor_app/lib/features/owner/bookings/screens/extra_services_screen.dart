@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class ExtraServicesScreen extends StatefulWidget {
@@ -62,7 +63,7 @@ class _ExtraServicesScreenState extends State<ExtraServicesScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Delete'),
           ),
@@ -75,14 +76,14 @@ class _ExtraServicesScreenState extends State<ExtraServicesScreen> {
       await _api.post('/premium-service/delete/$id', {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Service deleted'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Service deleted'), backgroundColor: MistralColors.green),
         );
         _fetch();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('Error: $e'), backgroundColor: MistralColors.red),
         );
       }
     }
@@ -141,7 +142,7 @@ class _ExtraServicesScreenState extends State<ExtraServicesScreen> {
                               Text('₹${total.toStringAsFixed(2)}',
                                   style: const TextStyle(fontWeight: FontWeight.bold)),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                                icon: const Icon(Icons.delete_outline, color: MistralColors.red, size: 20),
                                 onPressed: () => _deleteService(s['id']),
                               ),
                             ],

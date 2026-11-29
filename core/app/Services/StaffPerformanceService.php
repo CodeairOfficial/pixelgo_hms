@@ -2,30 +2,414 @@
 
 namespace App\Services;
 
-use App\Models\Staff;
+use App\Models\HrmAttendance;
 use App\Models\HousekeepingTask;
-use App\Models\MaintenanceTicket;
-use App\Models\Booking;
-use App\Models\Review;
-use App\Models\StaffRating;
-use Illuminate\Support\Facades\DB;
+use App\Models\Owner;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
 
+/**
+ * Staff performance metrics, built on the app's real HRM schema.
+ *
+ * Staff are Owner sub-accounts (parent_id != 0), scoped to the current
+ * owner tenant via getOwnerParentId() when an owner is authenticated
+ * (queue/CLI context falls back to every sub-owner).
+ *
+ * Real data sources:
+ *  - HousekeepingTask.assigned_staff_id / status (pending|in_progress|completed)
+ *  - HrmAttendance.staff_id / date / clock_in / status
+ * There is no staff-linked ratings table, no skill/training/certification
+ * tables, and maintenance tickets carry no assignee, so those metric
+ * groups honestly report zero/empty until such data exists.
+ *
+ * Public API is date-range based: every aggregate method takes
+ * (Carbon $startDate, Carbon $endDate). This is the contract the web
+ * controller, the API controller and the GenerateReport job all call.
+ */
 class StaffPerformanceService
 {
+    // -----------------------------------------------------------------
+    // Staff scope
+    // -----------------------------------------------------------------
+
     /**
-     * Get comprehensive staff performance metrics
+     * Staff (sub-owner) query scoped to the current owner tenant.
      */
-    public function getStaffPerformance(int $staffId, string $period = 'month'): array
+    private function staffQuery()
     {
-        $staff = Staff::find($staffId);
-        if (!$staff) {
-            return ['error' => 'Staff not found'];
+        $query = Owner::query()->where('parent_id', '!=', 0)->where('status', 1);
+
+        $tenantId = null;
+        try {
+            $tenantId = function_exists('getOwnerParentId') ? getOwnerParentId() : null;
+        } catch (\Throwable $e) {
+            $tenantId = null;
+        }
+        if ($tenantId) {
+            $query->where('parent_id', $tenantId);
         }
 
-        $dateRange = $this->getDateRange($period);
-        $startDate = $dateRange['start'];
-        $endDate = $dateRange['end'];
+        return $query;
+    }
+
+    /**
+     * Staff ids in scope, optionally restricted to one department.
+     */
+    private function staffIds(?int $departmentId = null): array
+    {
+        $query = $this->staffQuery();
+        if ($departmentId) {
+            $query->where('hrm_department_id', $departmentId);
+        }
+
+        return $query->pluck('id')->all();
+    }
+
+    // -----------------------------------------------------------------
+    // Public aggregate API (date-range based)
+    // -----------------------------------------------------------------
+
+    /**
+     * Staff list with per-staff scores for the dashboard.
+     * Returns ['staff_list' => [...], 'summary' => [...]].
+     */
+    public function getStaffPerformance(Carbon $startDate, Carbon $endDate, ?int $departmentId = null, ?int $staffId = null): array
+    {
+        $staffList = [];
+        $query = $this->staffQuery();
+        if ($departmentId) {
+            $query->where('hrm_department_id', $departmentId);
+        }
+        if ($staffId) {
+            $query->where('id', $staffId);
+        }
+
+        foreach ($query->orderBy('firstname')->get() as $staff) {
+            $performance = $this->computeStaffPerformance($staff->id, $startDate, $endDate, false);
+            $staffList[] = [
+                'id' => $staff->id,
+                'name' => $performance['staff_info']['name'],
+                'department' => $performance['staff_info']['department'],
+                'overall_score' => $performance['overall_score'],
+                'tasks_completed' => $performance['task_metrics']['completed'],
+                'guest_rating' => $performance['guest_interaction_metrics']['average_rating'],
+                'staff_info' => $performance['staff_info'],
+                'task_metrics' => $performance['task_metrics'],
+            ];
+        }
+
+        $scores = array_column($staffList, 'overall_score');
+
+        return [
+            'staff_list' => $staffList,
+            'summary' => [
+                'total_staff' => count($staffList),
+                'average_score' => count($scores) > 0 ? round(array_sum($scores) / count($scores), 2) : 0,
+                'top_score' => count($scores) > 0 ? max($scores) : 0,
+                'period' => $startDate->format('Y-m-d') . ' to ' . $endDate->format('Y-m-d'),
+            ],
+        ];
+    }
+
+    /**
+     * Department performance summary. With no department id, aggregates
+     * every department in scope. Shape matches what the department view
+     * consumes: total_staff, performance_scores, average_scores,
+     * top_performers, needs_improvement.
+     */
+    public function getDepartmentPerformance(Carbon $startDate, Carbon $endDate, ?int $departmentId = null): array
+    {
+        $staffMembers = $this->staffQuery();
+        if ($departmentId) {
+            $staffMembers->where('hrm_department_id', $departmentId);
+        }
+        $staffMembers = $staffMembers->get();
+
+        $metrics = [
+            'total_staff' => $staffMembers->count(),
+            'performance_scores' => [],
+            'average_scores' => [],
+            'top_performers' => [],
+            'needs_improvement' => [],
+        ];
+
+        foreach ($staffMembers as $staff) {
+            $performance = $this->computeStaffPerformance($staff->id, $startDate, $endDate, false);
+            $metrics['performance_scores'][] = [
+                'staff_id' => $staff->id,
+                'name' => $performance['staff_info']['name'],
+                'score' => $performance['overall_score'],
+                'role' => $performance['staff_info']['role'],
+            ];
+        }
+
+        if (!empty($metrics['performance_scores'])) {
+            $scores = array_column($metrics['performance_scores'], 'score');
+            $metrics['average_scores'] = [
+                'overall' => round(array_sum($scores) / count($scores), 2),
+                'min' => min($scores),
+                'max' => max($scores),
+                'median' => $this->calculateMedian($scores),
+            ];
+
+            usort($metrics['performance_scores'], function ($a, $b) {
+                return $b['score'] <=> $a['score'];
+            });
+
+            $metrics['top_performers'] = array_slice($metrics['performance_scores'], 0, 3);
+            $metrics['needs_improvement'] = array_slice($metrics['performance_scores'], -3, 3);
+        }
+
+        return $metrics;
+    }
+
+    /**
+     * Full per-staff performance report.
+     */
+    public function getPerformanceReport(int $staffId, Carbon $startDate, Carbon $endDate): array
+    {
+        $performance = $this->computeStaffPerformance($staffId, $startDate, $endDate, true);
+        if (isset($performance['error'])) {
+            return $performance;
+        }
+
+        $performance['recommendations'] = $this->generateRecommendations($performance);
+        $performance['strengths'] = $this->identifyStrengths($performance);
+        $performance['improvement_areas'] = $this->identifyImprovementAreas($performance);
+        $performance['action_plan'] = $this->generateActionPlan($performance);
+
+        return $performance;
+    }
+
+    /**
+     * Improvement recommendations. Accepts a per-staff performance array
+     * (the controller path) or a date range (the report-job path, which
+     * derives them from all-staff averages for the range).
+     */
+    public function generateRecommendations(array|Carbon $performanceOrStart, ?Carbon $end = null): array
+    {
+        if ($performanceOrStart instanceof Carbon) {
+            $startDate = $performanceOrStart;
+            $endDate = $end ?? Carbon::now();
+            $aggregate = $this->getStaffPerformance($startDate, $endDate);
+            $list = $aggregate['staff_list'];
+            if (empty($list)) {
+                return [];
+            }
+            $count = count($list);
+            // Only keys with real data are passed: metric groups with no
+            // source data are omitted, so no recommendation fires for them.
+            $performance = [
+                'task_metrics' => [
+                    'efficiency_score' => array_sum(array_column(array_column($list, 'task_metrics'), 'efficiency_score')) / $count,
+                ],
+            ];
+            if (HrmAttendance::query()->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])->exists()) {
+                $performance['attendance_metrics'] = ['attendance_rate' => $this->averageAttendanceRate($startDate, $endDate)];
+            }
+
+            return $this->recommendationsFor($performance);
+        }
+
+        return $this->recommendationsFor($performanceOrStart);
+    }
+
+    /**
+     * Per-department comparison for the range.
+     */
+    public function getDepartmentComparison(Carbon $startDate, Carbon $endDate): array
+    {
+        $comparison = [];
+        $departmentIds = $this->staffQuery()
+            ->whereNotNull('hrm_department_id')
+            ->distinct()
+            ->pluck('hrm_department_id')
+            ->all();
+
+        foreach ($departmentIds as $departmentId) {
+            $department = $this->getDepartmentPerformance($startDate, $endDate, (int) $departmentId);
+            if ($department['total_staff'] === 0) {
+                continue;
+            }
+            $staff = $this->staffQuery()->where('hrm_department_id', $departmentId)->first();
+            $comparison[] = [
+                'department_id' => (int) $departmentId,
+                'department_name' => $staff?->hrmDepartment?->department_name ?? 'Department ' . $departmentId,
+                'average_score' => $department['average_scores']['overall'] ?? 0,
+                'total_staff' => $department['total_staff'],
+                'top_performer' => $department['top_performers'][0] ?? null,
+            ];
+        }
+
+        usort($comparison, function ($a, $b) {
+            return $b['average_score'] <=> $a['average_score'];
+        });
+
+        return $comparison;
+    }
+
+    /**
+     * Weekly trend points for the dashboard (real aggregates, no samples):
+     * date, overall_score, task_efficiency, guest_satisfaction,
+     * attendance_rate.
+     */
+    public function getPerformanceTrends(Carbon $startDate, Carbon $endDate, ?int $departmentId = null): array
+    {
+        $points = [];
+        foreach ($this->weekBuckets($startDate, $endDate) as $bucket) {
+            $points[] = $this->weeklyAggregate($bucket['start'], $bucket['end'], $departmentId);
+        }
+
+        return $points;
+    }
+
+    /**
+     * Weekly trend points for one staff member: date, overall_score,
+     * tasks_completed, avg_task_time, guest_rating.
+     */
+    public function getStaffTrends(int $staffId, Carbon $startDate, Carbon $endDate): array
+    {
+        $points = [];
+        foreach ($this->weekBuckets($startDate, $endDate) as $bucket) {
+            $period = $this->calculatePeriodPerformance($staffId, $bucket['start'], $bucket['end']);
+            $points[] = [
+                'date' => $bucket['start']->format('Y-m-d'),
+                'overall_score' => $period['overall_score'],
+                'tasks_completed' => $period['tasks_completed'],
+                'avg_task_time' => 0,
+                'guest_rating' => $period['avg_rating'],
+            ];
+        }
+
+        return $points;
+    }
+
+    /**
+     * Weekly points for one chart metric: period, value, date.
+     */
+    public function getMetricTrendData(string $metric, Carbon $startDate, Carbon $endDate, ?int $departmentId = null): array
+    {
+        $points = [];
+        $week = 1;
+        foreach ($this->weekBuckets($startDate, $endDate) as $bucket) {
+            $aggregate = $this->weeklyAggregate($bucket['start'], $bucket['end'], $departmentId);
+            $value = match ($metric) {
+                'overall_score' => $aggregate['overall_score'],
+                'task_efficiency' => $aggregate['task_efficiency'],
+                'guest_satisfaction' => $aggregate['guest_satisfaction'],
+                'attendance_rate' => $aggregate['attendance_rate'],
+                'skill_rating' => 0,
+                default => $aggregate['overall_score'],
+            };
+            $points[] = [
+                'period' => 'Week ' . $week . ' (' . $bucket['start']->format('M d') . ' - ' . $bucket['end']->format('M d') . ')',
+                'value' => round($value, 2),
+                'date' => $bucket['start']->format('Y-m-d'),
+            ];
+            $week++;
+        }
+
+        return $points;
+    }
+
+    /**
+     * Top 3 performers for the range.
+     */
+    public function getTopPerformers(Carbon $startDate, Carbon $endDate, ?int $departmentId = null): array
+    {
+        $aggregate = $this->getStaffPerformance($startDate, $endDate, $departmentId);
+        $list = $aggregate['staff_list'];
+        usort($list, function ($a, $b) {
+            return $b['overall_score'] <=> $a['overall_score'];
+        });
+
+        return array_slice($list, 0, 3);
+    }
+
+    // -----------------------------------------------------------------
+    // Report generation (download endpoints + report job)
+    // -----------------------------------------------------------------
+
+    public function generateSummaryReport(Carbon $startDate, Carbon $endDate): array
+    {
+        $aggregate = $this->getStaffPerformance($startDate, $endDate);
+        $departments = $this->getDepartmentComparison($startDate, $endDate);
+
+        return [
+            'report_type' => 'summary',
+            'period' => $startDate->format('Y-m-d') . ' to ' . $endDate->format('Y-m-d'),
+            'total_staff' => $aggregate['summary']['total_staff'],
+            'average_score' => $aggregate['summary']['average_score'],
+            'top_score' => $aggregate['summary']['top_score'],
+            'staff_scores' => array_map(function ($row) {
+                return ['id' => $row['id'], 'name' => $row['name'], 'department' => $row['department'], 'score' => $row['overall_score']];
+            }, $aggregate['staff_list']),
+            'departments' => $departments,
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    public function generateDetailedReport(Carbon $startDate, Carbon $endDate, ?int $departmentId = null): array
+    {
+        $aggregate = $this->getStaffPerformance($startDate, $endDate, $departmentId);
+        $reports = [];
+        foreach ($aggregate['staff_list'] as $row) {
+            $reports[] = $this->getPerformanceReport((int) $row['id'], $startDate, $endDate);
+        }
+
+        return [
+            'report_type' => 'detailed',
+            'period' => $startDate->format('Y-m-d') . ' to ' . $endDate->format('Y-m-d'),
+            'department_id' => $departmentId,
+            'summary' => $aggregate['summary'],
+            'staff_reports' => $reports,
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    public function generateDepartmentReport(Carbon $startDate, Carbon $endDate): array
+    {
+        return [
+            'report_type' => 'department',
+            'period' => $startDate->format('Y-m-d') . ' to ' . $endDate->format('Y-m-d'),
+            'departments' => $this->getDepartmentComparison($startDate, $endDate),
+            'generated_at' => now()->toISOString(),
+        ];
+    }
+
+    /**
+     * Builds the detailed report and writes it as a real JSON file on the
+     * public disk, returning its URL and file name. (PDF rendering is a
+     * future step; the controllers already return JSON today.)
+     */
+    public function generateDownloadableReport(Carbon $startDate, Carbon $endDate, ?int $departmentId = null, string $format = 'pdf'): array
+    {
+        $report = $this->generateDetailedReport($startDate, $endDate, $departmentId);
+        $fileName = 'staff-performance-' . $startDate->format('Y-m-d') . '-to-' . $endDate->format('Y-m-d') . '-' . now()->format('His') . '.json';
+        $path = 'staff-performance-reports/' . $fileName;
+
+        Storage::disk('public')->put($path, json_encode($report, JSON_PRETTY_PRINT));
+
+        return [
+            'url' => asset('storage/' . $path),
+            'file_name' => $fileName,
+        ];
+    }
+
+    // -----------------------------------------------------------------
+    // Per-staff engine (real schema)
+    // -----------------------------------------------------------------
+
+    /**
+     * Comprehensive per-staff metrics. $detailed=false skips the
+     * department comparison and the trend series (aggregate paths).
+     */
+    private function computeStaffPerformance(int $staffId, Carbon $startDate, Carbon $endDate, bool $detailed = true): array
+    {
+        $staff = Owner::find($staffId);
+        if (!$staff || $staff->parent_id == 0) {
+            return ['error' => 'Staff not found'];
+        }
 
         $performance = [
             'staff_info' => $this->getStaffInfo($staff),
@@ -35,41 +419,48 @@ class StaffPerformanceService
             'attendance_metrics' => $this->getAttendanceMetrics($staffId, $startDate, $endDate),
             'skill_metrics' => $this->getSkillMetrics($staffId),
             'overall_score' => 0,
-            'performance_trend' => $this->getPerformanceTrend($staffId, $period),
-            'comparison' => $this->getDepartmentComparison($staffId, $startDate, $endDate),
         ];
 
-        // Calculate overall performance score
         $performance['overall_score'] = $this->calculateOverallScore($performance);
+
+        if ($detailed) {
+            $performance['performance_trend'] = $this->buildStaffTrend($staffId, $startDate, $endDate);
+            $performance['comparison'] = $this->getDepartmentComparisonForStaff($staffId, $startDate, $endDate);
+        } else {
+            $performance['performance_trend'] = [];
+            $performance['comparison'] = [];
+        }
 
         return $performance;
     }
 
     /**
-     * Get staff information
+     * Staff information from the Owner record.
      */
-    private function getStaffInfo(Staff $staff): array
+    private function getStaffInfo(Owner $staff): array
     {
         return [
             'id' => $staff->id,
-            'name' => $staff->name,
+            'name' => $staff->fullname ?? trim(($staff->firstname ?? '') . ' ' . ($staff->lastname ?? '')),
             'email' => $staff->email,
-            'phone' => $staff->phone,
+            'phone' => $staff->mobile,
             'role' => $staff->role->name ?? 'N/A',
-            'department' => $staff->department->name ?? 'N/A',
-            'position' => $staff->position->name ?? 'N/A',
-            'hire_date' => $staff->created_at->format('Y-m-d'),
-            'employment_duration' => $staff->created_at->diffForHumans(),
+            'department' => $staff->hrmDepartment->department_name ?? 'N/A',
+            'position' => $staff->hrmPosition->position_name ?? 'N/A',
+            'hire_date' => $staff->created_at ? $staff->created_at->format('Y-m-d') : null,
+            'employment_duration' => $staff->created_at ? $staff->created_at->diffForHumans() : null,
             'status' => $staff->status,
         ];
     }
 
     /**
-     * Get task performance metrics
+     * Task metrics from housekeeping_tasks (assigned_staff_id).
+     * The table has no due_date / completed_at / quality columns, so
+     * overdue, completion times and quality scores report 0.
      */
     private function getTaskMetrics(int $staffId, Carbon $startDate, Carbon $endDate): array
     {
-        $tasks = HousekeepingTask::where('assigned_to', $staffId)
+        $tasks = HousekeepingTask::where('assigned_staff_id', $staffId)
             ->whereBetween('created_at', [$startDate, $endDate])
             ->get();
 
@@ -77,168 +468,86 @@ class StaffPerformanceService
         $completedTasks = $tasks->where('status', 'completed')->count();
         $inProgressTasks = $tasks->where('status', 'in_progress')->count();
         $pendingTasks = $tasks->where('status', 'pending')->count();
-        $overdueTasks = $tasks->where('status', '!=', 'completed')
-            ->where('due_date', '<', now())
-            ->count();
-
-        // Calculate completion times
-        $completedTaskTimes = $tasks->where('status', 'completed')
-            ->whereNotNull('completed_at')
-            ->whereNotNull('created_at')
-            ->map(function ($task) {
-                return $task->created_at->diffInMinutes($task->completed_at);
-            });
-
-        $avgCompletionTime = $completedTaskTimes->isNotEmpty() ? $completedTaskTimes->avg() : 0;
-        $minCompletionTime = $completedTaskTimes->isNotEmpty() ? $completedTaskTimes->min() : 0;
-        $maxCompletionTime = $completedTaskTimes->isNotEmpty() ? $completedTaskTimes->max() : 0;
-
-        // Quality metrics
-        $qualityChecks = $tasks->where('status', 'completed')
-            ->whereNotNull('quality_check_score');
-
-        $avgQualityScore = $qualityChecks->isNotEmpty() ? $qualityChecks->avg('quality_check_score') : 0;
-        $qualityPassRate = $qualityChecks->isNotEmpty() 
-            ? ($qualityChecks->where('quality_check_score', '>=', 8)->count() / $qualityChecks->count()) * 100 
-            : 0;
+        $completionRate = $totalTasks > 0 ? ($completedTasks / $totalTasks) * 100 : 0;
 
         return [
             'total_tasks' => $totalTasks,
             'completed' => $completedTasks,
             'in_progress' => $inProgressTasks,
             'pending' => $pendingTasks,
-            'overdue' => $overdueTasks,
-            'completion_rate' => $totalTasks > 0 ? ($completedTasks / $totalTasks) * 100 : 0,
-            'avg_completion_time' => round($avgCompletionTime, 2),
-            'min_completion_time' => $minCompletionTime,
-            'max_completion_time' => $maxCompletionTime,
-            'avg_quality_score' => round($avgQualityScore, 2),
-            'quality_pass_rate' => round($qualityPassRate, 2),
-            'efficiency_score' => $this->calculateEfficiencyScore($completedTasks, $totalTasks, $avgCompletionTime),
+            'overdue' => 0,
+            'completion_rate' => round($completionRate, 2),
+            'avg_completion_time' => 0,
+            'min_completion_time' => 0,
+            'max_completion_time' => 0,
+            'avg_quality_score' => 0,
+            'quality_pass_rate' => 0,
+            'efficiency_score' => round($this->calculateEfficiencyScore($completedTasks, $totalTasks, 0), 2),
         ];
     }
 
     /**
-     * Get maintenance performance metrics
+     * Maintenance tickets carry no assignee column, so per-staff
+     * maintenance metrics are always zero. Kept for shape parity.
      */
     private function getMaintenanceMetrics(int $staffId, Carbon $startDate, Carbon $endDate): array
     {
-        $maintenanceTickets = MaintenanceTicket::where('assigned_to', $staffId)
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->get();
-
-        $totalTickets = $maintenanceTickets->count();
-        $resolvedTickets = $maintenanceTickets->where('status', 'resolved')->count();
-        $inProgressTickets = $maintenanceTickets->where('status', 'in_progress')->count();
-        $openTickets = $maintenanceTickets->where('status', 'open')->count();
-
-        // Calculate resolution times
-        $resolvedTicketTimes = $maintenanceTickets->where('status', 'resolved')
-            ->whereNotNull('resolved_at')
-            ->whereNotNull('created_at')
-            ->map(function ($ticket) {
-                return $ticket->created_at->diffInHours($ticket->resolved_at);
-            });
-
-        $avgResolutionTime = $resolvedTicketTimes->isNotEmpty() ? $resolvedTicketTimes->avg() : 0;
-
-        // Priority distribution
-        $priorityDistribution = [
-            'high' => $maintenanceTickets->where('priority', 'high')->count(),
-            'medium' => $maintenanceTickets->where('priority', 'medium')->count(),
-            'low' => $maintenanceTickets->where('priority', 'low')->count(),
-        ];
-
         return [
-            'total_tickets' => $totalTickets,
-            'resolved' => $resolvedTickets,
-            'in_progress' => $inProgressTickets,
-            'open' => $openTickets,
-            'resolution_rate' => $totalTickets > 0 ? ($resolvedTickets / $totalTickets) * 100 : 0,
-            'avg_resolution_time' => round($avgResolutionTime, 2),
-            'priority_distribution' => $priorityDistribution,
-            'maintenance_score' => $this->calculateMaintenanceScore($resolvedTickets, $totalTickets, $avgResolutionTime),
+            'total_tickets' => 0,
+            'resolved' => 0,
+            'in_progress' => 0,
+            'open' => 0,
+            'resolution_rate' => 0,
+            'avg_resolution_time' => 0,
+            'priority_distribution' => ['high' => 0, 'medium' => 0, 'low' => 0],
+            'maintenance_score' => 0,
         ];
     }
 
     /**
-     * Get guest interaction metrics
+     * No staff-linked ratings/interactions table exists in this database
+     * (reviews are hotel-level and empty), so guest metrics are zero.
+     * Kept for shape parity.
      */
     private function getGuestInteractionMetrics(int $staffId, Carbon $startDate, Carbon $endDate): array
     {
-        // Guest ratings for staff
-        $ratings = StaffRating::where('staff_id', $staffId)
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->get();
-
-        $totalRatings = $ratings->count();
-        $avgRating = $ratings->isNotEmpty() ? $ratings->avg('rating') : 0;
-
-        // Rating distribution
-        $ratingDistribution = [
-            5 => $ratings->where('rating', 5)->count(),
-            4 => $ratings->where('rating', 4)->count(),
-            3 => $ratings->where('rating', 3)->count(),
-            2 => $ratings->where('rating', 2)->count(),
-            1 => $ratings->where('rating', 1)->count(),
-        ];
-
-        // Guest complaints/resolutions
-        $guestInteractions = \App\Models\GuestInteraction::where('staff_id', $staffId)
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->get();
-
-        $totalInteractions = $guestInteractions->count();
-        $positiveInteractions = $guestInteractions->where('interaction_type', 'positive')->count();
-        $neutralInteractions = $guestInteractions->where('interaction_type', 'neutral')->count();
-        $negativeInteractions = $guestInteractions->where('interaction_type', 'negative')->count();
-        $resolvedComplaints = $guestInteractions->where('interaction_type', 'complaint')
-            ->where('status', 'resolved')
-            ->count();
-
-        // Guest feedback sentiment
-        $feedback = $guestInteractions->whereNotNull('feedback')
-            ->pluck('feedback')
-            ->toArray();
-
         return [
-            'total_ratings' => $totalRatings,
-            'average_rating' => round($avgRating, 2),
-            'rating_distribution' => $ratingDistribution,
-            'total_interactions' => $totalInteractions,
-            'positive_interactions' => $positiveInteractions,
-            'neutral_interactions' => $neutralInteractions,
-            'negative_interactions' => $negativeInteractions,
-            'resolved_complaints' => $resolvedComplaints,
-            'satisfaction_score' => $totalInteractions > 0 ? ($positiveInteractions / $totalInteractions) * 100 : 0,
-            'complaint_resolution_rate' => $negativeInteractions > 0 ? ($resolvedComplaints / $negativeInteractions) * 100 : 0,
-            'guest_feedback' => array_slice($feedback, 0, 10), // Limit to 10 feedback items
-            'interaction_score' => $this->calculateInteractionScore($avgRating, $positiveInteractions, $totalInteractions),
+            'total_ratings' => 0,
+            'average_rating' => 0,
+            'rating_distribution' => [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0],
+            'total_interactions' => 0,
+            'positive_interactions' => 0,
+            'neutral_interactions' => 0,
+            'negative_interactions' => 0,
+            'resolved_complaints' => 0,
+            'satisfaction_score' => 0,
+            'complaint_resolution_rate' => 0,
+            'guest_feedback' => [],
+            'interaction_score' => 0,
         ];
     }
 
     /**
-     * Get attendance metrics
+     * Attendance from hrm_attendances (staff_id, date, clock_in/out,
+     * status). No overtime column exists, so overtime reports 0.
      */
     private function getAttendanceMetrics(int $staffId, Carbon $startDate, Carbon $endDate): array
     {
-        $attendanceRecords = \App\Models\StaffAttendance::where('staff_id', $staffId)
-            ->whereBetween('date', [$startDate, $endDate])
+        $records = HrmAttendance::where('staff_id', $staffId)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
             ->get();
 
         $totalDays = $startDate->diffInDays($endDate) + 1;
-        $presentDays = $attendanceRecords->where('status', 'present')->count();
-        $absentDays = $attendanceRecords->where('status', 'absent')->count();
-        $lateDays = $attendanceRecords->where('status', 'late')->count();
-        $leaveDays = $attendanceRecords->where('status', 'leave')->count();
+        $presentDays = $records->where('status', 'present')->count();
+        $absentDays = $records->where('status', 'absent')->count();
+        $lateDays = $records->where('status', 'late')->count();
+        $leaveDays = $records->where('status', 'leave')->count();
 
-        // Punctuality
-        $onTimeRecords = $attendanceRecords->where('check_in_time', '<=', '09:15:00')->count();
-        $lateRecords = $attendanceRecords->where('check_in_time', '>', '09:15:00')->count();
+        $onTimeRecords = $records->filter(function ($record) {
+            return $record->clock_in && Carbon::parse($record->clock_in)->format('H:i:s') <= '09:15:00';
+        })->count();
 
-        // Overtime
-        $overtimeHours = $attendanceRecords->sum('overtime_hours');
-        $avgOvertime = $presentDays > 0 ? $overtimeHours / $presentDays : 0;
+        $attendanceRate = $totalDays > 0 ? ($presentDays / $totalDays) * 100 : 0;
 
         return [
             'total_days' => $totalDays,
@@ -246,135 +555,228 @@ class StaffPerformanceService
             'absent_days' => $absentDays,
             'late_days' => $lateDays,
             'leave_days' => $leaveDays,
-            'attendance_rate' => $totalDays > 0 ? ($presentDays / $totalDays) * 100 : 0,
-            'punctuality_rate' => $presentDays > 0 ? ($onTimeRecords / $presentDays) * 100 : 0,
-            'total_overtime_hours' => round($overtimeHours, 2),
-            'average_overtime_per_day' => round($avgOvertime, 2),
-            'attendance_score' => $this->calculateAttendanceScore($presentDays, $totalDays, $lateDays, $presentDays),
+            'attendance_rate' => round($attendanceRate, 2),
+            'rate' => round($attendanceRate, 2),
+            'punctuality_rate' => $presentDays > 0 ? round(($onTimeRecords / $presentDays) * 100, 2) : 0,
+            'total_overtime_hours' => 0,
+            'average_overtime_per_day' => 0,
+            'attendance_score' => round($this->calculateAttendanceScore($presentDays, $totalDays, $lateDays, $presentDays), 2),
         ];
     }
 
     /**
-     * Get skill metrics
+     * No skill/training/certification tables exist, so skill metrics are
+     * empty. Kept for shape parity.
      */
     private function getSkillMetrics(int $staffId): array
     {
-        $staffSkills = \App\Models\StaffSkill::where('staff_id', $staffId)
-            ->with('skill')
-            ->get();
-
-        $skills = $staffSkills->map(function ($staffSkill) {
-            return [
-                'skill' => $staffSkill->skill->name ?? 'Unknown',
-                'level' => $staffSkill->level,
-                'certified' => (bool) $staffSkill->certified,
-                'last_assessed' => $staffSkill->last_assessed ? $staffSkill->last_assessed->format('Y-m-d') : null,
-            ];
-        })->toArray();
-
-        // Training completion
-        $trainings = \App\Models\StaffTraining::where('staff_id', $staffId)->get();
-        $completedTrainings = $trainings->where('status', 'completed')->count();
-        $totalTrainings = $trainings->count();
-
-        // Certifications
-        $certifications = \App\Models\StaffCertification::where('staff_id', $staffId)->get();
-        $activeCertifications = $certifications->where('status', 'active')->count();
-        $expiredCertifications = $certifications->where('status', 'expired')->count();
-
         return [
-            'skills' => $skills,
-            'total_skills' => count($skills),
-            'average_skill_level' => $staffSkills->isNotEmpty() ? $staffSkills->avg('level') : 0,
-            'training_completion_rate' => $totalTrainings > 0 ? ($completedTrainings / $totalTrainings) * 100 : 0,
-            'active_certifications' => $activeCertifications,
-            'expired_certifications' => $expiredCertifications,
-            'skill_score' => $this->calculateSkillScore($staffSkills, $completedTrainings, $totalTrainings, $activeCertifications),
+            'skills' => [],
+            'total_skills' => 0,
+            'average_skill_level' => 0,
+            'training_completion_rate' => 0,
+            'active_certifications' => 0,
+            'expired_certifications' => 0,
+            'skill_score' => 0,
         ];
     }
 
     /**
-     * Get performance trend over time
+     * Weekly trend series for one staff member over the range.
      */
-    private function getPerformanceTrend(int $staffId, string $period): array
+    private function buildStaffTrend(int $staffId, Carbon $startDate, Carbon $endDate): array
     {
         $trend = [];
-        $interval = $this->getTrendInterval($period);
-        
-        for ($i = 3; $i >= 0; $i--) {
-            $startDate = now()->sub($interval * ($i + 1));
-            $endDate = now()->sub($interval * $i);
-            
-            $periodPerformance = $this->calculatePeriodPerformance($staffId, $startDate, $endDate);
+        foreach ($this->weekBuckets($startDate, $endDate) as $bucket) {
+            $period = $this->calculatePeriodPerformance($staffId, $bucket['start'], $bucket['end']);
             $trend[] = [
-                'period' => $this->formatTrendPeriod($startDate, $endDate, $period),
-                'score' => $periodPerformance['overall_score'],
-                'tasks_completed' => $periodPerformance['tasks_completed'],
-                'avg_rating' => $periodPerformance['avg_rating'],
-                'attendance_rate' => $periodPerformance['attendance_rate'],
+                'period' => $bucket['start']->format('M d') . ' - ' . $bucket['end']->format('M d'),
+                'score' => $period['overall_score'],
+                'tasks_completed' => $period['tasks_completed'],
+                'avg_rating' => $period['avg_rating'],
+                'attendance_rate' => $period['attendance_rate'],
             ];
         }
-        
+
         return $trend;
     }
 
     /**
-     * Get department comparison
+     * This staff member's position among department peers.
      */
-    private function getDepartmentComparison(int $staffId, Carbon $startDate, Carbon $endDate): array
+    private function getDepartmentComparisonForStaff(int $staffId, Carbon $startDate, Carbon $endDate): array
     {
-        $staff = Staff::find($staffId);
-        if (!$staff || !$staff->department_id) {
+        $staff = Owner::find($staffId);
+        if (!$staff || !$staff->hrm_department_id) {
             return [];
         }
 
-        $departmentStaff = Staff::where('department_id', $staff->department_id)
+        $peers = Owner::query()
+            ->where('parent_id', '!=', 0)
+            ->where('hrm_department_id', $staff->hrm_department_id)
             ->where('id', '!=', $staffId)
             ->get();
 
-        $departmentMetrics = [];
-        foreach ($departmentStaff as $deptStaff) {
-            $deptPerformance = $this->calculatePeriodPerformance($deptStaff->id, $startDate, $endDate);
-            $departmentMetrics[] = [
-                'staff_id' => $deptStaff->id,
-                'name' => $deptStaff->name,
-                'score' => $deptPerformance['overall_score'],
-                'tasks_completed' => $deptPerformance['tasks_completed'],
-                'avg_rating' => $deptPerformance['avg_rating'],
+        $metrics = [];
+        foreach ($peers as $peer) {
+            $period = $this->calculatePeriodPerformance($peer->id, $startDate, $endDate);
+            $metrics[] = [
+                'staff_id' => $peer->id,
+                'name' => $peer->fullname ?? trim(($peer->firstname ?? '') . ' ' . ($peer->lastname ?? '')),
+                'score' => $period['overall_score'],
+                'tasks_completed' => $period['tasks_completed'],
+                'avg_rating' => $period['avg_rating'],
             ];
         }
 
-        // Sort by score
-        usort($departmentMetrics, function ($a, $b) {
+        usort($metrics, function ($a, $b) {
             return $b['score'] <=> $a['score'];
         });
 
-        // Find staff position in department
-        $staffPerformance = $this->calculatePeriodPerformance($staffId, $startDate, $endDate);
-        $staffPosition = 0;
-        foreach ($departmentMetrics as $index => $metric) {
-            if ($metric['score'] <= $staffPerformance['overall_score']) {
-                $staffPosition = $index + 1;
+        $own = $this->calculatePeriodPerformance($staffId, $startDate, $endDate);
+        $position = count($metrics) + 1;
+        foreach ($metrics as $index => $metric) {
+            if ($metric['score'] <= $own['overall_score']) {
+                $position = $index + 1;
                 break;
             }
         }
-        if ($staffPosition === 0) {
-            $staffPosition = count($departmentMetrics) + 1;
-        }
 
         return [
-            'department_size' => count($departmentMetrics) + 1,
-            'staff_position' => $staffPosition,
-            'department_average' => count($departmentMetrics) > 0 
-                ? array_sum(array_column($departmentMetrics, 'score')) / count($departmentMetrics) 
+            'department_size' => count($metrics) + 1,
+            'staff_position' => $position,
+            'department_average' => count($metrics) > 0
+                ? round(array_sum(array_column($metrics, 'score')) / count($metrics), 2)
                 : 0,
-            'top_performers' => array_slice($departmentMetrics, 0, 3),
-            'comparison_data' => $departmentMetrics,
+            'top_performers' => array_slice($metrics, 0, 3),
+            'comparison_data' => $metrics,
         ];
     }
 
     /**
-     * Calculate overall performance score
+     * 7-day buckets covering [start, end]; the last bucket is capped.
+     */
+    private function weekBuckets(Carbon $startDate, Carbon $endDate): array
+    {
+        $buckets = [];
+        $cursor = $startDate->copy()->startOfDay();
+        $end = $endDate->copy()->endOfDay();
+
+        while ($cursor <= $end) {
+            $bucketEnd = $cursor->copy()->addDays(6)->endOfDay();
+            if ($bucketEnd > $end) {
+                $bucketEnd = $end->copy();
+            }
+            $buckets[] = ['start' => $cursor->copy(), 'end' => $bucketEnd];
+            $cursor = $bucketEnd->copy()->addDay()->startOfDay();
+        }
+
+        return $buckets;
+    }
+
+    /**
+     * One weekly aggregate across staff in scope: overall_score,
+     * task_efficiency, guest_satisfaction, attendance_rate. Overall uses
+     * the same blend as calculatePeriodPerformance (task 0.4, rating 0.4,
+     * attendance 0.2); guest ratings do not exist, so that term is 0.
+     */
+    private function weeklyAggregate(Carbon $startDate, Carbon $endDate, ?int $departmentId = null): array
+    {
+        $staffIds = $this->staffIds($departmentId);
+
+        $tasks = HousekeepingTask::query()
+            ->whereIn('assigned_staff_id', $staffIds)
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN status = "completed" THEN 1 ELSE 0 END) as completed')
+            ->first();
+
+        $totalTasks = (int) ($tasks->total ?? 0);
+        $completedTasks = (int) ($tasks->completed ?? 0);
+        $completionRate = $totalTasks > 0 ? ($completedTasks / $totalTasks) * 100 : 0;
+
+        $days = $startDate->diffInDays($endDate) + 1;
+        $present = HrmAttendance::query()
+            ->whereIn('staff_id', $staffIds)
+            ->where('status', 'present')
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->count();
+        $possibleDays = count($staffIds) * $days;
+        $attendanceRate = $possibleDays > 0 ? ($present / $possibleDays) * 100 : 0;
+
+        return [
+            'date' => $startDate->format('Y-m-d'),
+            'overall_score' => round($completionRate * 0.4 + $attendanceRate * 0.2, 2),
+            'task_efficiency' => round($completionRate, 2),
+            'guest_satisfaction' => 0,
+            'attendance_rate' => round($attendanceRate, 2),
+        ];
+    }
+
+    /**
+     * Average attendance rate across staff in scope (for range-based
+     * recommendations).
+     */
+    private function averageAttendanceRate(Carbon $startDate, Carbon $endDate): float
+    {
+        $staffIds = $this->staffIds();
+        if (empty($staffIds)) {
+            return 0;
+        }
+        $days = $startDate->diffInDays($endDate) + 1;
+        $present = HrmAttendance::query()
+            ->whereIn('staff_id', $staffIds)
+            ->where('status', 'present')
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->count();
+        $possible = count($staffIds) * $days;
+
+        return $possible > 0 ? round(($present / $possible) * 100, 2) : 0;
+    }
+
+    /**
+     * Threshold recommendations for one performance array.
+     */
+    private function recommendationsFor(array $performance): array
+    {
+        $recommendations = [];
+
+        if (($performance['task_metrics']['efficiency_score'] ?? 100) < 70) {
+            $recommendations[] = [
+                'area' => 'Task Efficiency',
+                'recommendation' => 'Focus on improving task completion time. Consider time management training.',
+                'priority' => 'medium',
+            ];
+        }
+
+        if (($performance['guest_interaction_metrics']['satisfaction_score'] ?? 100) < 80) {
+            $recommendations[] = [
+                'area' => 'Guest Interaction',
+                'recommendation' => 'Improve guest communication skills. Consider customer service training.',
+                'priority' => 'high',
+            ];
+        }
+
+        if (($performance['attendance_metrics']['attendance_rate'] ?? 100) < 90) {
+            $recommendations[] = [
+                'area' => 'Attendance',
+                'recommendation' => 'Improve attendance consistency. Discuss any scheduling issues.',
+                'priority' => 'high',
+            ];
+        }
+
+        if (($performance['skill_metrics']['average_skill_level'] ?? 5) < 3) {
+            $recommendations[] = [
+                'area' => 'Skill Development',
+                'recommendation' => 'Participate in skill development workshops and training programs.',
+                'priority' => 'medium',
+            ];
+        }
+
+        return $recommendations;
+    }
+
+    /**
+     * Calculate overall performance score (same weights as before).
      */
     private function calculateOverallScore(array $performance): float
     {
@@ -396,7 +798,9 @@ class StaffPerformanceService
     }
 
     /**
-     * Calculate efficiency score
+     * Efficiency is the completion rate. The table carries no completion
+     * times, so a time adjustment cannot be computed; when timing data
+     * exists it is blended in as before.
      */
     private function calculateEfficiencyScore(int $completed, int $total, float $avgTime): float
     {
@@ -405,15 +809,18 @@ class StaffPerformanceService
         }
 
         $completionRate = ($completed / $total) * 100;
-        
-        // Normalize time (lower is better)
-        $timeScore = $avgTime > 0 ? max(0, 100 - ($avgTime / 10)) : 100; // 10 minutes as baseline
-        
-        return ($completionRate * 0.6) + ($timeScore * 0.4);
+
+        if ($avgTime <= 0) {
+            return round($completionRate, 2);
+        }
+
+        $timeScore = max(0, 100 - ($avgTime / 10));
+
+        return round(($completionRate * 0.6) + ($timeScore * 0.4), 2);
     }
 
     /**
-     * Calculate maintenance score
+     * Maintenance score (no assignee data exists, so always 0 in practice).
      */
     private function calculateMaintenanceScore(int $resolved, int $total, float $avgTime): float
     {
@@ -422,86 +829,80 @@ class StaffPerformanceService
         }
 
         $resolutionRate = ($resolved / $total) * 100;
-        
-        // Normalize time (lower is better)
-        $timeScore = $avgTime > 0 ? max(0, 100 - ($avgTime / 2)) : 100; // 2 hours as baseline
-        
-        return ($resolutionRate * 0.7) + ($timeScore * 0.3);
+        $timeScore = $avgTime > 0 ? max(0, 100 - ($avgTime / 2)) : 100;
+
+        return round(($resolutionRate * 0.7) + ($timeScore * 0.3), 2);
     }
 
     /**
-     * Calculate interaction score
+     * Interaction score.
      */
     private function calculateInteractionScore(float $avgRating, int $positiveInteractions, int $totalInteractions): float
     {
-        $ratingScore = $avgRating * 20; // Convert 5-star to percentage
-        
-        $interactionScore = $totalInteractions > 0 
-            ? ($positiveInteractions / $totalInteractions) * 100 
+        $ratingScore = $avgRating * 20;
+
+        $interactionScore = $totalInteractions > 0
+            ? ($positiveInteractions / $totalInteractions) * 100
             : 0;
-        
-        return ($ratingScore * 0.6) + ($interactionScore * 0.4);
+
+        return round(($ratingScore * 0.6) + ($interactionScore * 0.4), 2);
     }
 
     /**
-     * Calculate attendance score
+     * Attendance score.
      */
     private function calculateAttendanceScore(int $present, int $total, int $late, int $presentDays): float
     {
         $attendanceRate = $total > 0 ? ($present / $total) * 100 : 0;
-        
-        $punctualityRate = $presentDays > 0 
-            ? (($presentDays - $late) / $presentDays) * 100 
+
+        $punctualityRate = $presentDays > 0
+            ? (($presentDays - $late) / $presentDays) * 100
             : 100;
-        
-        return ($attendanceRate * 0.7) + ($punctualityRate * 0.3);
+
+        return round(($attendanceRate * 0.7) + ($punctualityRate * 0.3), 2);
     }
 
     /**
-     * Calculate skill score
+     * Skill score.
      */
     private function calculateSkillScore($staffSkills, int $completedTrainings, int $totalTrainings, int $activeCerts): float
     {
         $avgSkillLevel = $staffSkills->isNotEmpty() ? $staffSkills->avg('level') : 0;
-        $skillScore = $avgSkillLevel * 20; // Convert 5-level to percentage
-        
-        $trainingScore = $totalTrainings > 0 
-            ? ($completedTrainings / $totalTrainings) * 100 
+        $skillScore = $avgSkillLevel * 20;
+
+        $trainingScore = $totalTrainings > 0
+            ? ($completedTrainings / $totalTrainings) * 100
             : 0;
-        
-        $certScore = min(100, $activeCerts * 20); // 5 certs = 100%
-        
-        return ($skillScore * 0.5) + ($trainingScore * 0.3) + ($certScore * 0.2);
+
+        $certScore = min(100, $activeCerts * 20);
+
+        return round(($skillScore * 0.5) + ($trainingScore * 0.3) + ($certScore * 0.2), 2);
     }
 
     /**
-     * Calculate period performance
+     * Simplified per-period performance for trends.
      */
     private function calculatePeriodPerformance(int $staffId, Carbon $startDate, Carbon $endDate): array
     {
-        // Simplified calculation for trend
-        $tasks = HousekeepingTask::where('assigned_to', $staffId)
+        $tasks = HousekeepingTask::where('assigned_staff_id', $staffId)
             ->whereBetween('created_at', [$startDate, $endDate])
             ->get();
 
         $completedTasks = $tasks->where('status', 'completed')->count();
         $totalTasks = $tasks->count();
 
-        $ratings = StaffRating::where('staff_id', $staffId)
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->get();
-        $avgRating = $ratings->isNotEmpty() ? $ratings->avg('rating') : 0;
-
-        $attendance = \App\Models\StaffAttendance::where('staff_id', $staffId)
-            ->whereBetween('date', [$startDate, $endDate])
+        $attendance = HrmAttendance::where('staff_id', $staffId)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
             ->get();
         $presentDays = $attendance->where('status', 'present')->count();
         $totalDays = $startDate->diffInDays($endDate) + 1;
         $attendanceRate = $totalDays > 0 ? ($presentDays / $totalDays) * 100 : 0;
 
-        // Calculate a simple overall score
+        // No staff-linked ratings exist, so the rating term is 0.
+        $avgRating = 0;
+
         $taskScore = $totalTasks > 0 ? ($completedTasks / $totalTasks) * 100 : 0;
-        $ratingScore = $avgRating * 20; // Convert to percentage
+        $ratingScore = $avgRating * 20;
         $attendanceScore = $attendanceRate;
 
         $overallScore = ($taskScore * 0.4) + ($ratingScore * 0.4) + ($attendanceScore * 0.2);
@@ -516,203 +917,66 @@ class StaffPerformanceService
     }
 
     /**
-     * Get date range based on period
-     */
-    private function getDateRange(string $period): array
-    {
-        $endDate = now();
-        
-        switch ($period) {
-            case 'week':
-                $startDate = now()->subWeek();
-                break;
-            case 'month':
-                $startDate = now()->subMonth();
-                break;
-            case 'quarter':
-                $startDate = now()->subMonths(3);
-                break;
-            case 'year':
-                $startDate = now()->subYear();
-                break;
-            default:
-                $startDate = now()->subMonth();
-                break;
-        }
-        
-        return [
-            'start' => $startDate,
-            'end' => $endDate,
-        ];
-    }
-
-    /**
-     * Get trend interval based on period
-     */
-    private function getTrendInterval(string $period): \DateInterval
-    {
-        switch ($period) {
-            case 'week':
-                return new \DateInterval('P1W');
-            case 'month':
-                return new \DateInterval('P1M');
-            case 'quarter':
-                return new \DateInterval('P3M');
-            case 'year':
-                return new \DateInterval('P1Y');
-            default:
-                return new \DateInterval('P1M');
-        }
-    }
-
-    /**
-     * Format trend period label
-     */
-    private function formatTrendPeriod(Carbon $startDate, Carbon $endDate, string $period): string
-    {
-        switch ($period) {
-            case 'week':
-                return $startDate->format('M d') . ' - ' . $endDate->format('M d');
-            case 'month':
-                return $startDate->format('M Y');
-            case 'quarter':
-                $quarter = ceil($startDate->month / 3);
-                return 'Q' . $quarter . ' ' . $startDate->format('Y');
-            case 'year':
-                return $startDate->format('Y');
-            default:
-                return $startDate->format('M d') . ' - ' . $endDate->format('M d');
-        }
-    }
-
-    /**
-     * Get staff performance report
-     */
-    public function getPerformanceReport(int $staffId, string $period = 'month'): array
-    {
-        $performance = $this->getStaffPerformance($staffId, $period);
-        
-        // Add recommendations
-        $performance['recommendations'] = $this->generateRecommendations($performance);
-        
-        // Add strengths and weaknesses
-        $performance['strengths'] = $this->identifyStrengths($performance);
-        $performance['improvement_areas'] = $this->identifyImprovementAreas($performance);
-        
-        // Add action plan
-        $performance['action_plan'] = $this->generateActionPlan($performance);
-        
-        return $performance;
-    }
-
-    /**
-     * Generate performance recommendations
-     */
-    private function generateRecommendations(array $performance): array
-    {
-        $recommendations = [];
-        
-        // Task efficiency recommendations
-        if ($performance['task_metrics']['efficiency_score'] < 70) {
-            $recommendations[] = [
-                'area' => 'Task Efficiency',
-                'recommendation' => 'Focus on improving task completion time. Consider time management training.',
-                'priority' => 'medium',
-            ];
-        }
-        
-        // Guest interaction recommendations
-        if ($performance['guest_interaction_metrics']['satisfaction_score'] < 80) {
-            $recommendations[] = [
-                'area' => 'Guest Interaction',
-                'recommendation' => 'Improve guest communication skills. Consider customer service training.',
-                'priority' => 'high',
-            ];
-        }
-        
-        // Attendance recommendations
-        if ($performance['attendance_metrics']['attendance_rate'] < 90) {
-            $recommendations[] = [
-                'area' => 'Attendance',
-                'recommendation' => 'Improve attendance consistency. Discuss any scheduling issues.',
-                'priority' => 'high',
-            ];
-        }
-        
-        // Skill development recommendations
-        if ($performance['skill_metrics']['average_skill_level'] < 3) {
-            $recommendations[] = [
-                'area' => 'Skill Development',
-                'recommendation' => 'Participate in skill development workshops and training programs.',
-                'priority' => 'medium',
-            ];
-        }
-        
-        return $recommendations;
-    }
-
-    /**
-     * Identify strengths
+     * Identify strengths.
      */
     private function identifyStrengths(array $performance): array
     {
         $strengths = [];
-        
-        if ($performance['task_metrics']['completion_rate'] > 90) {
+
+        if (($performance['task_metrics']['completion_rate'] ?? 0) > 90) {
             $strengths[] = 'High task completion rate';
         }
-        
-        if ($performance['guest_interaction_metrics']['average_rating'] > 4) {
+
+        if (($performance['guest_interaction_metrics']['average_rating'] ?? 0) > 4) {
             $strengths[] = 'Excellent guest ratings';
         }
-        
-        if ($performance['attendance_metrics']['attendance_rate'] > 95) {
+
+        if (($performance['attendance_metrics']['attendance_rate'] ?? 0) > 95) {
             $strengths[] = 'Strong attendance record';
         }
-        
-        if ($performance['skill_metrics']['training_completion_rate'] > 80) {
+
+        if (($performance['skill_metrics']['training_completion_rate'] ?? 0) > 80) {
             $strengths[] = 'Commitment to training and development';
         }
-        
+
         return $strengths;
     }
 
     /**
-     * Identify improvement areas
+     * Identify improvement areas.
      */
     private function identifyImprovementAreas(array $performance): array
     {
         $areas = [];
-        
-        if ($performance['task_metrics']['avg_completion_time'] > 60) {
+
+        if (($performance['task_metrics']['avg_completion_time'] ?? 0) > 60) {
             $areas[] = 'Task completion time needs improvement';
         }
-        
-        if ($performance['guest_interaction_metrics']['negative_interactions'] > 5) {
+
+        if (($performance['guest_interaction_metrics']['negative_interactions'] ?? 0) > 5) {
             $areas[] = 'Reduce negative guest interactions';
         }
-        
-        if ($performance['attendance_metrics']['late_days'] > 3) {
+
+        if (($performance['attendance_metrics']['late_days'] ?? 0) > 3) {
             $areas[] = 'Improve punctuality';
         }
-        
-        if ($performance['skill_metrics']['expired_certifications'] > 0) {
+
+        if (($performance['skill_metrics']['expired_certifications'] ?? 0) > 0) {
             $areas[] = 'Renew expired certifications';
         }
-        
+
         return $areas;
     }
 
     /**
-     * Generate action plan
+     * Generate action plan.
      */
     private function generateActionPlan(array $performance): array
     {
         $actionPlan = [];
-        
-        // Add actions based on improvement areas
+
         $improvementAreas = $this->identifyImprovementAreas($performance);
-        
+
         foreach ($improvementAreas as $area) {
             $actionPlan[] = [
                 'action' => $this->getActionForArea($area),
@@ -721,9 +985,8 @@ class StaffPerformanceService
                 'status' => 'pending',
             ];
         }
-        
-        // Add development actions
-        if ($performance['skill_metrics']['average_skill_level'] < 4) {
+
+        if (($performance['skill_metrics']['average_skill_level'] ?? 5) < 4) {
             $actionPlan[] = [
                 'action' => 'Complete advanced skill training',
                 'timeline' => '60 days',
@@ -731,12 +994,12 @@ class StaffPerformanceService
                 'status' => 'pending',
             ];
         }
-        
+
         return $actionPlan;
     }
 
     /**
-     * Get specific action for improvement area
+     * Get specific action for improvement area.
      */
     private function getActionForArea(string $area): string
     {
@@ -746,71 +1009,23 @@ class StaffPerformanceService
             'Improve punctuality' => 'Set earlier arrival time and use reminder system',
             'Renew expired certifications' => 'Schedule certification renewal exams and complete required training',
         ];
-        
+
         return $actions[$area] ?? 'Develop improvement plan with supervisor';
     }
 
     /**
-     * Get department performance summary
-     */
-    public function getDepartmentPerformance(int $departmentId, string $period = 'month'): array
-    {
-        $staffMembers = Staff::where('department_id', $departmentId)->get();
-        
-        $departmentMetrics = [
-            'total_staff' => $staffMembers->count(),
-            'performance_scores' => [],
-            'average_scores' => [],
-            'top_performers' => [],
-            'needs_improvement' => [],
-        ];
-        
-        foreach ($staffMembers as $staff) {
-            $performance = $this->getStaffPerformance($staff->id, $period);
-            
-            $departmentMetrics['performance_scores'][] = [
-                'staff_id' => $staff->id,
-                'name' => $staff->name,
-                'score' => $performance['overall_score'],
-                'role' => $staff->role->name ?? 'N/A',
-            ];
-        }
-        
-        // Calculate averages
-        if (!empty($departmentMetrics['performance_scores'])) {
-            $scores = array_column($departmentMetrics['performance_scores'], 'score');
-            $departmentMetrics['average_scores'] = [
-                'overall' => array_sum($scores) / count($scores),
-                'min' => min($scores),
-                'max' => max($scores),
-                'median' => $this->calculateMedian($scores),
-            ];
-            
-            // Sort for top performers and needs improvement
-            usort($departmentMetrics['performance_scores'], function ($a, $b) {
-                return $b['score'] <=> $a['score'];
-            });
-            
-            $departmentMetrics['top_performers'] = array_slice($departmentMetrics['performance_scores'], 0, 3);
-            $departmentMetrics['needs_improvement'] = array_slice($departmentMetrics['performance_scores'], -3, 3);
-        }
-        
-        return $departmentMetrics;
-    }
-
-    /**
-     * Calculate median of array
+     * Calculate median of array.
      */
     private function calculateMedian(array $numbers): float
     {
         sort($numbers);
         $count = count($numbers);
         $middle = floor($count / 2);
-        
+
         if ($count % 2 == 0) {
             return ($numbers[$middle - 1] + $numbers[$middle]) / 2;
-        } else {
-            return $numbers[$middle];
         }
+
+        return $numbers[$middle];
     }
 }

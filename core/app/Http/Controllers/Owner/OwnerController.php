@@ -86,23 +86,22 @@ class OwnerController extends Controller
 
     public function switchMode(Request $request)
     {
+        $allValidModes = ['hotel', 'restaurant', 'bar', 'banquet', 'resort'];
+
         if ($request->isMethod('get')) {
-            $mode = $request->query('mode');
-            if ($mode) {
+            $mode = strtolower($request->query('mode', ''));
+            if ($mode && in_array($mode, $allValidModes)) {
                 $owner = authOwner();
-                $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-                $mode = strtolower($mode);
-                if (in_array($mode, array_map('strtolower', $modes))) {
-                    session(['active_mode' => $mode, 'app_selected' => true]);
-                    
-                    // If active hotel does not match new mode, unset it
-                    $currentHotelId = session('active_hotel_id');
-                    if ($currentHotelId) {
-                         $hotel = \App\Models\Hotel::find($currentHotelId);
-                         if ($hotel && $hotel->business_type !== $mode) {
-                              session()->forget('active_hotel_id');
-                         }
-                    }
+                session(['active_mode' => $mode, 'app_selected' => true]);
+                
+                // If active hotel does not match new mode, unset it
+                $currentHotelId = session('active_hotel_id');
+                if ($currentHotelId) {
+                     $hotel = \App\Models\Hotel::find($currentHotelId);
+                     if ($hotel && $hotel->business_type !== $mode) {
+                          session()->forget('active_hotel_id');
+                          session()->forget('active_outlet_id');
+                     }
                 }
             }
             return redirect()->route('owner.dashboard', ['app' => 1]);
@@ -113,10 +112,8 @@ class OwnerController extends Controller
         ]);
 
         $owner = authOwner();
-        $modes = is_array($owner->business_modes) ? $owner->business_modes : json_decode($owner->business_modes, true) ?? [];
-        
         $mode = strtolower($request->mode);
-        if (in_array($mode, array_map('strtolower', $modes))) {
+        if (in_array($mode, $allValidModes)) {
             session(['active_mode' => $mode, 'app_selected' => true]);
             
             // If active hotel does not match new mode, unset it
@@ -125,9 +122,10 @@ class OwnerController extends Controller
                  $hotel = \App\Models\Hotel::find($currentHotelId);
                  if ($hotel && $hotel->business_type !== $mode) {
                       session()->forget('active_hotel_id');
+                      session()->forget('active_outlet_id');
                       
                       // Clock out for staff
-                      if ($owner->parent_id > 0) {
+                      if ($owner && $owner->parent_id > 0) {
                           $activeShift = \App\Models\HrmAttendance::where('staff_id', $owner->id)
                                 ->whereDate('date', \Carbon\Carbon::today())
                                 ->whereNull('clock_out')
@@ -142,7 +140,7 @@ class OwnerController extends Controller
                  }
             }
 
-            return response()->json(['status' => 'success', 'message' => 'Workspace switched successfully', 'redirect' => route('owner.dashboard')]);
+            return response()->json(['status' => 'success', 'message' => 'Workspace switched successfully', 'redirect' => route('owner.dashboard', ['app' => 1])]);
         }
 
         return response()->json(['status' => 'error', 'message' => 'Invalid workspace mode']);
@@ -246,14 +244,21 @@ class OwnerController extends Controller
         $activeMode = $request->mode ?? activeBusinessMode();
         $activeHotel = $request->hotel_id ?? session('active_hotel_id') ?? ($hotels->first()->id ?? null);
 
-        // Fetch HR analytics
+        // Fetch HR analytics from real rows (HrmAttendance/HrmLeave/HrmPayroll) — never random.
         $total_staff = \App\Models\Owner::where('parent_id', $owner->id)->count();
+        $today = now()->toDateString();
+        $onLeaveStaff = \App\Models\HrmLeave::where('owner_id', $owner->id)
+            ->where('status', 1)->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)
+            ->distinct()->pluck('staff_id')->all();
 
         $widget = [
             'total_staff' => $total_staff,
-            'present_today' => rand(intval($total_staff * 0.7), $total_staff), // Dummy attendance for now
-            'on_leave' => rand(0, intval($total_staff * 0.1)),
-            'payroll_expense' => $total_staff * rand(1000, 3000)
+            'present_today' => \App\Models\HrmAttendance::where('owner_id', $owner->id)
+                ->whereDate('date', $today)->whereIn('status', ['present', 'late'])
+                ->whereNotIn('staff_id', $onLeaveStaff)->count(),
+            'on_leave' => count($onLeaveStaff),
+            'payroll_expense' => (float) \App\Models\HrmPayroll::where('owner_id', $owner->id)
+                ->where('month', now()->format('Y-m'))->sum('net_salary'),
         ];
 
         return view('owner.staff.hub', compact('pageTitle', 'modes', 'hotels', 'activeMode', 'activeHotel', 'widget'));
@@ -668,10 +673,28 @@ class OwnerController extends Controller
         $ownerId = $owner ? $owner->id : 1;
         $parentId = $owner ? ($owner->parent_id ?: $owner->id) : 1;
 
-        $hotel = \App\Models\Hotel::where('id', $id)
+        // Group 4 (FA-054): the old unscoped `?? Hotel::find($id)` /
+        // `?? BusinessOutlet::find($id)` fallbacks let any owner or staff
+        // member switch into another vendor's hotel or outlet. The lookup
+        // is now strictly vendor-scoped, and a staff member is further
+        // limited to their authorised outlets (staff_outlets pivot).
+        $hotelQuery = \App\Models\Hotel::where('id', $id)
             ->where(function($q) use ($ownerId, $parentId) {
                 $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
-            })->first() ?? \App\Models\Hotel::find($id);
+            });
+        $outletQuery = \App\Models\BusinessOutlet::where('id', $id)
+            ->where(function($q) use ($ownerId, $parentId) {
+                $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
+            });
+
+        if ($owner && $owner->parent_id > 0) {
+            $authorisedOutletIds = $owner->authorisedOutletIds();
+            $authorisedHotelIds = \App\Models\BusinessOutlet::whereIn('id', $authorisedOutletIds)->pluck('hotel_id')->all();
+            $hotelQuery->whereIn('id', $authorisedHotelIds ?: [0]);
+            $outletQuery->whereIn('id', $authorisedOutletIds ?: [0]);
+        }
+
+        $hotel = $hotelQuery->first();
 
         if ($hotel) {
             session()->put('active_hotel_id', $hotel->id);
@@ -684,10 +707,7 @@ class OwnerController extends Controller
             return redirect()->route('owner.dashboard')->withNotify($notify);
         }
 
-        $outlet = \App\Models\BusinessOutlet::where('id', $id)
-            ->where(function($q) use ($ownerId, $parentId) {
-                $q->where('owner_id', $ownerId)->orWhere('owner_id', $parentId);
-            })->first() ?? \App\Models\BusinessOutlet::find($id);
+        $outlet = $outletQuery->first();
 
         if ($outlet) {
             session()->put('active_outlet_id', $outlet->id);

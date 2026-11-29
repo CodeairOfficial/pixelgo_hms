@@ -369,6 +369,12 @@ public function book(Request $request)
     }
     \Log::info('BookRoomController@book called', $request->all());
 
+    $request->mergeIfMissing([
+        'guest_type' => 1,
+        'total_adult' => 1,
+        'total_child' => 0,
+    ]);
+
     $paymentSystems = [];
     if (authOwner()) {
         $paymentSystems = PaymentSystem::currentOwner()->active()->pluck('id')->toArray();
@@ -646,7 +652,14 @@ if ($isMonthly) {
     $booking->place_of_supply = $request->place_of_supply;
     $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(Booking::class, $parentOwner->id, 'GST');
     $booking->booking_daily_price = $totalFare; // Subtotal before tax/discount
-    $booking->paid_amount    = $request->paid_amount ?? 0;
+    
+    $isOnlinePayment = strtolower((string) ($request->payment_system ?? '')) === 'online';
+    if ($isOnlinePayment) {
+        // For online payment, paid_amount remains 0 until payment is confirmed by gateway
+        $booking->paid_amount = 0;
+    } else {
+        $booking->paid_amount = $request->paid_amount ?? 0;
+    }
     $booking->status         = Status::BOOKING_ACTIVE;
 
     $booking->booking_type = $bookingType;
@@ -733,7 +746,7 @@ if ($isMonthly) {
             'booking_number' => $booking->booking_number,
             'menu_url' => $menuUrl
         ]);
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         \Log::error("Failed to send check-in welcome notification: " . $e->getMessage());
     }
 
@@ -742,10 +755,11 @@ if ($isMonthly) {
             $hotelOwnerId = $booking->owner_id;
             
             // Notify Management
+            $guestName = $booking->contact_info['name'] ?? ($booking->guest_details->name ?? ($booking->user->fullname ?? 'Guest'));
             $notificationService->notifyManagement(
                 $hotelOwnerId,
                 'New Booking Received',
-                "Booking #{$booking->booking_number} received for {$booking->guest_details->name}."
+                "Booking #{$booking->booking_number} received for {$guestName}."
             );
 
             // Notify Housekeeping
@@ -755,7 +769,7 @@ if ($isMonthly) {
                 'Room Setup Required',
                 "Please clean and setup room(s) $roomNumbers for Booking #{$booking->booking_number}."
             );
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             \Log::error("Failed to send staff notifications: " . $e->getMessage());
         }
 

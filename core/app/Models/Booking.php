@@ -16,12 +16,19 @@ class Booking extends Model
     protected $fillable = [
         'booking_type', 'duration_hours', 'duration_days', 'duration_months',
         'grace_period_minutes', 'late_checkout_type', 'waived_off_amount', 'loyalty_notes',
-        'cgst_amount', 'sgst_amount', 'igst_amount', 'customer_gstin', 'place_of_supply', 'gst_invoice_number'
+        'cgst_amount', 'sgst_amount', 'igst_amount', 'customer_gstin', 'place_of_supply', 'gst_invoice_number',
+        'hold_token', 'price_breakup', 'cancellation_policy_snapshot', 'outlet_id',
+        'franchise_agreement_id', 'payment_settlement_snapshot',
+        'reservation_notes', 'source_channel', 'ota_balance_cleared_at'
     ];
 
     protected $casts = [
         'contact_info' => 'object',
-        'checked_out_at' => 'datetime'
+        'checked_in_at' => 'datetime',
+        'checked_out_at' => 'datetime',
+        'price_breakup' => 'array',
+        'cancellation_policy_snapshot' => 'array',
+        'payment_settlement_snapshot' => 'array',
     ];
 
     protected $appends = ['total_amount', 'due_amount', 'tax_percent'];
@@ -96,9 +103,29 @@ class Booking extends Model
         return $this->hasMany(BookedRoom::class, 'booking_id')->where('status', Status::ROOM_ACTIVE);
     }
 
+    /**
+     * C8: room numbers for every booking notification / confirmation.
+     * Returns e.g. "101, 102" from the active booked rooms, or '' when
+     * no room is assigned yet. Notification text must call this so a
+     * guest or owner never gets a booking message without a room number.
+     */
+    public function roomNumbersText(): string
+    {
+        $rooms = $this->activeBookedRooms()->with('room:id,room_number')->get();
+        $numbers = $rooms->map(fn ($br) => $br->room?->room_number)->filter()->unique()->values();
+
+        return $numbers->implode(', ');
+    }
+
+    /** C8: one line the front desk can show above everything else. */
+    public function reservationNotesText(): string
+    {
+        return (string) ($this->reservation_notes ?? '');
+    }
+
     public function restaurantOrders()
     {
-        return $this->hasMany(\App\Models\RestaurantOrder::class, 'booking_id');
+        return $this->hasMany(\App\Models\Restaurant\RestaurantOrder::class, 'booking_id');
     }
 
     public function barOrders()
@@ -189,10 +216,17 @@ class Booking extends Model
         return new Attribute(
             function () {
                 $now = now();
-                $checkInDateTime = Carbon::parse($this->check_in . ' ' . $this->check_in_time);
-                $checkOutDateTime = Carbon::parse($this->check_out . ' ' . $this->check_out_time);
 
-                if ($this->check_in_time) {
+                // Group 10 (W33): a pending (unpaid) web booking is
+                // neither Running nor Upcoming nor Checked Out. Show
+                // it honestly so the guest dashboard never implies a
+                // room is held before payment.
+                if ($this->status == Status::BOOKING_PENDING) {
+                    $class = "badge--warning";
+                    $text = 'Pending Payment';
+                } elseif ($this->check_in_time) {
+                    $checkInDateTime = Carbon::parse($this->check_in . ' ' . $this->check_in_time);
+                    $checkOutDateTime = Carbon::parse($this->check_out . ' ' . $this->check_out_time);
                     if ($now->between($checkInDateTime, $checkOutDateTime)) {
                         if ($this->key_status == Status::ENABLE) {
                             $class = "badge--info";
@@ -296,7 +330,9 @@ class Booking extends Model
                 return 1;
             }
         } else {
-            $checkOutDate = Carbon::parse($this->check_out . ' ' . hotelSetting()->checkout_time);
+            // hotelSetting() returns null when the owner has no hotel_settings row;
+            // fall back to the standard 11:00 checkout time instead of throwing.
+            $checkOutDate = Carbon::parse($this->check_out . ' ' . (hotelSetting()?->checkout_time ?: '11:00:00'));
             if ($this->status == Status::BOOKING_ACTIVE && $now > $checkOutDate) {
                 return 1;
             }
@@ -325,7 +361,10 @@ class Booking extends Model
         $bookingActionHistory->remark      = $remark;
         $bookingActionHistory->details     = $details;
         $bookingActionHistory->owner_id    = getOwnerParentId();
-        $bookingActionHistory->action_by   = authOwner()->id;
+        // Group 3: the guest cancel path has no owner session, so
+        // authOwner() is null there. Record 0 (same as createPaymentLog's
+        // guest convention) instead of fataling after the cancel landed.
+        $bookingActionHistory->action_by   = authOwner()?->id ?? 0;
         $bookingActionHistory->save();
     }
 
@@ -339,6 +378,8 @@ class Booking extends Model
         $paymentLog->owner_id    = $ownerId ?? getOwnerParentId();
         $paymentLog->action_by   = $isUser ? 0 : authOwner()->id;
         $paymentLog->save();
+
+        return $paymentLog;
     }
 
     public function stayingDays()
@@ -463,7 +504,7 @@ class Booking extends Model
         $hourlyLimit = hotelSetting()->late_checkout_hourly_limit ?? 4;
         
         // Get room rate based on booking type
-        $roomRate = $this->booking_fare / max(1, $this->stayingDays());
+        $roomRate = $this->booking_daily_price / max(1, $this->stayingDays());
         
         if ($lateHours <= $hourlyLimit) {
             // Apply hourly charges

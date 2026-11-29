@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Staff performance dashboard — /api/v1/owner/staff-performance.
@@ -65,11 +66,11 @@ class _StaffPerformanceScreenState extends State<StaffPerformanceScreen> {
   Widget _scoreChip(double score) {
     Color c;
     if (score >= 80) {
-      c = Colors.green;
+      c = MistralColors.green;
     } else if (score >= 60) {
-      c = Colors.orange;
+      c = MistralColors.orange;
     } else {
-      c = Colors.red;
+      c = MistralColors.red;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -98,7 +99,7 @@ class _StaffPerformanceScreenState extends State<StaffPerformanceScreen> {
             if (_dateRange.isNotEmpty)
               Text(
                 '${_dateRange['start']} → ${_dateRange['end']}',
-                style: TextStyle(color: Colors.grey[700], fontSize: 12),
+                style: TextStyle(color: MistralColors.ink2, fontSize: 12),
               ),
             const SizedBox(height: 8),
             SizedBox(
@@ -121,7 +122,7 @@ class _StaffPerformanceScreenState extends State<StaffPerformanceScreen> {
                 }).toList(),
               ),
             ),
-            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            if (_error != null) Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
             const SizedBox(height: 8),
             if (_departments.isNotEmpty) ...[
               const Text('Departments', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -138,7 +139,7 @@ class _StaffPerformanceScreenState extends State<StaffPerformanceScreen> {
                       padding: const EdgeInsets.all(10),
                       width: 160,
                       decoration: BoxDecoration(
-                        color: Colors.indigo.withValues(alpha: 0.08),
+                        color: MistralColors.steel950.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Column(
@@ -177,10 +178,10 @@ class _StaffPerformanceScreenState extends State<StaffPerformanceScreen> {
                           final score = _toDouble(s['overall_score'] ?? s['score'] ?? s['performance_score']);
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: Colors.indigo.withValues(alpha: 0.12),
+                              backgroundColor: MistralColors.steel950.withValues(alpha: 0.12),
                               child: Text(
                                 (s['name']?.toString() ?? '?')[0].toUpperCase(),
-                                style: const TextStyle(color: Colors.indigo, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: MistralColors.steel950, fontWeight: FontWeight.bold),
                               ),
                             ),
                             title: Text(s['name']?.toString() ?? '—'),

@@ -110,20 +110,33 @@ class OwnerFeatureController extends Controller
 
         $owner = auth()->user();
         try {
-            $testMode = app()->environment('local') && env('RAZORPAY_TEST_MODE', false);
-            if (!$testMode) {
-                $attributes = [
-                    'razorpay_order_id' => $request->razorpay_order_id,
-                    'razorpay_payment_id' => $request->razorpay_payment_id,
-                    'razorpay_signature' => $request->razorpay_signature,
-                ];
-                $this->razorpay->utility->verifyPaymentSignature($attributes);
-            }
+            // Group 2 (FA-062/X2, PAY-51): the old code verified the
+            // signature only when NOT in local test mode (the
+            // RAZORPAY_TEST_MODE bypass skipped verification entirely), and
+            // never fetched the payment. The bypass is removed: the
+            // signature is always verified, the payment is fetched from
+            // Razorpay and must be captured for exactly the deposit amount,
+            // and the order must be the one stored on this deposit.
+            $attributes = [
+                'razorpay_order_id' => $request->razorpay_order_id,
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'razorpay_signature' => $request->razorpay_signature,
+            ];
+            $this->razorpay->utility->verifyPaymentSignature($attributes);
 
             $deposit = Deposit::where('btc_wallet', $request->razorpay_order_id)
                 ->where('owner_id', $owner->id)
                 ->where('status', Status::PAYMENT_INITIATE)
                 ->firstOrFail();
+
+            app(\App\Services\RazorpayVerifyService::class)->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round((float) $deposit->final_amount * 100),
+                ['feature_' . $owner->id . '_'],
+                (int) round((float) $deposit->final_amount * 100),
+            );
 
             $deposit->detail = ['type' => 'feature_purchase', 'payment_id' => $request->razorpay_payment_id];
             $deposit->status = Status::PAYMENT_SUCCESS;

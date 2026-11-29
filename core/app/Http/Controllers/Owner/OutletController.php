@@ -7,6 +7,7 @@ use App\Models\BusinessOutlet;
 use App\Models\OwnerBusinessSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class OutletController extends Controller
 {
@@ -41,6 +42,8 @@ class OutletController extends Controller
             'is_default' => 'boolean',
             'state_code' => 'nullable|string|max:2',
             'vat_percent' => 'nullable|numeric|min:0|max:100',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
         ]);
 
         $vendor = authOwner();
@@ -67,6 +70,15 @@ class OutletController extends Controller
         $outlet->is_default = $request->boolean('is_default');
         $outlet->state_code = $request->state_code;
         $outlet->vat_percent = $request->vat_percent ?? 0;
+        // S25 map pin: latitude/longitude live behind migration
+        // 2026_11_14_000002 (NOT run yet — the deploy package carries
+        // it). Guard so the save keeps working until the columns exist.
+        if (Schema::hasColumn('business_outlets', 'latitude')) {
+            $outlet->latitude = $request->latitude;
+        }
+        if (Schema::hasColumn('business_outlets', 'longitude')) {
+            $outlet->longitude = $request->longitude;
+        }
         $outlet->save();
 
         // If this is the first outlet for this module, set it as default

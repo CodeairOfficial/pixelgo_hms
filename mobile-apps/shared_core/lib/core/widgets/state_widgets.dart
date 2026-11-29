@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 /// Standard empty-state placeholder for list screens — replaces bare
 /// "No data" Text widgets. Keep visuals neutral; let the icon do the work.
@@ -119,11 +120,11 @@ class _SkeletonBlockState extends State<_SkeletonBlock>
       builder: (context, _) {
         final brightness = Theme.of(context).brightness;
         final base = brightness == Brightness.dark
-            ? Colors.white12
-            : Colors.black12;
+            ? MistralColors.line
+            : MistralColors.ink.withValues(alpha: 0.07);
         final highlight = brightness == Brightness.dark
-            ? Colors.white24
-            : Colors.black26;
+            ? MistralColors.line
+            : MistralColors.ink.withValues(alpha: 0.15);
         return Container(
           height: widget.height,
           decoration: BoxDecoration(

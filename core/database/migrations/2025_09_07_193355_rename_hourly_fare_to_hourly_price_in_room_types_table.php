@@ -12,7 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('room_types', function (Blueprint $table) {
-            $table->renameColumn('hourly_fare', 'hourly_price');
+            // Base create already has hourly_price; only rename on a
+            // database that still has the old hourly_fare column.
+            if (Schema::hasColumn('room_types', 'hourly_fare') && !Schema::hasColumn('room_types', 'hourly_price')) {
+                $table->renameColumn('hourly_fare', 'hourly_price');
+            }
         });
     }
 

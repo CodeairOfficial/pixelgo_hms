@@ -7,24 +7,47 @@ use App\Traits\CurrentOwner;
 use App\Traits\GlobalStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Support\Str;
 
 class RoomType extends Model
 {
     use GlobalStatus, CurrentOwner;
-    
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Group 10 (S19): the slug column was in $fillable but never
+        // existed in the DB, so /rooms/{slug} 500d and every room link
+        // rendered with a null slug. Auto-set it from the name,
+        // unique per hotel, so room links never break again.
+        static::saving(function (RoomType $roomType) {
+            if (empty($roomType->slug) && $roomType->name) {
+                $base = Str::slug($roomType->name) ?: 'room';
+                $slug = $base;
+                $n = 2;
+                while (static::where('hotel_id', $roomType->hotel_id)
+                    ->where('slug', $slug)
+                    ->where('id', '!=', $roomType->id ?? 0)
+                    ->exists()) {
+                    $slug = $base . '-' . $n++;
+                }
+                $roomType->slug = $slug;
+            }
+        });
+    }
     protected $fillable = [
         'name',
         'slug',
-        'total_room',
         'daily_price',
+        'single_occupancy_price',
+        'double_occupancy_price',
         'channex_room_type_id',
         'channex_rate_plan_id',
         'hourly_price',
         'monthly_price',
-        'discount',
         'cancellation_fee',
         'description',
-        'amenities',
         'keywords',
         'is_hourly_enabled',
         'is_daily_enabled',
@@ -151,11 +174,6 @@ class RoomType extends Model
     public function bookedRooms()
     {
         return $this->hasMany(BookedRoom::class)->active();
-    }
-
-    public function category()
-    {
-        return $this->belongsTo(Category::class);
     }
 
     public function owner()

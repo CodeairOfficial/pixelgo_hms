@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import '../../providers/discovery_provider.dart';
+import '../../discovery/vendor_display_name.dart';
 import 'outlet_detail_screen.dart';
 
 class VendorDetailScreen extends StatefulWidget {
@@ -17,6 +19,22 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
   late TabController _tabController;
   List<String> _tabLabels = [];
   List<String> _tabCodes = [];
+  String? _tabsForSlug;
+
+  @override
+  void didUpdateWidget(VendorDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.slug != widget.slug) {
+      // S4-34: a new slug starts from a clean slate — the provider
+      // clears _selectedVendor too, so the old vendor never shows.
+      _tabLabels = [];
+      _tabCodes = [];
+      _tabsForSlug = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        context.read<DiscoveryProvider>().fetchVendorDetail(widget.slug);
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -76,7 +94,7 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: MistralColors.red),
               const SizedBox(height: 12),
               Text(provider.error!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
@@ -98,58 +116,72 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
       );
     }
 
-    if (_tabLabels.isEmpty) _rebuildTabs(vendor);
+    // S4-34: tabs are rebuilt once per loaded slug, scheduled after
+    // the build — never setState/dispose a controller inside build.
+    if (_tabsForSlug != widget.slug) {
+      _tabsForSlug = widget.slug;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _rebuildTabs(vendor);
+      });
+    }
 
-    final name = vendor['name']?.toString() ??
-        vendor['company_name']?.toString() ??
-        'Vendor';
-    final logo = vendor['logo']?.toString();
-    final cover = vendor['cover']?.toString() ??
+    final name = vendorDisplayName(vendor);
+    final cover = vendor['mobile_banner']?.toString() ??
+        vendor['cover']?.toString() ??
         vendor['banner']?.toString() ??
         vendor['image']?.toString();
 
     return Scaffold(
       body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+        // NOTE: do NOT key the title/tab colours off innerBoxIsScrolled.
+        // It never flips on this screen (verified by screenshot: title
+        // stayed white after 8000px of scroll), which left white text
+        // on the light surface when collapsed. Instead the bar itself
+        // is dark (steel950) in every state, so white title/tabs are
+        // readable expanded (over the photo + bottom scrim), mid-scroll
+        // (over the photo), and collapsed (over steel950).
+        headerSliverBuilder: (context, _) => [
           SliverAppBar(
             expandedHeight: 200,
             pinned: true,
+            backgroundColor: MistralColors.steel950,
             title: Text(
               name,
-              style: TextStyle(
-                color: innerBoxIsScrolled
-                    ? theme.colorScheme.onSurface
-                    : Colors.white,
-              ),
+              style: const TextStyle(color: MistralColors.ink),
             ),
             flexibleSpace: FlexibleSpaceBar(
-              background: cover != null && cover.isNotEmpty
-                  ? Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.network(cover, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                _coverPlaceholder(theme)),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Colors.transparent, Colors.black54],
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : _coverPlaceholder(theme),
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (cover != null && cover.isNotEmpty)
+                    Image.network(cover, fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const SizedBox.shrink()),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, MistralColors.muted],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             bottom: _tabLabels.length > 1
                 ? TabBar(
                     controller: _tabController,
                     isScrollable: true,
                     tabs: _tabLabels.map((label) => Tab(text: label)).toList(),
-                    labelColor: theme.colorScheme.onSurface,
-                    unselectedLabelColor: theme.colorScheme.onSurfaceVariant,
+                    // White on the dark bar in every state (see the note
+                    // on headerSliverBuilder above): over the header
+                    // photo + bottom scrim when expanded, over steel950
+                    // when collapsed. The old dark onSurface labels sat
+                    // on the dark photo: unreadable.
+                    labelColor: Colors.white,
+                    unselectedLabelColor: MistralColors.muted,
+                    indicatorColor: Colors.white,
                   )
                 : null,
           ),
@@ -167,16 +199,6 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     );
   }
 
-  Widget _coverPlaceholder(ThemeData theme) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [theme.colorScheme.primary, theme.colorScheme.primaryContainer],
-        ),
-      ),
-    );
-  }
-
   Widget _buildOverviewTab(Map<String, dynamic> vendor, ThemeData theme) {
     final description = vendor['description']?.toString() ?? '';
     final address = vendor['address']?.toString() ?? '';
@@ -184,7 +206,6 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
     final email = vendor['email']?.toString() ?? '';
     final features = vendor['features'] as List<dynamic>? ?? [];
     final testimonials = vendor['testimonials'] as List<dynamic>? ?? [];
-    final sliders = vendor['sliders'] as List<dynamic>? ?? [];
     final faqs = vendor['faqs'] as List<dynamic>? ?? [];
 
     return ListView(
@@ -228,7 +249,8 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
           const SizedBox(height: 12),
           ...testimonials.take(5).map((t) {
             if (t is! Map) return const SizedBox.shrink();
-            final name = t['name']?.toString() ?? 'Guest';
+            // S4-27: an unnamed testimonial shows no author, not 'Guest'.
+            final name = (t['name']?.toString() ?? '').trim();
             final text = t['text']?.toString() ?? t['comment']?.toString() ?? '';
             final rating = (t['rating'] is int ? t['rating'] as int : int.tryParse(t['rating']?.toString() ?? '0')) ?? 0;
             return Card(
@@ -243,10 +265,12 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                         ...List.generate(5, (i) => Icon(
                           i < rating ? Icons.star : Icons.star_border,
                           size: 18,
-                          color: Colors.amber,
+                          color: MistralColors.yellow,
                         )),
-                        const SizedBox(width: 8),
-                        Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        if (name.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ],
                       ],
                     ),
                     if (text.isNotEmpty) ...[
@@ -330,13 +354,13 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
 
         return Card(
           elevation: 0,
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.only(bottom: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
             onTap: () {
               if (id != null) {
                 Navigator.of(context).push(
@@ -346,55 +370,68 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
                 );
               }
             },
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: image != null && image.isNotEmpty
-                        ? Image.network(image, width: 72, height: 72,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                _outletPlaceholder(code, theme))
-                        : _outletPlaceholder(code, theme),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                        if (moduleName.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primaryContainer.withOpacity(0.5),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(moduleName, style: TextStyle(fontSize: 11, color: theme.colorScheme.onPrimaryContainer)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (image != null && image.isNotEmpty)
+                  Image.network(
+                    image,
+                    height: 140,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _outletPlaceholder(code, theme),
+                  )
+                else
+                  _outletPlaceholder(code, theme),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ),
-                        ],
-                        if (address.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(Icons.location_on, size: 14, color: theme.colorScheme.onSurfaceVariant),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                          if (moduleName.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primaryContainer.withOpacity(0.6),
+                                borderRadius: BorderRadius.circular(6),
                               ),
-                            ],
-                          ),
+                              child: Text(moduleName, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: theme.colorScheme.primary)),
+                            ),
                         ],
+                      ),
+                      if (address.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Icon(Icons.location_on, size: 14, color: theme.colorScheme.onSurfaceVariant),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+                            ),
+                          ],
+                        ),
                       ],
-                    ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text('View Property & Book',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: theme.colorScheme.primary)),
+                          const SizedBox(width: 4),
+                          Icon(Icons.arrow_forward, size: 14, color: theme.colorScheme.primary),
+                        ],
+                      ),
+                    ],
                   ),
-                  Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
@@ -404,19 +441,40 @@ class _VendorDetailScreenState extends State<VendorDetailScreen>
 
   Widget _outletPlaceholder(String module, ThemeData theme) {
     IconData icon = Icons.store;
-    if (module == 'hotel') icon = Icons.hotel;
-    if (module == 'restaurant') icon = Icons.restaurant;
-    if (module == 'bar') icon = Icons.local_bar;
-    if (module == 'banquet') icon = Icons.celebration;
-    if (module == 'resort') icon = Icons.pool;
+    Color color = theme.colorScheme.primary;
+    if (module == 'hotel') { icon = Icons.hotel; color = const Color(0xFF1E3A8A); }
+    if (module == 'restaurant') { icon = Icons.restaurant; color = MistralColors.orangeDeep; }
+    if (module == 'bar') { icon = Icons.local_bar; color = const Color(0xFF7C3AED); }
+    if (module == 'banquet') { icon = Icons.celebration; color = const Color(0xFFDB2777); }
+    if (module == 'resort') { icon = Icons.pool; color = const Color(0xFF0D9488); }
     return Container(
-      width: 72,
-      height: 72,
+      height: 140,
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(10),
+        gradient: LinearGradient(
+          colors: [color.withOpacity(0.85), color.withOpacity(0.55)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
       ),
-      child: Icon(icon, color: theme.colorScheme.primary),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 40, color: Colors.white),
+            const SizedBox(height: 6),
+            Text(
+              module.toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

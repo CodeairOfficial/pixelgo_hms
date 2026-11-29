@@ -102,7 +102,13 @@ class InStayController extends Controller
                 $order->mode           = 'in_stay';
                 $order->charge_to_room = true;
                 $order->payment_method = 'room';
-                $order->status         = 'open';
+                // Group 9 (FA-101): a guest order goes straight to
+                // the kitchen like a POS order. 'open' never matched
+                // KitchenController::index, so guest orders never
+                // appeared on the KDS.
+                $order->status         = 'in_kitchen';
+                $order->kitchen_status = 'received';
+                $order->in_kitchen_at  = now();
                 $order->subtotal       = $total;
                 $order->grand_total    = $total;
                 $order->paid_amount    = 0;

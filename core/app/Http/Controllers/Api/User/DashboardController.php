@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Api\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Payment;
+use App\Models\Deposit;
 use App\Models\Notification;
+use App\Constants\Status;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -21,30 +22,36 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         
-        // Get booking statistics
+        // Get booking statistics. Group 6: bookings carry INTEGER
+        // statuses (Status::BOOKING_*); the old string statuses matched
+        // nothing and every count read 0.
         $totalBookings = Booking::where('user_id', $user->id)->count();
         $activeBookings = Booking::where('user_id', $user->id)
-            ->whereIn('status', ['confirmed', 'checked_in', 'pending'])
+            ->where('status', Status::BOOKING_ACTIVE)
             ->count();
         $completedBookings = Booking::where('user_id', $user->id)
-            ->where('status', 'completed')
+            ->where('status', Status::BOOKING_CHECKOUT)
             ->count();
         $cancelledBookings = Booking::where('user_id', $user->id)
-            ->where('status', 'cancelled')
+            ->where('status', Status::BOOKING_CANCELED)
             ->count();
 
-        // Get payment statistics
-        $totalSpent = Payment::where('user_id', $user->id)
-            ->where('status', 'completed')
-            ->sum('amount');
-        
-        $pendingPayments = Payment::where('user_id', $user->id)
-            ->where('status', 'pending')
+        // Get payment statistics. Group 6 (FA-032): App\Models\Payment
+        // does not exist (Group 5 left the v1 payment flow dead), so the
+        // old code 500d the whole dashboard. Spend is what the guest
+        // actually paid on their bookings; pending payments are unpaid
+        // deposits (status 0; paid is 1).
+        $totalSpent = Booking::where('user_id', $user->id)
+            ->sum('paid_amount');
+
+        $pendingPayments = Deposit::where('user_id', $user->id)
+            ->where('status', 0)
             ->count();
 
-        // Get recent bookings
+        // Get recent bookings. Group 6: Booking has no roomType relation
+        // (the old with() 500d); bookedRooms carry the room assignment.
         $recentBookings = Booking::where('user_id', $user->id)
-            ->with(['hotel', 'roomType'])
+            ->with(['hotel', 'bookedRooms'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
@@ -83,18 +90,22 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         
-        // Get featured hotels (simplified - in real app you'd have a featured flag)
+        // Featured hotels: the featured flag lives on the vendor, not on
+        // hotels — Owner::is_featured (scopeFeatured), the same source
+        // Api\AppController::featuredHotels() and Api\UserController use.
+        // hotels has no featured/is_featured column at all.
         $featuredHotels = \App\Models\Hotel::where('status', 1)
-            ->where('featured', 1)
+            ->whereHas('owner', fn ($q) => $q->owner()->active()->notExpired()->featured())
             ->with(['owner', 'roomTypes'])
             ->limit(6)
             ->get();
 
-        // Get upcoming bookings
+        // Get upcoming bookings. Booking has no roomType relation (see
+        // index() above); bookedRooms carries the room assignment.
         $upcomingBookings = Booking::where('user_id', $user->id)
             ->whereIn('status', ['confirmed', 'pending'])
             ->whereDate('check_in', '>=', now())
-            ->with(['hotel', 'roomType'])
+            ->with(['hotel', 'bookedRooms'])
             ->orderBy('check_in', 'asc')
             ->limit(3)
             ->get();
@@ -134,20 +145,14 @@ class DashboardController extends Controller
     public function userInfo(Request $request)
     {
         $user = $request->user();
-        
-        // Get loyalty points if available
-        $loyaltyPoints = 0;
-        if (method_exists($user, 'loyaltyPoints')) {
-            $loyaltyPoints = $user->loyaltyPoints()->sum('points') ?? 0;
-        }
 
-        // Get membership level
-        $membershipLevel = 'Standard';
-        if ($loyaltyPoints >= 1000) {
-            $membershipLevel = 'Gold';
-        } elseif ($loyaltyPoints >= 500) {
-            $membershipLevel = 'Silver';
-        }
+        // Group 7 (FA-173): read the real points column — the same source
+        // the loyalty screen uses — instead of summing a loyaltyPoints
+        // relation the User model does not have (always 0). Tier from the
+        // one shared scale in LoyaltyService, not the divergent
+        // Standard/Silver/Gold scale that used to live here.
+        $loyaltyPoints = (int) ($user->loyalty_points ?? 0);
+        $tier = \App\Services\LoyaltyService::tierFor($loyaltyPoints);
 
         return response()->json([
             'success' => true,
@@ -155,12 +160,16 @@ class DashboardController extends Controller
             'data' => [
                 'user' => $user,
                 'loyalty_points' => $loyaltyPoints,
-                'membership_level' => $membershipLevel,
+                'membership_level' => $tier['tier'],
+                'next_tier' => $tier['next_tier'],
+                'points_to_next_tier' => $tier['points_to_next_tier'],
                 'account_status' => $user->status == 1 ? 'Active' : 'Inactive',
                 'email_verified' => !is_null($user->email_verified_at),
                 'phone_verified' => !is_null($user->phone_verified_at),
                 'kyc_status' => $user->kyc_status ?? 'not_submitted',
-                'join_date' => $user->created_at->format('Y-m-d'),
+                // created_at is nullable in the DB (Admin #1 has NULL), so
+                // a bare format() call 500s for that account.
+                'join_date' => $user->created_at?->format('Y-m-d'),
             ]
         ]);
     }

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class WebsiteBrandsScreen extends StatefulWidget {
@@ -166,8 +167,8 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                     final brand = _brands[index];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: brand['is_active'] == 1 ? Colors.blue.shade100 : Colors.grey.shade300,
-                        child: Icon(Icons.business, color: brand['is_active'] == 1 ? Colors.blue : Colors.grey),
+                        backgroundColor: brand['is_active'] == 1 ? MistralColors.sky : MistralColors.line,
+                        child: Icon(Icons.business, color: brand['is_active'] == 1 ? MistralColors.blue : MistralColors.muted),
                       ),
                       title: Text(brand['name'] ?? 'Unnamed Brand'),
                       subtitle: Text('Position: ${brand['position'] ?? 0}'),
@@ -175,18 +176,18 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.image, color: Colors.purple),
+                            icon: const Icon(Icons.image, color: MistralColors.blue),
                             tooltip: 'Update Logo',
                             onPressed: () {
                               _showBrandForm(brand: brand);
                             },
                           ),
                           IconButton(
-                            icon: const Icon(Icons.edit, color: Colors.blue),
+                            icon: const Icon(Icons.edit, color: MistralColors.blue),
                             onPressed: () => _showBrandForm(brand: brand),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
+                            icon: const Icon(Icons.delete, color: MistralColors.red),
                             onPressed: () {
                               showDialog(
                                 context: context,
@@ -200,7 +201,7 @@ class _WebsiteBrandsScreenState extends State<WebsiteBrandsScreen> {
                                         Navigator.pop(context);
                                         _deleteBrand(brand['id']);
                                       },
-                                      child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                                      child: const Text('Delete', style: TextStyle(color: MistralColors.red)),
                                     ),
                                   ],
                                 ),

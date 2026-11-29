@@ -18,16 +18,27 @@ class BookingPaymentController extends Controller
     protected $razorpay;
 
     public function __construct()
-        {
-            $key = config('razorpay.key', env('RAZORPAY_KEY'));
-            $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-            
-            if (!$key || !$secret) {
-                Log::error('Razorpay credentials not configured');
-            }
-            
-            $this->razorpay = new Api($key, $secret);
+    {
+        $key = config('razorpay.key') ?: env('RAZORPAY_KEY');
+        $secret = config('razorpay.secret') ?: env('RAZORPAY_SECRET');
+        
+        if (!$key || !$secret) {
+            try {
+                $rzpGateway = \App\Models\Gateway::where('code', 110)->orWhereRaw('LOWER(alias) = ?', ['razorpay'])->first();
+                if ($rzpGateway && !empty($rzpGateway->gateway_parameters)) {
+                    $params = json_decode(json_encode($rzpGateway->gateway_parameters), true);
+                    $key = $key ?: ($params['key_id']['value'] ?? null);
+                    $secret = $secret ?: ($params['key_secret']['value'] ?? null);
+                }
+            } catch (\Throwable $t) {}
         }
+
+        if (!$key || !$secret) {
+            Log::error('Razorpay credentials not configured');
+        }
+        
+        $this->razorpay = new Api($key, $secret);
+    }
 
     public function initiate(Request $request)
         {
@@ -39,26 +50,36 @@ class BookingPaymentController extends Controller
                 ]);
                 
                 $booking = Booking::findOrFail($request->booking_id);
-                
 
+                $payableAmount = (float) $booking->due_amount;
 
-
-
-                $payableAmount = $booking->paid_amount;
+                // Defensive: if due_amount is <= 0 or less than ₹1 (e.g. because paid_amount was recorded prematurely
+                // during booking creation before online checkout), charge the full intended booking amount.
+                if ($payableAmount < 1.0) {
+                    $hasSuccessfulDeposit = Deposit::where('booking_id', $booking->id)->where('status', 1)->exists();
+                    if (!$hasSuccessfulDeposit && (float) $booking->total_amount >= 1.0) {
+                        $payableAmount = (float) ($booking->paid_amount > 0 ? $booking->paid_amount : $booking->total_amount);
+                        $booking->paid_amount = 0;
+                        $booking->save();
+                    }
+                }
 
                 if ($payableAmount <= 0) {
                     return response()->json(['error' => 'No payment required'], 400);
                 }
 
-                $order = $this->razorpay->order->create([
+                $vendor = Owner::find($booking->owner_id);
+                $verifyService = app(\App\Services\RazorpayVerifyService::class);
+                $splitResult = $verifyService->createOrderWithSplit([
                     'receipt' => 'booking_' . $booking->id . '_' . time(),
-                    'amount' => round($payableAmount * 100), 
+                    'amount' => (int) round($payableAmount * 100),
                     'currency' => $request->currency,
                     'notes' => [
                         'booking_id' => $booking->id,
                     ],
-                ]);
+                ], $vendor, $payableAmount, $booking->id, $this->razorpay, \App\Services\RazorpayVerifyService::outletIdForBooking($booking));
 
+                $orderId = $splitResult['order_id'];
 
                 $deposit = new Deposit();
                 $deposit->user_id = auth()->id() ?? ($booking->user_id ?? 0);
@@ -70,7 +91,7 @@ class BookingPaymentController extends Controller
                 $deposit->charge = 0;
                 $deposit->rate = 1;
                 $deposit->final_amount = $payableAmount;
-                $deposit->btc_wallet = $order->id; 
+                $deposit->btc_wallet = $orderId; 
                 $deposit->trx = getTrx();
                 $deposit->status = Status::PAYMENT_INITIATE;
                 $deposit->save();
@@ -81,7 +102,9 @@ class BookingPaymentController extends Controller
                 return response()->json([
                     'success' => true,
                     'trx' => $deposit->trx,
-                    'order_id' => $order->id,
+                    'order_id' => $orderId,
+                    'split_attached' => $splitResult['split_attached'],
+                    'fallback_triggered' => $splitResult['fallback_triggered'],
                     'redirect_url' => route($confirmRoute, ['trx' => $deposit->trx]),
                 ]);
                 
@@ -163,6 +186,12 @@ class BookingPaymentController extends Controller
 
 public function verify(Request $request)
 {
+    $request->validate([
+        'razorpay_order_id' => 'required|string',
+        'razorpay_payment_id' => 'required|string',
+        'razorpay_signature' => 'required|string',
+    ]);
+
     try {
 
         $deposit = Deposit::with('booking')
@@ -179,6 +208,32 @@ public function verify(Request $request)
             return response()->json(['error' => 'Associated booking not found.'], 404);
         }
 
+        // Group 2 (FA-046/PAY-08, FA-061/X1, FA-062/X2): the old code did
+        // NO signature check and NO gateway check at all — any caller who
+        // knew an order id could mark the deposit paid. Now the checkout
+        // signature is verified, the payment is fetched from Razorpay and
+        // must be captured for exactly the deposit amount, and the order
+        // must be the one this deposit created (receipt "booking_{id}_...").
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        try {
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round((float) $deposit->final_amount * 100),
+                ['booking_' . $booking->id . '_'],
+                (int) round((float) $deposit->final_amount * 100),
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            // Group 6: a failed payment still notifies the guest (in-app
+            // row + email + push — no legacy notify() runs on this path).
+            \App\Jobs\SendNotification::notifyGuest($booking->user_id ?? null, 'payment_failed', [
+                'booking_id' => $booking->id,
+                'booking_number' => $booking->booking_number,
+            ], 'all');
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
         DB::beginTransaction();
 
         try {
@@ -190,22 +245,28 @@ public function verify(Request $request)
             $deposit->status = 1;
             $deposit->save();
 
-
+            // Credit exactly what Razorpay confirmed, not the deposit amount.
+            $booking->paid_amount = (float) $booking->paid_amount + $confirmed['amount'];
             $booking->save();
 
-            $booking->createPaymentLog(
-                $deposit->amount, 
-                'BOOKING_PAYMENT_RECEIVED', 
-                'Razorpay', 
-                true, 
+            $paymentLog = $booking->createPaymentLog(
+                $confirmed['amount'],
+                'BOOKING_PAYMENT_RECEIVED',
+                'Razorpay',
+                true,
                 $booking->owner_id
             );
+
+            // Group 2 & Issue 2: sync transfer execution proof from Razorpay.
+            // The payment_log_id links the transfer row to the log created
+            // above; without it the row kept payment_log_id 0 forever.
+            $verify->syncPaymentTransfers($request->razorpay_payment_id, $booking->id, $paymentLog->id ?? null, $this->razorpay);
 
             $user = auth()->user();
             if ($user) {
                 notify($user, 'DIRECT_PAYMENT_SUCCESSFUL', [
                     'booking_number' => $booking->booking_number,
-                    'amount' => showAmount($deposit->amount, currencyFormat: false),
+                    'amount' => showAmount($confirmed['amount'], currencyFormat: false),
                     'charge' => showAmount($deposit->charge, currencyFormat: false),
                     'method_name' => 'Razorpay',
                     'method_currency' => $deposit->method_currency,
@@ -215,9 +276,43 @@ public function verify(Request $request)
             }
 
             DB::commit();
+
+            // Group 10 (W33/W34): a web booking is created PENDING
+            // (unpaid) at selection time. Now that the payment is
+            // verified and credited, activate it: re-check availability
+            // and assign real rooms. When no room is free anymore the
+            // booking stays pending (paid) for the vendor to assign or
+            // refund — never overbooked, never silently activated.
+            // The response says so honestly; the summary page shows
+            // the pending state instead of "Booking Confirmed!".
+            $freshBooking = $booking->fresh();
+            $activated = \App\Http\Controllers\Guest\BookingController::activatePendingBooking($freshBooking);
+
+            // Group 6: guest triggers. Legacy notify() above already sent
+            // the DIRECT_PAYMENT_SUCCESSFUL email+push, so these are
+            // in-app rows only ('database' channel — no duplicate
+            // email/push). booking_confirmed only when the stay actually
+            // activated; payment_received whenever the money landed.
+            \App\Jobs\SendNotification::notifyGuest($freshBooking->user_id, 'payment_received', [
+                'booking_id' => $freshBooking->id,
+                'booking_number' => $freshBooking->booking_number,
+                'amount' => showAmount($confirmed['amount'], currencyFormat: false),
+            ]);
+            if ($activated) {
+                \App\Jobs\SendNotification::notifyGuest($freshBooking->user_id, 'booking_confirmed', [
+                    'booking_id' => $freshBooking->id,
+                    'booking_number' => $freshBooking->booking_number,
+                ]);
+            }
+
             return response()->json([
                 'success' => true,
-                'message' => 'Payment successful'
+                'message' => $activated
+                    ? 'Payment successful'
+                    : 'Payment successful. Your booking is confirmed as paid; the hotel will assign your room shortly.',
+                'booking_activated' => $activated,
+                'booking_number' => $freshBooking->booking_number,
+                'booking_status' => (int) $freshBooking->status,
             ]);
 
         } catch (\Exception $e) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Read-only recommendation feed grouped by category — /api/v1/owner/recommendations.
@@ -58,7 +59,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
       await _api.postRaw('/api/v1/owner/recommendations/train', {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Model retraining triggered.'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Model retraining triggered.'), backgroundColor: MistralColors.green),
         );
       }
     } catch (e) {
@@ -146,21 +147,21 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
                     const Text('Recommendations', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
                     if (_hotelName != null)
                       Text('$_hotelName • $_total suggestions',
-                          style: TextStyle(color: Colors.grey[700], fontSize: 12)),
+                          style: TextStyle(color: MistralColors.ink2, fontSize: 12)),
                   ],
                 ),
               ),
               IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
             ]),
             const SizedBox(height: 8),
-            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            if (_error != null) Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
             Expanded(
               child: _total == 0
                   ? Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.lightbulb_outline, size: 48, color: Colors.grey[400]),
+                          Icon(Icons.lightbulb_outline, size: 48, color: MistralColors.muted),
                           const SizedBox(height: 8),
                           const Text('No recommendations yet — keep operating and check back.'),
                         ],
@@ -170,10 +171,10 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _section('Upsell', Icons.upgrade, Colors.deepPurple, _upsell),
-                          _section('Occupancy', Icons.hotel, Colors.blue, _occupancy),
-                          _section('Pricing', Icons.attach_money, Colors.green, _pricing),
-                          _section('Customer Retention', Icons.favorite, Colors.red, _retention),
+                          _section('Upsell', Icons.upgrade, MistralColors.blue, _upsell),
+                          _section('Occupancy', Icons.hotel, MistralColors.blue, _occupancy),
+                          _section('Pricing', Icons.attach_money, MistralColors.green, _pricing),
+                          _section('Customer Retention', Icons.favorite, MistralColors.red, _retention),
                         ],
                       ),
                     ),

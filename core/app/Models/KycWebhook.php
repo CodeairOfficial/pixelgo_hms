@@ -27,6 +27,14 @@ class KycWebhook extends Model
         'events' => 'array',
         'is_active' => 'boolean',
         'headers' => 'array',
+        // Webhook-secret encryption (2026-11-15): the KYC signing secret
+        // was plaintext varchar(255) at rest. `encrypted` reads back the
+        // same string generateSignature() already uses, so no caller
+        // changes. Existing rows are re-encrypted in place by migration
+        // 2026_11_15_000002_encrypt_webhook_secrets_at_rest (column
+        // widened to TEXT first: a 32-char secret encrypts to a
+        // ~256-char payload).
+        'secret' => 'encrypted',
         'last_triggered_at' => 'datetime',
     ];
 

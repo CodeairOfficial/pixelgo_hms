@@ -45,12 +45,12 @@
                             </select>
                         </div>
                         
-                        <div class="d-grid gap-2">
-                             <button type="submit" class="btn btn--primary btn-lg w-100" id="startShiftBtn" disabled>
-                                 <i class="las la-clock me-2"></i> @lang('Clock-In & Start Shift')
+                        <div class="d-flex flex-wrap gap-2">
+                             <button type="submit" class="btn btn--primary btn-lg flex-fill text-nowrap" id="startShiftBtn" disabled>
+                                 <i class="las la-clock me-2"></i> @lang('Clock In')
                              </button>
-                             <a href="{{ route('owner.logout') }}" class="btn btn-outline-danger mt-2">
-                                 <i class="las la-sign-out-alt me-2"></i> @lang('Cancel & Logout')
+                             <a href="{{ route('owner.logout') }}" class="btn btn-outline-danger flex-fill text-nowrap">
+                                 <i class="las la-sign-out-alt me-2"></i> @lang('Cancel')
                              </a>
                         </div>
                     </form>

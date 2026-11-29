@@ -100,13 +100,12 @@ class ManageBookingRequestController extends Controller
             'The payment system field is required'
         ]);
 
-        $paymentSystem = null;
-        if ($request->paid_amount > 0) {
-            if (!$request->payment_system_id) {
-                return responseError('validation_error', ['Payment System field is required']);
-            }
-
+        $paymentMethodName = $request->payment_method ?? 'Cash Payment';
+        if ($request->paid_amount > 0 && $request->payment_system_id) {
             $paymentSystem = PaymentSystem::currentOwner()->active()->where('id', $request->payment_system_id)->first();
+            if ($paymentSystem) {
+                $paymentMethodName = $paymentSystem->name;
+            }
         }
 
         $bookingRequest = BookingRequest::currentOwner()->initial()->with('user', 'bookingRequestDetails')->findOrFail($request->booking_request_id);
@@ -124,6 +123,13 @@ class ManageBookingRequestController extends Controller
         $booking->total_adult      = $bookingRequest->total_adult;
         $booking->total_child      = $bookingRequest->total_child;
         $booking->tax_charge       = $bookingRequest->taxCharge();
+        // Intra-state B2C stay: split the tax 50/50 CGST/SGST. The guest
+        // path never computed a split (booking + rooms recorded tax with
+        // 0/0 split); split from the stored tax so cgst + sgst == tax.
+        $bookingTax = (float) $bookingRequest->taxCharge();
+        $booking->cgst_amount = round($bookingTax / 2, 2);
+        $booking->sgst_amount = round($bookingTax - $booking->cgst_amount, 2);
+        $booking->igst_amount = 0;
         $booking->total_discount   = $bookingRequest->discountAmount();
         $booking->booking_daily_price     = $bookingRequest->bookingFare();
         $booking->paid_amount      = $request->paid_amount ?? 0;
@@ -133,7 +139,7 @@ class ManageBookingRequestController extends Controller
         $booking->createActionHistory('approve_booking_request');
 
         if ($request->paid_amount > 0) {
-            $booking->createPaymentLog($request->paid_amount, 'BOOKING_PAYMENT_RECEIVED', @$paymentSystem->name);
+            $booking->createPaymentLog($request->paid_amount, 'BOOKING_PAYMENT_RECEIVED', $paymentMethodName);
         }
 
         $roomIds      = [];
@@ -153,9 +159,15 @@ class ManageBookingRequestController extends Controller
             $bookingRoom[$key]['room_id']          = $room->id;
             $bookingRoom[$key]['room_number']      = $room->room_number;
             $bookingRoom[$key]['booked_for']       = $bookedFor;
-            $bookingRoom[$key]['daily_price']             = $room->roomType->fare;
+            $bookingRoom[$key]['fare']             = $room->roomType->fare;
             $bookingRoom[$key]['discount']         = $requestItem->unitDiscount();
             $bookingRoom[$key]['tax_charge']       = $requestItem->taxCharge();
+            // Same 50/50 split per room night, so a partial cancel
+            // decrements the booking split correctly.
+            $roomTax = (float) $requestItem->taxCharge();
+            $bookingRoom[$key]['cgst_amount'] = round($roomTax / 2, 2);
+            $bookingRoom[$key]['sgst_amount'] = round($roomTax - $bookingRoom[$key]['cgst_amount'], 2);
+            $bookingRoom[$key]['igst_amount'] = 0;
             $bookingRoom[$key]['cancellation_fee'] = $room->roomType->cancellation_fee;
             $bookingRoom[$key]['status']           = Status::ROOM_ACTIVE;
             $bookingRoom[$key]['created_at']       = now();

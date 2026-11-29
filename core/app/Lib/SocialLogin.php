@@ -32,53 +32,128 @@ class SocialLogin
     private function configuration()
     {
         $provider      = $this->provider;
-        $configuration = gs('socialite_credentials')->$provider;
+        $credentials   = gs('socialite_credentials');
+        if (!$credentials || !isset($credentials->$provider)) {
+            if ($this->fromApi && $provider === 'google') {
+                return; // Mobile API uses direct Google token verification if credentials missing
+            }
+            abort(404);
+        }
+        $configuration = $credentials->$provider;
         $provider    = $this->fromApi && $provider == 'linkedin' ? 'linkedin-openid' : $provider;
 
         Config::set('services.' . $provider, [
-            'client_id'     => $configuration->client_id,
-            'client_secret' => $configuration->client_secret,
+            'client_id'     => $configuration->client_id ?? '',
+            'client_secret' => $configuration->client_secret ?? '',
             'redirect'      => route('user.social.login.callback', $provider),
         ]);
     }
 
     public function login()
     {
-        $provider      = $this->provider;
-        $provider    = $this->fromApi && $provider == 'linkedin' ? 'linkedin-openid' : $provider;
-        $driver     = Socialite::driver($provider);
-        if ($this->fromApi) {
+        $provider = $this->provider;
+        $userType = request()->input('user_type', 'user');
+        $userObj = null;
+
+        // Mobile API direct Google Token verification fallback
+        if ($this->fromApi && $provider === 'google') {
+            $token = request()->token;
             try {
-                $user = (object)$driver->userFromToken(request()->token)->user;
-            } catch (\Throwable $th) {
-                throw new Exception('Something went wrong');
+                // Verify Google ID Token via Google's tokeninfo API
+                $resp = \Illuminate\Support\Facades\Http::timeout(10)->get('https://oauth2.googleapis.com/tokeninfo', [
+                    'id_token' => $token,
+                ]);
+
+                if ($resp->successful() && !empty($resp->json()['sub'])) {
+                    $gData = $resp->json();
+                    $userObj = (object) [
+                        'id' => $gData['sub'],
+                        'sub' => $gData['sub'],
+                        'email' => $gData['email'] ?? null,
+                        'name' => $gData['name'] ?? null,
+                        'first_name' => $gData['given_name'] ?? null,
+                        'last_name' => $gData['family_name'] ?? null,
+                    ];
+                }
+            } catch (\Throwable $e) {
+                \Log::warning('Google Tokeninfo API call failed: ' . $e->getMessage());
             }
-        }else{
-            $user = $driver->user();
         }
 
-        if($provider == 'linkedin-openid') {
-            $user->id = $user->sub;
+        if (!$userObj) {
+            $providerDriver = $this->fromApi && $provider == 'linkedin' ? 'linkedin-openid' : $provider;
+            $driver = Socialite::driver($providerDriver);
+            if ($this->fromApi) {
+                try {
+                    $userObj = (object) $driver->userFromToken(request()->token)->user;
+                } catch (\Throwable $th) {
+                    throw new Exception('Google authentication token could not be verified.');
+                }
+            } else {
+                $userObj = $driver->user();
+            }
         }
 
-        $userData = User::where('provider_id', $user->id)->first();
+        $user = $userObj;
+
+        if ($provider == 'linkedin-openid' || isset($user->sub)) {
+            $user->id = $user->sub ?? $user->id;
+        }
+
+        // Support Vendor / Owner login via Google
+        if ($this->fromApi && $userType === 'owner') {
+            $owner = \App\Models\Owner::where('email', $user->email)->first();
+            if (!$owner) {
+                throw new Exception('No vendor account found with Google email: ' . $user->email . '. Please register on the web portal first.');
+            }
+            if ($owner->status != Status::USER_ACTIVE) {
+                throw new Exception('Vendor account is not active.');
+            }
+            // Google OAuth proves email ownership: auto-verify vendor account
+            $owner->ev = Status::VERIFIED;
+            $owner->sv = Status::VERIFIED;
+            $owner->save();
+
+            $tokenResult = $owner->createToken('owner_token', ['owner'])->plainTextToken;
+            return [
+                'user'         => $owner,
+                'user_type'    => 'owner',
+                'access_token' => $tokenResult,
+                'token_type'   => 'Bearer',
+            ];
+        }
+
+        $userData = User::where('provider_id', $user->id)->orWhere('email', $user->email)->first();
 
         if (!$userData) {
             if (!gs('registration')) {
                 throw new Exception('New account registration is currently disabled');
             }
-            $emailExists = User::where('email', @$user->email)->exists();
-            if ($emailExists) {
-                throw new Exception('Email already exists');
-            }
 
             $userData = $this->createUser($user, $this->provider);
+        } else {
+            // Update provider_id if user previously existed with email
+            if (empty($userData->provider_id) || $userData->provider !== $this->provider) {
+                $userData->provider_id = $user->id;
+                $userData->provider = $this->provider;
+            }
+            // Google OAuth proves email ownership: auto-verify user account
+            $userData->ev = Status::VERIFIED;
+            $userData->sv = Status::VERIFIED;
+            $userData->profile_complete = Status::YES;
+            if (empty($userData->username)) {
+                $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $userData->firstname ?: 'guest'));
+                $userData->username = ($base ?: 'guest') . '_' . $userData->id;
+            }
+            $userData->save();
         }
+
         if ($this->fromApi) {
-            $tokenResult = $userData->createToken('auth_token')->plainTextToken;
+            $tokenResult = $userData->createToken('auth_token', ['user'])->plainTextToken;
             $this->loginLog($userData);
             return [
                 'user'         => $userData,
+                'user_type'    => 'user',
                 'access_token' => $tokenResult,
                 'token_type'   => 'Bearer',
             ];
@@ -121,7 +196,10 @@ class SocialLogin
 
         $newUser->status = Status::VERIFIED;
         $newUser->ev = Status::VERIFIED;
-        $newUser->sv = gs('sv') ? Status::UNVERIFIED : Status::VERIFIED;
+        $newUser->sv = Status::VERIFIED;
+        $newUser->profile_complete = Status::YES;
+        $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $firstName ?: 'guest'));
+        $newUser->username = ($base ?: 'guest') . '_' . rand(1000, 9999);
         $newUser->provider = $provider;
         $newUser->save();
 

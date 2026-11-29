@@ -4,11 +4,9 @@ namespace App\Http\Controllers\Api\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\Webhook;
-use App\Models\WebhookEvent;
 use App\Models\WebhookDelivery;
-use App\Models\Hotel;
+use App\Models\WebhookEventLog;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Http;
 use Carbon\Carbon;
@@ -26,25 +24,25 @@ class WebhookController extends Controller
             return responseError('authentication_required', 'Please login as owner to view webhooks');
         }
 
-        $hotelId = $request->get('hotel_id');
+        // S5: webhooks has no hotel_id / status / event_type columns —
+        // the real shape is events (JSON) + is_active. There is no hotel
+        // relation on Webhook either.
         $status = $request->get('status');
         $eventType = $request->get('event_type');
-        
+
         $query = Webhook::where('owner_id', $owner->id);
-        
-        if ($hotelId) {
-            $query->where('hotel_id', $hotelId);
+
+        if ($status === 'active') {
+            $query->where('is_active', true);
+        } elseif ($status === 'inactive') {
+            $query->where('is_active', false);
         }
-        
-        if ($status) {
-            $query->where('status', $status);
-        }
-        
+
         if ($eventType) {
-            $query->where('event_type', $eventType);
+            $query->whereJsonContains('events', $eventType);
         }
-        
-        $webhooks = $query->with(['hotel', 'latestDelivery'])
+
+        $webhooks = $query->with(['latestDelivery'])
             ->orderBy('created_at', 'desc')
             ->paginate($request->get('per_page', 20))
             ->through(function($webhook) {
@@ -52,15 +50,11 @@ class WebhookController extends Controller
                     'id' => $webhook->id,
                     'name' => $webhook->name,
                     'url' => $webhook->url,
-                    'event_type' => $webhook->event_type,
-                    'status' => $webhook->status,
-                    'hotel' => $webhook->hotel ? [
-                        'id' => $webhook->hotel->id,
-                        'name' => $webhook->hotel->name,
-                    ] : null,
+                    'events' => $webhook->events,
+                    'is_active' => (bool) $webhook->is_active,
                     'last_delivery' => $webhook->latestDelivery ? [
-                        'status' => $webhook->latestDelivery->status,
-                        'response_code' => $webhook->latestDelivery->response_code,
+                        'is_successful' => (bool) $webhook->latestDelivery->is_successful,
+                        'response_status' => $webhook->latestDelivery->response_status,
                         'delivered_at' => $webhook->latestDelivery->delivered_at,
                     ] : null,
                     'created_at' => $webhook->created_at,
@@ -84,50 +78,51 @@ class WebhookController extends Controller
      */
     public function store(Request $request)
     {
+        // S5: webhooks stores events as a JSON array (not a single
+        // event_type) and has no hotel_id / status columns. A legacy
+        // single event_type is still accepted and wrapped into events.
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'url' => 'required|url|max:500',
-            'event_type' => 'required|in:booking.created,booking.updated,booking.cancelled,payment.received,checkin.completed,checkout.completed,customer.created,review.submitted',
-            'hotel_id' => 'nullable|exists:hotels,id',
+            'events' => 'nullable|array',
+            'events.*' => 'in:booking.created,booking.updated,booking.cancelled,payment.received,checkin.completed,checkout.completed,customer.created,review.submitted',
+            'event_type' => 'nullable|in:booking.created,booking.updated,booking.cancelled,payment.received,checkin.completed,checkout.completed,customer.created,review.submitted',
             'secret' => 'nullable|string|max:255',
             'headers' => 'nullable|array',
             'retry_count' => 'nullable|integer|min:0|max:10',
             'timeout' => 'nullable|integer|min:1|max:30',
             'is_active' => 'nullable|boolean',
+            'content_type' => 'nullable|string|max:100',
+            'method' => 'nullable|in:POST,PUT,PATCH',
+            'verify_ssl' => 'nullable|boolean',
         ]);
 
         if ($validator->fails()) {
             return responseError('validation_error', $validator->errors());
         }
 
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
+
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to create webhook');
         }
 
-        // Check hotel ownership if hotel_id provided
-        if ($request->hotel_id) {
-            $hotel = Hotel::where('id', $request->hotel_id)
-                ->where('owner_id', $owner->id)
-                ->first();
-                
-            if (!$hotel) {
-                return responseError('hotel_not_found', 'Hotel not found or you do not have permission');
-            }
-        }
+        $events = $request->events ?? ($request->event_type ? [$request->event_type] : []);
 
         $webhook = Webhook::create([
             'owner_id' => $owner->id,
-            'hotel_id' => $request->hotel_id,
             'name' => $request->name,
             'url' => $request->url,
-            'event_type' => $request->event_type,
+            'events' => $events,
             'secret' => $request->secret ?? $this->generateSecret(),
             'headers' => $request->headers ?? [],
             'retry_count' => $request->retry_count ?? 3,
             'timeout' => $request->timeout ?? 10,
-            'status' => $request->is_active ?? true ? 'active' : 'inactive',
+            'is_active' => $request->boolean('is_active', true),
+            'content_type' => $request->content_type ?? 'application/json',
+            'method' => $request->method ?? 'POST',
+            'verify_ssl' => $request->boolean('verify_ssl', true),
             'last_test_at' => null,
             'last_success_at' => null,
         ]);
@@ -139,8 +134,8 @@ class WebhookController extends Controller
                 'id' => $webhook->id,
                 'name' => $webhook->name,
                 'url' => $webhook->url,
-                'event_type' => $webhook->event_type,
-                'status' => $webhook->status,
+                'events' => $webhook->events,
+                'is_active' => (bool) $webhook->is_active,
                 'secret' => $webhook->secret,
                 'created_at' => $webhook->created_at,
             ],
@@ -155,19 +150,24 @@ class WebhookController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'sometimes|string|max:255',
             'url' => 'sometimes|url|max:500',
+            'events' => 'sometimes|array',
+            'events.*' => 'in:booking.created,booking.updated,booking.cancelled,payment.received,checkin.completed,checkout.completed,customer.created,review.submitted',
             'event_type' => 'sometimes|in:booking.created,booking.updated,booking.cancelled,payment.received,checkin.completed,checkout.completed,customer.created,review.submitted',
             'secret' => 'sometimes|string|max:255',
             'headers' => 'sometimes|array',
             'retry_count' => 'sometimes|integer|min:0|max:10',
             'timeout' => 'sometimes|integer|min:1|max:30',
-            'status' => 'sometimes|in:active,inactive',
+            'is_active' => 'sometimes|boolean',
+            'content_type' => 'sometimes|string|max:100',
+            'method' => 'sometimes|in:POST,PUT,PATCH',
+            'verify_ssl' => 'sometimes|boolean',
         ]);
 
         if ($validator->fails()) {
             return responseError('validation_error', $validator->errors());
         }
 
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to update webhook');
@@ -181,10 +181,17 @@ class WebhookController extends Controller
             return responseError('webhook_not_found', 'Webhook not found or you do not have permission');
         }
 
-        $webhook->update($request->only([
-            'name', 'url', 'event_type', 'secret', 'headers', 
-            'retry_count', 'timeout', 'status'
-        ]));
+        // S5: map a legacy single event_type onto the events array;
+        // only real columns are mass-assigned.
+        $update = $request->only([
+            'name', 'url', 'events', 'secret', 'headers',
+            'retry_count', 'timeout', 'is_active', 'content_type',
+            'method', 'verify_ssl',
+        ]);
+        if ($request->filled('event_type') && !$request->filled('events')) {
+            $update['events'] = [$request->event_type];
+        }
+        $webhook->update($update);
 
         $notify = 'Webhook updated successfully';
         
@@ -193,8 +200,8 @@ class WebhookController extends Controller
                 'id' => $webhook->id,
                 'name' => $webhook->name,
                 'url' => $webhook->url,
-                'event_type' => $webhook->event_type,
-                'status' => $webhook->status,
+                'events' => $webhook->events,
+                'is_active' => (bool) $webhook->is_active,
                 'updated_at' => $webhook->updated_at,
             ],
         ]);
@@ -205,7 +212,7 @@ class WebhookController extends Controller
      */
     public function destroy($id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to delete webhook');
@@ -234,7 +241,7 @@ class WebhookController extends Controller
      */
     public function test(Request $request, $id)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to test webhook');
@@ -248,12 +255,12 @@ class WebhookController extends Controller
             return responseError('webhook_not_found', 'Webhook not found or you do not have permission');
         }
 
-        if ($webhook->status !== 'active') {
+        if (!$webhook->is_active) {
             return responseError('webhook_inactive', 'Webhook is not active. Please activate it first.');
         }
 
-        // Create test payload
-        $testPayload = $this->createTestPayload($webhook->event_type);
+        // Create test payload for the webhook's first subscribed event
+        $testPayload = $this->createTestPayload($webhook->events[0] ?? 'booking.created');
         
         // Send test webhook
         $result = $this->sendWebhook($webhook, $testPayload, true);
@@ -271,12 +278,17 @@ class WebhookController extends Controller
     }
 
     /**
-     * Retry a failed webhook delivery
+     * Retry a failed webhook delivery.
+     *
+     * S5: there is no WebhookEvent model — the route's {eventId} is the
+     * id of the failed WebhookDelivery to retry, and deliveries carry
+     * is_successful / response_status / attempt, not status / retry_count.
      */
     public function retry(Request $request, $id, $eventId)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
+
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to retry webhook');
         }
@@ -284,43 +296,37 @@ class WebhookController extends Controller
         $webhook = Webhook::where('id', $id)
             ->where('owner_id', $owner->id)
             ->first();
-            
+
         if (!$webhook) {
             return responseError('webhook_not_found', 'Webhook not found or you do not have permission');
         }
 
-        $webhookEvent = WebhookEvent::where('id', $eventId)
+        $failedDelivery = WebhookDelivery::where('id', $eventId)
             ->where('webhook_id', $webhook->id)
-            ->first();
-            
-        if (!$webhookEvent) {
-            return responseError('event_not_found', 'Webhook event not found');
-        }
-
-        // Get the failed delivery
-        $failedDelivery = WebhookDelivery::where('webhook_event_id', $webhookEvent->id)
-            ->where('status', 'failed')
+            ->where('is_successful', false)
             ->latest()
             ->first();
-            
+
         if (!$failedDelivery) {
             return responseError('no_failed_delivery', 'No failed delivery found for this event');
         }
 
         // Retry the delivery
-        $result = $this->sendWebhook($webhook, $webhookEvent->payload, false, $failedDelivery->retry_count + 1);
-        
+        $result = $this->sendWebhook($webhook, $failedDelivery->payload ?? [], false, $failedDelivery->attempt + 1);
+
         // Create new delivery record
         $newDelivery = WebhookDelivery::create([
-            'webhook_event_id' => $webhookEvent->id,
             'webhook_id' => $webhook->id,
-            'payload' => $webhookEvent->payload,
-            'response_code' => $result['response_code'],
+            'event_log_id' => $failedDelivery->event_log_id,
+            'event' => $failedDelivery->event,
+            'payload' => $failedDelivery->payload,
+            'response_status' => $result['response_code'],
             'response_body' => $result['response_body'],
-            'status' => $result['success'] ? 'delivered' : 'failed',
+            'response_time_ms' => $result['response_time_ms'],
+            'is_successful' => $result['success'],
+            'attempt' => $failedDelivery->attempt + 1,
             'delivered_at' => $result['success'] ? now() : null,
             'error_message' => $result['error_message'],
-            'retry_count' => $failedDelivery->retry_count + 1,
         ]);
 
         // Update webhook last success if delivered
@@ -329,10 +335,10 @@ class WebhookController extends Controller
         }
 
         $notify = $result['success'] ? 'Webhook retry successful' : 'Webhook retry failed';
-        
+
         return responseSuccess('webhook_retry_completed', $notify, [
             'webhook_id' => $webhook->id,
-            'event_id' => $webhookEvent->id,
+            'event_id' => $failedDelivery->id,
             'delivery_id' => $newDelivery->id,
             'result' => $result,
             'retried_at' => now()->toDateTimeString(),
@@ -340,76 +346,61 @@ class WebhookController extends Controller
     }
 
     /**
-     * Get webhook events
+     * Get webhook events.
+     *
+     * S5: there is no WebhookEvent model — the event log is
+     * WebhookEventLog (event / owner_id / status / payload / context).
      */
     public function events(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
+
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to view events');
         }
 
-        $webhookId = $request->get('webhook_id');
         $status = $request->get('status');
         $eventType = $request->get('event_type');
         $startDate = $request->get('start_date');
         $endDate = $request->get('end_date');
-        
-        $query = WebhookEvent::whereHas('webhook', function($q) use ($owner) {
-            $q->where('owner_id', $owner->id);
-        });
-        
-        if ($webhookId) {
-            $query->where('webhook_id', $webhookId);
-        }
-        
+
+        $query = WebhookEventLog::forOwner($owner->id);
+
         if ($status) {
             $query->where('status', $status);
         }
-        
+
         if ($eventType) {
-            $query->where('event_type', $eventType);
+            $query->where('event', $eventType);
         }
-        
+
         if ($startDate) {
             $query->where('created_at', '>=', $startDate);
         }
-        
+
         if ($endDate) {
             $query->where('created_at', '<=', $endDate);
         }
-        
-        $events = $query->with(['webhook', 'deliveries'])
+
+        $events = $query
             ->orderBy('created_at', 'desc')
             ->paginate($request->get('per_page', 20))
             ->through(function($event) {
                 return [
                     'id' => $event->id,
-                    'event_type' => $event->event_type,
+                    'event' => $event->event,
                     'status' => $event->status,
-                    'webhook' => $event->webhook ? [
-                        'id' => $event->webhook->id,
-                        'name' => $event->webhook->name,
-                        'url' => $event->webhook->url,
-                    ] : null,
-                    'deliveries' => $event->deliveries->map(function($delivery) {
-                        return [
-                            'id' => $delivery->id,
-                            'status' => $delivery->status,
-                            'response_code' => $delivery->response_code,
-                            'delivered_at' => $delivery->delivered_at,
-                            'retry_count' => $delivery->retry_count,
-                            'error_message' => $delivery->error_message,
-                        ];
-                    }),
+                    'source' => $event->source,
+                    'entity_type' => $event->entity_type,
+                    'entity_id' => $event->entity_id,
                     'created_at' => $event->created_at,
                     'payload_summary' => $this->summarizePayload($event->payload),
                 ];
             });
 
         $notify = 'Webhook events loaded successfully';
-        
+
         return responseSuccess('webhook_events', $notify, [
             'events' => $events,
             'total' => $events->total(),
@@ -424,60 +415,68 @@ class WebhookController extends Controller
      */
     public function deliveries(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to view deliveries');
         }
 
+        // S5: deliveries carry is_successful / response_status / attempt,
+        // not status / response_code / retry_count; the event link is
+        // event_log_id (the request's event_id is treated as that id).
         $webhookId = $request->get('webhook_id');
         $eventId = $request->get('event_id');
         $status = $request->get('status');
         $startDate = $request->get('start_date');
         $endDate = $request->get('end_date');
-        
+
         $query = WebhookDelivery::whereHas('webhook', function($q) use ($owner) {
             $q->where('owner_id', $owner->id);
         });
-        
+
         if ($webhookId) {
             $query->where('webhook_id', $webhookId);
         }
-        
+
         if ($eventId) {
-            $query->where('webhook_event_id', $eventId);
+            $query->where('event_log_id', $eventId);
         }
-        
-        if ($status) {
-            $query->where('status', $status);
+
+        if ($status === 'delivered') {
+            $query->where('is_successful', true);
+        } elseif ($status === 'failed') {
+            $query->where('is_successful', false);
+        } elseif ($status === 'pending') {
+            $query->whereNull('delivered_at');
         }
-        
+
         if ($startDate) {
             $query->where('created_at', '>=', $startDate);
         }
-        
+
         if ($endDate) {
             $query->where('created_at', '<=', $endDate);
         }
-        
-        $deliveries = $query->with(['webhook', 'event'])
+
+        $deliveries = $query->with(['webhook', 'eventLog'])
             ->orderBy('created_at', 'desc')
             ->paginate($request->get('per_page', 20))
             ->through(function($delivery) {
                 return [
                     'id' => $delivery->id,
-                    'status' => $delivery->status,
-                    'response_code' => $delivery->response_code,
+                    'event' => $delivery->event,
+                    'is_successful' => (bool) $delivery->is_successful,
+                    'response_status' => $delivery->response_status,
                     'delivered_at' => $delivery->delivered_at,
-                    'retry_count' => $delivery->retry_count,
+                    'attempt' => $delivery->attempt,
                     'error_message' => $delivery->error_message,
                     'webhook' => $delivery->webhook ? [
                         'id' => $delivery->webhook->id,
                         'name' => $delivery->webhook->name,
                     ] : null,
-                    'event' => $delivery->event ? [
-                        'id' => $delivery->event->id,
-                        'event_type' => $delivery->event->event_type,
+                    'event_log' => $delivery->eventLog ? [
+                        'id' => $delivery->eventLog->id,
+                        'event' => $delivery->eventLog->event,
                     ] : null,
                     'created_at' => $delivery->created_at,
                     'response_time_ms' => $delivery->response_time_ms,
@@ -657,10 +656,12 @@ class WebhookController extends Controller
             $query->where('created_at', '<=', $endDate);
         }
         
+        // S5: deliveries have is_successful, not status. A delivery row
+        // only exists after an attempt, so there is no pending state.
         $total = $query->count();
-        $delivered = $query->where('status', 'delivered')->count();
-        $failed = $query->where('status', 'failed')->count();
-        $pending = $query->where('status', 'pending')->count();
+        $delivered = $query->where('is_successful', true)->count();
+        $failed = $query->where('is_successful', false)->count();
+        $pending = 0;
         
         $successRate = $total > 0 ? ($delivered / $total) * 100 : 0;
         $avgResponseTime = $query->whereNotNull('response_time_ms')->avg('response_time_ms') ?? 0;

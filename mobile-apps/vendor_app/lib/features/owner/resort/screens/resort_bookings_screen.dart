@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
 
@@ -64,14 +65,14 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
 
   Color _getStatusColor(int? status) {
     switch (status) {
-      case 0: return Colors.orange;      // Pending
-      case 1: return Colors.blue;        // Confirmed
-      case 2: return Colors.teal;        // Checked In
-      case 3: return Colors.green;       // Completed
-      case 4: return Colors.red;         // Cancelled
-      case 5: return Colors.purple;      // No Show
-      case 6: return Colors.deepPurple;  // Refunded
-      default: return Colors.grey;
+      case 0: return MistralColors.orange;      // Pending
+      case 1: return MistralColors.blue;        // Confirmed
+      case 2: return MistralColors.green;        // Checked In
+      case 3: return MistralColors.green;       // Completed
+      case 4: return MistralColors.red;         // Cancelled
+      case 5: return MistralColors.blue;      // No Show
+      case 6: return MistralColors.blue;  // Refunded
+      default: return MistralColors.muted;
     }
   }
 
@@ -114,7 +115,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
       await _api.post('/features/resort/bookings/$action/$bookingId', {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Booking ${action}ed successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text('Booking ${action}ed successfully'), backgroundColor: MistralColors.green),
         );
         _fetchBookings();
       }
@@ -165,7 +166,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red, foregroundColor: Colors.white),
             onPressed: () async {
               if (controller.text.isEmpty) return;
               try {
@@ -176,7 +177,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
                   Navigator.pop(context);
                   _fetchBookings();
                   ScaffoldMessenger.of(this.context).showSnackBar(
-                    const SnackBar(content: Text('Booking cancelled'), backgroundColor: Colors.red),
+                    const SnackBar(content: Text('Booking cancelled'), backgroundColor: MistralColors.red),
                   );
                 }
               } catch (e) {
@@ -223,7 +224,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'Razorpay will create an online order routed through the platform with commission split to your linked account.',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(fontSize: 12, color: MistralColors.muted),
                 ),
               ],
             ],
@@ -247,7 +248,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
                     Navigator.pop(context);
                     _fetchBookings();
                     ScaffoldMessenger.of(this.context).showSnackBar(
-                      const SnackBar(content: Text('Payment recorded'), backgroundColor: Colors.green),
+                      const SnackBar(content: Text('Payment recorded'), backgroundColor: MistralColors.green),
                     );
                   }
                 } catch (e) {
@@ -339,7 +340,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Payment verified — booking confirmed'),
-              backgroundColor: Colors.green,
+              backgroundColor: MistralColors.green,
             ),
           );
         } catch (e) {
@@ -353,7 +354,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Payment failed: ${result.errorMessage ?? "cancelled"}'),
-            backgroundColor: Colors.red,
+            backgroundColor: MistralColors.red,
           ),
         );
         break;
@@ -618,7 +619,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
                               ScaffoldMessenger.of(this.context).showSnackBar(
                                 SnackBar(
                                   content: Text('Booking created: ${res['booking_number'] ?? ''}'),
-                                  backgroundColor: Colors.green,
+                                  backgroundColor: MistralColors.green,
                                 ),
                               );
                               if (paymentMethod == 'razorpay' && res['razorpay'] != null) {
@@ -634,7 +635,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
                                 ScaffoldMessenger.of(this.context).showSnackBar(
                                   SnackBar(
                                     content: Text('Razorpay: ${res['razorpay_error']}'),
-                                    backgroundColor: Colors.orange,
+                                    backgroundColor: MistralColors.orange,
                                   ),
                                 );
                               }
@@ -738,7 +739,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Chip(
-                                  label: Text(statusLabel, style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                  label: Text(statusLabel, style: const TextStyle(color: MistralColors.ink, fontSize: 10)),
                                   backgroundColor: _getStatusColor(status),
                                   padding: EdgeInsets.zero,
                                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -746,7 +747,7 @@ class _ResortBookingsScreenState extends State<ResortBookingsScreen> {
                                 if (nextAction != null) ...[
                                   const SizedBox(width: 4),
                                   IconButton(
-                                    icon: const Icon(Icons.check, color: Colors.green, size: 20),
+                                    icon: const Icon(Icons.check, color: MistralColors.green, size: 20),
                                     tooltip: nextAction,
                                     onPressed: () => _performAction(b['id'], status),
                                   ),
@@ -813,8 +814,8 @@ class _BookingDetailSheet extends StatelessWidget {
             _infoRow('Guests', '${booking['total_adults'] ?? 0} Adults, ${booking['total_kids'] ?? 0} Kids'),
             const Divider(),
             _infoRow('Total', '₹${booking['total_amount'] ?? 0}'),
-            _infoRow('Paid', '₹${booking['paid_amount'] ?? 0}', valueColor: Colors.green),
-            _infoRow('Due', '₹${booking['total_due'] ?? 0}', valueColor: Colors.red),
+            _infoRow('Paid', '₹${booking['paid_amount'] ?? 0}', valueColor: MistralColors.green),
+            _infoRow('Due', '₹${booking['total_due'] ?? 0}', valueColor: MistralColors.red),
             _infoRow('Method', (booking['payment_method'] ?? 'N/A').toString().toUpperCase()),
             _infoRow('Payment', (booking['payment_status'] ?? 'unpaid').toString().toUpperCase()),
             const Divider(),
@@ -823,7 +824,7 @@ class _BookingDetailSheet extends StatelessWidget {
             if (booking['completed_at'] != null) _infoRow(isOvernight ? 'Checked Out' : 'Completed', booking['completed_at']),
             if (booking['notes'] != null) _infoRow('Notes', booking['notes']),
             if (booking['cancellation_reason'] != null)
-              _infoRow('Cancel Reason', booking['cancellation_reason'], valueColor: Colors.red),
+              _infoRow('Cancel Reason', booking['cancellation_reason'], valueColor: MistralColors.red),
             const SizedBox(height: 20),
             // Action Buttons
             if (nextActionLabel != null)
@@ -831,7 +832,7 @@ class _BookingDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
+                    backgroundColor: MistralColors.blue,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.all(16),
                   ),
@@ -856,7 +857,7 @@ class _BookingDetailSheet extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                  style: OutlinedButton.styleFrom(foregroundColor: MistralColors.red),
                   icon: const Icon(Icons.cancel),
                   label: const Text('Cancel Booking'),
                   onPressed: onCancel,
@@ -875,7 +876,7 @@ class _BookingDetailSheet extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.grey)),
+          Text(label, style: const TextStyle(color: MistralColors.muted)),
           Flexible(child: Text(value, style: TextStyle(fontWeight: FontWeight.w600, color: valueColor), textAlign: TextAlign.right)),
         ],
       ),

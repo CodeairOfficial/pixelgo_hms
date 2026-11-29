@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/services/offline_outbox_service.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/widgets/offline_sync_badge.dart';
 import 'booked_rooms_screen.dart';
 import 'extra_services_screen.dart';
 
@@ -111,10 +114,10 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
   }
 
   Color _getStatusColor(int status) {
-    if (status == 1) return Colors.green;
-    if (status == 3) return Colors.red;
-    if (status == 9) return Colors.grey;
-    return Colors.orange;
+    if (status == 1) return MistralColors.green;
+    if (status == 3) return MistralColors.red;
+    if (status == 9) return MistralColors.muted;
+    return MistralColors.orange;
   }
 
   Widget _buildBookingTypeBadge(String bookingType, dynamic durationHours, dynamic durationMonths) {
@@ -128,14 +131,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
         if (h != null && h > 0) label = 'Hourly ($h h)';
       }
     } else if (bookingType == 'monthly') {
-      color = Colors.orange;
+      color = MistralColors.orange;
       label = 'Monthly';
       if (durationMonths != null) {
         final m = int.tryParse(durationMonths.toString());
         if (m != null && m > 0) label = 'Monthly ($m m)';
       }
     } else {
-      color = Colors.blue;
+      color = MistralColors.blue;
       label = 'Daily';
     }
     return Container(
@@ -198,8 +201,16 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
             return;
           }
           try {
-            await _api.post('/booking/bill-payment/$bookingId', {'amount': amount});
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment saved')));
+            final outcome = await OfflineOutboxService().postOrEnqueue(
+              type: 'billing',
+              endpoint: '/booking/bill-payment/$bookingId',
+              payload: {'amount': amount},
+            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(outcome.queued ? 'No internet - payment queued, will sync when back online' : 'Payment saved'),
+              ));
+            }
             if (mounted) Navigator.pop(context);
             await _fetchBookings();
           } catch (e) {
@@ -221,8 +232,16 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
           );
           if (ok != true) return;
           try {
-            await _api.post('/booking/booking-checkout/$bookingId', {});
-            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checked out successfully')));
+            final outcome = await OfflineOutboxService().postOrEnqueue(
+              type: 'check_out',
+              endpoint: '/booking/booking-checkout/$bookingId',
+              payload: {},
+            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(outcome.queued ? 'No internet - check-out queued, will sync when back online' : 'Checked out successfully'),
+              ));
+            }
             if (mounted) Navigator.pop(context);
             await _fetchBookings();
           } catch (e) {
@@ -281,6 +300,31 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     ],
                     const SizedBox(height: 8),
                     _buildDetailRow('Booking No.', '#${bookingData['booking_number'] ?? booking['booking_number']}'),
+                    if ((bookingData['reservation_notes'] ?? booking['reservation_notes']) != null &&
+                        (bookingData['reservation_notes'] ?? booking['reservation_notes']).toString().isNotEmpty)
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: MistralColors.yellow.withOpacity(0.15),
+                          border: Border.all(color: MistralColors.yellow),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(Icons.note_alt, color: MistralColors.yellow),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Reservation notes: ${(bookingData['reservation_notes'] ?? booking['reservation_notes']).toString()}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     _buildDetailRow('Total Rooms', '${(bookedRooms is List ? bookedRooms.length : 0)}'),
                     if (bookingData['booking_type'] != null)
                       _buildDetailRow('Booking Type', bookingData['booking_type'].toString().substring(0, 1).toUpperCase() + bookingData['booking_type'].toString().substring(1)),
@@ -301,15 +345,15 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     ...(bookedRooms as List? ?? []).map((br) {
                       final isCanceled = br['status'] == 3;
                       return ListTile(
-                        leading: Icon(isCanceled ? Icons.cancel : Icons.hotel, color: isCanceled ? Colors.red : null),
+                        leading: Icon(isCanceled ? Icons.cancel : Icons.hotel, color: isCanceled ? MistralColors.red : null),
                         title: Row(
                           children: [
                             Expanded(child: Text('Room ${br['room']?['room_number'] ?? br['room_number'] ?? '-'}')),
                             if (isCanceled)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
-                                child: const Text('Canceled', style: TextStyle(color: Colors.red, fontSize: 11, fontWeight: FontWeight.bold)),
+                                decoration: BoxDecoration(color: MistralColors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
+                                child: const Text('Canceled', style: TextStyle(color: MistralColors.red, fontSize: 11, fontWeight: FontWeight.bold)),
                               ),
                           ],
                         ),
@@ -321,12 +365,12 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                       const Text('Payments', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
                       ...(receivedPayments as List).map((p) => ListTile(
-                            leading: const Icon(Icons.add_circle, color: Colors.green),
+                            leading: const Icon(Icons.add_circle, color: MistralColors.green),
                             title: Text('Received: ${p['amount'] ?? ''}'),
                             subtitle: Text(p['created_at']?.toString() ?? ''),
                           )),
                       ...(returnedPayments as List).map((p) => ListTile(
-                            leading: const Icon(Icons.remove_circle, color: Colors.red),
+                            leading: const Icon(Icons.remove_circle, color: MistralColors.red),
                             title: Text('Returned: ${p['amount'] ?? ''}'),
                             subtitle: Text(p['created_at']?.toString() ?? ''),
                           )),
@@ -347,7 +391,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                   if ((bookingData['status'] ?? booking['status']) == 1)
                     Expanded(
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: MistralColors.blue, foregroundColor: Colors.white),
                         icon: const Icon(Icons.output),
                         label: const Text('Check Out'),
                         onPressed: checkOut,
@@ -368,7 +412,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 16)),
+          Text(label, style: const TextStyle(color: MistralColors.muted, fontSize: 16)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
         ],
       ),
@@ -383,6 +427,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       appBar: AppBar(
         title: Text('${widget.status.toUpperCase()} Bookings'),
         actions: [
+          const OfflineSyncBadge(),
           IconButton(icon: const Icon(Icons.refresh), onPressed: _refresh),
         ],
       ),
@@ -531,7 +576,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                               if (keyStatus)
                                 const Padding(
                                   padding: EdgeInsets.only(right: 6),
-                                  child: Icon(Icons.key, color: Colors.amber, size: 18),
+                                  child: Icon(Icons.key, color: MistralColors.yellow, size: 18),
                                 ),
                               Text(b['booking_number'] ?? '#---', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                             ],
@@ -544,30 +589,30 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                                   margin: const EdgeInsets.only(right: 4),
                                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Colors.orange.withOpacity(0.15),
+                                    color: MistralColors.orange.withOpacity(0.15),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
-                                  child: const Text('LC', style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 10)),
+                                  child: const Text('LC', style: TextStyle(color: MistralColors.orange, fontWeight: FontWeight.bold, fontSize: 10)),
                                 ),
                               if (waivedOff > 0)
                                 Container(
                                   margin: const EdgeInsets.only(right: 4),
                                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.withOpacity(0.15),
+                                    color: MistralColors.green.withOpacity(0.15),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
-                                  child: const Text('W', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 10)),
+                                  child: const Text('W', style: TextStyle(color: MistralColors.green, fontWeight: FontWeight.bold, fontSize: 10)),
                                 ),
                               if (graceMinutes > 0)
                                 Container(
                                   margin: const EdgeInsets.only(right: 4),
                                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: Colors.blue.withOpacity(0.15),
+                                    color: MistralColors.blue.withOpacity(0.15),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
-                                  child: const Text('GP', style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold, fontSize: 10)),
+                                  child: const Text('GP', style: TextStyle(color: MistralColors.blue, fontWeight: FontWeight.bold, fontSize: 10)),
                                 ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -600,7 +645,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                           children: [
                             Text('${b['check_in']} to ${b['check_out']}'),
                             if (guestEmail.isNotEmpty)
-                              Text(guestEmail, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                              Text(guestEmail, style: const TextStyle(fontSize: 12, color: MistralColors.muted)),
                           ],
                         ),
                         trailing: Column(
@@ -608,7 +653,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text('₹${b['total_amount']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                            Text('Paid: ₹${b['paid_amount'] ?? 0}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                            Text('Paid: ₹${b['paid_amount'] ?? 0}', style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -628,7 +673,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
 
     showModalBottomSheet(
       context: parentContext,
-      backgroundColor: const Color(0xFF1E1E2E),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) {
         return SafeArea(
@@ -639,36 +684,36 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                 width: 40,
                 height: 4,
                 margin: const EdgeInsets.only(top: 8, bottom: 8),
-                decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: MistralColors.line, borderRadius: BorderRadius.circular(2)),
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 8.0),
-                child: Text('Booking Actions', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                child: Text('Booking Actions', style: TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold)),
               ),
-              const Divider(color: Colors.white10),
+              const Divider(color: MistralColors.line),
               Expanded(
                 child: ListView(
                   children: [
                     if (booking['key_status'] == 0 || booking['key_status'] == null)
                       ListTile(
-                        leading: const Icon(Icons.key, color: Colors.greenAccent),
-                        title: const Text('Handover Key', style: TextStyle(color: Colors.white70)),
+                        leading: const Icon(Icons.key, color: MistralColors.green),
+                        title: const Text('Handover Key', style: TextStyle(color: MistralColors.muted)),
                         onTap: () {
                           Navigator.pop(context);
                           _handoverKey(bookingId, booking);
                         },
                       ),
                     ListTile(
-                      leading: const Icon(Icons.add_circle_outline, color: Colors.blueAccent),
-                      title: const Text('Add Extra Charge', style: TextStyle(color: Colors.white70)),
+                      leading: const Icon(Icons.add_circle_outline, color: MistralColors.blue),
+                      title: const Text('Add Extra Charge', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _addExtraCharge(bookingId);
                       },
                     ),
                     ListTile(
-                      leading: const Icon(Icons.remove_circle_outline, color: Colors.orangeAccent),
-                      title: const Text('Subtract Extra Charge', style: TextStyle(color: Colors.white70)),
+                      leading: const Icon(Icons.remove_circle_outline, color: MistralColors.orange),
+                      title: const Text('Subtract Extra Charge', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _subtractExtraCharge(bookingId);
@@ -676,24 +721,24 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     ),
                     if (due > 0)
                       ListTile(
-                        leading: const Icon(Icons.money_off_csred_rounded, color: Colors.tealAccent),
-                        title: const Text('Apply Waiver', style: TextStyle(color: Colors.white70)),
+                        leading: const Icon(Icons.money_off_csred_rounded, color: MistralColors.green),
+                        title: const Text('Apply Waiver', style: TextStyle(color: MistralColors.muted)),
                         onTap: () {
                           Navigator.pop(context);
                           _applyWaiver(bookingId, due);
                         },
                       ),
                     ListTile(
-                      leading: const Icon(Icons.more_time, color: Colors.purpleAccent),
-                      title: const Text('Extend Booking', style: TextStyle(color: Colors.white70)),
+                      leading: const Icon(Icons.more_time, color: MistralColors.blue),
+                      title: const Text('Extend Booking', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _extendBooking(bookingId, booking['check_out']?.toString() ?? '');
                       },
                     ),
                     ListTile(
-                      leading: const Icon(Icons.cancel_outlined, color: Colors.redAccent),
-                      title: const Text('Cancel Booking Options', style: TextStyle(color: Colors.white70)),
+                      leading: const Icon(Icons.cancel_outlined, color: MistralColors.red),
+                      title: const Text('Cancel Booking Options', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _cancelBookingMenu(bookingId, booking);
@@ -701,7 +746,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     ),
                     ListTile(
                       leading: const Icon(Icons.merge_type_rounded, color: Colors.pinkAccent),
-                      title: const Text('Merge Bookings', style: TextStyle(color: Colors.white70)),
+                      title: const Text('Merge Bookings', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _mergeBookings(bookingId, booking['booking_number']?.toString() ?? '');
@@ -709,7 +754,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     ),
                     ListTile(
                       leading: const Icon(Icons.hourglass_bottom, color: Colors.yellowAccent),
-                      title: const Text('Late Checkout / Grace Period', style: TextStyle(color: Colors.white70)),
+                      title: const Text('Late Checkout / Grace Period', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _manageLateCheckout(bookingId);
@@ -717,31 +762,31 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     ),
                     ListTile(
                       leading: const Icon(Icons.note_alt_outlined, color: Colors.cyanAccent),
-                      title: const Text('Update Loyalty Notes', style: TextStyle(color: Colors.white70)),
+                      title: const Text('Update Loyalty Notes', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _updateLoyaltyNotes(bookingId, booking['loyalty_notes']);
                       },
                     ),
                     ListTile(
-                      leading: const Icon(Icons.meeting_room, color: Colors.greenAccent),
-                      title: const Text('View Booked Rooms', style: TextStyle(color: Colors.white70)),
+                      leading: const Icon(Icons.meeting_room, color: MistralColors.green),
+                      title: const Text('View Booked Rooms', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookedRoomsScreen(bookingId: bookingId)));
                       },
                     ),
                     ListTile(
-                      leading: const Icon(Icons.room_service_outlined, color: Colors.deepOrangeAccent),
-                      title: const Text('View Premium Services Details', style: TextStyle(color: Colors.white70)),
+                      leading: const Icon(Icons.room_service_outlined, color: MistralColors.orangeDeep),
+                      title: const Text('View Premium Services Details', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => ExtraServicesScreen(bookingId: bookingId)));
                       },
                     ),
                     ListTile(
-                      leading: const Icon(Icons.print, color: Colors.white60),
-                      title: const Text('Download Invoice PDF', style: TextStyle(color: Colors.white70)),
+                      leading: const Icon(Icons.print, color: MistralColors.muted),
+                      title: const Text('Download Invoice PDF', style: TextStyle(color: MistralColors.muted)),
                       onTap: () {
                         Navigator.pop(context);
                         _downloadInvoice(bookingId, booking['booking_number']?.toString() ?? '');
@@ -767,7 +812,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     if (activeRooms.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No active rooms to handover keys'), backgroundColor: Colors.orange),
+          const SnackBar(content: Text('No active rooms to handover keys'), backgroundColor: MistralColors.orange),
         );
       }
       return;
@@ -776,10 +821,10 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     // If only one room, handover directly
     if (activeRooms.length == 1) {
       try {
-        final res = await _api.post('/booking/key/handover/$bookingId', {});
+        final message = await _handoverKeyOnce(bookingId);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(res['message']?.first ?? 'Key handover successful'), backgroundColor: Colors.green),
+            SnackBar(content: Text(message), backgroundColor: MistralColors.green),
           );
           Navigator.pop(context);
           _refresh();
@@ -787,7 +832,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
+            SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red),
           );
         }
       }
@@ -797,7 +842,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     // Show room selection for multiple rooms
     final selected = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: const Color(0xFF1E1E2E),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         return SafeArea(
@@ -807,9 +852,9 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Handover Keys', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                const Text('Handover Keys', style: TextStyle(color: MistralColors.ink, fontSize: 20, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                const Text('The following rooms will receive keys:', style: TextStyle(color: Colors.white54)),
+                const Text('The following rooms will receive keys:', style: TextStyle(color: MistralColors.muted)),
                 const SizedBox(height: 16),
                 ...activeRooms.map((br) {
                   final roomNum = br['room']?['room_number'] ?? br['room_number'] ?? '-';
@@ -817,9 +862,9 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        const Icon(Icons.meeting_room, color: Colors.greenAccent, size: 20),
+                        const Icon(Icons.meeting_room, color: MistralColors.green, size: 20),
                         const SizedBox(width: 8),
-                        Text('Room $roomNum', style: const TextStyle(color: Colors.white, fontSize: 16)),
+                        Text('Room $roomNum', style: const TextStyle(color: MistralColors.ink, fontSize: 16)),
                       ],
                     ),
                   );
@@ -838,7 +883,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                   width: double.infinity,
                   child: TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+                    child: const Text('Cancel', style: TextStyle(color: MistralColors.muted)),
                   ),
                 ),
               ],
@@ -851,10 +896,10 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     if (selected != true) return;
 
     try {
-      final res = await _api.post('/booking/key/handover/$bookingId', {});
+      final message = await _handoverKeyOnce(bookingId);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Key handover successful'), backgroundColor: Colors.green),
+          SnackBar(content: Text(message), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
@@ -862,10 +907,28 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red),
         );
       }
     }
+  }
+
+  /// C1: check-in goes through the offline outbox. Online it posts
+  /// normally; offline it queues with an idempotency key and syncs later.
+  Future<String> _handoverKeyOnce(int bookingId) async {
+    final outcome = await OfflineOutboxService().postOrEnqueue(
+      type: 'check_in',
+      endpoint: '/booking/key/handover/$bookingId',
+      payload: {},
+    );
+    if (outcome.queued) {
+      return 'No internet - check-in queued, will sync when back online';
+    }
+    final res = outcome.result;
+    if (res is Map && res['message'] is List && (res['message'] as List).isNotEmpty) {
+      return (res['message'] as List).first.toString();
+    }
+    return 'Key handover successful';
   }
 
   Future<void> _addExtraCharge(int bookingId) async {
@@ -875,27 +938,27 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E2E),
-        title: const Text('Add Extra Charge', style: TextStyle(color: Colors.white)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Add Extra Charge', style: TextStyle(color: MistralColors.ink)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: amountCtrl,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(labelText: 'Amount', labelStyle: TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: const InputDecoration(labelText: 'Amount', labelStyle: TextStyle(color: MistralColors.muted)),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: reasonCtrl,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(labelText: 'Reason', labelStyle: TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: const InputDecoration(labelText: 'Reason', labelStyle: TextStyle(color: MistralColors.muted)),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: MistralColors.muted))),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Add')),
         ],
       ),
@@ -917,14 +980,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Extra charge added successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Extra charge added successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -936,27 +999,27 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E2E),
-        title: const Text('Subtract Extra Charge', style: TextStyle(color: Colors.white)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Subtract Extra Charge', style: TextStyle(color: MistralColors.ink)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: amountCtrl,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(labelText: 'Amount', labelStyle: TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: const InputDecoration(labelText: 'Amount', labelStyle: TextStyle(color: MistralColors.muted)),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: reasonCtrl,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(labelText: 'Reason', labelStyle: TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: const InputDecoration(labelText: 'Reason', labelStyle: TextStyle(color: MistralColors.muted)),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: MistralColors.muted))),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Subtract')),
         ],
       ),
@@ -978,14 +1041,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Extra charge subtracted successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Extra charge subtracted successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -997,28 +1060,28 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E2E),
-        title: const Text('Apply Waiver', style: TextStyle(color: Colors.white)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Apply Waiver', style: TextStyle(color: MistralColors.ink)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Max Waiver: ₹${maxWaiver.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white54)),
+            Text('Max Waiver: ₹${maxWaiver.toStringAsFixed(2)}', style: const TextStyle(color: MistralColors.muted)),
             TextField(
               controller: amountCtrl,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(labelText: 'Waiver Amount', labelStyle: TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: const InputDecoration(labelText: 'Waiver Amount', labelStyle: TextStyle(color: MistralColors.muted)),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: reasonCtrl,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(labelText: 'Reason', labelStyle: TextStyle(color: Colors.white70)),
+              style: const TextStyle(color: MistralColors.ink),
+              decoration: const InputDecoration(labelText: 'Reason', labelStyle: TextStyle(color: MistralColors.muted)),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: MistralColors.muted))),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Apply')),
         ],
       ),
@@ -1040,14 +1103,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Waiver applied successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Waiver applied successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1063,7 +1126,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     final success = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1E1E2E),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         return StatefulBuilder(
@@ -1079,9 +1142,9 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Extend Booking', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                  const Text('Extend Booking', style: TextStyle(color: MistralColors.ink, fontSize: 20, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  Text('Current Checkout: $currentCheckOut', style: const TextStyle(color: Colors.white54, fontSize: 14)),
+                  Text('Current Checkout: $currentCheckOut', style: const TextStyle(color: MistralColors.muted, fontSize: 14)),
                   const SizedBox(height: 16),
                   
                   Row(
@@ -1089,7 +1152,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                       ChoiceChip(
                         label: const Text('Hourly'),
                         selected: extType == 'hourly',
-                        selectedColor: const Color(0xFF6366F1),
+                        selectedColor: MistralColors.steel950,
                         onSelected: (val) {
                           if (val) setModalState(() => extType = 'hourly');
                         },
@@ -1098,7 +1161,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                       ChoiceChip(
                         label: const Text('Daily'),
                         selected: extType == 'daily',
-                        selectedColor: const Color(0xFF6366F1),
+                        selectedColor: MistralColors.steel950,
                         onSelected: (val) {
                           if (val) setModalState(() => extType = 'daily');
                         },
@@ -1107,7 +1170,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                       ChoiceChip(
                         label: const Text('Monthly'),
                         selected: extType == 'monthly',
-                        selectedColor: const Color(0xFF6366F1),
+                        selectedColor: MistralColors.steel950,
                         onSelected: (val) {
                           if (val) setModalState(() => extType = 'monthly');
                         },
@@ -1120,21 +1183,21 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     TextField(
                       controller: hoursCtrl,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: const InputDecoration(
                         labelText: 'Hours to Extend',
-                        labelStyle: TextStyle(color: Colors.white70),
+                        labelStyle: TextStyle(color: MistralColors.muted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: dateCtrl,
                       readOnly: true,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: const InputDecoration(
                         labelText: 'New Checkout Date & Time',
-                        labelStyle: TextStyle(color: Colors.white70),
-                        suffixIcon: Icon(Icons.calendar_today, color: Colors.white54),
+                        labelStyle: TextStyle(color: MistralColors.muted),
+                        suffixIcon: Icon(Icons.calendar_today, color: MistralColors.muted),
                       ),
                       onTap: () async {
                         final d = await showDatePicker(
@@ -1164,21 +1227,21 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     TextField(
                       controller: monthsCtrl,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: const InputDecoration(
                         labelText: 'Months to Extend',
-                        labelStyle: TextStyle(color: Colors.white70),
+                        labelStyle: TextStyle(color: MistralColors.muted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: dateCtrl,
                       readOnly: true,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: const InputDecoration(
                         labelText: 'New Checkout Monthly Date',
-                        labelStyle: TextStyle(color: Colors.white70),
-                        suffixIcon: Icon(Icons.calendar_today, color: Colors.white54),
+                        labelStyle: TextStyle(color: MistralColors.muted),
+                        suffixIcon: Icon(Icons.calendar_today, color: MistralColors.muted),
                       ),
                       onTap: () async {
                         final d = await showDatePicker(
@@ -1201,11 +1264,11 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     TextField(
                       controller: dateCtrl,
                       readOnly: true,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: const InputDecoration(
                         labelText: 'New Checkout Date',
-                        labelStyle: TextStyle(color: Colors.white70),
-                        suffixIcon: Icon(Icons.calendar_today, color: Colors.white54),
+                        labelStyle: TextStyle(color: MistralColors.muted),
+                        suffixIcon: Icon(Icons.calendar_today, color: MistralColors.muted),
                       ),
                       onTap: () async {
                         final d = await showDatePicker(
@@ -1226,11 +1289,11 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     TextField(
                       controller: timeCtrl,
                       readOnly: true,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: const InputDecoration(
                         labelText: 'New Checkout Time (Optional)',
-                        labelStyle: TextStyle(color: Colors.white70),
-                        suffixIcon: Icon(Icons.access_time, color: Colors.white54),
+                        labelStyle: TextStyle(color: MistralColors.muted),
+                        suffixIcon: Icon(Icons.access_time, color: MistralColors.muted),
                       ),
                       onTap: () async {
                         final t = await showTimePicker(
@@ -1250,10 +1313,10 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: notesCtrl,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: MistralColors.ink),
                     decoration: const InputDecoration(
                       labelText: 'Notes',
-                      labelStyle: TextStyle(color: Colors.white70),
+                      labelStyle: TextStyle(color: MistralColors.muted),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -1263,7 +1326,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+                        child: const Text('Cancel', style: TextStyle(color: MistralColors.muted)),
                       ),
                       const SizedBox(width: 12),
                       ElevatedButton(
@@ -1319,14 +1382,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       final res = await _api.post('/booking/extend/$bookingId', payload);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Booking extended successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Booking extended successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1334,7 +1397,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
   void _cancelBookingMenu(int bookingId, dynamic bookingData) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1E1E2E),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         return SafeArea(
@@ -1343,24 +1406,24 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
             children: [
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16.0),
-                child: Text('Cancel Booking Options', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                child: Text('Cancel Booking Options', style: TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold)),
               ),
-              const Divider(color: Colors.white10),
+              const Divider(color: MistralColors.line),
               ListTile(
-                leading: const Icon(Icons.cancel, color: Colors.redAccent),
-                title: const Text('Cancel Full Booking', style: TextStyle(color: Colors.white70)),
+                leading: const Icon(Icons.cancel, color: MistralColors.red),
+                title: const Text('Cancel Full Booking', style: TextStyle(color: MistralColors.muted)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   final ok = await showDialog<bool>(
                     context: context,
                     builder: (c) => AlertDialog(
-                      backgroundColor: const Color(0xFF1E1E2E),
-                      title: const Text('Cancel Full Booking', style: TextStyle(color: Colors.white)),
-                      content: const Text('Are you sure you want to cancel the entire booking?', style: TextStyle(color: Colors.white70)),
+                      backgroundColor: MistralColors.surface,
+                      title: const Text('Cancel Full Booking', style: TextStyle(color: MistralColors.ink)),
+                      content: const Text('Are you sure you want to cancel the entire booking?', style: TextStyle(color: MistralColors.muted)),
                       actions: [
-                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No', style: TextStyle(color: Colors.white54))),
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No', style: TextStyle(color: MistralColors.muted))),
                         ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                          style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
                           onPressed: () => Navigator.pop(c, true),
                           child: const Text('Yes, Cancel Full'),
                         ),
@@ -1373,8 +1436,8 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.date_range, color: Colors.orangeAccent),
-                title: const Text('Cancel by Specific Date', style: TextStyle(color: Colors.white70)),
+                leading: const Icon(Icons.date_range, color: MistralColors.orange),
+                title: const Text('Cancel by Specific Date', style: TextStyle(color: MistralColors.muted)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   final d = await showDatePicker(
@@ -1392,7 +1455,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.meeting_room, color: Colors.cyanAccent),
-                title: const Text('Cancel Single Booked Room', style: TextStyle(color: Colors.white70)),
+                title: const Text('Cancel Single Booked Room', style: TextStyle(color: MistralColors.muted)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _cancelSingleRoomMenu(bookingId, bookingData);
@@ -1410,14 +1473,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       final res = await _api.post('/booking/cancel-full/$bookingId', {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Booking canceled successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Booking canceled successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1427,14 +1490,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       final res = await _api.post('/booking/cancel-booking/$bookingId', {'booked_for': date});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Booking canceled for date $date successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Booking canceled for date $date successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1448,7 +1511,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1E1E2E),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         return SafeArea(
@@ -1457,9 +1520,9 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
             children: [
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16.0),
-                child: Text('Select Room to Cancel', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                child: Text('Select Room to Cancel', style: TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold)),
               ),
-              const Divider(color: Colors.white10),
+              const Divider(color: MistralColors.line),
               Expanded(
                 child: ListView.builder(
                   itemCount: bookedRooms.length,
@@ -1472,24 +1535,24 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                     final isActive = br['status'] == 1;
 
                     return ListTile(
-                      leading: Icon(Icons.meeting_room, color: isActive ? Colors.green : Colors.red),
-                      title: Text('Room $roomNum ($roomType)', style: const TextStyle(color: Colors.white)),
-                      subtitle: Text('Booked For: $date', style: const TextStyle(color: Colors.white54)),
+                      leading: Icon(Icons.meeting_room, color: isActive ? MistralColors.green : MistralColors.red),
+                      title: Text('Room $roomNum ($roomType)', style: const TextStyle(color: MistralColors.ink)),
+                      subtitle: Text('Booked For: $date', style: const TextStyle(color: MistralColors.muted)),
                       trailing: isActive
                           ? ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                              style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
                               onPressed: () async {
                                 Navigator.pop(ctx);
                                 final ok = await showDialog<bool>(
                                   context: context,
                                   builder: (c) => AlertDialog(
-                                    backgroundColor: const Color(0xFF1E1E2E),
-                                    title: const Text('Cancel Room', style: TextStyle(color: Colors.white)),
-                                    content: Text('Are you sure you want to cancel Room $roomNum booked for $date?', style: const TextStyle(color: Colors.white70)),
+                                    backgroundColor: MistralColors.surface,
+                                    title: const Text('Cancel Room', style: TextStyle(color: MistralColors.ink)),
+                                    content: Text('Are you sure you want to cancel Room $roomNum booked for $date?', style: const TextStyle(color: MistralColors.muted)),
                                     actions: [
-                                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No', style: TextStyle(color: Colors.white54))),
+                                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No', style: TextStyle(color: MistralColors.muted))),
                                       ElevatedButton(
-                                        style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                                        style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
                                         onPressed: () => Navigator.pop(c, true),
                                         child: const Text('Yes, Cancel'),
                                       ),
@@ -1502,7 +1565,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                               },
                               child: const Text('Cancel'),
                             )
-                          : const Text('Canceled', style: TextStyle(color: Colors.white38)),
+                          : const Text('Canceled', style: TextStyle(color: MistralColors.muted)),
                     );
                   },
                 ),
@@ -1519,14 +1582,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       final res = await _api.post('/booking/booked-room/cancel/$bookedRoomId', {'id': bookedRoomId});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Room canceled successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Room canceled successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1536,26 +1599,26 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E2E),
-        title: const Text('Merge Bookings', style: TextStyle(color: Colors.white)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Merge Bookings', style: TextStyle(color: MistralColors.ink)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Merge with Booking: $bookingNumber', style: const TextStyle(color: Colors.white70)),
+            Text('Merge with Booking: $bookingNumber', style: const TextStyle(color: MistralColors.muted)),
             const SizedBox(height: 12),
             TextField(
               controller: listCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: MistralColors.ink),
               decoration: const InputDecoration(
                 hintText: 'Enter booking numbers (comma separated)',
-                hintStyle: TextStyle(color: Colors.white30),
+                hintStyle: TextStyle(color: MistralColors.line),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: MistralColors.muted))),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Merge')),
         ],
       ),
@@ -1573,14 +1636,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Bookings merged successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Bookings merged successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1600,20 +1663,20 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
         showDialog(
           context: context,
           builder: (c) => AlertDialog(
-            backgroundColor: const Color(0xFF1E1E2E),
-            title: const Text('Late Checkout / Grace Period', style: TextStyle(color: Colors.white)),
+            backgroundColor: MistralColors.surface,
+            title: const Text('Late Checkout / Grace Period', style: TextStyle(color: MistralColors.ink)),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Within Grace Period: ${isWithinGrace ? "Yes" : "No"}', style: const TextStyle(color: Colors.white70)),
-                Text('Grace Period Limit: $gracePeriod minutes', style: const TextStyle(color: Colors.white70)),
-                Text('Exceeded Checkout: $lateMinutes minutes', style: const TextStyle(color: Colors.white70)),
-                Text('Applicable Late Charge: ₹${charge.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                Text('Within Grace Period: ${isWithinGrace ? "Yes" : "No"}', style: const TextStyle(color: MistralColors.muted)),
+                Text('Grace Period Limit: $gracePeriod minutes', style: const TextStyle(color: MistralColors.muted)),
+                Text('Exceeded Checkout: $lateMinutes minutes', style: const TextStyle(color: MistralColors.muted)),
+                Text('Applicable Late Charge: ₹${charge.toStringAsFixed(2)}', style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close', style: TextStyle(color: Colors.white54))),
+              TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close', style: TextStyle(color: MistralColors.muted))),
               if (!isWithinGrace && charge > 0)
                 ElevatedButton(
                   onPressed: () async {
@@ -1629,7 +1692,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     } catch (e) {
       setState(() => _isLoading = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1639,14 +1702,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       final res = await _api.post('/booking/process-late-checkout/$bookingId', {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Late checkout charge applied successfully'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Late checkout charge applied successfully'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1656,19 +1719,19 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E2E),
-        title: const Text('Loyalty Notes', style: TextStyle(color: Colors.white)),
+        backgroundColor: MistralColors.surface,
+        title: const Text('Loyalty Notes', style: TextStyle(color: MistralColors.ink)),
         content: TextField(
           controller: notesCtrl,
           maxLines: 4,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: MistralColors.ink),
           decoration: const InputDecoration(
             hintText: 'Enter loyalty notes for guest...',
-            hintStyle: TextStyle(color: Colors.white30),
+            hintStyle: TextStyle(color: MistralColors.line),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: Colors.white54))),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel', style: TextStyle(color: MistralColors.muted))),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
         ],
       ),
@@ -1682,14 +1745,14 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(res['message']?.first ?? 'Loyalty notes updated'), backgroundColor: Colors.green),
+          SnackBar(content: Text(res['message']?.first ?? 'Loyalty notes updated'), backgroundColor: MistralColors.green),
         );
         Navigator.pop(context);
         _refresh();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1705,7 +1768,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
       if (mounted) {
         showModalBottomSheet(
           context: context,
-          backgroundColor: const Color(0xFF1E1E2E),
+          backgroundColor: MistralColors.surface,
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
           builder: (ctx) {
             return SafeArea(
@@ -1714,12 +1777,12 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                 children: [
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16.0),
-                    child: Text('Premium Services Used', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                    child: Text('Premium Services Used', style: TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold)),
                   ),
-                  const Divider(color: Colors.white10),
+                  const Divider(color: MistralColors.line),
                   Expanded(
                     child: services.isEmpty
-                        ? const Center(child: Text('No premium services logged for this booking', style: TextStyle(color: Colors.white38)))
+                        ? const Center(child: Text('No premium services logged for this booking', style: TextStyle(color: MistralColors.muted)))
                         : ListView.builder(
                             itemCount: services.length,
                             itemBuilder: (context, idx) {
@@ -1730,12 +1793,12 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
                               final date = item['created_at']?.toString() ?? '';
 
                               return ListTile(
-                                leading: const Icon(Icons.room_service_outlined, color: Colors.indigoAccent),
-                                title: Text(sName, style: const TextStyle(color: Colors.white)),
-                                subtitle: Text('Qty: $qty | Total: ₹$total', style: const TextStyle(color: Colors.white70)),
+                                leading: const Icon(Icons.room_service_outlined, color: MistralColors.steel950),
+                                title: Text(sName, style: const TextStyle(color: MistralColors.ink)),
+                                subtitle: Text('Qty: $qty | Total: ₹$total', style: const TextStyle(color: MistralColors.muted)),
                                 trailing: Text(
                                   date.length > 10 ? date.substring(0, 10) : date,
-                                  style: const TextStyle(color: Colors.white38, fontSize: 12),
+                                  style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                                 ),
                               );
                             },
@@ -1750,7 +1813,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
     } catch (e) {
       setState(() => _isLoading = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: MistralColors.red));
       }
     }
   }
@@ -1769,7 +1832,7 @@ class _OwnerBookingsScreenState extends State<OwnerBookingsScreen> {
               content: Text('Invoice link copied: $url'),
               action: SnackBarAction(
                 label: 'Retry',
-                textColor: Colors.indigoAccent,
+                textColor: MistralColors.steel950,
                 onPressed: () => _downloadInvoice(bookingId, bookingNumber),
               ),
             ),

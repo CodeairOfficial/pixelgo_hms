@@ -24,7 +24,10 @@ class BarItemController extends Controller
             'price' => 'required|numeric|min:0',
             'stock_quantity' => 'required|integer|min:0',
             'volume_ml' => 'nullable|integer',
-            'abv_percent' => 'nullable|numeric'
+            'abv_percent' => 'nullable|numeric',
+            'stock_ml' => 'nullable|integer|min:0',
+            'pour_sizes' => 'nullable|array',
+            'pour_sizes.*' => 'integer|min:1|max:5000',
         ]);
 
         $item = new BarItem();
@@ -32,9 +35,13 @@ class BarItemController extends Controller
         $item->name = $request->name;
         $item->category = $request->category;
         $item->price = $request->price;
-        $item->stock_quantity = $request->stock_quantity;
+        $item->stock_qty = $request->stock_quantity;
         $item->volume_ml = $request->volume_ml;
         $item->abv_percent = $request->abv_percent;
+        $item->stock_ml = $request->stock_ml;
+        $item->pour_sizes = $request->pour_sizes !== null
+            ? array_values(array_map('intval', (array) $request->pour_sizes))
+            : null;
         $item->status = $request->status ? 1 : 0;
         $item->save();
 
@@ -49,16 +56,23 @@ class BarItemController extends Controller
             'price' => 'required|numeric|min:0',
             'stock_quantity' => 'required|integer|min:0',
             'volume_ml' => 'nullable|integer',
-            'abv_percent' => 'nullable|numeric'
+            'abv_percent' => 'nullable|numeric',
+            'stock_ml' => 'nullable|integer|min:0',
+            'pour_sizes' => 'nullable|array',
+            'pour_sizes.*' => 'integer|min:1|max:5000',
         ]);
 
         $item = BarItem::where('owner_id', getOwnerParentId() ?? auth()->user()->id)->findOrFail($id);
         $item->name = $request->name;
         $item->category = $request->category;
         $item->price = $request->price;
-        $item->stock_quantity = $request->stock_quantity;
+        $item->stock_qty = $request->stock_quantity;
         $item->volume_ml = $request->volume_ml;
         $item->abv_percent = $request->abv_percent;
+        $item->stock_ml = $request->stock_ml;
+        $item->pour_sizes = $request->pour_sizes !== null
+            ? array_values(array_map('intval', (array) $request->pour_sizes))
+            : null;
         $item->status = $request->status ? 1 : 0;
         $item->save();
 

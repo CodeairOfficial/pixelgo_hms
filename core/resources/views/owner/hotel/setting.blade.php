@@ -132,18 +132,23 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label>@lang('Latitude')</label>
-                                    <input class="form-control" name="latitude" required step="any" type="number" value="{{ old('latitude', $setting->latitude ?? '') }}">
+                            <details class="advanced-settings border rounded p-3">
+                                <summary>@lang('Advanced settings')</summary>
+                                <div class="row gy-3 mt-2">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>@lang('Latitude')</label>
+                                            <input class="form-control" name="latitude" step="any" type="number" value="{{ old('latitude', $setting->latitude ?? '') }}">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>@lang('Longitude')</label>
+                                            <input class="form-control" name="longitude" step="any" type="number" value="{{ old('longitude', $setting->longitude ?? '') }}">
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label>@lang('Longitude')</label>
-                                    <input class="form-control" name="longitude" required step="any" type="number" value="{{ old('longitude', $setting->longitude ?? '') }}">
-                                </div>
-                            </div>
+                            </details>
                         </div>
                     </div>
 
@@ -162,6 +167,9 @@
                                     <input autocomplete="off" class="form-control" name="checkout_time" placeholder="--:--" required type="time" value="{{ old('checkout_time', @$setting->checkout_time ? showDateTime(@$setting->checkout_time, 'H:i') : '') }}">
                                 </div>
                             </div>
+                            <details class="advanced-settings border rounded p-3">
+                                <summary>@lang('Advanced settings')</summary>
+                                <div class="row gy-3 mt-2">
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>@lang('Default Grace Period')</label>
@@ -207,6 +215,8 @@
                                     </div>
                                 </div>
                             </div>
+                                </div>
+                            </details>
                             <div class="col-12">
                                 <div class="form-group">
                                     <label>@lang('Cancellation Policy')</label>
@@ -249,8 +259,9 @@
                                     <div class="col-md-4">
                                         <div class="form-group">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <label class="mb-0">@lang('Require KYC for Booking')</label>
+                                                <label class="mb-0">@lang('Require ID Check Before Booking')</label>
                                                 <input @if (old('kyc_required_for_booking', @$setting->kyc_required_for_booking)) checked @endif data-bs-toggle="toggle" data-height="25" data-width="50" data-offstyle="-danger" data-onstyle="-success" data-size="small" name="kyc_required_for_booking" type="checkbox">
+                                                <small class="text-muted d-block mt-1">@lang('Off: guests book and pay first, we check their ID at check-in. Turn on only if your hotel needs ID proof before payment.')</small>
                                             </div>
                                         </div>
                                     </div>
@@ -316,14 +327,15 @@
                             </div>
                         </div>
                         
-                        <hr class="border-secondary my-4">
-                        <div class="row">
-                            <h5 class="fw-bold mb-3 text-warning"><i class="las la-exchange-alt"></i> @lang('Channel Manager Integration (Channex)')</h5>
+                        <details class="advanced-settings border rounded p-3 mt-4">
+                            <summary>@lang('Advanced settings: list rooms on booking sites')</summary>
+                            <div class="row mt-2">
+                            <h5 class="fw-bold mb-3 text-warning"><i class="las la-exchange-alt"></i> @lang('List Rooms on Booking Sites')</h5>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label>@lang('Channex Property ID')</label>
-                                    <input class="form-control" name="channex_property_id" type="text" value="{{ old('channex_property_id', $setting->hotel->channex_property_id ?? '') }}" placeholder="@lang('Enter Channex Property ID')">
-                                    <small class="text-muted"><i class="las la-info-circle"></i> @lang('Mapping ID of this property inside the Channex portal.')</small>
+                                    <label>@lang('Booking Sites Property ID')</label>
+                                    <input class="form-control" name="channex_property_id" type="text" value="{{ old('channex_property_id', $setting->hotel->channex_property_id ?? '') }}" placeholder="@lang('Enter booking sites property ID')">
+                                    <small class="text-muted"><i class="las la-info-circle"></i> @lang('ID of this hotel on the booking sites portal. Ask support if you do not know it.')</small>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -335,6 +347,7 @@
                                     </div>
                                 </div>
                             </div>
+                        </details>
                         </div>
                     </div>
 

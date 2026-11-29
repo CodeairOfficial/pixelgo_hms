@@ -111,8 +111,10 @@ class HotelController extends Controller
         }
 
         $hotels = Owner::select('hotel_settings.*', 'cities.name as city')
-            ->selectRaw('MIN(room_types.fare) as minimum_fare')
-            ->selectRaw('MAX(room_types.fare) as maximum_fare')
+            // Group 5: room_types has no `fare` column; the per-night rate
+            // is daily_price (RoomType::fare is a PHP accessor, not a column).
+            ->selectRaw('MIN(room_types.daily_price) as minimum_fare')
+            ->selectRaw('MAX(room_types.daily_price) as maximum_fare')
             ->join('room_types', 'owners.id', '=', 'room_types.owner_id')
             ->join('hotel_settings', 'owners.id', '=', 'hotel_settings.owner_id')
             ->join('cities', 'hotel_settings.city_id', '=', 'cities.id')
@@ -139,24 +141,34 @@ class HotelController extends Controller
         $checkIn = Carbon::parse($request->check_in);
         $checkout = Carbon::parse($request->checkout);
 
+        // BookedRoom rows are one per night, check-in..check-out-1, so the
+        // check-out day is free (a same-day check-in/check-out still
+        // occupies that one night).
+        $rangeEnd = $checkout->copy()->subDay();
+        if ($rangeEnd->lt($checkIn)) {
+            $rangeEnd = $checkIn->copy();
+        }
+
         $hotels = Owner::select('hotel_settings.*',  'countries.name as country', 'cities.name as city')
             ->selectRaw('SUM(valid_rooms.available_rooms) as available_rooms')
             ->selectRaw('SUM(room_types.total_adult * valid_rooms.available_rooms) as adult_capacity')
             ->selectRaw('SUM(room_types.total_child * valid_rooms.available_rooms) as child_capacity')
-            ->selectRaw('MIN(room_types.fare) as minimum_fare')
-            ->selectRaw('MAX(room_types.fare) as maximum_fare')
+            // Group 5: room_types has no `fare` column; the per-night rate
+            // is daily_price (RoomType::fare is a PHP accessor, not a column).
+            ->selectRaw('MIN(room_types.daily_price) as minimum_fare')
+            ->selectRaw('MAX(room_types.daily_price) as maximum_fare')
             ->join('room_types', 'owners.id', '=', 'room_types.owner_id')
             ->join('hotel_settings', 'owners.id', '=', 'hotel_settings.owner_id')
             ->join('cities', 'hotel_settings.city_id', '=', 'cities.id')
             ->join('countries', 'cities.country_id', '=', 'countries.id')
-            ->joinSub(function ($query) use ($checkIn, $checkout) {
+            ->joinSub(function ($query) use ($checkIn, $rangeEnd) {
                 $query->select('rooms.room_type_id', DB::raw('COUNT(rooms.id) as available_rooms'))
                     ->from('rooms')
                     ->where('rooms.status', Status::ROOM_ACTIVE)
-                    ->whereNotIn('rooms.id', function ($subQuery) use ($checkIn, $checkout) {
+                    ->whereNotIn('rooms.id', function ($subQuery) use ($checkIn, $rangeEnd) {
                         $subQuery->select('room_id')
                             ->from('booked_rooms')
-                            ->whereBetween('booked_for', [$checkIn, $checkout])
+                            ->whereBetween('booked_for', [$checkIn, $rangeEnd])
                             ->where('status', Status::BOOKING_ACTIVE);
                     })
                     ->groupBy('rooms.room_type_id');
@@ -227,33 +239,43 @@ class HotelController extends Controller
                 return responseError('validation_error', $validator->errors());
             }
 
+            // BookedRoom rows are one per night, check-in..check-out-1, so
+            // the check-out day is free (a same-day check-in/check-out
+            // still occupies that one night).
+            $rangeEnd = Carbon::parse($request->checkout)->subDay();
+            if ($rangeEnd->lt(Carbon::parse($request->check_in))) {
+                $rangeEnd = Carbon::parse($request->check_in);
+            }
+
             $hotel = Owner::active()->notExpired()->where('id', $id)
-                ->with(['hotelSetting', 'roomTypes' => function ($roomTypeQuery) use ($request) {
+                ->with(['hotelSetting', 'roomTypes' => function ($roomTypeQuery) use ($request, $rangeEnd) {
                     $roomTypeQuery->withCount(['rooms as total_rooms' => function ($q) {
                         $q->active();
                     }])
-                        ->addSelect(['booked_rooms' => function ($subQuery) use ($request) {
+                        ->addSelect(['booked_rooms' => function ($subQuery) use ($request, $rangeEnd) {
                             $subQuery->selectRaw('COUNT(DISTINCT room_id)')
                                 ->from('booked_rooms')
                                 ->join('rooms', 'booked_rooms.room_id', 'rooms.id')
                                 ->where('rooms.status', Status::ENABLE)
                                 ->where('booked_rooms.status', Status::ROOM_ACTIVE)
-                                ->whereBetween('booked_for', [Carbon::parse($request->check_in)->format('Y-m-d'), Carbon::parse($request->checkout)->format('Y-m-d')])
+                                ->whereBetween('booked_for', [Carbon::parse($request->check_in)->format('Y-m-d'), $rangeEnd->format('Y-m-d')])
                                 ->whereColumn('booked_rooms.room_type_id', 'room_types.id');
                         }])
                         ->where('room_types.status', Status::ROOM_TYPE_ACTIVE)
                         ->selectRaw('(SELECT total_rooms - booked_rooms) as available_rooms')
                         ->havingRaw('(total_rooms - booked_rooms) > 0');
                 }, 'roomTypes.facilities', 'roomTypes.amenities', 'coverPhotos'])
-                ->withMin('roomTypes as minimum_fare', 'fare')
-                ->withMax('roomTypes as maximum_fare', 'fare')
+                // Group 5: room_types has no `fare` column; the per-night
+                // rate is daily_price.
+                ->withMin('roomTypes as minimum_fare', 'daily_price')
+                ->withMax('roomTypes as maximum_fare', 'daily_price')
                 ->first();
         } else {
             $hotel = Owner::active()->whereDate('expire_at', '>=', now())->where('id', $id)->with(['hotelSetting', 'roomTypes' => function ($roomTypeQuery) {
                 $roomTypeQuery->active();
             }, 'roomTypes.facilities', 'roomTypes.amenities', 'coverPhotos'])
-                ->withMin('roomTypes as minimum_fare', 'fare')
-                ->withMax('roomTypes as maximum_fare', 'fare')
+                ->withMin('roomTypes as minimum_fare', 'daily_price')
+                ->withMax('roomTypes as maximum_fare', 'daily_price')
                 ->first();
         }
 

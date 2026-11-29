@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/constants/indian_states.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
 
@@ -21,6 +23,7 @@ class _GuestProfileEditScreenState extends State<GuestProfileEditScreen> {
   late final TextEditingController _city;
   late final TextEditingController _state;
   late final TextEditingController _zip;
+  String? _selectedState;
   bool _saving = false;
   String? _error;
 
@@ -31,8 +34,19 @@ class _GuestProfileEditScreenState extends State<GuestProfileEditScreen> {
     _lastName = TextEditingController(text: widget.user['lastname']?.toString() ?? '');
     _address = TextEditingController(text: widget.user['address']?.toString() ?? '');
     _city = TextEditingController(text: widget.user['city']?.toString() ?? '');
-    _state = TextEditingController(text: widget.user['state']?.toString() ?? '');
+    final currentState = widget.user['state']?.toString() ?? '';
+    _state = TextEditingController(text: currentState);
     _zip = TextEditingController(text: widget.user['zip']?.toString() ?? '');
+
+    // Match state with Indian states list
+    final match = kIndianStates.where((s) =>
+        s.name.toLowerCase() == currentState.toLowerCase() ||
+        s.code == currentState).firstOrNull;
+    if (match != null) {
+      _selectedState = match.name;
+    } else if (currentState.isNotEmpty) {
+      _selectedState = currentState;
+    }
   }
 
   @override
@@ -68,7 +82,7 @@ class _GuestProfileEditScreenState extends State<GuestProfileEditScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppStrings.t(context, 'profile.updated_snack')),
-          backgroundColor: Colors.green,
+          backgroundColor: MistralColors.green,
         ),
       );
       Navigator.pop(context, true);
@@ -94,8 +108,8 @@ class _GuestProfileEditScreenState extends State<GuestProfileEditScreen> {
               if (_error != null)
                 Container(
                   padding: const EdgeInsets.all(12),
-                  color: Colors.red.shade50,
-                  child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                  color: MistralColors.errorTint,
+                  child: Text(_error!, style: const TextStyle(color: MistralColors.red)),
                 ),
               if (_error != null) const SizedBox(height: 12),
               Row(
@@ -144,12 +158,27 @@ class _GuestProfileEditScreenState extends State<GuestProfileEditScreen> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: TextField(
-                      controller: _state,
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedState,
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: AppStrings.t(context, 'profile.state'),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                         border: const OutlineInputBorder(),
                       ),
+                      hint: const Text('Select State', style: TextStyle(fontSize: 13)),
+                      items: kIndianStates.map((s) {
+                        return DropdownMenuItem<String>(
+                          value: s.name,
+                          child: Text(s.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedState = val;
+                          _state.text = val ?? '';
+                        });
+                      },
                     ),
                   ),
                 ],

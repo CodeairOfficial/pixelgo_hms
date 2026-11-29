@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/config/app_config.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Vendor website theme/template picker — /theme.
 class WebsiteTemplatesScreen extends StatefulWidget {
@@ -55,12 +58,74 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
       _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Theme applied'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Theme applied'), backgroundColor: MistralColors.green),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Apply failed: $e')));
+      }
+    }
+  }
+
+  /// Group 10 (S9/FA-520): the preview endpoint existed but nothing
+  /// called it — the cards showed a generic web icon instead of the
+  /// real template. Preview fetches the template (thumbnail +
+  /// preview_url) and shows it in a dialog with an open-live-preview
+  /// action.
+  Future<void> _preview(int id) async {
+    try {
+      final res = await _api.get('/theme/preview/$id');
+      if (!mounted) return;
+      final t = (res is Map && res['template'] is Map)
+          ? Map<String, dynamic>.from(res['template'])
+          : <String, dynamic>{};
+      final thumb = t['thumbnail_url']?.toString() ?? '';
+      final previewUrl = t['preview_url']?.toString() ?? '';
+      final thumbUrl = thumb.isEmpty
+          ? null
+          : (thumb.startsWith('http') ? thumb : '${AppConfig.baseDomain}/$thumb');
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t['name']?.toString() ?? 'Template preview'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (thumbUrl != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      thumbUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.web, size: 48, color: MistralColors.muted),
+                    ),
+                  ),
+                if ((t['category']?.toString().isNotEmpty == true)) ...[
+                  const SizedBox(height: 8),
+                  Text('Category: ${t['category']}'),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            if (previewUrl.isNotEmpty)
+              ElevatedButton.icon(
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('Open live preview'),
+                onPressed: () async {
+                  await launchUrl(Uri.parse(previewUrl), mode: LaunchMode.externalApplication);
+                },
+              ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Preview failed: $e')));
       }
     }
   }
@@ -99,7 +164,7 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                         return Card(
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(color: applied ? Colors.indigo : Colors.transparent, width: 2),
+                            side: BorderSide(color: applied ? MistralColors.steel950 : Colors.transparent, width: 2),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
@@ -107,18 +172,49 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: Container(
-                                    width: double.infinity,
-                                    decoration: BoxDecoration(
-                                      color: Colors.indigo.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.web,
-                                        size: 48,
-                                        color: applied ? Colors.indigo : Colors.grey,
-                                      ),
+                                  // Group 10 (S9): the real thumbnail
+                                  // from the template row (relative path
+                                  // under the app's base domain), with
+                                  // the generic icon only as a fallback.
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Builder(
+                                      builder: (_) {
+                                        final thumb = t['thumbnail_url']?.toString() ?? '';
+                                        final thumbUrl = thumb.isEmpty
+                                            ? null
+                                            : (thumb.startsWith('http')
+                                                ? thumb
+                                                : '${AppConfig.baseDomain}/$thumb');
+                                        if (thumbUrl == null) {
+                                          return Container(
+                                            width: double.infinity,
+                                            color: MistralColors.steel950.withValues(alpha: 0.08),
+                                            child: Center(
+                                              child: Icon(
+                                                Icons.web,
+                                                size: 48,
+                                                color: applied ? MistralColors.steel950 : MistralColors.muted,
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                        return Image.network(
+                                          thumbUrl,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Container(
+                                            color: MistralColors.steel950.withValues(alpha: 0.08),
+                                            child: Center(
+                                              child: Icon(
+                                                Icons.web,
+                                                size: 48,
+                                                color: applied ? MistralColors.steel950 : MistralColors.muted,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
                                 ),
@@ -133,10 +229,14 @@ class _WebsiteTemplatesScreenState extends State<WebsiteTemplatesScreen> {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
+                                    TextButton(
+                                      onPressed: () => _preview(id),
+                                      child: const Text('Preview'),
+                                    ),
                                     if (applied)
                                       const Chip(
-                                        label: Text('Applied', style: TextStyle(color: Colors.white, fontSize: 10)),
-                                        backgroundColor: Colors.green,
+                                        label: Text('Applied', style: TextStyle(color: MistralColors.ink, fontSize: 10)),
+                                        backgroundColor: MistralColors.green,
                                         padding: EdgeInsets.zero,
                                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                       )

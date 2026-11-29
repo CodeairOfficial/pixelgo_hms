@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class ResortActivitiesScreen extends StatefulWidget {
@@ -169,10 +170,10 @@ class _ResortActivitiesScreenState extends State<ResortActivitiesScreen> {
                           final isActive = act['status'] == 1;
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: act['type'] == 'free' ? Colors.green.withOpacity(0.15) : Colors.orange.withOpacity(0.15),
+                              backgroundColor: act['type'] == 'free' ? MistralColors.green.withOpacity(0.15) : MistralColors.orange.withOpacity(0.15),
                               child: Icon(
                                 act['type'] == 'free' ? Icons.card_giftcard : Icons.attach_money,
-                                color: act['type'] == 'free' ? Colors.green : Colors.orange,
+                                color: act['type'] == 'free' ? MistralColors.green : MistralColors.orange,
                               ),
                             ),
                             title: Text(act['name'] ?? 'Activity'),

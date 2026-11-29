@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Duplicate of 2025_11_23_200004 with identical columns.
+        if (Schema::hasTable('system_backups')) {
+            return;
+        }
         Schema::create('system_backups', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('owner_id');

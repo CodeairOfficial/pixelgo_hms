@@ -49,7 +49,11 @@ class TemplateController extends Controller
             $website->save();
             $notify[] = ['success', 'Template applied successfully'];
         } else {
-            $notify[] = ['error', 'Vendor website configuration not found'];
+            // Group 10 (S8/FA-317): without a website row there is
+            // nothing to apply the theme to. The old code still
+            // returned a success envelope with only an error notify
+            // entry, so the app showed "Theme applied" for a no-op.
+            return responseError('validation_error', ['Vendor website configuration not found. Create your website first, then apply a theme.']);
         }
 
         return responseSuccess('success', ['Action completed']);

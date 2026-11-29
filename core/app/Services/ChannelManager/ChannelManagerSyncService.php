@@ -5,6 +5,7 @@ namespace App\Services\ChannelManager;
 use App\Contracts\ChannelManagerProvider;
 use App\Models\BookedRoom;
 use App\Models\Booking;
+use App\Models\ChannelSyncLog;
 use App\Models\Hotel;
 use App\Models\Owner;
 use App\Models\Room;
@@ -53,6 +54,60 @@ class ChannelManagerSyncService
     public function provider(): ChannelManagerProvider
     {
         return $this->provider;
+    }
+
+    /**
+     * Phase 8 (A5): push availability + rates when a marketplace booking
+     * changes inventory. Called from BookingObserver on create and on
+     * cancel — never throws: a sync failure must never fail checkout.
+     *
+     * $0 path: with no provider configured (the default), nothing is
+     * pushed anywhere and a skipped_ical row is logged — the public
+     * .ics export (IcalController::export) stays the source of truth
+     * for OTAs, with its stated 2-6 hour lag. No paid provider is
+     * signed up or hardcoded here; configuring Channex is an admin
+     * decision that only changes which provider the container binds.
+     */
+    public function syncForBooking(Booking $booking, string $event): array
+    {
+        try {
+            if (!$booking->hotel_id || !$booking->owner_id) {
+                return ['ok' => false, 'error' => 'Booking has no hotel to sync.'];
+            }
+            $from = $booking->check_in ? Carbon::parse($booking->check_in)->startOfDay() : null;
+            $to = $booking->check_out ? Carbon::parse($booking->check_out)->subDay()->startOfDay() : null;
+            if (!$from || !$to || $to->lt($from)) {
+                return ['ok' => false, 'error' => 'Booking has no stay dates to sync.'];
+            }
+            if (!$this->provider->isConfigured()) {
+                ChannelSyncLog::create([
+                    'owner_id' => $booking->owner_id,
+                    'hotel_id' => $booking->hotel_id,
+                    'booking_id' => $booking->id,
+                    'event' => $event,
+                    'provider' => $this->provider->name(),
+                    'status' => 'skipped_ical',
+                    'detail' => 'No channel manager configured. Availability is served by the public iCal export; OTAs poll it every 2-6 hours.',
+                ]);
+                return ['ok' => true, 'skipped_ical' => true, 'pushed' => 0, 'failed' => 0];
+            }
+            $availability = $this->pushAvailability((int) $booking->hotel_id, $from, $to);
+            $rates = $this->pushRates((int) $booking->hotel_id, $from, $to);
+            $failed = (int) ($availability['failed'] ?? 0) + (int) ($rates['failed'] ?? 0);
+            ChannelSyncLog::create([
+                'owner_id' => $booking->owner_id,
+                'hotel_id' => $booking->hotel_id,
+                'booking_id' => $booking->id,
+                'event' => $event,
+                'provider' => $this->provider->name(),
+                'status' => $failed === 0 ? 'pushed' : 'failed',
+                'detail' => 'Availability pushed ' . (int) ($availability['pushed'] ?? 0) . ', rates pushed ' . (int) ($rates['pushed'] ?? 0) . ', failed ' . $failed . '.',
+            ]);
+            return ['ok' => $failed === 0, 'pushed' => (int) ($availability['pushed'] ?? 0) + (int) ($rates['pushed'] ?? 0), 'failed' => $failed];
+        } catch (\Throwable $e) {
+            Log::warning('Channel manager syncForBooking failed: ' . $e->getMessage(), ['booking_id' => $booking->id]);
+            return ['ok' => false, 'error' => $e->getMessage()];
+        }
     }
 
     /**

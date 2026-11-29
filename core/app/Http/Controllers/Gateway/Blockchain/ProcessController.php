@@ -66,6 +66,10 @@ class ProcessController extends Controller
 
         $deposit = Deposit::where('trx', $track)->orderBy('id', 'DESC')->first();
 
+        if (!$deposit || empty($_GET)) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
+
         foreach ($_GET as $key => $value) {
             $details[$key] = $value;
         }

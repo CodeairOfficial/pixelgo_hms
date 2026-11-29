@@ -12,6 +12,47 @@ class _InventoryConsumptionScreenState extends State<InventoryConsumptionScreen>
   final ApiClient _api = ApiClient();
   bool _loading = true;
   List<Map<String, dynamic>> _rows = [];
+  DateTime _from = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _to = DateTime.now();
+
+  String _fmt(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _pickDate(bool isFrom) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isFrom ? _from : _to,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() {
+        if (isFrom) {
+          _from = picked;
+        } else {
+          _to = picked;
+        }
+      });
+    }
+  }
+
+  Widget _dateFilterRow() {
+    return Row(
+      children: [
+        OutlinedButton(
+          onPressed: () => _pickDate(true),
+          child: Text('From: ${_fmt(_from)}'),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(
+          onPressed: () => _pickDate(false),
+          child: Text('To: ${_fmt(_to)}'),
+        ),
+        const SizedBox(width: 8),
+        ElevatedButton(onPressed: _fetch, child: const Text('Apply')),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -21,10 +62,14 @@ class _InventoryConsumptionScreenState extends State<InventoryConsumptionScreen>
 
   Future<void> _fetch() async {
     try {
-      final res = await _api.get('/restaurant/report/inventory-consumption');
+      final res = await _api.get(
+          '/restaurant/report/inventory-consumption?from=${_fmt(_from)}&to=${_fmt(_to)}');
       if (mounted) {
         setState(() {
-          _rows = List<Map<String, dynamic>>.from(res['rows'] ?? res['items'] ?? []);
+          // Backend returns a paginator under 'movements'.
+          final mv = res['movements'];
+          final list = mv is Map ? mv['data'] : mv;
+          _rows = List<Map<String, dynamic>>.from(list ?? []);
           _loading = false;
         });
       }
@@ -45,6 +90,8 @@ class _InventoryConsumptionScreenState extends State<InventoryConsumptionScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('Inventory Consumption', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          _dateFilterRow(),
           const SizedBox(height: 16),
           Card(
             child: _rows.isEmpty

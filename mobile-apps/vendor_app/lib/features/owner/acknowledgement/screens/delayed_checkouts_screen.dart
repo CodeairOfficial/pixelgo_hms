@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class DelayedCheckoutsScreen extends StatefulWidget {
@@ -48,7 +49,7 @@ class _DelayedCheckoutsScreenState extends State<DelayedCheckoutsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Delayed Checkouts', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            if (_alertText != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8.0), child: Text(_alertText!, style: const TextStyle(color: Colors.red))),
+            if (_alertText != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8.0), child: Text(_alertText!, style: const TextStyle(color: MistralColors.red))),
             const SizedBox(height: 8),
             Expanded(
               child: Card(

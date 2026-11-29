@@ -341,7 +341,7 @@ class BookingController extends Controller
             if ($request->new_check_out_time) {
                 $newCheckOut .= ' ' . $request->new_check_out_time;
             } else {
-                $newCheckOut .= ' ' . hotelSetting()->checkout_time;
+                $newCheckOut .= ' ' . (hotelSetting()?->checkout_time ?: '11:00:00');
             }
             
             // Calculate extension days
@@ -468,7 +468,11 @@ class BookingController extends Controller
         $booking->tax_charge += $extensionTaxAmount;
         $booking->cgst_amount += $extensionCgst;
         $booking->sgst_amount += $extensionSgst;
-        $booking->total_amount += $totalExtensionAmount + $extensionTaxAmount;
+        // NOTE (2026-11-13): do NOT write $booking->total_amount here. It is a
+        // read-only computed accessor (Booking::totalAmount) summing
+        // booking_daily_price + tax_charge + ...; those fields above already
+        // carry the extension amounts. Writing it made save() emit
+        // UPDATE ... SET total_amount -> 1054 (no such column).
         $booking->save();
 
         // Log the extension action
@@ -558,6 +562,9 @@ class BookingController extends Controller
             
             // Update booking with late checkout charge
             $booking->late_checkout_type = $checkoutType;
+            // S5: persist the charge itself — ReportController sums
+            // this column, and it was always 0 before.
+            $booking->late_checkout_charge = $lateCharge;
             $booking->extra_charge += $lateCharge;
             $booking->save();
             

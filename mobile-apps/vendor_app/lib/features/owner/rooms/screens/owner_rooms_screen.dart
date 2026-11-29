@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class OwnerRoomsScreen extends StatefulWidget {
@@ -203,7 +204,7 @@ class _OwnerRoomsScreenState extends State<OwnerRoomsScreen> {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           '${preview.length} room(s): ${preview.take(12).join(", ")}$more',
-                          style: const TextStyle(fontSize: 12, color: Colors.indigo),
+                          style: const TextStyle(fontSize: 12, color: MistralColors.steel950),
                         ),
                       );
                     },
@@ -359,8 +360,8 @@ class _OwnerRoomsScreenState extends State<OwnerRoomsScreen> {
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: Colors.blue.shade100,
-                  child: const Icon(Icons.hotel, color: Colors.blue),
+                  backgroundColor: MistralColors.sky,
+                  child: const Icon(Icons.hotel, color: MistralColors.blue),
                 ),
                 title: Text('Room ${room['room_number']} - $roomTypeName'),
                 subtitle: Text('Status: ${room['status'] == 1 ? 'Active' : 'Inactive'}'),

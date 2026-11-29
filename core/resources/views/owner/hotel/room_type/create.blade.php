@@ -105,6 +105,15 @@
                             </div>
                             <div class="col-xl-6 col-lg-6 col-md-6">
                                 <div class="form-group">
+                                    <label>@lang('Room Size') (@lang('sq ft'))</label>
+                                    <div class="input-group">
+                                        <input class="form-control" min="0" name="room_size" step="any" type="number" value="{{ old('room_size', @$roomType->room_size) }}">
+                                        <span class="input-group-text">sq ft</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6 col-lg-6 col-md-6">
+                                <div class="form-group">
                                     <label>@lang('Cancellation Fee') /@lang('Night')</label>
                                     <div class="input-group">
                                         <input class="form-control cancellationFee" min="0" name="cancellation_fee" required step="any" type="number" value="{{ old('cancellation_fee', @$roomType->cancellation_fee ? getAmount(@$roomType->cancellation_fee) : '') }}">
@@ -186,6 +195,15 @@
                                         <small class="text--primary">(@lang('Featured rooms will be displayed in featured rooms section'))</small>
                                     </label>
                                     <input @if (old('is_featured', @$roomType->is_featured)) checked @endif data-bs-toggle="toggle" data-height="50" data-off="@lang('Unfeatured')" data-offstyle="-danger" data-on="@lang('Featured')" data-onstyle="-success" data-size="large" data-width="100%" name="is_featured" type="checkbox">
+                                </div>
+                            </div>
+
+                            <div class="col-xl-4 col-lg-6 col-md-4">
+                                <div class="form-group">
+                                    <label> @lang('Published')
+                                        <small class="text--primary">(@lang('Unpublished room types are hidden from the guest website'))</small>
+                                    </label>
+                                    <input @if (old('status', @$roomType->status ?? 1)) checked @endif data-bs-toggle="toggle" data-height="50" data-off="@lang('Draft')" data-offstyle="-danger" data-on="@lang('Published')" data-onstyle="-success" data-size="large" data-width="100%" name="status" type="checkbox">
                                 </div>
                             </div>
                         </div>

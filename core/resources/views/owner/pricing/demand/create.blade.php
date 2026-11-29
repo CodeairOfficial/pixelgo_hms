@@ -6,7 +6,7 @@
             <div class="card b-radius--10">
                 <div class="card-header">
                     <h5 class="card-title mb-0">
-                        <i class="las la-plus"></i> Create Demand-Based Pricing Rule
+                        <i class="las la-plus"></i> Create Busy Day Price Rule
                     </h5>
                 </div>
                 <div class="card-body">
@@ -75,11 +75,14 @@
                             </div>
                         </div>
 
-                        <!-- Trigger Conditions -->
+                        <details class="advanced-settings border rounded p-3 mt-3">
+                            <summary>Advanced settings: fine price controls</summary>
+                            <p class="text-muted mt-2">Simple version: when the hotel is almost full, raise the price by a percent. The controls below are for revenue managers.</p>
+                        <!-- Fine Controls -->
                         <div class="card mt-3">
                             <div class="card-header">
                                 <h6 class="card-title mb-0">
-                                    <i class="las la-cog"></i> Trigger Conditions
+                                    <i class="las la-cog"></i> Fine Controls
                                 </h6>
                             </div>
                             <div class="card-body">
@@ -105,7 +108,7 @@
                                     </div>
                                     <div class="col-md-4">
                                         <div class="form-group">
-                                            <label for="lookback_days" class="form-label">Lookback Period (days)</label>
+                                            <label for="lookback_days" class="form-label">Past Days To Check</label>
                                             <input type="number" class="form-control" id="lookback_days" name="lookback_days" value="{{ old('lookback_days', 7) }}" min="1" max="365">
                                             <small class="form-text text-muted">Period to analyze demand patterns</small>
                                         </div>
@@ -174,13 +177,13 @@
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group">
-                                            <label for="min_advance_booking" class="form-label">Min Advance Booking (days)</label>
+                                            <label for="min_advance_booking" class="form-label">Earliest Booking (days ahead)</label>
                                             <input type="number" class="form-control" id="min_advance_booking" name="min_advance_booking" value="{{ old('min_advance_booking') }}" min="0">
                                         </div>
                                     </div>
                                     <div class="col-md-3">
                                         <div class="form-group">
-                                            <label for="max_advance_booking" class="form-label">Max Advance Booking (days)</label>
+                                            <label for="max_advance_booking" class="form-label">Latest Booking (days ahead)</label>
                                             <input type="number" class="form-control" id="max_advance_booking" name="max_advance_booking" value="{{ old('max_advance_booking') }}" min="0">
                                         </div>
                                     </div>
@@ -211,6 +214,8 @@
                                 </div>
                             </div>
                         </div>
+
+                        </details>
 
                         <div class="row mt-3">
                             <div class="col-md-12">

@@ -18,6 +18,7 @@ class BusinessOutlet extends Model
      */
     protected $fillable = [
         'owner_id',
+        'payment_owner_id',
         'module',
         'name',
         'slug',
@@ -26,6 +27,8 @@ class BusinessOutlet extends Model
         'phone',
         'gst_number',
         'pan_number',
+        'upi_id',
+        'upi_name',
         'address',
         'city',
         'state',
@@ -37,6 +40,7 @@ class BusinessOutlet extends Model
         'website',
         'description',
         'hotel_id',
+        'property_id',
         'is_default',
         'is_active',
         'settings',
@@ -64,11 +68,28 @@ class BusinessOutlet extends Model
     }
 
     /**
+     * Per-outlet payment setup: the owner this outlet's orders settle
+     * to, when set. Null means the outlet settles to the vendor default.
+     */
+    public function paymentOwner()
+    {
+        return $this->belongsTo(Owner::class, 'payment_owner_id');
+    }
+
+    /**
      * Get the hotel associated with this outlet (for hotel module).
      */
     public function hotel()
     {
         return $this->belongsTo(Hotel::class);
+    }
+
+    /**
+     * Get the property (Hotel) this outlet/branch belongs to.
+     */
+    public function property()
+    {
+        return $this->belongsTo(Hotel::class, 'property_id');
     }
 
     /**
@@ -80,11 +101,13 @@ class BusinessOutlet extends Model
     }
 
     /**
-     * Get the outlet-specific settings from the pivot table.
+     * Get the outlet-specific settings.
+     * There is no OutletBusinessSetting model; outlet settings live on
+     * OwnerBusinessSetting (outlet_id), same as businessSettings().
      */
     public function outletSettings()
     {
-        return $this->hasMany(OutletBusinessSetting::class);
+        return $this->hasMany(OwnerBusinessSetting::class, 'outlet_id');
     }
 
     /**

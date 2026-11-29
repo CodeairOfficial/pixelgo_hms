@@ -105,27 +105,48 @@ function validateBookingForm() {
         return false;
     }
     
-    const guestType = $('[name=guest_type]').val();
+    const isQuickMode = $('#quickModeToggle').length ? $('#quickModeToggle').is(':checked') : false;
+    
+    if (isQuickMode) {
+        const name = $('[name=name]').val();
+        const mobile = $('[name=mobile]').val();
+        
+        if (!name || !name.trim()) {
+            notify('error', 'Please enter guest name');
+            return false;
+        }
+        if (!mobile || !mobile.trim()) {
+            notify('error', 'Please enter guest mobile number');
+            return false;
+        }
+        return true;
+    }
+    
+    const guestType = $('[name=guest_type]').val() || '1';
     
     if (guestType == '1') {
         const name = $('[name=name]').val();
         const mobile = $('[name=mobile]').val();
         const address = $('[name=address]').val();
         
-        if (!name || !mobile || !address) {
-            notify('error', 'Please fill all required guest details');
+        if (!name || !name.trim() || !mobile || !mobile.trim()) {
+            notify('error', 'Please enter guest name and mobile number');
+            return false;
+        }
+        if (!address || !address.trim()) {
+            notify('error', 'Please enter guest address');
             return false;
         }
     } else {
         const email = $('[name=email]').val();
         
-        if (!email) {
+        if (!email || !email.trim()) {
             notify('error', 'Please enter guest email');
             return false;
         }
     }
     
-    const totalAdult = parseInt($('[name=total_adult]').val()) || 0;
+    const totalAdult = parseInt($('[name=total_adult]').val()) || 1;
     
     if (totalAdult <= 0) {
         notify('error', 'Total adult must be at least 1');
@@ -205,6 +226,7 @@ function handleBookingSubmission() {
     let formData = new FormData($('#bookingForm')[0]);
 
     $('.btn-confirm').prop('disabled', true).text('Processing...');
+    $('.confirmBookingBtn').prop('disabled', true).html('<i class="las la-spinner la-spin"></i> Processing...');
 
     $.ajax({
         type: "POST",
@@ -229,6 +251,7 @@ function handleBookingSubmission() {
                     console.error('Booking ID not found in response');
                     notify('error', 'Booking ID missing from response');
                     $('.btn-confirm').prop('disabled', false).text('Confirm Booking');
+                    $('.confirmBookingBtn').prop('disabled', false).text('Book Now');
                     return;
                 }
 
@@ -258,6 +281,7 @@ function handleBookingSubmission() {
                                 type: "GET",
                                 url: window.AppRoutes.bookingPaymentGetDetails || paymentResponse.redirect_url,
                                 success: function(depositData) {
+                                    $('.confirmBookingBtn').prop('disabled', false).text('Book Now');
                                     openRazorpayModal(depositData, bookingId);
                                 },
                                 error: function() {
@@ -267,6 +291,7 @@ function handleBookingSubmission() {
                         } else {
                             notify('error', paymentResponse.error || 'Payment initiation failed');
                             $('.btn-confirm').prop('disabled', false).text('Confirm Booking');
+                            $('.confirmBookingBtn').prop('disabled', false).text('Book Now');
                         }
                     },
                     error: function(xhr) {
@@ -279,11 +304,13 @@ function handleBookingSubmission() {
                         
                         notify('error', errorMsg);
                         $('.btn-confirm').prop('disabled', false).text('Confirm Booking');
+                        $('.confirmBookingBtn').prop('disabled', false).text('Book Now');
                     }
                 });
             } else {
                 notify('error', response.error || 'Booking failed');
                 $('.btn-confirm').prop('disabled', false).text('Confirm Booking');
+                $('.confirmBookingBtn').prop('disabled', false).text('Book Now');
             }
         },
         error: function(xhr) {
@@ -296,6 +323,7 @@ function handleBookingSubmission() {
             
             notify('error', errorMsg);
             $('.btn-confirm').prop('disabled', false).text('Confirm Booking');
+            $('.confirmBookingBtn').prop('disabled', false).text('Book Now');
         }
     });
 

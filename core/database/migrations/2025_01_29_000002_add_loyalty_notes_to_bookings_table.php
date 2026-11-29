@@ -14,7 +14,10 @@ return new class extends Migration
     public function up()
     {
         Schema::table('bookings', function (Blueprint $table) {
-            $table->text('loyalty_notes')->nullable()->after('waived_off_amount');
+            // Base create already contains loyalty_notes.
+            if (!Schema::hasColumn('bookings', 'loyalty_notes')) {
+                $table->text('loyalty_notes')->nullable()->after('waived_off_amount');
+            }
         });
     }
 

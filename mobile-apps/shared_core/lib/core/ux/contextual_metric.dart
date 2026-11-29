@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 class ContextualMetric extends StatelessWidget {
   final String label;
@@ -29,7 +30,6 @@ class ContextualMetric extends StatelessWidget {
   }) {
     final diff = current - yesterday;
     final pct = yesterday > 0 ? ((diff / yesterday) * 100).round() : 0;
-    final arrow = pct >= 0 ? Icon(Icons.arrow_upward, size: 14, color: Color(pct >= 0 ? 0xFF4CAF50 : 0xFFF44336)) : const Icon(Icons.arrow_downward, size: 14, color: Color(0xFFF44336));
     return ContextualMetric(
       label: label,
       value: current.toString(),
@@ -47,7 +47,7 @@ class ContextualMetric extends StatelessWidget {
     Color? accentColor,
   }) {
     final pct = total > 0 ? ((used / total) * 100).round() : 0;
-    final color = pct >= 90 ? Colors.red : pct >= 70 ? Colors.orange : Colors.green;
+    final color = pct >= 90 ? MistralColors.red : pct >= 70 ? MistralColors.orange : MistralColors.green;
     return ContextualMetric(
       label: label,
       value: '$used / $total',
@@ -74,7 +74,7 @@ class ContextualMetric extends StatelessWidget {
                   Icon(icon, size: 18, color: accentColor ?? Theme.of(context).colorScheme.primary),
                   const SizedBox(width: 6),
                 ],
-                Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+                Text(label, style: TextStyle(fontSize: 12, color: MistralColors.muted, fontWeight: FontWeight.w500)),
               ],
             ),
             const SizedBox(height: 6),
@@ -84,11 +84,11 @@ class ContextualMetric extends StatelessWidget {
               Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             if (trend != null) ...[
               const SizedBox(height: 4),
-              Text(trend!, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+              Text(trend!, style: const TextStyle(fontSize: 11, color: MistralColors.muted)),
             ],
             if (secondary != null) ...[
               const SizedBox(height: 2),
-              Text(secondary!, style: const TextStyle(fontSize: 11, color: Colors.black45)),
+              Text(secondary!, style: const TextStyle(fontSize: 11, color: MistralColors.muted)),
             ],
           ],
         ),

@@ -33,7 +33,6 @@ $policyPages = getContent('policy_pages.element', false, null, true) ?? [];
         <h5 class="text-white font-medium mb-4 text-sm uppercase tracking-wider">Company</h5>
         <ul class="space-y-2.5">
           <li><a href="{{ route('marketing.show', 'about') }}" class="text-gray-400 hover:text-white text-sm no-underline transition">About Us</a></li>
-          <li><a href="{{ route('marketing.show', 'careers') }}" class="text-gray-400 hover:text-white text-sm no-underline transition">Careers</a></li>
           <li><a href="{{ route('marketing.show', 'partner-program') }}" class="text-gray-400 hover:text-white text-sm no-underline transition">Partner Program</a></li>
           <li><a href="{{ route('contact') }}" class="text-gray-400 hover:text-white text-sm no-underline transition">Contact Us</a></li>
           <li><a href="{{ route('marketing.show', 'support-center') }}" class="text-gray-400 hover:text-white text-sm no-underline transition">Support Center</a></li>

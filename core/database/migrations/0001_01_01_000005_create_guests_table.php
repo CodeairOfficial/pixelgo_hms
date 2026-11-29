@@ -11,6 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Merged 2026-11-28: guests is already created earlier in
+        // the chain by database/migrations/0001_01_01_000002a_create_guests_table.php. Skip so a fresh install does not
+        // fail on a duplicate create. Live databases already
+        // ran this migration, so this never executes there.
+        if (Schema::hasTable('guests')) {
+            return;
+        }
         Schema::create('guests', function (Blueprint $table) {
             $table->id();
             $table->string('name', 100);

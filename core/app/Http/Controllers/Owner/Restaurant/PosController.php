@@ -281,61 +281,29 @@ class PosController extends Controller
         $payable = $request->amount ? min($due, (float) $request->amount) : $due;
 
         $vendor = \App\Models\Owner::find($order->vendor_id ?? $order->owner_id);
-        
-        $orderData = [
-            'receipt' => 'restaurant_' . $order->id . '_' . time(),
-            'amount' => round($payable * 100),
-            'currency' => 'INR',
-            'notes' => ['restaurant_order_id' => $order->id],
-        ];
-
-        // Route Split Transfer
-        if ($vendor && $vendor->razorpay_account_id) {
-            $commissionType = gs('platform_commission_type');
-            $commissionValue = gs('platform_commission_value');
-            
-            $platform_fee = $commissionType == 'percentage' 
-                ? ($payable * $commissionValue) / 100 
-                : $commissionValue;
-
-            $vendor_amount = $payable - $platform_fee;
-
-            if ($vendor_amount > 0) {
-                $orderData['transfers'] = [
-                    [
-                        'account' => $vendor->razorpay_account_id,
-                        'amount' => round($vendor_amount * 100),
-                        'currency' => 'INR',
-                        'notes' => [
-                            'restaurant_order_id' => $order->id,
-                        ],
-                        'on_hold' => 0
-                    ]
-                ];
-            }
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        try {
+            $splitResult = $verify->createOrderWithSplit([
+                'receipt' => 'restaurant_' . $order->id . '_' . time(),
+                'amount' => (int) round($payable * 100),
+                'currency' => 'INR',
+                'notes' => ['restaurant_order_id' => $order->id],
+            ], $vendor, (float) $payable, $order->id, $this->razorpay, (int) ($order->outlet_id ?? 0) ?: (function_exists('getCurrentOutletId') ? getCurrentOutletId() : null));
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => 'Payment gateway could not attach the vendor split. Please ask the vendor to fix their linked Razorpay account and try again.'], 502);
         }
 
-        $rzpOrder = $this->razorpay->order->create($orderData);
-
-        if (isset($orderData['transfers'])) {
-            \App\Models\RazorpayTransfer::create([
-                'payment_log_id' => 0,
-                'booking_id' => $order->booking_id ?? 0,
-                'owner_id' => $vendor->id,
-                'amount' => $vendor_amount,
-                'platform_fee_retained' => $platform_fee,
-                'status' => 'pending'
-            ]);
-        }
+        $rzpOrderId = $splitResult['order_id'];
 
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
-            'rzp_order_id' => $rzpOrder->id,
+            'rzp_order_id' => $rzpOrderId,
             'amount' => $payable,
             'currency' => 'INR',
+            'split_attached' => $splitResult['split_attached'],
             'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
-            'redirect_url' => route('owner.restaurant.pos.razorpay.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrder->id]) . '?amount=' . $payable,
+            'redirect_url' => route('owner.restaurant.pos.razorpay.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrderId]) . '?amount=' . $payable,
         ]);
     }
 
@@ -372,23 +340,35 @@ class PosController extends Controller
         $order = RestaurantOrder::forCurrentVendor()
             ->findOrFail($request->order_id);
 
-        $attributes = [
-            'razorpay_order_id' => $request->razorpay_order_id,
-            'razorpay_payment_id' => $request->razorpay_payment_id,
-            'razorpay_signature' => $request->razorpay_signature,
-        ];
-
-        try {
-            $this->razorpay->utility->verifyPaymentSignature($attributes);
-        } catch (\Throwable $e) {
-            return response()->json(['error' => 'Signature verification failed'], 400);
-        }
-
+        // Group 2 (FA-049/PAY-25, FA-061/X1, FA-062/X2, X3): the old code
+        // verified the signature alone and credited a client-supplied
+        // amount (or the full due). Now the payment is fetched from
+        // Razorpay, must be captured, must belong to an order our server
+        // created for THIS restaurant order (receipt "restaurant_{id}_..."),
+        // and exactly the confirmed amount is credited, once.
         $due = (float) $order->grand_total - (float) $order->paid_amount;
         if ($due <= 0) {
             return response()->json(['error' => 'No payment due'], 400);
         }
-        $amount = $request->has('amount') ? min($due, (float) $request->amount) : $due;
+
+        if (\App\Models\Restaurant\RestaurantOrderPayment::where('order_id', $order->id)
+            ->where('reference', $request->razorpay_payment_id)->exists()) {
+            return response()->json(['error' => 'This payment has already been processed'], 422);
+        }
+
+        try {
+            $confirmed = app(\App\Services\RazorpayVerifyService::class)->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['restaurant_' . $order->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        $amount = $confirmed['amount'];
 
         DB::transaction(function() use ($order, $amount, $request) {
             \App\Models\Restaurant\RestaurantOrderPayment::create([
@@ -411,6 +391,14 @@ class PosController extends Controller
             }
             $order->save();
         });
+
+        // Group 2 & Issue 2/6: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $order->id,
+            null,
+            $this->razorpay
+        );
 
         return response()->json(['success' => true, 'message' => 'Payment successful']);
     }

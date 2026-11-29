@@ -151,6 +151,5 @@ Route::name('api.v1.')->group(function () {
             });
         });
 
-        Route::get('logout', 'App\Http\Controllers\Api\Auth\LoginController@logout');
     });
 });

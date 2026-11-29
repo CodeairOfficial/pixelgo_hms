@@ -25,6 +25,33 @@ return new class extends Migration
                 $table->timestamp('expires_at')->nullable();
                 $table->timestamps();
             });
+        } else {
+            // The first create (2026_04_21_151800) already built the table
+            // with a different (guest/key_hash) schema, but the DigitalKey
+            // model uses this schema (user_id, key_code, status,
+            // activated_at, expires_at). Add only the missing columns.
+            Schema::table('digital_keys', function (Blueprint $table) {
+                if (!Schema::hasColumn('digital_keys', 'user_id')) {
+                    $table->unsignedBigInteger('user_id')->nullable()->after('id');
+                    $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+                }
+                if (!Schema::hasColumn('digital_keys', 'booked_room_id')) {
+                    $table->unsignedBigInteger('booked_room_id')->nullable()->after('booking_id');
+                    $table->foreign('booked_room_id')->references('id')->on('booked_rooms')->onDelete('cascade');
+                }
+                if (!Schema::hasColumn('digital_keys', 'key_code')) {
+                    $table->string('key_code')->nullable()->after('booked_room_id');
+                }
+                if (!Schema::hasColumn('digital_keys', 'status')) {
+                    $table->string('status')->default('inactive')->after('key_code');
+                }
+                if (!Schema::hasColumn('digital_keys', 'activated_at')) {
+                    $table->timestamp('activated_at')->nullable()->after('status');
+                }
+                if (!Schema::hasColumn('digital_keys', 'expires_at')) {
+                    $table->timestamp('expires_at')->nullable()->after('activated_at');
+                }
+            });
         }
 
         if (!Schema::hasTable('digital_key_shares')) {

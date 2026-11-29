@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Webhook extends Model
 {
@@ -30,6 +31,8 @@ class Webhook extends Model
         'method',
         'verify_ssl',
         'filters',
+        'last_test_at',
+        'last_success_at',
     ];
 
     /**
@@ -43,6 +46,16 @@ class Webhook extends Model
         'headers' => 'array',
         'verify_ssl' => 'boolean',
         'filters' => 'array',
+        // Webhook-secret encryption (2026-11-15): the outbound signing
+        // secret was plaintext varchar(255) at rest. `encrypted` reads
+        // back the same string every caller already uses
+        // ($webhook->secret in WebhookService, ProcessWebhookDelivery,
+        // both WebhookControllers), so no caller changes. Existing rows
+        // are re-encrypted in place by migration
+        // 2026_11_15_000002_encrypt_webhook_secrets_at_rest (column
+        // widened to TEXT first: a 32-char secret encrypts to a
+        // ~256-char payload).
+        'secret' => 'encrypted',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
@@ -62,6 +75,14 @@ class Webhook extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(WebhookDelivery::class);
+    }
+
+    /**
+     * The most recent delivery (used by the API index response).
+     */
+    public function latestDelivery(): HasOne
+    {
+        return $this->hasOne(WebhookDelivery::class)->latestOfMany();
     }
 
     /**

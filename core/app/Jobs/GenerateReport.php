@@ -10,6 +10,12 @@ use Illuminate\Queue\SerializesModels;
 use App\Services\CustomReportBuilderService;
 use App\Services\StaffPerformanceService;
 use App\Services\RecommendationService;
+use App\Models\Booking;
+use App\Models\BookedRoom;
+use App\Models\Review;
+use App\Models\Room;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
@@ -89,8 +95,14 @@ class GenerateReport implements ShouldQueue
                 return $this->generateInventoryReport($startDate, $endDate, $hotelId);
                 
             case 'custom':
-                $service = app(CustomReportBuilderService::class);
-                return $service->generateCustomReport($this->parameters);
+                // The service has no generateCustomReport() method;
+                // its interface is ctor(owner, hotel) + configure()
+                // + generate(). Build it with the real owner/hotel.
+                $service = new CustomReportBuilderService(
+                    $this->userId,
+                    $this->parameters['hotel_id'] ?? null
+                );
+                return $service->configure($this->parameters)->generate();
                 
             default:
                 throw new \Exception("Unknown report type: {$this->reportType}");
@@ -98,56 +110,128 @@ class GenerateReport implements ShouldQueue
     }
 
     /**
-     * Generate financial report data.
+     * Generate financial report data from live paid amounts.
+     * There is no expense tracking in this app, so expenses and
+     * profit are reported as not tracked instead of invented.
      */
     private function generateFinancialReport(string $startDate, string $endDate, ?int $hotelId): array
     {
-        // This would query your database for financial data
-        // For now, return sample data
+        $ownerId = (int) $this->userId;
+        $paidInPeriod = function (string $table) use ($ownerId, $startDate, $endDate, $hotelId): float {
+            if (!Schema::hasTable($table)) {
+                return 0.0;
+            }
+            $q = DB::table($table)->where('owner_id', $ownerId)->whereBetween('created_at', [$startDate, $endDate]);
+            if ($hotelId && Schema::hasColumn($table, 'hotel_id')) {
+                $q->where('hotel_id', $hotelId);
+            }
+            return (float) $q->sum('paid_amount');
+        };
+
+        $roomRevenue = $paidInPeriod('bookings');
+        $foodBeverage = $paidInPeriod('restaurant_orders') + $paidInPeriod('bar_orders');
+        $otherServices = $paidInPeriod('event_bookings') + $paidInPeriod('resort_bookings');
+        $totalRevenue = $roomRevenue + $foodBeverage + $otherServices;
+
+        $days = max(1, Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1);
+        $totalRooms = Room::where('owner_id', $ownerId)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->count();
+        $roomNights = $this->roomNightsSold($ownerId, $startDate, $endDate, $hotelId);
+        $availableNights = $totalRooms * $days;
+
         return [
             'report_type' => 'financial',
             'period' => "{$startDate} to {$endDate}",
             'revenue' => [
-                'room_revenue' => 125000.50,
-                'food_beverage' => 45000.75,
-                'other_services' => 12000.25,
-                'total_revenue' => 182052.50,
+                'room_revenue' => round($roomRevenue, 2),
+                'food_beverage' => round($foodBeverage, 2),
+                'other_services' => round($otherServices, 2),
+                'total_revenue' => round($totalRevenue, 2),
             ],
             'expenses' => [
-                'staff_costs' => 45000.00,
-                'utilities' => 12000.00,
-                'maintenance' => 8000.00,
-                'supplies' => 5000.00,
-                'total_expenses' => 70000.00,
+                'total_expenses' => null,
+                'note' => 'Expense tracking is not implemented; no expense figures exist to report.',
             ],
-            'profit_loss' => 112052.50,
+            'profit_loss' => null,
             'metrics' => [
-                'revpar' => 85.42,
-                'adr' => 125.75,
-                'occupancy_rate' => 68.5,
+                'revpar' => $availableNights > 0 ? round($roomRevenue / $availableNights, 2) : null,
+                'adr' => $roomNights > 0 ? round($roomRevenue / $roomNights, 2) : null,
+                'occupancy_rate' => $availableNights > 0 ? round(($roomNights / $availableNights) * 100, 2) : 0,
             ],
             'generated_at' => now()->toISOString(),
         ];
     }
 
     /**
-     * Generate occupancy report data.
+     * Room-nights actually sold in the period: one active booked-room
+     * row per room per night, scoped to the owner (and hotel).
+     */
+    private function roomNightsSold(int $ownerId, string $startDate, string $endDate, ?int $hotelId): int
+    {
+        return BookedRoom::active()
+            ->whereBetween('booked_for', [$startDate, $endDate])
+            ->whereHas('booking', function ($q) use ($ownerId, $hotelId) {
+                $q->where('owner_id', $ownerId);
+                if ($hotelId) {
+                    $q->where('hotel_id', $hotelId);
+                }
+            })
+            ->count();
+    }
+
+    private function occupiedRoomIds(int $ownerId, string $startDate, string $endDate, ?int $hotelId): array
+    {
+        return BookedRoom::active()
+            ->whereBetween('booked_for', [$startDate, $endDate])
+            ->whereHas('booking', function ($q) use ($ownerId, $hotelId) {
+                $q->where('owner_id', $ownerId);
+                if ($hotelId) {
+                    $q->where('hotel_id', $hotelId);
+                }
+            })
+            ->distinct('room_id')
+            ->pluck('room_id')
+            ->all();
+    }
+
+    /**
+     * Generate occupancy report data from live rooms and booked rooms.
      */
     private function generateOccupancyReport(string $startDate, string $endDate, ?int $hotelId): array
     {
+        $ownerId = (int) $this->userId;
+        $days = max(1, Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) + 1);
+        $roomTypes = \App\Models\RoomType::where('owner_id', $ownerId)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->withCount('rooms')
+            ->get();
+
+        $totalRooms = $roomTypes->sum('rooms_count');
+        $roomNights = $this->roomNightsSold($ownerId, $startDate, $endDate, $hotelId);
+        $occupiedIds = $this->occupiedRoomIds($ownerId, $startDate, $endDate, $hotelId);
+        $availableNights = $totalRooms * $days;
+
+        $byType = [];
+        foreach ($roomTypes as $rt) {
+            $typeRoomIds = Room::where('room_type_id', $rt->id)->pluck('id')->all();
+            $occupied = count(array_intersect($occupiedIds, $typeRoomIds));
+            $byType[$rt->name] = [
+                'total' => $rt->rooms_count,
+                'occupied' => $occupied,
+                'rate' => $rt->rooms_count > 0 ? round(($occupied / $rt->rooms_count) * 100, 2) : 0,
+            ];
+        }
+
         return [
             'report_type' => 'occupancy',
             'period' => "{$startDate} to {$endDate}",
-            'total_rooms' => 150,
-            'occupied_rooms' => 103,
-            'occupancy_rate' => 68.67,
-            'available_rooms' => 47,
-            'room_types' => [
-                'standard' => ['total' => 80, 'occupied' => 55, 'rate' => 68.75],
-                'deluxe' => ['total' => 50, 'occupied' => 35, 'rate' => 70.00],
-                'suite' => ['total' => 20, 'occupied' => 13, 'rate' => 65.00],
-            ],
-            'daily_occupancy' => $this->generateDailyOccupancyData($startDate, $endDate),
+            'total_rooms' => $totalRooms,
+            'occupied_rooms' => count($occupiedIds),
+            'occupancy_rate' => $availableNights > 0 ? round(($roomNights / $availableNights) * 100, 2) : 0,
+            'available_rooms' => max(0, $totalRooms - count($occupiedIds)),
+            'room_types' => $byType,
+            'daily_occupancy' => $this->generateDailyOccupancyData($startDate, $endDate, $hotelId),
             'generated_at' => now()->toISOString(),
         ];
     }
@@ -173,50 +257,79 @@ class GenerateReport implements ShouldQueue
     }
 
     /**
-     * Generate daily occupancy data for the period.
+     * Generate daily occupancy data for the period from real booked rooms.
      */
-    private function generateDailyOccupancyData(string $startDate, string $endDate): array
+    private function generateDailyOccupancyData(string $startDate, string $endDate, ?int $hotelId = null): array
     {
+        $ownerId = (int) $this->userId;
+        $hotelId = $hotelId ?? ($this->parameters['hotel_id'] ?? null);
+        $totalRooms = Room::where('owner_id', $ownerId)
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId))
+            ->count();
+
         $data = [];
         $current = Carbon::parse($startDate);
         $end = Carbon::parse($endDate);
-        
+
         while ($current <= $end) {
+            $date = $current->toDateString();
+            $occupied = BookedRoom::active()
+                ->where('booked_for', $date)
+                ->whereHas('booking', function ($q) use ($ownerId, $hotelId) {
+                    $q->where('owner_id', $ownerId);
+                    if ($hotelId) {
+                        $q->where('hotel_id', $hotelId);
+                    }
+                })
+                ->distinct('room_id')
+                ->count('room_id');
             $data[] = [
-                'date' => $current->toDateString(),
-                'occupied' => rand(80, 120),
-                'available' => 150,
-                'rate' => round((rand(80, 120) / 150) * 100, 2),
+                'date' => $date,
+                'occupied' => $occupied,
+                'available' => $totalRooms,
+                'rate' => $totalRooms > 0 ? round(($occupied / $totalRooms) * 100, 2) : 0,
             ];
             $current->addDay();
         }
-        
+
         return $data;
     }
 
     /**
-     * Generate guest satisfaction report data.
+     * Generate guest satisfaction report data from real approved reviews.
+     * Sentiment is derived from the ratings themselves, not invented.
      */
     private function generateGuestSatisfactionReport(string $startDate, string $endDate, ?int $hotelId): array
     {
+        $ownerId = (int) $this->userId;
+        $reviews = Review::where('owner_id', $ownerId)
+            ->approved()
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->when($hotelId, fn ($q) => $q->where('hotel_id', $hotelId));
+
+        $total = (clone $reviews)->count();
+        $average = $total > 0 ? round((float) (clone $reviews)->avg('rating'), 2) : null;
+        $distribution = [];
+        for ($stars = 1; $stars <= 5; $stars++) {
+            $distribution["{$stars}_stars"] = (clone $reviews)->where('rating', $stars)->count();
+        }
+        $positive = ($distribution['5_stars'] + $distribution['4_stars']);
+        $neutral = $distribution['3_stars'];
+        $negative = ($distribution['2_stars'] + $distribution['1_star']);
+
         return [
             'report_type' => 'guest_satisfaction',
             'period' => "{$startDate} to {$endDate}",
-            'total_reviews' => 245,
-            'average_rating' => 4.2,
-            'rating_distribution' => [
-                '5_stars' => 120,
-                '4_stars' => 85,
-                '3_stars' => 25,
-                '2_stars' => 10,
-                '1_star' => 5,
-            ],
-            'common_compliments' => ['Clean rooms', 'Friendly staff', 'Good location'],
-            'common_complaints' => ['Slow WiFi', 'Noisy hallway', 'Small bathroom'],
+            'total_reviews' => $total,
+            'average_rating' => $average,
+            'rating_distribution' => $distribution,
+            'recent_comments' => (clone $reviews)->whereNotNull('comment')->orderByDesc('created_at')->take(5)
+                ->get(['rating', 'comment', 'created_at'])->all(),
             'sentiment_analysis' => [
-                'positive' => 78.5,
-                'neutral' => 15.2,
-                'negative' => 6.3,
+                'positive' => $total > 0 ? round(($positive / $total) * 100, 1) : 0,
+                'neutral' => $total > 0 ? round(($neutral / $total) * 100, 1) : 0,
+                'negative' => $total > 0 ? round(($negative / $total) * 100, 1) : 0,
+                'derived_from' => 'review ratings (4-5 positive, 3 neutral, 1-2 negative)',
             ],
             'generated_at' => now()->toISOString(),
         ];
@@ -227,23 +340,29 @@ class GenerateReport implements ShouldQueue
      */
     private function generateInventoryReport(string $startDate, string $endDate, ?int $hotelId): array
     {
+        // C12: linen numbers come from real linen tracking, never
+        // hardcoded values. When no linen has ever been tracked the
+        // report says so (tracked=false) instead of inventing 120/85/35.
+        $ownerId = $hotelId ? (int) (\App\Models\Hotel::find($hotelId)?->owner_id ?? $this->userId) : (int) $this->userId;
+        $linen = \App\Http\Controllers\Api\Owner\LinenController::summaryForOwner($ownerId);
+
         return [
             'report_type' => 'inventory',
             'period' => "{$startDate} to {$endDate}",
-            'total_items' => 450,
-            'low_stock' => 23,
-            'out_of_stock' => 5,
+            'total_items' => $linen['total'],
+            'low_stock' => count($linen['low_stock_items'] ?? []),
+            'out_of_stock' => 0,
             'category_summary' => [
-                'linens' => ['total' => 120, 'in_use' => 85, 'available' => 35],
-                'toiletries' => ['total' => 200, 'in_use' => 150, 'available' => 50],
-                'cleaning_supplies' => ['total' => 80, 'in_use' => 45, 'available' => 35],
-                'kitchen' => ['total' => 50, 'in_use' => 30, 'available' => 20],
+                'linens' => [
+                    'total' => $linen['total'],
+                    'in_use' => $linen['in_use'],
+                    'available' => $linen['available'],
+                    'in_laundry' => $linen['in_laundry'],
+                    'damaged' => $linen['damaged'],
+                    'tracked' => $linen['tracked'],
+                ],
             ],
-            'reorder_recommendations' => [
-                ['item' => 'Bath Towels', 'current' => 15, 'minimum' => 50, 'recommend' => 50],
-                ['item' => 'Shampoo', 'current' => 20, 'minimum' => 100, 'recommend' => 100],
-                ['item' => 'Toilet Paper', 'current' => 30, 'minimum' => 150, 'recommend' => 150],
-            ],
+            'low_stock_items' => $linen['low_stock_items'] ?? [],
             'generated_at' => now()->toISOString(),
         ];
     }
@@ -332,17 +451,29 @@ class GenerateReport implements ShouldQueue
     }
 
     /**
-     * Store report metadata in database.
+     * Store report metadata. When this job was dispatched for a custom
+     * report row (parameters.custom_report_id), mark that row completed
+     * with the real file path so it can be downloaded; otherwise log.
      */
     private function storeReportMetadata(string $filePath, array $reportData): void
     {
-        // You would create a Report model and store metadata
-        // For now, just log it
         Log::info("Report stored: {$filePath}", [
             'user_id' => $this->userId,
             'report_type' => $this->reportType,
             'file_size' => Storage::disk('local')->size($filePath),
         ]);
+
+        $customReportId = $this->parameters['custom_report_id'] ?? null;
+        if ($customReportId && class_exists(\App\Models\CustomReport::class)) {
+            \App\Models\CustomReport::where('id', $customReportId)
+                ->where('owner_id', $this->userId)
+                ->update([
+                    'status' => 'completed',
+                    'file_path' => $filePath,
+                    'file_size' => Storage::disk('local')->size($filePath),
+                    'generated_at' => now(),
+                ]);
+        }
     }
 
     /**
@@ -350,15 +481,21 @@ class GenerateReport implements ShouldQueue
      */
     private function notifyUser(string $filePath): void
     {
+        // There is no reports.download route; only include a download
+        // URL when one actually exists, so this never throws.
+        $payload = [
+            'report_type' => $this->reportType,
+            'file_path' => $filePath,
+        ];
+        if (\Illuminate\Support\Facades\Route::has('reports.download')) {
+            $payload['download_url'] = route('reports.download', ['path' => $filePath]);
+        }
+
         // Dispatch a notification job
         dispatch(new SendNotification(
             $this->userId,
             'report_ready',
-            [
-                'report_type' => $this->reportType,
-                'file_path' => $filePath,
-                'download_url' => route('reports.download', ['path' => $filePath]),
-            ],
+            $payload,
             'email'
         ));
     }

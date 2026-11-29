@@ -42,42 +42,120 @@ class PaymentController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Gateway not active or found'], 404);
         }
 
-        // Here you would implement specific signature verification for each gateway
-        // e.g. for Razorpay, verify webhook signature using $vendorGateway->credentials['webhook_secret']
-        
-        // This is a placeholder for actual verification logic
-        $isValid = true; // Implement actual check
-        
-        if (!$isValid) {
-             return response()->json(['status' => 'error', 'message' => 'Invalid signature'], 400);
+        // Group 2 (FA-120/PAY-12, FA-046): the old code hardcoded
+        // "$isValid = true" and then credited whatever amount and booking
+        // id the request body claimed — anyone could forge a webhook and
+        // mark any booking paid. Now the Razorpay webhook signature
+        // (HMAC-SHA256 over the raw body) is verified against the vendor's
+        // configured webhook secret, and the payment is fetched from
+        // Razorpay before anything is credited. No secret configured means
+        // the webhook is refused, not accepted.
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        $credentials = (array) ($vendorGateway->credentials ?? []);
+        $webhookSecret = (string) ($credentials['webhook_secret'] ?? '');
+        if ($webhookSecret === '') {
+            \Illuminate\Support\Facades\Log::warning("Vendor webhook refused: no webhook secret configured for gateway {$gateway}, owner {$owner_id}");
+            return response()->json(['status' => 'error', 'message' => 'Webhook secret not configured'], 400);
         }
 
-        // Extract transaction ID and booking reference from webhook payload
-        // This structure varies wildly by gateway
-        $transactionId = $request->input('payload.payment.entity.id'); // Example Razorpay
-        $bookingId = $request->input('payload.payment.entity.notes.booking_id'); // Example Razorpay
-        $amount = $request->input('payload.payment.entity.amount') / 100; // Example Razorpay
-        
-        if ($bookingId) {
-             $booking = Booking::where('id', $bookingId)->where('owner_id', $owner_id)->first();
-             if ($booking) {
-                 // Check if payment log already exists
-                 $existingLog = \App\Models\PaymentLog::where('transaction_id', $transactionId)->first();
-                 
-                 if (!$existingLog) {
-                     $paymentLog = new \App\Models\PaymentLog();
-                     $paymentLog->booking_id = $booking->id;
-                     $paymentLog->amount = $amount;
-                     $paymentLog->type = 'RECEIVED';
-                     $paymentLog->gateway_name = $gateway;
-                     $paymentLog->transaction_id = $transactionId;
-                     $paymentLog->status = 'completed';
-                     $paymentLog->save();
-                     
-                     $booking->paid_amount += $amount;
-                     $booking->save();
-                 }
-             }
+        try {
+            $verify->verifyWebhookSignature(
+                $request->getContent(),
+                (string) $request->header('X-Razorpay-Signature', ''),
+                $webhookSecret
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['status' => 'error', 'message' => 'Invalid signature'], 400);
+        }
+
+        // Only a captured payment settles a booking. Other events
+        // (payment.failed, order.paid, ...) are acknowledged, not acted on.
+        if ($request->input('event') !== 'payment.captured') {
+            return response()->json(['status' => 'success']);
+        }
+
+        $transactionId = $request->input('payload.payment.entity.id');
+        $bookingId = $request->input('payload.payment.entity.notes.booking_id');
+        if (!$transactionId || !$bookingId) {
+            \Illuminate\Support\Facades\Log::warning("Vendor webhook ignored: missing payment id or booking reference (gateway {$gateway}, owner {$owner_id})");
+            return response()->json(['status' => 'success']);
+        }
+
+        // Fetch the payment from Razorpay: the amount and the captured
+        // status come from Razorpay, never from the webhook body. The
+        // vendor's own keys are tried first; the platform keys are the
+        // fallback (the platform creates the orders, so most payments live
+        // in the platform account). If no account knows the payment, it is
+        // logged and acknowledged without crediting anything; if the fetch
+        // itself fails, it is a 500 so Razorpay retries the webhook.
+        $vendorKey = (string) ($credentials['key_id'] ?? $credentials['key'] ?? '');
+        $vendorSecret = (string) ($credentials['key_secret'] ?? $credentials['secret'] ?? '');
+        $attempts = [];
+        if ($vendorKey !== '' && $vendorSecret !== '') {
+            $attempts[] = $verify->api($vendorKey, $vendorSecret);
+        }
+        $attempts[] = null; // platform keys (the service default)
+        $payment = null;
+        $lastErrorNotFound = false;
+        foreach ($attempts as $api) {
+            try {
+                $payment = $verify->fetchPayment($transactionId, $api);
+                break;
+            } catch (\App\Services\RazorpayNotFoundException $e) {
+                $lastErrorNotFound = true;
+            } catch (\App\Services\RazorpayVerifyException $e) {
+                $lastErrorNotFound = false;
+            }
+        }
+        if ($payment === null) {
+            if ($lastErrorNotFound) {
+                \Illuminate\Support\Facades\Log::warning("Vendor webhook ignored: unknown payment {$transactionId} (gateway {$gateway}, owner {$owner_id})");
+                return response()->json(['status' => 'success']);
+            }
+            return response()->json(['status' => 'error', 'message' => 'Could not verify the payment with Razorpay'], 500);
+        }
+
+        if (($payment['status'] ?? null) !== 'captured') {
+            return response()->json(['status' => 'success']);
+        }
+        // The payment must provably belong to this booking: the booking
+        // reference Razorpay itself returns on the fetched payment must
+        // equal the one in the webhook body. A signed body that merely
+        // claims a booking id is not enough — the claim has to match the
+        // payment's own record, or nothing is credited.
+        $fetchedBookingId = $payment['notes']['booking_id'] ?? null;
+        if ($fetchedBookingId === null || (string) $fetchedBookingId !== (string) $bookingId) {
+            \Illuminate\Support\Facades\Log::warning("Vendor webhook ignored: payment {$transactionId} is not for booking {$bookingId} (gateway {$gateway}, owner {$owner_id})");
+            return response()->json(['status' => 'success']);
+        }
+        $amount = (int) ($payment['amount'] ?? 0) / 100;
+        if ($amount <= 0) {
+            return response()->json(['status' => 'success']);
+        }
+
+        $booking = Booking::where('id', $bookingId)->where('owner_id', $owner_id)->first();
+        if ($booking) {
+            // Check if payment log already exists
+            $existingLog = \App\Models\PaymentLog::where('transaction_id', $transactionId)->first();
+
+            if (!$existingLog) {
+                $paymentLog = new \App\Models\PaymentLog();
+                $paymentLog->booking_id = $booking->id;
+                $paymentLog->amount = $amount;
+                $paymentLog->type = 'RECEIVED';
+                $paymentLog->gateway_name = $gateway;
+                $paymentLog->transaction_id = $transactionId;
+                $paymentLog->status = 'completed';
+                // Phase 5: the payment went through this vendor gateway
+                // row, so a later refund runs against the vendor keys.
+                if (\Illuminate\Support\Facades\Schema::hasColumn('payment_logs', 'owner_payment_gateway_id')) {
+                    $paymentLog->owner_payment_gateway_id = $vendorGateway->id;
+                }
+                $paymentLog->save();
+
+                $booking->paid_amount += $amount;
+                $booking->save();
+            }
         }
 
         return response()->json(['status' => 'success']);
@@ -320,14 +398,14 @@ class PaymentController extends Controller
         \App\Models\Reseller::creditCommission($owner, $amount, $transaction->trx);
     }
 
-    public function appDepositConfirm($hash)
+    // Group 10 (W53): the confirm link is a 30-minute temporary
+    // signed URL minted by Api\PaymentController::paymentInsert — the
+    // 'signed' middleware proves the server minted it. The old
+    // encrypt($data->id) hash had no expiry and was not bound to a
+    // session or device.
+    public function appDepositConfirm($deposit)
     {
-        try {
-            $id = decrypt($hash);
-        } catch (\Exception $ex) {
-            abort(404);
-        }
-        $data = Deposit::where('id', $id)->where('status', Status::PAYMENT_INITIATE)->orderBy('id', 'DESC')->firstOrFail();
+        $data = Deposit::where('id', $deposit)->where('status', Status::PAYMENT_INITIATE)->orderBy('id', 'DESC')->firstOrFail();
         $user = User::findOrFail($data->user_id);
         auth()->login($user);
         session()->put('Track', $data->trx);
@@ -449,6 +527,21 @@ class PaymentController extends Controller
             $deposit = Deposit::where('btc_wallet', $request->razorpay_order_id)
                 ->where('status', Status::PAYMENT_INITIATE)
                 ->firstOrFail();
+
+            // Group 2 (PAY-42, extra: same hole class as the Group 2 list —
+            // signature only, no payment fetch): the payment must be fetched
+            // from Razorpay and captured for exactly the deposit amount, and
+            // the order must be one this deposit created (receipt is the
+            // deposit trx, or a subscription-checkout "sub_..." order tied
+            // to the same deposit).
+            app(\App\Services\RazorpayVerifyService::class)->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round((float) $deposit->final_amount * 100),
+                [$deposit->trx, 'sub_' . $deposit->owner_id . '_'],
+                (int) round((float) $deposit->final_amount * 100),
+            );
 
             // Store payment_id and signature in detail field, merging with existing details
             $details = $deposit->detail ?? [];

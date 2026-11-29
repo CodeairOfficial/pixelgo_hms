@@ -67,14 +67,35 @@ class NotificationController extends Controller
     public function updateFcmToken(Request $request)
     {
         $request->validate([
-            'token' => 'required|string'
+            'token' => 'required|string',
+            // B4: role + scope the device is registered with, so
+            // NotificationService::notifyRoleScope() can address this
+            // device by role and outlet instead of blasting the vendor.
+            'role' => 'nullable|string|max:100',
+            'property_id' => 'nullable|integer',
+            'outlet_id' => 'nullable|integer',
         ]);
 
         $owner = auth()->user();
 
+        $values = ['is_app' => 1];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('device_tokens', 'role')) {
+            // B4: prefer the client-sent role name; otherwise derive it
+            // from the authenticated user (main owner => 'Owner', staff =>
+            // their role template name). The server is the authority here.
+            $values['role'] = $request->input('role')
+                ?: ($owner->parent_id == 0 ? 'Owner' : ($owner->role?->name ?? 'Staff'));
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('device_tokens', 'property_id')) {
+            $values['property_id'] = $request->input('property_id');
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('device_tokens', 'outlet_id')) {
+            $values['outlet_id'] = $request->input('outlet_id');
+        }
+
         \App\Models\DeviceToken::updateOrCreate(
             ['owner_id' => $owner->id, 'token' => $request->token],
-            ['is_app' => 1]
+            $values
         );
 
         return responseSuccess('fcm_token_updated', ['FCM token updated successfully']);

@@ -50,7 +50,9 @@ class RestaurantPurchaseController extends Controller
         ]);
 
         DB::transaction(function() use ($request){
-            $supplierName = $request->supplier_name;
+            // Group 9: supplier_name is NOT NULL but the field is
+            // optional — a supplier-less purchase 500d on insert.
+            $supplierName = $request->supplier_name ?? '';
             $supplierId = $request->supplier_id;
             if ($supplierId) {
                 $s = DB::table('restaurant_suppliers')->where('vendor_id', getOwnerParentId())->where('id', $supplierId)->first();
@@ -193,7 +195,7 @@ class RestaurantPurchaseController extends Controller
                 ]);
                 $totalCost += $qty * $unitCost;
             }
-            $supplierName = $request->supplier_name; $supplierId = $request->supplier_id;
+            $supplierName = $request->supplier_name ?? ''; $supplierId = $request->supplier_id;
             if ($supplierId) { $s = DB::table('restaurant_suppliers')->where('vendor_id', getOwnerParentId())->where('id', $supplierId)->first(); if ($s) { $supplierName = $s->name; } }
             DB::table('restaurant_purchases')->where('id', $id)->update([
                 'supplier_id' => $supplierId,

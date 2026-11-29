@@ -64,6 +64,14 @@ class ResetPasswordController extends Controller
             $notify[] = ['error', 'Verification code mismatch'];
             return to_route('owner.password.reset')->withNotify($notify);
         }
+        // Group 4: web reset codes expire after 15 minutes, like the API
+        // flows. (Storage stays plaintext here: the code travels in the
+        // reset URL, so hashing it needs a rewrite of the web verify path;
+        // see the Group 4 report.)
+        if (\Carbon\Carbon::parse($resetToken->created_at)->diffInMinutes(now()) > 15) {
+            $notify[] = ['error', 'Verification code has expired'];
+            return to_route('owner.password.reset')->withNotify($notify);
+        }
         $email = $resetToken->email;
         return view('owner.auth.passwords.reset', compact('pageTitle', 'email', 'token'));
     }
@@ -78,8 +86,23 @@ class ResetPasswordController extends Controller
         ]);
 
         $reset = OwnerPasswordReset::where('token', $request->token)->orderBy('created_at', 'desc')->first();
+        // Group 4: null guard (an unknown token used to fatal on
+        // $reset->email), email binding, and the 15-minute expiry.
+        if (!$reset || $reset->status == Status::DISABLE) {
+            $notify[] = ['error', 'Invalid code'];
+            return to_route('owner.login')->withNotify($notify);
+        }
+        if ($reset->email !== $request->email) {
+            $notify[] = ['error', 'Invalid code'];
+            return to_route('owner.login')->withNotify($notify);
+        }
+        if (\Carbon\Carbon::parse($reset->created_at)->diffInMinutes(now()) > 15) {
+            $notify[] = ['error', 'Verification code has expired'];
+            return to_route('owner.login')->withNotify($notify);
+        }
+
         $owner = Owner::where('email', $reset->email)->first();
-        if ($reset->status == Status::DISABLE) {
+        if (!$owner) {
             $notify[] = ['error', 'Invalid code'];
             return to_route('owner.login')->withNotify($notify);
         }

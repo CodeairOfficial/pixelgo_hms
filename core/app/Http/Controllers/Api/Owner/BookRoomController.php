@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookedRoom;
 use App\Models\Guest;
+use App\Models\GuestBlacklist;
 use App\Models\Owner;
 use App\Models\PaymentSystem;
 use App\Models\Room;
@@ -172,7 +173,7 @@ class BookRoomController extends Controller
                 return response()->json([
                     'status' => false,
                     'error' => $responseData->error
-                ]);
+                ], $response->getStatusCode());
             }
 
             // 6️⃣ Store booking info in session
@@ -266,7 +267,7 @@ class BookRoomController extends Controller
                 return response()->json([
                     'status' => false,
                     'error' => $responseData->error
-                ]);
+                ], $response->getStatusCode());
             }
 
             // Update booking session
@@ -348,7 +349,7 @@ class BookRoomController extends Controller
                 return response()->json([
                     'status' => false,
                     'error' => $responseData->error
-                ]);
+                ], $response->getStatusCode());
             }
 
             // Prepare session data for monthly booking
@@ -501,6 +502,15 @@ public function book(Request $request)
     $owner = auth()->user();
     $parentOwner = $owner ? $owner->load('hotelSetting') : null;
 
+    // Phase 10 G3 (competitor row 1144): a blocked guest cannot be
+    // booked. The contact is resolved above for every guest path
+    // (walk-in request fields, existing guest record, registered user).
+    $blockMobile = $contactInfo['phone'] ?? $request->mobile;
+    $blockEmail = $request->email ?? ($existingGuest->email ?? ($user->email ?? null));
+    if ($entry = GuestBlacklist::blockedFor($owner->id, $blockMobile, $blockEmail)) {
+        return response()->json(['error' => ['This guest is blocked: ' . $entry->reason]], 422);
+    }
+
     if ($owner && $owner->parent_id) {
         $parentOwner = Owner::where('id', $owner->parent_id)->with('hotelSetting')->first();
     }
@@ -509,6 +519,8 @@ public function book(Request $request)
     $totalFare      = 0;
     $totalDiscount  = 0;
     $totalTax       = 0;
+    $totalCgst      = 0;
+    $totalSgst      = 0;
     $tax            = optional($parentOwner->hotelSetting)->tax_percentage ?? 0;
 
     $totalAdultCapacity = 0;
@@ -608,10 +620,17 @@ if ($isMonthly) {
 
         // === Tax and totals ===
         $singleRoomTax = $fare * $tax / 100;
+        // Intra-state B2C stay: 50/50 CGST/SGST (web BookRoom twin does
+        // the same; this API twin recorded tax with a 0/0 split).
+        $splits = \App\Lib\TaxHelper::computeGstSplit($fare, $tax, 'intra');
+        $singleRoomCgst = $splits['cgst'];
+        $singleRoomSgst = $splits['sgst'];
 
         $totalFare      += $unitFare * $duration;
         $totalDiscount  += $discount * $duration;
         $totalTax       += $singleRoomTax;
+        $totalCgst      += $singleRoomCgst;
+        $totalSgst      += $singleRoomSgst;
 
         $totalAdultCapacity += $room->roomType->total_adult;
         $totalChildCapacity += $room->roomType->total_child;
@@ -624,6 +643,9 @@ if ($isMonthly) {
         $data['fare']             = $fare;
         $data['discount']         = $discount;
         $data['tax_charge']       = $singleRoomTax;
+        $data['cgst_amount']      = $singleRoomCgst;
+        $data['sgst_amount']      = $singleRoomSgst;
+        $data['igst_amount']      = 0;
         $data['cancellation_fee'] = $room->roomType->cancellation_fee;
         $data['status']           = Status::ROOM_ACTIVE;
         $data['created_at']       = Carbon::now($indianTimezone);
@@ -658,6 +680,9 @@ if ($isMonthly) {
     $booking->total_child    = $request->total_child ?? 0;
     $booking->total_discount = $totalDiscount;
     $booking->tax_charge     = $totalTax;
+    $booking->cgst_amount    = $totalCgst;
+    $booking->sgst_amount    = $totalSgst;
+    $booking->igst_amount    = 0;
                 $booking->booking_daily_price = $totalFare; // Subtotal before tax/discount
     $booking->paid_amount    = $request->paid_amount ?? 0;
     $booking->status         = Status::BOOKING_ACTIVE;
@@ -981,6 +1006,20 @@ if ($isMonthly) {
     public function getRooms(Request $request)
         {
             \Log::info('getRooms called with parameters:', $request->all());
+
+            // Dates are required: without them createFromFormat() throws
+            // (was a 500 on a bare call). Invalid/missing input is a 422.
+            $validator = Validator::make($request->all(), [
+                'checkin_date' => 'required|date_format:m/d/Y',
+                'checkout_date' => 'required|date_format:m/d/Y|after_or_equal:checkin_date',
+                'room_type' => 'required|integer|exists:room_types,id',
+            ]);
+            if ($validator->fails()) {
+                return response()->json([
+                    'status' => false,
+                    'error' => $validator->errors()->all()
+                ], 422);
+            }
 
             $checkIn = Carbon::createFromFormat('m/d/Y', $request->checkin_date)->startOfDay();
             $checkOut = Carbon::createFromFormat('m/d/Y', $request->checkout_date)->endOfDay();

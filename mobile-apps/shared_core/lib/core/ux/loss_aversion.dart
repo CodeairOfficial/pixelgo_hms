@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 class LossAversionDialog {
   static Future<bool> confirmDestructive({
@@ -16,7 +17,7 @@ class LossAversionDialog {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange.shade700, size: 24),
+            Icon(Icons.warning_amber_rounded, color: MistralColors.orangeDeep, size: 24),
             const SizedBox(width: 8),
             Expanded(child: Text(title, style: const TextStyle(fontSize: 17))),
           ],
@@ -32,7 +33,7 @@ class LossAversionDialog {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.close, size: 16, color: Colors.red),
+                  const Icon(Icons.close, size: 16, color: MistralColors.red),
                   const SizedBox(width: 8),
                   Expanded(child: Text(asset, style: const TextStyle(fontSize: 14))),
                 ],
@@ -48,7 +49,7 @@ class LossAversionDialog {
           const SizedBox(width: 4),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: confirmColor ?? Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: confirmColor ?? MistralColors.red),
             child: Text(confirmLabel),
           ),
         ],

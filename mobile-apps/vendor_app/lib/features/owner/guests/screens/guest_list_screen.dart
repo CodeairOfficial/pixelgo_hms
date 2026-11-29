@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../providers/guest_provider.dart';
 import 'guest_detail_screen.dart';
@@ -70,12 +71,12 @@ class _GuestListScreenState extends State<GuestListScreen> {
 
   Color _moduleColor(String? module) {
     switch (module?.toString().toLowerCase()) {
-      case 'hotel': return Colors.blue;
-      case 'restaurant': return Colors.orange;
-      case 'bar': return Colors.purple;
-      case 'banquet': return Colors.teal;
-      case 'resort': return Colors.green;
-      default: return Colors.blue;
+      case 'hotel': return MistralColors.blue;
+      case 'restaurant': return MistralColors.orange;
+      case 'bar': return MistralColors.blue;
+      case 'banquet': return MistralColors.green;
+      case 'resort': return MistralColors.green;
+      default: return MistralColors.blue;
     }
   }
 
@@ -238,17 +239,17 @@ class _GuestListScreenState extends State<GuestListScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+              const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
               const SizedBox(height: 12),
               const Text(
                 'Could not load guests',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
                 p.guestListError ?? '',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: const TextStyle(color: MistralColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -274,7 +275,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
                 child: Text(
                   'No guests found.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: MistralColors.muted),
                 ),
               ),
             ),
@@ -352,7 +353,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
                               Text(
                                 name,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: MistralColors.ink,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 16,
                                 ),
@@ -360,7 +361,7 @@ class _GuestListScreenState extends State<GuestListScreen> {
                               if (email.isNotEmpty)
                                 Text(
                                   email,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                                  style: const TextStyle(color: MistralColors.muted, fontSize: 13),
                                 ),
                             ],
                           ),
@@ -386,36 +387,36 @@ class _GuestListScreenState extends State<GuestListScreen> {
                     Row(
                       children: [
                         if (outletName.isNotEmpty) ...[
-                          Icon(Icons.store, size: 14, color: Colors.white.withOpacity(0.5)),
+                          Icon(Icons.store, size: 14, color: MistralColors.muted),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               outletName,
-                              style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                              style: TextStyle(color: MistralColors.ink.withOpacity(0.6), fontSize: 12),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 12),
                         ],
-                        Icon(Icons.book_online, size: 14, color: Colors.white.withOpacity(0.5)),
+                        Icon(Icons.book_online, size: 14, color: MistralColors.muted),
                         const SizedBox(width: 4),
                         Text(
                           '$bookingsCount bookings',
-                          style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
+                          style: TextStyle(color: MistralColors.ink.withOpacity(0.6), fontSize: 12),
                         ),
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: active
-                                ? Colors.green.withOpacity(0.15)
-                                : Colors.red.withOpacity(0.15),
+                                ? MistralColors.green.withOpacity(0.15)
+                                : MistralColors.red.withOpacity(0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             active ? 'Active' : 'Inactive',
                             style: TextStyle(
-                              color: active ? Colors.greenAccent : Colors.redAccent,
+                              color: active ? MistralColors.green : MistralColors.red,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                             ),

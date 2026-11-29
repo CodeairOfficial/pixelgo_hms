@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api\User;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\EventPackage;
 use App\Models\EventVenue;
 use App\Models\EventBooking;
+use App\Services\BanquetAvailabilityService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class BanquetController extends Controller
@@ -16,6 +19,24 @@ class BanquetController extends Controller
         $venues = EventVenue::active()->get();
         return responseSuccess('venues_fetched', null, [
             'venues' => $venues
+        ]);
+    }
+
+    /** GET /api/user/banquets/venues/{venueId}/packages — packages for a venue. */
+    public function packages($venueId)
+    {
+        $venue = EventVenue::find($venueId);
+        if (!$venue) {
+            return responseError('not_found', ['Venue not found'], 404);
+        }
+
+        $packages = EventPackage::where(function ($q) use ($venue) {
+            $q->where('venue_id', $venue->id)->orWhere('owner_id', $venue->owner_id);
+        })->where('status', 1)->orderBy('price')->get();
+
+        return responseSuccess('packages_fetched', null, [
+            'venue' => $venue,
+            'packages' => $packages,
         ]);
     }
 
@@ -31,42 +52,34 @@ class BanquetController extends Controller
         }
 
         $date = Carbon::parse($request->event_date)->format('Y-m-d');
-        $nowTime = Carbon::now()->format('H:i:s');
-        $isToday = Carbon::parse($request->event_date)->isToday();
+        $availability = app(BanquetAvailabilityService::class);
 
-        // Find active bookings for that date
         $bookings = EventBooking::where('venue_id', $request->venue_id)
             ->where('event_date', $date)
             ->whereIn('status', ['confirmed', 'paid', 'approved'])
             ->orderBy('start_time')
             ->get();
 
-        $isOccupied = false;
-        $availableAfter = null;
+        // A2: live availability always offers the next free date, so a
+        // "booked" answer is never a dead end.
+        $alternativeDate = $availability->nextAvailableDate((int) $request->venue_id, $date);
 
-        if ($isToday) {
-            foreach ($bookings as $b) {
-                if ($nowTime >= $b->start_time && $nowTime <= $b->end_time) {
-                    $isOccupied = true;
-                    $availableAfter = Carbon::parse($b->end_time)->format('h:i A');
-                    break;
-                }
-            }
-            
-            // Output literal string requirement if occupied
-            if ($isOccupied) {
-                return responseSuccess('venue_status', null, [
-                    'occupied' => true,
-                    'message' => "Occupied. Available for book after {$availableAfter}",
-                    'bookings' => $bookings
-                ]);
-            }
+        if ($bookings->isEmpty()) {
+            return responseSuccess('venue_status', null, [
+                'occupied' => false,
+                'message' => 'Available',
+                'bookings' => $bookings,
+                'alternative_date' => $alternativeDate,
+            ]);
         }
 
+        $slots = $availability->takenSlotsLabel($bookings);
+
         return responseSuccess('venue_status', null, [
-            'occupied' => false,
-            'message' => 'Available',
-            'bookings' => $bookings
+            'occupied' => true,
+            'message' => "Booked on this date: {$slots}",
+            'bookings' => $bookings,
+            'alternative_date' => $alternativeDate,
         ]);
     }
 
@@ -74,8 +87,10 @@ class BanquetController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'venue_id' => 'required|integer|exists:event_venues,id',
+            'package_id' => 'nullable|integer|exists:event_packages,id',
             'event_name' => 'required|string|max:255',
-            'event_date' => 'required|date',
+            'event_date' => 'required|date|after_or_equal:today',
+            'end_date' => 'nullable|date|after_or_equal:event_date',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
             'guest_count' => 'required|integer|min:1',
@@ -87,46 +102,107 @@ class BanquetController extends Controller
             return responseError('validation_error', $validator->errors());
         }
 
-        // Buffer time in minutes (default 60 mins cleanup window between events)
-        $bufferMins = 60;
-        $reqStartBuffered = Carbon::parse($request->start_time)->subMinutes($bufferMins)->format('H:i:s');
-        $reqEndBuffered   = Carbon::parse($request->end_time)->addMinutes($bufferMins)->format('H:i:s');
+        $venue = EventVenue::find($request->venue_id);
+        $availability = app(BanquetAvailabilityService::class);
 
-        // Hard Collision & Cleanup Buffer Lock
-        $conflict = EventBooking::where('venue_id', $request->venue_id)
-            ->where('event_date', $request->event_date)
-            ->whereIn('status', ['confirmed', 'paid', 'approved', 'pending'])
-            ->where(function ($query) use ($reqStartBuffered, $reqEndBuffered) {
-                $query->whereBetween('start_time', [$reqStartBuffered, $reqEndBuffered])
-                      ->orWhereBetween('end_time', [$reqStartBuffered, $reqEndBuffered])
-                      ->orWhere(function ($q) use ($reqStartBuffered, $reqEndBuffered) {
-                          $q->where('start_time', '<=', $reqStartBuffered)
-                            ->where('end_time', '>=', $reqEndBuffered);
-                      });
-            })
-            ->first();
-
-        if ($conflict) {
-            $conflictEndWithBuffer = Carbon::parse($conflict->end_time)->addMinutes($bufferMins)->format('h:i A');
-            return responseError('booking_conflict', ["The selected venue is occupied or under post-event cleanup until {$conflictEndWithBuffer}. Please select a slot after this time."]);
+        // Venue capacity (0 = no cap set on the venue).
+        if ($venue->capacity > 0 && (int) $request->guest_count > (int) $venue->capacity) {
+            return response()->json([
+                'remark' => 'capacity_exceeded',
+                'status' => 'error',
+                'message' => ['error' => ["This venue seats at most {$venue->capacity} guests; you asked for {$request->guest_count}."]],
+                'data' => ['capacity' => (int) $venue->capacity, 'requested_guests' => (int) $request->guest_count],
+            ], 422);
         }
 
-        $venue = EventVenue::find($request->venue_id);
+        // ── A2: package pricing ────────────────────────────────────
+        // flat = one price per booking; per_guest = price x guest_count.
+        $package = null;
+        $packagePrice = 0.0;
+        if ($request->package_id) {
+            $package = EventPackage::where('id', $request->package_id)->where('status', 1)->first();
+            if (!$package) {
+                return responseError('validation_error', ['The selected package is not available.']);
+            }
+            $packagePrice = $package->pricing_type === 'per_guest'
+                ? round((float) $package->price * (int) $request->guest_count, 2)
+                : round((float) $package->price, 2);
+        }
 
-        $booking = new EventBooking();
-        $booking->owner_id = $venue->owner_id ?? 0;
-        $booking->booking_number = 'BEO-' . strtoupper(uniqid());
-        $booking->invoice_number = 'INV-' . strtoupper(uniqid());
-        $booking->venue_id = $request->venue_id;
-        $booking->event_name = $request->event_name;
-        $booking->guest_name = $request->contact_person;
-        $booking->guest_phone = $request->contact_phone;
-        $booking->event_date = Carbon::parse($request->event_date)->format('Y-m-d');
-        $booking->start_time = $request->start_time;
-        $booking->end_time = $request->end_time;
-        $booking->guest_count = $request->guest_count;
-        $booking->status = 'pending'; // Pending Quotation creation by Vendor
-        $booking->save();
+        // ── A2: multi-day support ──────────────────────────────────
+        $startDate = Carbon::parse($request->event_date);
+        $endDate = $request->end_date ? Carbon::parse($request->end_date) : $startDate->copy();
+        $days = max(1, $startDate->diffInDays($endDate) + 1);
+
+        // ── A2: slot-conflict engine, checked for EVERY day ────────
+        // A double-booking attempt is rejected with a clear message and
+        // the next free date offered.
+        $conflictDay = null;
+        $conflict = null;
+        $day = $startDate->copy();
+        while ($day->lte($endDate)) {
+            $found = $availability->conflictsFor(
+                (int) $request->venue_id,
+                $day->toDateString(),
+                $request->start_time,
+                $request->end_time
+            );
+            if ($found->isNotEmpty()) {
+                $conflictDay = $day->toDateString();
+                $conflict = $found->first();
+                break;
+            }
+            $day->addDay();
+        }
+
+        if ($conflict) {
+            $bufferMins = $availability->bufferMinutes();
+            $conflictEndWithBuffer = Carbon::parse($conflict->end_time)->addMinutes($bufferMins)->format('h:i A');
+            $alternativeDate = $availability->nextAvailableDate((int) $request->venue_id, $conflictDay);
+
+            return response()->json([
+                'remark' => 'booking_conflict',
+                'status' => 'error',
+                'message' => ['error' => ["The selected venue is occupied on {$conflictDay} or under post-event cleanup until {$conflictEndWithBuffer}. Please select a slot after this time."]],
+                'data' => [
+                    'conflict_date' => $conflictDay,
+                    'conflict_slot' => Carbon::parse($conflict->start_time)->format('h:i A') . ' - ' . Carbon::parse($conflict->end_time)->format('h:i A'),
+                    'alternative_date' => $alternativeDate,
+                ],
+            ], 409);
+        }
+
+        // ── Pricing: venue daily rate x days + package ─────────────
+        $hallPrice = round((float) ($venue->daily_price ?: 0) * $days, 2);
+        if ($hallPrice <= 0 && (float) ($venue->hourly_price ?: 0) > 0) {
+            $hours = Carbon::parse($request->start_time)->diffInHours(Carbon::parse($request->end_time));
+            $hallPrice = round((float) $venue->hourly_price * max(1, $hours) * $days, 2);
+        }
+        $totalAmount = round($hallPrice + $packagePrice, 2);
+
+        $booking = DB::transaction(function () use ($request, $venue, $package, $startDate, $endDate, $days, $hallPrice, $packagePrice, $totalAmount) {
+            $booking = new EventBooking();
+            $booking->owner_id = $venue->owner_id ?? 0;
+            $booking->booking_number = 'BEO-' . strtoupper(uniqid());
+            $booking->invoice_number = 'INV-' . strtoupper(uniqid());
+            $booking->venue_id = $request->venue_id;
+            $booking->package_id = $package?->id;
+            $booking->event_name = $request->event_name;
+            $booking->guest_name = $request->contact_person;
+            $booking->guest_phone = $request->contact_phone;
+            $booking->event_date = $startDate->format('Y-m-d');
+            $booking->end_date = $endDate->format('Y-m-d');
+            $booking->start_time = $request->start_time;
+            $booking->end_time = $request->end_time;
+            $booking->guest_count = $request->guest_count;
+            $booking->hall_price = $hallPrice;
+            $booking->subtotal = $totalAmount;
+            $booking->total_amount = $totalAmount;
+            $booking->status = 'pending'; // Pending Quotation creation by Vendor
+            $booking->save();
+
+            return $booking;
+        });
 
         try {
             $notificationService = new \App\Services\NotificationService();
@@ -139,6 +215,24 @@ class BanquetController extends Controller
             \Log::error("Banquet notification error: " . $e->getMessage());
         }
 
-        return responseSuccess('banquet_booked', ['Banquet booking time reserved successfully! Waiting for quotation.']);
+        // A2: banquet booking confirmation — the real booking number,
+        // price breakup and deep link, so the app can show a dedicated
+        // confirmation screen instead of a bare toast.
+        return responseSuccess('banquet_booked', ['Banquet booking time reserved successfully! Waiting for quotation.'], [
+            'booking' => $booking,
+            'booking_number' => $booking->booking_number,
+            'venue_name' => $venue->name,
+            'event_date' => $booking->event_date,
+            'end_date' => $booking->end_date,
+            'days' => $days,
+            'package_name' => $package?->name,
+            'price_breakup' => [
+                'hall_price' => $hallPrice,
+                'package_price' => $packagePrice,
+                'total_amount' => $totalAmount,
+            ],
+            'deep_link' => 'pixelgo://booking/' . $booking->booking_number,
+            'confirmation_url' => '/guest/booking/' . $booking->booking_number,
+        ]);
     }
 }

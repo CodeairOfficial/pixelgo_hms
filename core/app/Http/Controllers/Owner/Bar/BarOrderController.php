@@ -192,7 +192,7 @@ class BarOrderController extends Controller
             if (\Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'tax')) {
                 $order->tax = $totalTax;
             }
-            $order->tax_amount   = $totalTax;
+            // No tax_amount column on bar_orders — `tax` above holds the GST amount.
             $order->cgst_amount  = $cgstAmount;
             $order->sgst_amount  = $sgstAmount;
             $order->igst_amount  = 0;
@@ -297,60 +297,31 @@ class BarOrderController extends Controller
         $payable = $request->amount ? min($due, (float) $request->amount) : $due;
 
         $vendor = \App\Models\Owner::find($order->owner_id);
-        
-        $orderData = [
-            'receipt' => 'bar_' . $order->id . '_' . time(),
-            'amount' => round($payable * 100),
-            'currency' => 'INR',
-            'notes' => ['bar_order_id' => $order->id],
-        ];
-
-        if ($vendor && $vendor->razorpay_account_id) {
-            $commissionType = gs('platform_commission_type');
-            $commissionValue = gs('platform_commission_value');
-            
-            $platform_fee = $commissionType == 'percentage' 
-                ? ($payable * $commissionValue) / 100 
-                : $commissionValue;
-
-            $vendor_amount = $payable - $platform_fee;
-
-            if ($vendor_amount > 0) {
-                $orderData['transfers'] = [
-                    [
-                        'account' => $vendor->razorpay_account_id,
-                        'amount' => round($vendor_amount * 100),
-                        'currency' => 'INR',
-                        'notes' => [
-                            'bar_order_id' => $order->id,
-                        ],
-                        'on_hold' => 0
-                    ]
-                ];
-            }
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+        try {
+            $splitResult = $verify->createOrderWithSplit([
+                'receipt' => 'bar_' . $order->id . '_' . time(),
+                'amount' => (int) round($payable * 100),
+                'currency' => 'INR',
+                'notes' => [
+                    'bar_order_id' => $order->id,
+                ],
+            ], $vendor, (float) $payable, $order->id, $this->razorpay, (int) ($order->outlet_id ?? 0) ?: (function_exists('getCurrentOutletId') ? getCurrentOutletId() : null));
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => 'Payment gateway could not attach the vendor split. Please ask the vendor to fix their linked Razorpay account and try again.'], 502);
         }
 
-        $rzpOrder = $this->razorpay->order->create($orderData);
-
-        if (isset($orderData['transfers'])) {
-            \App\Models\RazorpayTransfer::create([
-                'payment_log_id' => 0,
-                'booking_id' => $order->booking_id ?? 0,
-                'owner_id' => $vendor->id,
-                'amount' => $vendor_amount,
-                'platform_fee_retained' => $platform_fee,
-                'status' => 'pending'
-            ]);
-        }
+        $rzpOrderId = $splitResult['order_id'];
 
         return response()->json([
             'success' => true,
             'order_id' => $order->id,
-            'rzp_order_id' => $rzpOrder->id,
+            'rzp_order_id' => $rzpOrderId,
             'amount' => $payable,
             'currency' => 'INR',
+            'split_attached' => $splitResult['split_attached'],
             'razorpay_key' => config('razorpay.key', env('RAZORPAY_KEY')),
-            'redirect_url' => route('owner.bar.pos.razorpay.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrder->id]) . '?amount=' . $payable,
+            'redirect_url' => route('owner.bar.pos.razorpay.confirm', ['order_id' => $order->id, 'rzp' => $rzpOrderId]) . '?amount=' . $payable,
         ]);
     }
 
@@ -395,22 +366,47 @@ class BarOrderController extends Controller
 
         $order = BarOrder::where('owner_id', $owner_id)->findOrFail($request->order_id);
 
-        $attributes = [
-            'razorpay_order_id' => $request->razorpay_order_id,
-            'razorpay_payment_id' => $request->razorpay_payment_id,
-            'razorpay_signature' => $request->razorpay_signature,
-        ];
-
-        try {
-            $this->razorpay->utility->verifyPaymentSignature($attributes);
-        } catch (\Throwable $e) {
-            return response()->json(['error' => 'Signature verification failed'], 400);
+        $due = (float) $order->total_amount;
+        if ($due <= 0) {
+            return response()->json(['error' => 'No payment due'], 400);
         }
 
-        $amount = $request->has('amount') ? (float) $request->amount : (float) $order->total_amount;
+        $verify = app(\App\Services\RazorpayVerifyService::class);
 
-        $order->payment_status = 'paid';
+        // Idempotency check
+        if ($order->payment_status === 'paid' && $order->payment_method === 'razorpay') {
+            return response()->json(['success' => true, 'message' => 'Payment already verified']);
+        }
+
+        // Group 2 & Issue 5: verify signature, fetch payment, verify captured, receipt prefix match
+        try {
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['bar_' . $order->id . '_'],
+                null,
+                $this->razorpay
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return response()->json(['error' => $e->getMessage()], 422);
+        }
+
+        $order->paid_amount = (float) ($order->paid_amount ?? 0) + $confirmed['amount'];
+        if ((float) $order->paid_amount >= (float) $order->total_amount) {
+            $order->payment_status = 'paid';
+        }
+        $order->payment_method = 'razorpay';
         $order->save();
+
+        // Group 2 & Issue 2/5: sync transfer execution proof from Razorpay
+        $verify->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $order->id,
+            null,
+            $this->razorpay
+        );
 
         return response()->json(['success' => true, 'message' => 'Payment successful']);
     }

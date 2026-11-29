@@ -7,7 +7,7 @@ use App\Models\Testimonial;
 use App\Models\WebsiteSlider;
 use App\Models\WebsiteFaq;
 use App\Models\WebsiteBrand;
-use App\Models\Feature;
+use App\Models\HotelFeature;
 use App\Models\WebsitePage;
 use App\Models\VendorWebsite;
 use Illuminate\Http\Request;
@@ -28,11 +28,35 @@ class WebsiteApiController extends Controller
     {
         $ownerId = getOwnerParentId();
         $settings = VendorWebsite::firstOrCreate(['owner_id' => $ownerId]);
-        $settings->update($request->only([
+        $data = $request->only([
             'is_active', 'primary_color', 'secondary_color', 'template_id',
             'seo_title', 'seo_description', 'seo_keywords',
             'google_analytics_id', 'facebook_pixel_id',
-        ]));
+        ]);
+        if ($request->hasFile('mobile_banner')) {
+            if ($settings->mobile_banner) {
+                \Storage::disk('public')->delete($settings->mobile_banner);
+            }
+            $data['mobile_banner'] = $request->file('mobile_banner')->store('vendor-websites/banners', 'public');
+        } elseif ($request->boolean('remove_mobile_banner')) {
+            if ($settings->mobile_banner) {
+                \Storage::disk('public')->delete($settings->mobile_banner);
+            }
+            $data['mobile_banner'] = null;
+        }
+        if ($request->hasFile('logo_image')) {
+            if ($settings->logo_image) {
+                \Storage::disk('public')->delete($settings->logo_image);
+            }
+            $data['logo_image'] = $request->file('logo_image')->store('vendor-websites/logos', 'public');
+        }
+        if ($request->hasFile('favicon')) {
+            if ($settings->favicon) {
+                \Storage::disk('public')->delete($settings->favicon);
+            }
+            $data['favicon'] = $request->file('favicon')->store('vendor-websites/favicons', 'public');
+        }
+        $settings->update($data);
         return responseSuccess('settings_updated', ['Settings saved successfully'], ['settings' => $settings]);
     }
 
@@ -212,7 +236,10 @@ class WebsiteApiController extends Controller
 
     public function features()
     {
-        $data = Feature::where('owner_id', getOwnerParentId())->latest()->paginate(getPaginate());
+        // S5: Feature is the global catalog (code/name/description/
+        // price_amount/unit_label/enabled, no owner_id) — the owner's
+        // website features live in hotel_features.
+        $data = HotelFeature::where('owner_id', getOwnerParentId())->latest()->paginate(getPaginate());
         return responseSuccess('features', ['Features fetched'], ['features' => $data]);
     }
 
@@ -224,12 +251,18 @@ class WebsiteApiController extends Controller
         ]);
         if ($validator->fails()) return responseError('validation_error', $validator->errors());
 
-        $item = new Feature();
+        // S5: hotel_features.hotel_id is NOT NULL — resolve the owner's
+        // default (first) hotel; map title -> name, status -> is_active.
+        $hotel = \App\Models\Hotel::currentOwner()->orderByDesc('is_default')->orderBy('id')->first();
+        if (!$hotel) return responseError('validation_error', ['No hotel found for this owner'], 422);
+
+        $item = new HotelFeature();
         $item->owner_id = getOwnerParentId();
-        $item->title = $request->title;
+        $item->hotel_id = $hotel->id;
+        $item->name = $request->title;
         $item->description = $request->description;
         $item->icon = $request->icon;
-        $item->status = $request->status ?? 1;
+        $item->is_active = $request->status ?? 1;
         $item->save();
 
         return responseSuccess('feature_created', ['Feature created'], ['feature' => $item]);
@@ -237,15 +270,20 @@ class WebsiteApiController extends Controller
 
     public function updateFeature(Request $request, $id)
     {
-        $item = Feature::where('owner_id', getOwnerParentId())->find($id);
+        $item = HotelFeature::where('owner_id', getOwnerParentId())->find($id);
         if (!$item) return responseError('not_found', ['Feature not found'], 404);
-        $item->update($request->only(['title', 'description', 'icon', 'status']));
+        $item->update([
+            'name' => $request->input('title', $item->name),
+            'description' => $request->input('description', $item->description),
+            'icon' => $request->input('icon', $item->icon),
+            'is_active' => $request->input('status', $item->is_active),
+        ]);
         return responseSuccess('feature_updated', ['Feature updated'], ['feature' => $item]);
     }
 
     public function destroyFeature($id)
     {
-        $item = Feature::where('owner_id', getOwnerParentId())->find($id);
+        $item = HotelFeature::where('owner_id', getOwnerParentId())->find($id);
         if (!$item) return responseError('not_found', ['Feature not found'], 404);
         $item->delete();
         return responseSuccess('feature_deleted', ['Feature deleted']);

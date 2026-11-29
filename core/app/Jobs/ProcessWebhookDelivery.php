@@ -48,11 +48,12 @@ class ProcessWebhookDelivery implements ShouldQueue
                 return;
             }
 
-            // Create event log
+            // Create event log (S5: webhook_event_logs has event /
+            // owner_id / payload / status — no webhook_id / event_type).
             $eventLog = WebhookEventLog::create([
-                'webhook_id' => $this->webhookId,
-                'event_type' => $this->eventType,
-                'payload' => json_encode($this->payload),
+                'event' => $this->eventType,
+                'payload' => $this->payload,
+                'owner_id' => $webhook->owner_id,
                 'status' => 'processing',
             ]);
 
@@ -80,15 +81,19 @@ class ProcessWebhookDelivery implements ShouldQueue
                 ])
                 ->post($webhook->url, $requestData);
 
-            // Create delivery record
+            // Create delivery record (S5: no url column; set
+            // is_successful / error_message, pass payload as array).
             $delivery = WebhookDelivery::create([
                 'webhook_id' => $this->webhookId,
                 'event_log_id' => $eventLog->id,
-                'url' => $webhook->url,
-                'payload' => json_encode($requestData),
+                'event' => $this->eventType,
+                'payload' => $requestData,
                 'response_status' => $response->status(),
                 'response_body' => $response->body(),
+                'response_headers' => $response->headers(),
+                'is_successful' => $response->successful(),
                 'attempt' => $this->attempts(),
+                'error_message' => $response->successful() ? null : 'HTTP ' . $response->status() . ' response',
                 'delivered_at' => now(),
             ]);
 
@@ -109,20 +114,22 @@ class ProcessWebhookDelivery implements ShouldQueue
         } catch (\Exception $e) {
             Log::error("Webhook processing failed: " . $e->getMessage());
             
-            // Create failed delivery record
+            // Create failed delivery record (S5: no url / error columns;
+            // use error_message, set is_successful explicitly).
             if (isset($eventLog)) {
                 WebhookDelivery::create([
                     'webhook_id' => $this->webhookId,
                     'event_log_id' => $eventLog->id,
-                    'url' => $webhook->url ?? '',
-                    'payload' => json_encode($this->payload),
+                    'event' => $this->eventType,
+                    'payload' => $this->payload,
                     'response_status' => 0,
                     'response_body' => $e->getMessage(),
+                    'is_successful' => false,
                     'attempt' => $this->attempts(),
                     'delivered_at' => now(),
-                    'error' => $e->getMessage(),
+                    'error_message' => $e->getMessage(),
                 ]);
-                
+
                 $eventLog->update(['status' => 'failed']);
             }
             
@@ -161,18 +168,19 @@ class ProcessWebhookDelivery implements ShouldQueue
     {
         Log::error("Webhook job failed after all retries: " . $exception->getMessage());
         
-        // Update event log to final failed state
+        // Update event log to final failed state (S5: webhook_event_logs
+        // has event / owner_id, not webhook_id / event_type; no error col).
         if (isset($this->webhookId)) {
-            $eventLog = WebhookEventLog::where('webhook_id', $this->webhookId)
-                ->where('event_type', $this->eventType)
+            $webhook = Webhook::find($this->webhookId);
+            $eventLog = WebhookEventLog::where('event', $this->eventType)
+                ->when($webhook, function ($q) use ($webhook) {
+                    $q->where('owner_id', $webhook->owner_id);
+                })
                 ->latest()
                 ->first();
-                
+
             if ($eventLog) {
-                $eventLog->update([
-                    'status' => 'permanently_failed',
-                    'error' => $exception->getMessage(),
-                ]);
+                $eventLog->update(['status' => 'permanently_failed']);
             }
         }
     }

@@ -17,6 +17,8 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
   List<dynamic> _templates = [];
   File? _logoFile;
   File? _faviconFile;
+  File? _mobileBannerFile;
+  bool _removeMobileBanner = false;
 
   final _formKey = GlobalKey<FormState>();
   final _seoTitleController = TextEditingController();
@@ -84,18 +86,27 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
         'custom_js': _customJsController.text,
       };
 
+      if (_removeMobileBanner) {
+        fields['remove_mobile_banner'] = '1';
+      }
+
+      if (_mobileBannerFile != null) {
+        await _api.multipartPost('/website/settings', 'mobile_banner', _mobileBannerFile!, additionalFields: fields);
+      }
       if (_logoFile != null) {
         await _api.multipartPost('/website/settings', 'logo_image', _logoFile!, additionalFields: fields);
       }
       if (_faviconFile != null) {
         await _api.multipartPost('/website/settings', 'favicon', _faviconFile!, additionalFields: fields);
       }
-      if (_logoFile == null && _faviconFile == null) {
+      if (_mobileBannerFile == null && _logoFile == null && _faviconFile == null) {
         await _api.post('/website/settings', fields);
       }
 
+      _mobileBannerFile = null;
       _logoFile = null;
       _faviconFile = null;
+      _removeMobileBanner = false;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Settings updated successfully')));
         _fetchSettings();
@@ -222,7 +233,69 @@ class _WebsiteSettingsScreenState extends State<WebsiteSettingsScreen> {
                           ),
                         ),
                       ],
-                    )
+                    ),
+                    const SizedBox(height: 16),
+                    const Divider(),
+                    const SizedBox(height: 12),
+                    const Text('Mobile App Banner', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    const SizedBox(height: 4),
+                    const Text('Dedicated banner for the mobile customer app (1200×600 recommended). Desktop website banner remains untouched.',
+                        style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 12),
+                    if (_mobileBannerFile != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(_mobileBannerFile!, height: 120, width: double.infinity, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(height: 8),
+                    ] else if (!_removeMobileBanner && _website?['mobile_banner'] != null && _website!['mobile_banner'].toString().isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          _website!['mobile_banner'].toString().startsWith('http')
+                              ? _website!['mobile_banner']
+                              : '/storage/${_website!['mobile_banner']}',
+                          height: 120,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.phone_android),
+                            label: Text(_mobileBannerFile == null ? 'Pick Mobile Banner' : 'Change Banner'),
+                            onPressed: () async {
+                              final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+                              if (picked == null || picked.files.isEmpty) return;
+                              final path = picked.files.single.path;
+                              if (path == null) return;
+                              setState(() {
+                                _mobileBannerFile = File(path);
+                                _removeMobileBanner = false;
+                              });
+                            },
+                          ),
+                        ),
+                        if (_mobileBannerFile != null || (!_removeMobileBanner && _website?['mobile_banner'] != null)) ...[
+                          const SizedBox(width: 8),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, color: Colors.red),
+                            tooltip: 'Remove Mobile Banner',
+                            onPressed: () {
+                              setState(() {
+                                _mobileBannerFile = null;
+                                _removeMobileBanner = true;
+                              });
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),

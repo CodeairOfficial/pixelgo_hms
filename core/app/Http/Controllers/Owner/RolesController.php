@@ -48,12 +48,14 @@ class RolesController extends Controller
             })->unique()->values();
             try {
                 $role->permissions()->sync($permissionIds);
+                Role::clearPermissionCache($role);
             } catch (\Illuminate\Database\QueryException $qe) {
                 if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
                     $nextId = (int) (DB::table('roles')->max('id') ?? 0) + 1;
                     $role->id = $nextId > 0 ? $nextId : 1;
                     $role->save();
                     $role->permissions()->sync($permissionIds);
+                    Role::clearPermissionCache($role);
                 } else { throw $qe; }
             }
             $roles = Role::currentOwner()->get();
@@ -107,6 +109,7 @@ class RolesController extends Controller
         $role->save();
 
         $role->permissions()->sync($request->permissions);
+        Role::clearPermissionCache($role);
         $notify[] = ['success', $notification];
 
         return back()->withNotify($notify);
@@ -116,6 +119,7 @@ class RolesController extends Controller
     {
         $role = Role::currentOwner()->findOrFail($id);
         $role->permissions()->detach();
+        Role::clearPermissionCache($role);
         $role->delete();
         $notify[] = ['success', 'Role deleted successfully'];
         return back()->withNotify($notify);

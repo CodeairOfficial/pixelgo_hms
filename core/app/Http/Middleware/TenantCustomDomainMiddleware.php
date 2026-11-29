@@ -8,6 +8,7 @@ use App\Models\TenantCustomDomain;
 use App\Models\VendorWebsite;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\URL;
 use App\Services\VendorContext;
 
 class TenantCustomDomainMiddleware
@@ -44,6 +45,25 @@ class TenantCustomDomainMiddleware
             // 2. Check Subdomain
             if (str_ends_with($host, '.' . $mainDomain)) {
                 $subdomain = substr($host, 0, -strlen('.' . $mainDomain));
+            } else {
+                // Fallback for hosts that are neither a registered custom
+                // domain nor a .{mainHost} subdomain — e.g.
+                // grandindian.localhost when APP_URL host is 127.0.0.1.
+                // Treat the first label as the subdomain (same heuristic
+                // as GuestDomainMiddleware). If no website has that
+                // subdomain, $vendorWebsite stays null and the request
+                // passes through exactly as before.
+                $parts = explode('.', $host);
+                $subdomain = count($parts) >= 2 ? $parts[0] : null;
+            }
+
+            if ($subdomain) {
+                // Group 10: route('vendor.*') generation never fills
+                // {subdomain} from the current request (Laravel only uses
+                // explicit args or URL::defaults), so without this every
+                // vendor link in every blade 500d with "Missing required
+                // parameter: subdomain". Set it once per request here.
+                URL::defaults(['subdomain' => $subdomain]);
 
                 $vendorWebsite = VendorWebsite::where('subdomain', $subdomain)
                     ->with(['template', 'owner.plan', 'activeModules'])
@@ -70,6 +90,21 @@ class TenantCustomDomainMiddleware
         if (!$allowGuestSite) {
             if (!$request->is('owner*') && !$request->is('admin*') && !$request->is('reseller*')) {
                 $pageTitle = 'Vendor Login';
+                // Group 10: this view is returned from inside the
+                // middleware, BEFORE ShareErrorsFromSession runs, so the
+                // @error directives in owner/auth/login.blade.php 500d
+                // on undefined $errors. Share an empty bag so the login
+                // form renders instead of a 500.
+                View::share('errors', new \Illuminate\Support\ViewErrorBag());
+                // Gate (2026-11-12): this view extends
+                // Template::layouts.frontend, but ActiveTemplateMiddleware
+                // (which registers the Template namespace) runs AFTER this
+                // middleware in the web group, so the login wall 500d with
+                // "No hint path defined for [Template]". Register the
+                // namespace here too; activeTemplateName() falls back to
+                // the system default template at this point (no vendor
+                // context, session or auth yet).
+                View::addNamespace('Template', resource_path('views/templates/'.activeTemplateName()));
                 return response()->view('owner.auth.login', compact('pageTitle'));
             }
         }
@@ -79,6 +114,14 @@ class TenantCustomDomainMiddleware
 
         // Set Vendor Context
         $this->vendorContext->setContext($vendorWebsite);
+
+        // Same root fix as the subdomain branch above (Group 10): a
+        // custom-domain request has no {subdomain} in its route params,
+        // so without this every route('vendor.*') call in the rendered
+        // page 500d with "Missing required parameter: subdomain".
+        if ($vendorWebsite->subdomain) {
+            URL::defaults(['subdomain' => $vendorWebsite->subdomain]);
+        }
 
         // Share core data with all views
         View::share('currentWebsite', $vendorWebsite);

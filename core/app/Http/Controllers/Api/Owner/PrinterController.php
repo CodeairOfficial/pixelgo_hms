@@ -9,10 +9,36 @@ use Illuminate\Support\Facades\Log;
 class PrinterController extends Controller
 {
     /**
+     * shell_exec() may not exist at all when it is disabled in
+     * php.ini (disable_functions): a call then fatals, so every
+     * OS-detection path in this controller goes through this gate.
+     */
+    private function shellExecAvailable(): bool
+    {
+        if (!function_exists('shell_exec')) {
+            return false;
+        }
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        return !in_array('shell_exec', $disabled, true);
+    }
+
+    /**
      * Detect available network printers
      */
     public function detectPrinters(Request $request)
     {
+        // shell_exec() is disabled on some hosts (e.g. live shared
+        // hosting): calling it there is a fatal Error, not an
+        // Exception, so guard before any OS detection runs.
+        if (!$this->shellExecAvailable()) {
+            return response()->json([
+                'success' => true,
+                'printers' => [],
+                'count' => 0,
+                'message' => 'Server OS printer detection is unavailable on this server (shell_exec is disabled).',
+            ]);
+        }
+
         try {
             $printers = [];
             
@@ -49,6 +75,54 @@ class PrinterController extends Controller
         }
     }
     
+    /**
+     * S3 audit fix: the app's "Test print" button only showed a snackbar
+     * and never sent anything. This sends a real ESC/POS test receipt
+     * over a raw TCP socket to the printer (port 9100 by default). No
+     * shell_exec, so it works even where OS detection is unavailable.
+     */
+    public function testPrint(Request $request)
+    {
+        $request->validate([
+            'ip'   => 'required|ip',
+            'port' => 'nullable|integer|min:1|max:65535',
+            'name' => 'nullable|string|max:255',
+        ]);
+
+        $ip   = $request->ip;
+        $port = (int) ($request->port ?: 9100);
+        $name = $request->name ?: $ip;
+
+        $text = "\x1B@"
+            . "\x1Ba\x01" . "PIXELGO HMS\n"
+            . "TEST PRINT\n"
+            . "\x1Ba\x00"
+            . "Printer: {$name}\n"
+            . "Address: {$ip}:{$port}\n"
+            . now()->toDateTimeString() . "\n"
+            . "\n\n\n"
+            . "\x1D\x56\x00";
+
+        $socket = @fsockopen($ip, $port, $errno, $errstr, 3);
+        if (!$socket) {
+            Log::warning("Printer test print failed for {$ip}:{$port} — {$errstr} ({$errno})");
+            return responseError('error', ["Could not reach printer at {$ip}:{$port} ({$errstr})."]);
+        }
+
+        $written = @fwrite($socket, $text);
+        @fclose($socket);
+
+        if ($written === false || $written < strlen($text)) {
+            return responseError('error', ["Test print to {$ip}:{$port} was interrupted."]);
+        }
+
+        return responseSuccess('success', ["Test print sent to {$name}."], [
+            'bytes_sent' => $written,
+            'ip' => $ip,
+            'port' => $port,
+        ]);
+    }
+
     /**
      * Detect Windows printers
      */

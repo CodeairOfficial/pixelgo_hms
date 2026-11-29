@@ -39,6 +39,10 @@ class ProcessController extends Controller
 
         $deposit = Deposit::where('trx', $track)->orderBy('id', 'DESC')->first();
 
+        if (!$deposit) {
+            return responseError('validation_error', ['Invalid IPN request'])->setStatusCode(400);
+        }
+
         if ($type == 'error') {
             $message = 'Transaction failed, Ref: ' . $track;
             $notify[] = ['error', $message];

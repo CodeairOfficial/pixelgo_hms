@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -50,7 +51,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
@@ -69,26 +70,26 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('New support ticket',
-                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                    IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(ctx)),
+                        style: TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold)),
+                    IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(ctx)),
                   ],
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: subjectCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   decoration: _inputDecoration('Subject'),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: priority,
-                  style: const TextStyle(color: Colors.white),
-                  dropdownColor: const Color(0xFF1A1F3B),
+                  style: const TextStyle(color: MistralColors.ink),
+                  dropdownColor: MistralColors.surface,
                   decoration: _inputDecoration('Priority'),
                   items: const [
-                    DropdownMenuItem(value: 'low', child: Text('Low', style: TextStyle(color: Colors.white))),
-                    DropdownMenuItem(value: 'medium', child: Text('Medium', style: TextStyle(color: Colors.white))),
-                    DropdownMenuItem(value: 'high', child: Text('High', style: TextStyle(color: Colors.white))),
+                    DropdownMenuItem(value: 'low', child: Text('Low', style: TextStyle(color: MistralColors.ink))),
+                    DropdownMenuItem(value: 'medium', child: Text('Medium', style: TextStyle(color: MistralColors.ink))),
+                    DropdownMenuItem(value: 'high', child: Text('High', style: TextStyle(color: MistralColors.ink))),
                   ],
                   onChanged: (v) => setSheet(() => priority = v ?? priority),
                 ),
@@ -96,7 +97,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                 TextField(
                   controller: messageCtrl,
                   maxLines: 5,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: MistralColors.ink),
                   decoration: _inputDecoration('Message'),
                 ),
                 const SizedBox(height: 16),
@@ -104,7 +105,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6366F1),
+                      backgroundColor: MistralColors.steel950,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
@@ -172,7 +173,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
@@ -192,17 +193,17 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                   Expanded(
                     child: Text(
                       ticket['subject']?.toString() ?? 'Ticket',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(ctx)),
+                  IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(ctx)),
                 ],
               ),
-              Text('Ticket #${ticket['ticket'] ?? ''}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
-              const Divider(color: Colors.white24),
+              Text('Ticket #${ticket['ticket'] ?? ''}', style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
+              const Divider(color: MistralColors.line),
               Expanded(
                 child: messages.isEmpty
-                    ? const Center(child: Text('No messages yet.', style: TextStyle(color: Colors.white70)))
+                    ? const Center(child: Text('No messages yet.', style: TextStyle(color: MistralColors.muted)))
                     : ListView.builder(
                         reverse: true,
                         itemCount: messages.length,
@@ -216,7 +217,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                               margin: const EdgeInsets.symmetric(vertical: 4),
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: fromAdmin ? Colors.white.withOpacity(0.08) : const Color(0xFF6366F1),
+                                color: fromAdmin ? MistralColors.line : MistralColors.steel950,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Column(
@@ -224,12 +225,12 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                                 children: [
                                   Text(
                                     m['message']?.toString() ?? '',
-                                    style: const TextStyle(color: Colors.white),
+                                    style: const TextStyle(color: MistralColors.ink),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
                                     m['created_at']?.toString() ?? '',
-                                    style: const TextStyle(color: Colors.white54, fontSize: 10),
+                                    style: const TextStyle(color: MistralColors.muted, fontSize: 10),
                                   ),
                                 ],
                               ),
@@ -244,7 +245,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                   Expanded(
                     child: TextField(
                       controller: replyCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       maxLines: null,
                       decoration: _inputDecoration('Type a reply…'),
                     ),
@@ -267,7 +268,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                         }
                       }
                     },
-                    icon: const Icon(Icons.send, color: Colors.lightBlueAccent),
+                    icon: const Icon(Icons.send, color: MistralColors.orange),
                   ),
                 ],
               ),
@@ -283,16 +284,16 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
     return InputDecoration(
       isDense: true,
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
+      labelStyle: const TextStyle(color: MistralColors.muted, fontSize: 13),
       filled: true,
-      fillColor: Colors.white.withOpacity(0.06),
+      fillColor: MistralColors.bgSoft,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+        borderSide: BorderSide(color: MistralColors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+        borderSide: BorderSide(color: MistralColors.line),
       ),
     );
   }
@@ -301,15 +302,15 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
     // SupportTicket statuses: 0 = open, 1 = answered, 2 = customer_reply, 3 = closed
     switch (status?.toString()) {
       case '0':
-        return Colors.orange;
+        return MistralColors.orange;
       case '1':
-        return Colors.lightBlueAccent;
+        return MistralColors.orange;
       case '2':
-        return Colors.amber;
+        return MistralColors.yellow;
       case '3':
-        return Colors.green;
+        return MistralColors.green;
       default:
-        return Colors.grey;
+        return MistralColors.muted;
     }
   }
 
@@ -352,15 +353,15 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.support_agent, color: Colors.white24, size: 64),
+                            const Icon(Icons.support_agent, color: MistralColors.line, size: 64),
                             const SizedBox(height: 12),
-                            const Text('No tickets yet.', style: TextStyle(color: Colors.white70)),
+                            const Text('No tickets yet.', style: TextStyle(color: MistralColors.muted)),
                             const SizedBox(height: 16),
                             ElevatedButton.icon(
                               onPressed: _newTicket,
                               icon: const Icon(Icons.add),
                               label: const Text('Raise a ticket'),
-                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1)),
+                              style: ElevatedButton.styleFrom(backgroundColor: MistralColors.steel950),
                             ),
                           ],
                         ),
@@ -375,11 +376,11 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                         itemBuilder: (ctx, i) {
                           final t = _tickets[i];
                           return Card(
-                            color: Colors.white.withOpacity(0.05),
+                            color: MistralColors.bgSoft,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
-                              side: BorderSide(color: Colors.white.withOpacity(0.08)),
+                              side: BorderSide(color: MistralColors.line),
                             ),
                             child: ListTile(
                               leading: CircleAvatar(
@@ -387,10 +388,10 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                                 child: Icon(Icons.support_agent, color: _statusColor(t['status'])),
                               ),
                               title: Text(t['subject']?.toString() ?? 'Ticket',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                                  style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600)),
                               subtitle: Text(
                                 '${t['ticket'] ?? ''} • ${t['created_at']?.toString().split('T').first ?? ''}',
-                                style: const TextStyle(color: Colors.white60, fontSize: 12),
+                                style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                               ),
                               trailing: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -400,7 +401,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                                 ),
                                 child: Text(
                                   _statusLabel(t['status']),
-                                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(color: MistralColors.ink, fontSize: 10, fontWeight: FontWeight.bold),
                                 ),
                               ),
                               onTap: () => _openTicket(t),
@@ -426,12 +427,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load tickets',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

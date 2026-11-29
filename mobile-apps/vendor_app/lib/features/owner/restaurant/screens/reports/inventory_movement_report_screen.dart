@@ -12,6 +12,47 @@ class _InventoryMovementReportScreenState extends State<InventoryMovementReportS
   final ApiClient _api = ApiClient();
   bool _loading = true;
   List<dynamic> _rows = [];
+  DateTime _from = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _to = DateTime.now();
+
+  String _fmt(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _pickDate(bool isFrom) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isFrom ? _from : _to,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) {
+      setState(() {
+        if (isFrom) {
+          _from = picked;
+        } else {
+          _to = picked;
+        }
+      });
+    }
+  }
+
+  Widget _dateFilterRow() {
+    return Row(
+      children: [
+        OutlinedButton(
+          onPressed: () => _pickDate(true),
+          child: Text('From: ${_fmt(_from)}'),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(
+          onPressed: () => _pickDate(false),
+          child: Text('To: ${_fmt(_to)}'),
+        ),
+        const SizedBox(width: 8),
+        ElevatedButton(onPressed: _fetch, child: const Text('Apply')),
+      ],
+    );
+  }
 
   @override
   void initState() {
@@ -21,9 +62,11 @@ class _InventoryMovementReportScreenState extends State<InventoryMovementReportS
 
   Future<void> _fetch() async {
     try {
-      final res = await _api.get('/restaurant/report/movement-summary');
+      final res = await _api.get(
+          '/restaurant/report/movement-summary?from=${_fmt(_from)}&to=${_fmt(_to)}');
       setState(() {
-        _rows = res['rows'] ?? res['items'] ?? [];
+        // Backend returns one row per item under 'summary'.
+        _rows = res['summary'] ?? [];
         _loading = false;
       });
     } catch (e) {
@@ -38,7 +81,14 @@ class _InventoryMovementReportScreenState extends State<InventoryMovementReportS
       appBar: AppBar(title: const Text('Inventory Movement Summary')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView.separated(
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12.0),
+                  child: _dateFilterRow(),
+                ),
+                Expanded(
+                  child: ListView.separated(
               itemCount: _rows.length,
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (ctx, i) {
@@ -53,6 +103,9 @@ class _InventoryMovementReportScreenState extends State<InventoryMovementReportS
                   trailing: Text('Bal: $balance', style: const TextStyle(fontWeight: FontWeight.bold)),
                 );
               },
+            ),
+                ),
+              ],
             ),
     );
   }

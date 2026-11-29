@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\Owner;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessOutlet;
+use App\Models\FranchiseAgreement;
+use App\Models\Owner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -13,6 +15,13 @@ class BusinessOutletController extends Controller
     {
         $ownerId = getOwnerParentId();
         $query = BusinessOutlet::where('owner_id', $ownerId);
+
+        // Group 4 (FA-094): a staff member sees only their authorised
+        // outlets (staff_outlets pivot), never the whole vendor list.
+        $owner = authOwner();
+        if ($owner && $owner->parent_id > 0) {
+            $query->whereIn('id', $owner->authorisedOutletIds() ?: [0]);
+        }
 
         if ($module = $request->query('module')) {
             $query->where('module', $module);
@@ -105,6 +114,40 @@ class BusinessOutletController extends Controller
         $outlet->save();
 
         return responseSuccess('success', ['Status has been updated.'], ['outlet' => $outlet]);
+    }
+
+    /**
+     * Per-outlet payment setup: link this outlet to its own payment
+     * owner (a top-level owner with its own Razorpay linked account,
+     * bank, KYC and UPI), or clear the link with null to go back to
+     * the vendor default. The payment owner must be a top-level
+     * owner account, never a staff sub-account. An outlet with an
+     * active franchise agreement is controlled by that agreement,
+     * so the link cannot be set while one is active.
+     */
+    public function setPaymentOwner(Request $request, $id)
+    {
+        $outlet = BusinessOutlet::where('owner_id', getOwnerParentId())->findOrFail($id);
+
+        $request->validate([
+            'payment_owner_id' => 'nullable|integer|exists:owners,id',
+        ]);
+
+        $paymentOwnerId = $request->input('payment_owner_id');
+        if ($paymentOwnerId !== null) {
+            $paymentOwner = Owner::findOrFail((int) $paymentOwnerId);
+            if ((int) ($paymentOwner->parent_id ?? 0) !== 0) {
+                return response()->json(['error' => 'A payment owner must be a top-level owner account, not a staff sub-account.'], 422);
+            }
+            if (FranchiseAgreement::activeForOutlet((int) $outlet->id)) {
+                return response()->json(['error' => 'This outlet already has an active franchise agreement. The agreement controls payments for this outlet.'], 422);
+            }
+        }
+
+        $outlet->payment_owner_id = $paymentOwnerId !== null ? (int) $paymentOwnerId : null;
+        $outlet->save();
+
+        return responseSuccess('success', ['Per-outlet payment setup updated.'], ['outlet' => $outlet->fresh()]);
     }
 
     private function validatedData(Request $request, $id = null): array

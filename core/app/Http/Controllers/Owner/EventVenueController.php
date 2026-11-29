@@ -24,25 +24,24 @@ class EventVenueController extends Controller
 
     public function store(Request $request)
     {
+        // Real event_venues columns only: id, owner_id, outlet_id,
+        // hotel_id, name, capacity, hourly_price, daily_price, status.
+        // The old code validated/assigned type, hourly_rate, daily_rate,
+        // description and amenities — none of those columns exist, so
+        // every create died with a QueryException.
         $request->validate([
             'name' => 'required|string|max:255',
-            'type' => 'required|in:banquet,lawn,meeting_room',
             'capacity' => 'required|integer|min:1',
-            'hourly_rate' => 'nullable|numeric|min:0',
-            'daily_rate' => 'nullable|numeric|min:0',
-            'description' => 'nullable|string',
-            'amenities' => 'nullable|array'
+            'hourly_price' => 'nullable|numeric|min:0',
+            'daily_price' => 'nullable|numeric|min:0',
         ]);
 
         $venue = new EventVenue();
         $venue->owner_id = getOwnerParentId() ?? authOwner()->id;
         $venue->name = $request->name;
-        $venue->type = $request->type;
         $venue->capacity = $request->capacity;
-        $venue->hourly_rate = $request->hourly_rate ?? 0;
-        $venue->daily_rate = $request->daily_rate ?? 0;
-        $venue->description = $request->description;
-        $venue->amenities = $request->amenities ? json_encode($request->amenities) : json_encode([]);
+        $venue->hourly_price = $request->hourly_price ?? 0;
+        $venue->daily_price = $request->daily_price ?? 0;
         $venue->status = $request->status ? 1 : 0;
         $venue->save();
 
@@ -62,23 +61,17 @@ class EventVenueController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'type' => 'required|in:banquet,lawn,meeting_room',
             'capacity' => 'required|integer|min:1',
-            'hourly_rate' => 'nullable|numeric|min:0',
-            'daily_rate' => 'nullable|numeric|min:0',
-            'description' => 'nullable|string',
-            'amenities' => 'nullable|array'
+            'hourly_price' => 'nullable|numeric|min:0',
+            'daily_price' => 'nullable|numeric|min:0',
         ]);
 
         $owner_id = getOwnerParentId() ?? authOwner()->id;
         $venue = EventVenue::where('owner_id', $owner_id)->findOrFail($id);
         $venue->name = $request->name;
-        $venue->type = $request->type;
         $venue->capacity = $request->capacity;
-        $venue->hourly_rate = $request->hourly_rate ?? 0;
-        $venue->daily_rate = $request->daily_rate ?? 0;
-        $venue->description = $request->description;
-        $venue->amenities = $request->amenities ? json_encode($request->amenities) : json_encode([]);
+        $venue->hourly_price = $request->hourly_price ?? 0;
+        $venue->daily_price = $request->daily_price ?? 0;
         $venue->status = $request->status ? 1 : 0;
         $venue->save();
 

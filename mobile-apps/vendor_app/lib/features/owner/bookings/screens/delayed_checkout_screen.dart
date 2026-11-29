@@ -79,7 +79,7 @@ class _DelayedCheckoutScreenState extends State<DelayedCheckoutScreen> {
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('Grace Period'),
-          content: Text('Within grace: $within₹nGrace minutes: $grace₹nLate minutes: $late₹nLate charge: $charge'),
+          content: Text('Within grace: $within\nGrace minutes: $grace\nLate minutes: $late\nLate charge: $charge'),
           actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Close'))],
         ),
       );

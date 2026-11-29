@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import '../auth/providers/staff_auth_provider.dart';
-import '../auth/models/staff_user_model.dart';
 
 class OutletSwitcherWidget extends StatelessWidget {
-  const OutletSwitcherWidget({Key? key}) : super(key: key);
+  const OutletSwitcherWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +17,7 @@ class OutletSwitcherWidget extends StatelessWidget {
     }
 
     return Container(
-      color: Colors.amber.shade900,
+      color: MistralColors.orangeDeep,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
@@ -30,7 +30,7 @@ class OutletSwitcherWidget extends StatelessWidget {
                 const Text(
                   'ACTIVE OUTLET (FLOATING STAFF)',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: MistralColors.muted,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.8,
@@ -74,33 +74,72 @@ class OutletSwitcherWidget extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.between,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
                     'Select Active Outlet',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade100,
-                      borderRadius: BorderRadius.circular(12),
+                  // Group 8 (FA-323): the badge reflects the real
+                  // device-linked state from GET /api/staff/me. When
+                  // this device is not linked yet, tapping links it
+                  // (POST /api/staff/auth/verify-device).
+                  if (staffAuth.currentStaff?.isDeviceLinked == true)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: MistralColors.mint,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(Icons.verified_user_rounded,
+                              color: MistralColors.green, size: 14),
+                          SizedBox(width: 4),
+                          Text('Device Linked',
+                              style: TextStyle(
+                                  color: MistralColors.green,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                    )
+                  else
+                    InkWell(
+                      onTap: () async {
+                        await staffAuth.linkDevice();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: MistralColors.bgSoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: const [
+                            Icon(Icons.link_rounded,
+                                color: MistralColors.yellow, size: 14),
+                            SizedBox(width: 4),
+                            Text('Link this device',
+                                style: TextStyle(
+                                    color: MistralColors.yellow,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.verified_user_rounded, color: Colors.green, size: 14),
-                        SizedBox(width: 4),
-                        Text('SIM Linked', style: TextStyle(color: Colors.green, fontSize: 11, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 6),
               const Text(
                 'As floating staff, you can switch context to any authorized property in real-time.',
-                style: TextStyle(color: Colors.grey, fontSize: 12),
+                style: TextStyle(color: MistralColors.muted, fontSize: 12),
               ),
               const Divider(height: 24),
               Flexible(
@@ -113,33 +152,33 @@ class OutletSwitcherWidget extends StatelessWidget {
 
                     return Card(
                       elevation: isSelected ? 3 : 1,
-                      color: isSelected ? Colors.amber.shade50 : Colors.white,
+                      color: isSelected ? MistralColors.bgSoft : MistralColors.surface,
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
-                          color: isSelected ? Colors.amber.shade700 : Colors.grey.shade300,
+                          color: isSelected ? MistralColors.yellow : MistralColors.line,
                           width: isSelected ? 1.5 : 1,
                         ),
                       ),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: isSelected ? Colors.amber.shade800 : Colors.grey.shade300,
+                          backgroundColor: isSelected ? MistralColors.yellow : MistralColors.line,
                           child: Icon(
                             outlet.type == 'bar'
                                 ? Icons.local_bar_rounded
                                 : outlet.type == 'restaurant'
                                     ? Icons.restaurant_rounded
                                     : Icons.hotel_rounded,
-                            color: Colors.white,
+                            color: MistralColors.ink,
                             size: 20,
                           ),
                         ),
                         title: Text(outlet.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                         subtitle: Text('${outlet.address} • ${outlet.type.toUpperCase()}', style: const TextStyle(fontSize: 11)),
                         trailing: isSelected
-                            ? const Icon(Icons.check_circle_rounded, color: Colors.amber)
-                            : const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
+                            ? const Icon(Icons.check_circle_rounded, color: MistralColors.yellow)
+                            : const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: MistralColors.muted),
                         onTap: () {
                           staffAuth.switchOutlet(outlet);
                           Navigator.pop(ctx);

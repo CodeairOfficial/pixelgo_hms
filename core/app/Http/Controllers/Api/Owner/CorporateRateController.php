@@ -99,22 +99,54 @@ class CorporateRateController extends Controller
             'contact_person'       => $request->contact_person,
             'company_email'        => $request->contact_email,
             'company_phone'        => $request->contact_phone,
-            'rate_type'            => $request->rate_type,
-            // Map the UI "rate_value" onto the daily_rate column. Hourly/
-            // monthly stay at zero unless the form explicitly sets them.
-            'daily_rate'           => (float) $request->rate_value,
+            // Group 9: rate_type/rate_value translated to the
+            // resolver's columns (see corporateRateColumns).
+            ...$this->corporateRateColumns($request),
             'minimum_rooms'        => $request->min_rooms,
             'minimum_nights'       => $request->min_nights,
             'contract_start_date'  => $request->contract_start_date,
             'contract_end_date'    => $request->contract_end_date,
             'requires_approval'    => $request->boolean('requires_approval') ? 1 : 0,
-            'special_conditions'   => $request->special_conditions,
+            'terms_and_conditions' => $request->special_conditions,
             'notes'                => $request->notes,
             'is_active'            => $request->boolean('is_active') ? 1 : 0,
         ], $this->pricableColumns($request)));
 
         return responseSuccess('success', ['Corporate rate created successfully']);
         return redirect()->route('owner.pricing.corporate.index')->withNotify($notify);
+    }
+
+    /**
+     * Translate the form's rate_type/rate_value into the columns the
+     * PricingResolver reads.
+     *
+     * Group 9: the old code stored the raw form rate_type ('fixed')
+     * and always put rate_value into daily_rate. The resolver only
+     * applies 'fixed_rate' + daily_rate, 'percentage_discount' +
+     * discount_percentage, and 'fixed_discount' + daily_rate — so a
+     * 'fixed' rate never matched and a percentage discount sat in the
+     * wrong column. 'tiered' has no resolver branch and stays stored
+     * but unapplied (recorded limit).
+     */
+    private function corporateRateColumns(Request $request): array
+    {
+        return match ($request->rate_type) {
+            'fixed' => [
+                'rate_type' => 'fixed_rate',
+                'daily_rate' => (float) $request->rate_value,
+                'discount_percentage' => null,
+            ],
+            'percentage_discount' => [
+                'rate_type' => 'percentage_discount',
+                'daily_rate' => null,
+                'discount_percentage' => (float) $request->rate_value,
+            ],
+            default => [
+                'rate_type' => $request->rate_type,
+                'daily_rate' => (float) $request->rate_value,
+                'discount_percentage' => null,
+            ],
+        };
     }
 
     /**
@@ -186,14 +218,15 @@ class CorporateRateController extends Controller
             'contact_person'       => $request->contact_person,
             'company_email'        => $request->contact_email,
             'company_phone'        => $request->contact_phone,
-            'rate_type'            => $request->rate_type,
-            'daily_rate'           => (float) $request->rate_value,
+            // Group 9: rate_type/rate_value translated to the
+            // resolver's columns (see corporateRateColumns).
+            ...$this->corporateRateColumns($request),
             'minimum_rooms'        => $request->min_rooms,
             'minimum_nights'       => $request->min_nights,
             'contract_start_date'  => $request->contract_start_date,
             'contract_end_date'    => $request->contract_end_date,
             'requires_approval'    => $request->boolean('requires_approval') ? 1 : 0,
-            'special_conditions'   => $request->special_conditions,
+            'terms_and_conditions' => $request->special_conditions,
             'notes'                => $request->notes,
             'is_active'            => $request->boolean('is_active') ? 1 : 0,
         ], $this->pricableColumns($request)));
@@ -224,7 +257,7 @@ class CorporateRateController extends Controller
             ->with(['roomType'])
             ->findOrFail($id);
 
-        $basePrice = $rate->roomType ? $rate->roomType->daily_fare : 100; // Default base price
+        $basePrice = $rate->roomType ? $rate->roomType->daily_price : 100; // Default base price
 
         $corporatePrice = $this->calculateCorporatePrice($rate, $basePrice);
 
@@ -290,17 +323,14 @@ class CorporateRateController extends Controller
             })
             ->when($request->rooms_count, function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
-                    $q->whereNull('min_rooms')
-                      ->orWhere('min_rooms', '<=', $request->rooms_count);
-                })->where(function ($q) use ($request) {
-                    $q->whereNull('max_rooms')
-                      ->orWhere('max_rooms', '>=', $request->rooms_count);
+                    $q->whereNull('minimum_rooms')
+                      ->orWhere('minimum_rooms', '<=', $request->rooms_count);
                 });
             })
             ->when($request->nights_count, function ($query) use ($request) {
                 $query->where(function ($q) use ($request) {
-                    $q->whereNull('min_nights')
-                      ->orWhere('min_nights', '<=', $request->nights_count);
+                    $q->whereNull('minimum_nights')
+                      ->orWhere('minimum_nights', '<=', $request->nights_count);
                 });
             })
             ->with(['roomType'])
@@ -519,16 +549,12 @@ class CorporateRateController extends Controller
             ->where('contract_start_date', '<=', $request->checkin_date)
             ->where('contract_end_date', '>=', $request->checkin_date)
             ->where(function ($query) use ($roomsCount) {
-                $query->whereNull('min_rooms')
-                      ->orWhere('min_rooms', '<=', $roomsCount);
-            })
-            ->where(function ($query) use ($roomsCount) {
-                $query->whereNull('max_rooms')
-                      ->orWhere('max_rooms', '>=', $roomsCount);
+                $query->whereNull('minimum_rooms')
+                      ->orWhere('minimum_rooms', '<=', $roomsCount);
             })
             ->where(function ($query) use ($nightsCount) {
-                $query->whereNull('min_nights')
-                      ->orWhere('min_nights', '<=', $nightsCount);
+                $query->whereNull('minimum_nights')
+                      ->orWhere('minimum_nights', '<=', $nightsCount);
             })
             ->orderBy('priority', 'desc')
             ->first();

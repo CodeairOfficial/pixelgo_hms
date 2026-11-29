@@ -7,9 +7,10 @@ use App\Models\Booking;
 use App\Models\Hotel;
 use App\Models\RoomType;
 use App\Models\Customer;
+use App\Models\Restaurant\RestaurantOrder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
 
 class RecommendationController extends Controller
@@ -76,7 +77,7 @@ class RecommendationController extends Controller
      */
     public function performance(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to view performance');
@@ -191,17 +192,36 @@ class RecommendationController extends Controller
         }
 
         $owner = auth()->user();
-        
+
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to submit feedback');
         }
 
-        // In a real implementation, you would store this feedback in a database
-        // and link it to the specific recommendation
-        
+        $recommendation = \App\Models\Recommendation::find($id);
+
+        if (!$recommendation) {
+            return responseError('recommendation_not_found', 'Recommendation not found');
+        }
+
+        // Persist the feedback in `recommendation_feedback` (action
+        // mapped from the submitted value; notes and result kept).
+        $feedback = \App\Models\RecommendationFeedback::recordFeedback(
+            $recommendation->id,
+            null,
+            [
+                'feedback_type' => $request->feedback,
+                'comments' => $request->notes,
+                'metadata' => [
+                    'result' => $request->result,
+                    'actor_owner_id' => $owner->id,
+                ],
+            ]
+        );
+
         $notify = 'Feedback submitted successfully';
-        
+
         return responseSuccess('feedback_submitted', $notify, [
+            'feedback_id' => $feedback->id,
             'recommendation_id' => $id,
             'feedback' => $request->feedback,
             'notes' => $request->notes,
@@ -216,7 +236,7 @@ class RecommendationController extends Controller
      */
     public function train(Request $request)
     {
-        $owner = Auth::guard('owner_api')->user();
+        $owner = auth()->user();
         
         if (!$owner) {
             return responseError('authentication_required', 'Please login as owner to train model');
@@ -254,9 +274,14 @@ class RecommendationController extends Controller
             ->get();
             
         $trainingDataArray = [];
-        
+
+        // bookings has no has_addons column; a booking counts as
+        // having add-ons when a restaurant order links to it.
+        $bookingIdsWithAddons = RestaurantOrder::whereIn('booking_id', $bookings->pluck('id'))
+            ->distinct()->pluck('booking_id')->flip()->toArray();
+
         foreach ($bookings as $booking) {
-            if ($booking->has_addons) {
+            if (isset($bookingIdsWithAddons[$booking->id])) {
                 // Assuming addon data or upgrade data could be extracted here
                 // For demonstration, we use a generic label based on the booking
                 $trainingDataArray[] = [
@@ -324,8 +349,10 @@ class RecommendationController extends Controller
         }
         
         // Fallback or additional analysis: Analyze room type occupancy
+        // (BookedRoom is the relation on RoomType; there is no
+        // `bookings` relation).
         $roomTypes = RoomType::where('hotel_id', $hotel->id)
-            ->withCount(['bookings as recent_bookings' => function($query) {
+            ->withCount(['bookedRooms as recent_bookings' => function($query) {
                 $query->where('created_at', '>=', now()->subDays(30));
             }])
             ->get();
@@ -349,8 +376,12 @@ class RecommendationController extends Controller
         $bookings = Booking::where('hotel_id', $hotel->id)
             ->where('created_at', '>=', now()->subDays(60))
             ->get();
-        
-        $addOnRate = $bookings->where('has_addons', true)->count() / max($bookings->count(), 1);
+
+        // bookings has no has_addons column; a booking counts as
+        // having add-ons when a restaurant order links to it.
+        $withAddons = RestaurantOrder::whereIn('booking_id', $bookings->pluck('id'))
+            ->distinct()->count('booking_id');
+        $addOnRate = $withAddons / max($bookings->count(), 1);
         
         if ($addOnRate < 0.3) {
             $recommendations[] = [
@@ -376,7 +407,7 @@ class RecommendationController extends Controller
             ->where('created_at', '>=', now()->subDays(90))
             ->get()
             ->groupBy(function($booking) {
-                return $booking->check_in->dayOfWeek;
+                return Carbon::parse($booking->check_in)->dayOfWeek;
             });
         
         $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -423,28 +454,33 @@ class RecommendationController extends Controller
     private function getPricingRecommendations($hotel)
     {
         $recommendations = [];
-        
-        // Get competitor pricing data (simulated)
-        $competitorPrices = [
-            'standard_room' => ['min' => 80, 'max' => 120, 'avg' => 100],
-            'deluxe_room' => ['min' => 120, 'max' => 180, 'avg' => 150],
-            'suite' => ['min' => 200, 'max' => 300, 'avg' => 250],
-        ];
-        
-        // Compare with hotel's current prices
+
+        // Real internal comparison: each room type's daily price
+        // against the hotel's median daily price. There is no
+        // competitor-price feed in this app, so no competitor
+        // averages are shown.
         $roomTypes = RoomType::where('hotel_id', $hotel->id)->get();
-        
+
+        if ($roomTypes->isEmpty()) {
+            return $recommendations;
+        }
+
+        $prices = $roomTypes->pluck('daily_price')->sort()->values();
+        $median = $prices->median();
+
+        if (!$median) {
+            return $recommendations;
+        }
+
         foreach ($roomTypes as $roomType) {
-            $roomCategory = strtolower($roomType->category ?? 'standard_room');
-            $competitorAvg = $competitorPrices[$roomCategory]['avg'] ?? 100;
-            $priceDifference = (($roomType->daily_price - $competitorAvg) / $competitorAvg) * 100;
-            
+            $priceDifference = (($roomType->daily_price - $median) / $median) * 100;
+
             if ($priceDifference > 20) {
                 $recommendations[] = [
                     'type' => 'price_adjustment',
                     'priority' => 'high',
                     'title' => 'Consider Price Adjustment',
-                    'description' => "{$roomType->name} is " . round($priceDifference, 1) . "% above competitor average.",
+                    'description' => "{$roomType->name} is " . round($priceDifference, 1) . "% above the hotel median daily price (" . round($median, 2) . ").",
                     'action' => 'Review pricing for ' . $roomType->name,
                     'estimated_impact' => 'Potential 10-15% booking increase',
                     'implementation_effort' => 'low',
@@ -454,14 +490,14 @@ class RecommendationController extends Controller
                     'type' => 'price_increase',
                     'priority' => 'medium',
                     'title' => 'Opportunity for Price Increase',
-                    'description' => "{$roomType->name} is " . round(abs($priceDifference), 1) . "% below competitor average.",
+                    'description' => "{$roomType->name} is " . round(abs($priceDifference), 1) . "% below the hotel median daily price (" . round($median, 2) . ").",
                     'action' => 'Consider increasing price for ' . $roomType->name,
                     'estimated_impact' => '15-20% revenue increase',
                     'implementation_effort' => 'low',
                 ];
             }
         }
-        
+
         return $recommendations;
     }
 
@@ -498,183 +534,220 @@ class RecommendationController extends Controller
             ];
         }
         
-        // Check review ratings
-        if ($hotel->rating < 4.0) {
+        // Check review ratings (real average of approved reviews;
+        // hotels have no rating column, so no reviews means no
+        // rating recommendation at all).
+        $averageRating = \App\Models\Review::where('hotel_id', $hotel->id)
+            ->approved()
+            ->avg('rating');
+
+        if ($averageRating !== null && $averageRating < 4.0) {
             $recommendations[] = [
                 'type' => 'service_improvement',
                 'priority' => 'high',
                 'title' => 'Improve Service Quality',
-                'description' => 'Current rating is ' . round($hotel->rating, 1) . '/5. Focus on service improvements.',
+                'description' => 'Current average rating is ' . round($averageRating, 1) . '/5. Focus on service improvements.',
                 'action' => 'Implement customer feedback system',
                 'estimated_impact' => 'Improved ratings and reviews',
                 'implementation_effort' => 'medium',
             ];
         }
-        
+
         return $recommendations;
     }
 
     private function getRecommendationPerformance($hotel, $startDate)
     {
-        // Simulated performance data
+        // Real performance from the `recommendations` table for this
+        // hotel plus feedback revenue. Displayed = shown, accepted =
+        // implemented.
+        $base = \App\Models\Recommendation::where('target_type', 'hotel')
+            ->where('target_id', $hotel->id)
+            ->where('created_at', '>=', $startDate);
+
+        $total = (clone $base)->count();
+        $implemented = (clone $base)->whereNotNull('accepted_at')->count();
+
+        $recommendationIds = (clone $base)->pluck('id');
+        $revenueImpact = \App\Models\RecommendationFeedback::whereIn('recommendation_id', $recommendationIds)
+            ->whereIn('action', ['accepted', 'purchased'])
+            ->sum('revenue_generated');
+
+        $topPerforming = (clone $base)->whereNotNull('accepted_at')
+            ->selectRaw('recommendation_type, COUNT(*) as count')
+            ->groupBy('recommendation_type')
+            ->orderByDesc('count')
+            ->limit(3)
+            ->get()
+            ->map(fn ($row) => [
+                'type' => $row->recommendation_type,
+                'implemented' => (int) $row->count,
+            ]);
+
+        // Occupancy change vs the previous equal-length period, from
+        // real occupied room-days.
+        $periodDays = max(1, now()->diffInDays($startDate));
+        $currentOccupied = \App\Models\BookedRoom::where('hotel_id', $hotel->id)
+            ->active()
+            ->whereBetween('booked_for', [$startDate, now()])
+            ->selectRaw('COUNT(DISTINCT room_id, booked_for) as occupied_days')
+            ->value('occupied_days');
+        $previousOccupied = \App\Models\BookedRoom::where('hotel_id', $hotel->id)
+            ->active()
+            ->whereBetween('booked_for', [$startDate->copy()->subDays($periodDays), $startDate])
+            ->selectRaw('COUNT(DISTINCT room_id, booked_for) as occupied_days')
+            ->value('occupied_days');
+        $occupancyImprovement = $previousOccupied > 0
+            ? round(((int) $currentOccupied - (int) $previousOccupied) / (int) $previousOccupied * 100, 1)
+            : null;
+
+        // Satisfaction change vs the previous period, from approved
+        // review ratings.
+        $currentRating = \App\Models\Review::where('hotel_id', $hotel->id)
+            ->approved()->where('created_at', '>=', $startDate)->avg('rating');
+        $previousRating = \App\Models\Review::where('hotel_id', $hotel->id)
+            ->approved()
+            ->whereBetween('created_at', [$startDate->copy()->subDays($periodDays), $startDate])
+            ->avg('rating');
+        $satisfactionImpact = ($currentRating !== null && $previousRating !== null)
+            ? round($currentRating - $previousRating, 1)
+            : null;
+
         return [
-            'total_recommendations_generated' => 42,
-            'recommendations_implemented' => 18,
-            'implementation_rate' => 42.9,
-            'revenue_impact' => 12500,
-            'roi' => 320,
-            'top_performing_recommendations' => [
-                ['type' => 'room_upgrade', 'revenue_impact' => 4500, 'roi' => 450],
-                ['type' => 'seasonal_pricing', 'revenue_impact' => 3800, 'roi' => 380],
-                ['type' => 'addon_promotion', 'revenue_impact' => 2200, 'roi' => 220],
-            ],
-            'customer_satisfaction_impact' => '+12%',
-            'occupancy_improvement' => '+8%',
+            'total_recommendations_generated' => $total,
+            'recommendations_implemented' => $implemented,
+            'implementation_rate' => $total > 0 ? round($implemented / $total * 100, 1) : 0,
+            'revenue_impact' => (float) $revenueImpact,
+            // No investment is tracked anywhere, so ROI cannot be computed.
+            'roi' => null,
+            'roi_note' => 'Investment is not tracked, so ROI cannot be computed.',
+            'top_performing_recommendations' => $topPerforming,
+            'customer_satisfaction_impact' => $satisfactionImpact,
+            'occupancy_improvement' => $occupancyImprovement,
         ];
     }
 
     private function getAbTestResults($hotel, $startDate)
     {
-        // Simulated A/B test results
+        // No A/B testing system exists in this app (no tests table
+        // or model), so there are honestly no results to report.
         return [
-            'active_tests' => 2,
-            'completed_tests' => 5,
-            'significant_results' => 3,
-            'recent_tests' => [
-                [
-                    'test_name' => 'Booking Page Layout',
-                    'winner' => 'Variant B',
-                    'improvement' => '+15% conversion',
-                    'confidence' => 95,
-                ],
-                [
-                    'test_name' => 'Price Display Format',
-                    'winner' => 'Variant A',
-                    'improvement' => '+8% revenue',
-                    'confidence' => 89,
-                ],
-            ],
+            'active_tests' => 0,
+            'completed_tests' => 0,
+            'significant_results' => 0,
+            'recent_tests' => [],
+            'note' => 'A/B testing is not implemented.',
         ];
     }
 
     private function getRoiAnalysis($hotel, $startDate)
     {
-        // Simulated ROI analysis
+        // Real return from feedback revenue; investment is not
+        // tracked, so ROI / payback cannot be computed.
+        $recommendationIds = \App\Models\Recommendation::where('target_type', 'hotel')
+            ->where('target_id', $hotel->id)
+            ->where('created_at', '>=', $startDate)
+            ->pluck('id');
+
+        $totalReturn = (float) \App\Models\RecommendationFeedback::whereIn('recommendation_id', $recommendationIds)
+            ->whereIn('action', ['accepted', 'purchased'])
+            ->sum('revenue_generated');
+
+        $byType = \App\Models\RecommendationFeedback::whereIn('recommendation_id', $recommendationIds)
+            ->whereIn('action', ['accepted', 'purchased'])
+            ->join('recommendations', 'recommendation_feedback.recommendation_id', '=', 'recommendations.id')
+            ->selectRaw('recommendations.recommendation_type as type, SUM(recommendation_feedback.revenue_generated) as revenue')
+            ->groupBy('recommendations.recommendation_type')
+            ->orderByDesc('revenue')
+            ->get();
+
         return [
-            'total_investment' => 2500,
-            'total_return' => 12500,
-            'roi_percentage' => 400,
-            'payback_period' => '2.5 months',
-            'best_performing_area' => 'Room Upgrades',
-            'worst_performing_area' => 'Email Marketing',
+            'total_investment' => null,
+            'total_return' => $totalReturn,
+            'roi_percentage' => null,
+            'payback_period' => null,
+            'best_performing_area' => $byType->first()?->type,
+            'worst_performing_area' => $byType->last()?->type,
+            'note' => 'Investment is not tracked, so ROI and payback period cannot be computed.',
             'recommendations' => [
-                'increase_investment' => ['room_upgrades', 'dynamic_pricing'],
-                'decrease_investment' => ['social_media_ads'],
-                'new_opportunities' => ['mobile_app_promotions', 'loyalty_program'],
+                'increase_investment' => $byType->pluck('type')->toArray(),
+                'decrease_investment' => [],
+                'new_opportunities' => [],
             ],
         ];
     }
 
     private function getUpsellingOpportunities($hotel)
     {
-        return [
-            [
-                'opportunity' => 'Room Service Promotion',
-                'current_uptake' => '15%',
-                'potential_uptake' => '35%',
-                'avg_value' => 25,
-                'estimated_monthly_revenue' => 1250,
-            ],
-            [
-                'opportunity' => 'Spa Package Add-on',
-                'current_uptake' => '8%',
-                'potential_uptake' => '25%',
-                'avg_value' => 80,
-                'estimated_monthly_revenue' => 3200,
-            ],
-            [
-                'opportunity' => 'Airport Transfer',
-                'current_uptake' => '12%',
-                'potential_uptake' => '30%',
-                'avg_value' => 40,
-                'estimated_monthly_revenue' => 1440,
-            ],
-        ];
+        // Real upselling opportunities for this hotel's bookings,
+        // grouped by type with real uptake and value.
+        $opportunities = \App\Models\UpsellingOpportunity::whereHas('booking', fn ($q) => $q->where('hotel_id', $hotel->id))
+            ->get();
+
+        if ($opportunities->isEmpty()) {
+            return [];
+        }
+
+        return $opportunities->groupBy('opportunity_type')->map(function ($rows, $type) {
+            $presented = $rows->whereNotNull('presented_at')->count();
+            $accepted = $rows->whereNotNull('accepted_at')->count();
+            $acceptedValue = $rows->whereNotNull('accepted_at')->sum('upsell_value');
+
+            return [
+                'opportunity' => ucfirst(str_replace('_', ' ', $type)),
+                'current_uptake' => $presented > 0 ? round($accepted / $presented * 100, 1) . '%' : '0%',
+                'potential_uptake' => null,
+                'avg_value' => round((float) ($rows->avg('upsell_value') ?? 0), 2),
+                'estimated_monthly_revenue' => round($acceptedValue, 2),
+                'note' => 'Revenue is the sum of accepted upsell value; potential uptake is not tracked.',
+            ];
+        })->values()->toArray();
     }
 
     private function getCrossSellingOpportunities($hotel)
     {
-        return [
-            [
-                'product' => 'Restaurant Dining',
-                'target_customers' => 'All guests',
-                'conversion_rate' => 'Estimated 25%',
-                'avg_value' => 45,
-                'estimated_monthly_revenue' => 4050,
-            ],
-            [
-                'product' => 'Local Tours',
-                'target_customers' => 'Tourist guests',
-                'conversion_rate' => 'Estimated 20%',
-                'avg_value' => 75,
-                'estimated_monthly_revenue' => 3000,
-            ],
-            [
-                'product' => 'Car Rental',
-                'target_customers' => 'Business guests',
-                'conversion_rate' => 'Estimated 15%',
-                'avg_value' => 60,
-                'estimated_monthly_revenue' => 1620,
-            ],
-        ];
+        // The only real cross-sell channel with data is the
+        // restaurant: orders for this hotel in the last 30 days.
+        $orders = \App\Models\Restaurant\RestaurantOrder::where('hotel_id', $hotel->id)
+            ->where('created_at', '>=', now()->subDays(30))
+            ->get();
+
+        if ($orders->isEmpty()) {
+            return [];
+        }
+
+        return [[
+            'product' => 'Restaurant Dining',
+            'target_customers' => 'Hotel guests',
+            'conversion_rate' => null,
+            'avg_value' => round($orders->avg('grand_total'), 2),
+            'estimated_monthly_revenue' => round($orders->sum('grand_total'), 2),
+            'note' => 'Revenue is the real sum of restaurant orders in the last 30 days; conversion rate is not tracked.',
+        ]];
     }
 
     private function getBundleRecommendations($hotel)
     {
-        return [
-            [
-                'bundle_name' => 'Romantic Getaway',
-                'components' => ['Deluxe Room', 'Champagne', 'Spa Treatment', 'Dinner for Two'],
-                'price' => 299,
-                'value' => 399,
-                'savings' => 100,
-                'estimated_demand' => 'High',
-            ],
-            [
-                'bundle_name' => 'Business Traveler',
-                'components' => ['Executive Room', 'Breakfast', 'Airport Transfer', 'Late Checkout'],
-                'price' => 249,
-                'value' => 320,
-                'savings' => 71,
-                'estimated_demand' => 'Medium',
-            ],
-            [
-                'bundle_name' => 'Family Package',
-                'components' => ['Connecting Rooms', 'Kids Meals', 'Pool Access', 'Game Room Pass'],
-                'price' => 449,
-                'value' => 550,
-                'savings' => 101,
-                'estimated_demand' => 'Medium-High',
-            ],
-        ];
+        // No bundle data exists in this app, so there is honestly
+        // nothing to recommend here.
+        return [];
     }
 
     private function calculateEstimatedRevenue($upselling, $crossSelling, $bundles)
     {
+        // Real sums only: accepted upsell value + restaurant revenue
+        // from the lists above. Bundles contribute nothing (no data).
         $total = 0;
-        
+
         foreach ($upselling as $opportunity) {
-            $total += $opportunity['estimated_monthly_revenue'];
+            $total += $opportunity['estimated_monthly_revenue'] ?? 0;
         }
-        
+
         foreach ($crossSelling as $opportunity) {
-            $total += $opportunity['estimated_monthly_revenue'];
+            $total += $opportunity['estimated_monthly_revenue'] ?? 0;
         }
-        
-        // Estimate bundle revenue
-        $total += 5000; // Estimated bundle revenue
-        
-        return $total;
+
+        return round($total, 2);
     }
 
     private function getTrainingDataCount($hotel)

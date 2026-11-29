@@ -19,7 +19,7 @@ class _ReportTransactionScreenState extends State<ReportTransactionScreen> {
     super.initState();
     _config = const ReportConfig(
       title: 'Transactions',
-      endpoint: '/report/transactions',
+      endpoint: '/report/transaction',
       dataKey: 'transactions',
       columns: [
         ReportColumn(header: 'Date', field: 'created_at'),

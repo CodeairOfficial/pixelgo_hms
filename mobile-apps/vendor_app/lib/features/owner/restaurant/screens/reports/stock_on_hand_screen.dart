@@ -24,7 +24,16 @@ class _StockOnHandScreenState extends State<StockOnHandScreen> {
       final res = await _api.get('/restaurant/report/stock-on-hand');
       if (mounted) {
         setState(() {
-          _rows = List<Map<String, dynamic>>.from(res['rows'] ?? res['items'] ?? []);
+          // Backend returns a paginator under 'items'; the rows
+          // carry name/current_qty, the table reads item_name /
+          // qty_on_hand.
+          final it = res['items'];
+          final list = it is Map ? it['data'] : it;
+          _rows = List<Map<String, dynamic>>.from((list ?? []).map((r) => {
+                'item_name': r['name'],
+                'qty_on_hand': r['current_qty'],
+                'unit': r['unit'],
+              }));
           _loading = false;
         });
       }

@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\HousekeepingTask;
 use App\Models\HousekeepingTaskChecklist;
-use App\Models\RestaurantTable;
-use App\Models\RestaurantOrder;
-use App\Models\RestaurantCategory;
-use App\Models\RestaurantItem;
+use App\Models\Restaurant\RestaurantTable;
+use App\Models\Restaurant\RestaurantOrder;
+use App\Models\Restaurant\RestaurantCategory;
+use App\Models\Restaurant\RestaurantItem;
 use App\Models\BarOrder;
 use App\Models\BarItem;
 use App\Models\BarOrderItem;
@@ -356,6 +356,9 @@ class PwaController extends Controller
 
         $task = HousekeepingTask::findOrFail($id);
         $task->status = $request->status;
+        // S5: completed_at exists on housekeeping_tasks — stamp it when
+        // the task completes (AdminDashboard reads it for staff stats).
+        $task->completed_at = $request->status === 'completed' ? now() : null;
         $task->save();
 
         if ($request->ajax()) {
@@ -368,7 +371,7 @@ class PwaController extends Controller
 
     public function toggleChecklistItem($taskId, $itemId)
     {
-        $cl = \App\Models\HousekeepingTaskChecklist::where('task_id', $taskId)
+        $cl = \App\Models\HousekeepingTaskChecklist::where('housekeeping_task_id', $taskId)
             ->where('checklist_item_id', $itemId)
             ->firstOrFail();
 
@@ -586,7 +589,11 @@ class PwaController extends Controller
             $vatAmount = ($vatTaxableAmount * $vatPercent) / 100;
 
             $order->subtotal = $subtotal;
-            $order->tax_amount = $gstAmount;
+            // No tax_amount column on bar_orders — the GST amount lives in `tax`
+            // (same root cause as E2E H5; see Api BarOrderController).
+            if (\Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'tax')) {
+                $order->tax = $gstAmount;
+            }
             $order->cgst_amount = $splits['cgst'];
             $order->sgst_amount = $splits['sgst'];
             $order->vat_amount = $vatAmount;

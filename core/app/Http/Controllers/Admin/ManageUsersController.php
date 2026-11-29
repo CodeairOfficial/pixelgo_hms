@@ -11,7 +11,6 @@ use App\Models\NotificationTemplate;
 use App\Models\PaymentLog;
 use App\Models\User;
 use App\Models\Guest;
-use App\Models\GuestAccount;
 use App\Models\Owner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -202,7 +201,10 @@ class ManageUsersController extends Controller
     public function login($id)
     {
         Auth::loginUsingId($id);
-        return to_route('user.home');
+        // 'user.home' was never a defined route (the customer user home was
+        // swept with the user.* routes), so login-as-user 500'd here. The
+        // logged-in user lands on the site home. Fixed 2026-11-15, verified live.
+        return redirect('/');
     }
 
     public function status(Request $request, $id)
@@ -397,6 +399,15 @@ class ManageUsersController extends Controller
 
     public function countBySegment($methodName)
     {
+        // Segments the admin notification UI can request (User::notifyToUser keys).
+        // kycUnverified/kycVerified/kycPending are excluded: no working scope
+        // exists for them (kycVerified references undefined Status::KYC_VERIFIED;
+        // the other two have no scope at all).
+        $allowedSegments = ['allUsers', 'selectedUsers', 'withBalance', 'emptyBalanceUsers', 'twoFaDisableUsers', 'twoFaEnableUsers', 'hasDepositedUsers', 'notDepositedUsers', 'pendingDepositedUsers', 'rejectedDepositedUsers', 'topDepositedUsers', 'hasWithdrawUsers', 'pendingWithdrawUsers', 'rejectedWithdrawUsers', 'pendingTicketUser', 'answerTicketUser', 'closedTicketUser', 'notLoginUsers'];
+        if (!in_array($methodName, $allowedSegments, true)) {
+            abort(404);
+        }
+
         return User::active()->$methodName()->count();
     }
 

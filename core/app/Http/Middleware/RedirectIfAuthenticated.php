@@ -11,7 +11,10 @@ class RedirectIfAuthenticated
     {
 
         if (Auth::guard($guard)->check()) {
-            return to_route('user.home');
+            // 'user.home' was never a defined route, so every authed revisit
+            // of a login page 500'd (RouteNotFoundException). Redirect by URL:
+            // guests to their dashboard, everyone else to site home.
+            return redirect($guard === 'guest' ? '/guest/dashboard' : '/');
         }
 
         return $next($request);

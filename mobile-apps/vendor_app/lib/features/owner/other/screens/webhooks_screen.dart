@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 /// Outbound webhook configuration — /api/v1/owner/webhooks.
@@ -70,7 +71,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -79,18 +80,14 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
     );
     if (ok != true) return;
     try {
-      await _api.delete('/webhooks/$id');
-    } catch (_) {
-      // Try raw fallback — base URL for owner is /api/owner, but webhooks live at /api/v1/owner.
-      // Re-invoke via raw to be safe.
-      try {
-        await _api.postRaw('/api/v1/owner/webhooks/$id', {'_method': 'DELETE'});
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
-        }
-        return;
+      // Webhooks live under /api/v1/owner, not the /api/owner role base —
+      // delete there directly instead of burning a 404 first.
+      await _api.deleteRaw('/api/v1/owner/webhooks/$id');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
       }
+      return;
     }
     _load();
   }
@@ -100,7 +97,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
       await _api.postRaw('/api/v1/owner/webhooks/$id/test', {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Test event sent.'), backgroundColor: Colors.green),
+          const SnackBar(content: Text('Test event sent.'), backgroundColor: MistralColors.green),
         );
       }
     } catch (e) {
@@ -228,12 +225,12 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
   Color _statusColor(String? s) {
     switch ((s ?? '').toLowerCase()) {
       case 'active':
-        return Colors.green;
+        return MistralColors.green;
       case 'failed':
       case 'disabled':
-        return Colors.red;
+        return MistralColors.red;
       default:
-        return Colors.orange;
+        return MistralColors.orange;
     }
   }
 
@@ -256,7 +253,7 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
               const Expanded(child: Text('Webhooks', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
               IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
             ]),
-            if (_error != null) Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+            if (_error != null) Text(_error!, style: const TextStyle(color: MistralColors.red, fontSize: 12)),
             const SizedBox(height: 8),
             Expanded(
               child: Card(
@@ -288,12 +285,12 @@ class _WebhooksScreenState extends State<WebhooksScreen> {
                             ),
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                               IconButton(
-                                icon: const Icon(Icons.send, color: Colors.indigo),
+                                icon: const Icon(Icons.send, color: MistralColors.steel950),
                                 tooltip: 'Send test',
                                 onPressed: () => _test(w['id'] as int),
                               ),
-                              IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _showForm(webhook: w)),
-                              IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _delete(w['id'] as int)),
+                              IconButton(icon: const Icon(Icons.edit, color: MistralColors.blue), onPressed: () => _showForm(webhook: w)),
+                              IconButton(icon: const Icon(Icons.delete_outline, color: MistralColors.red), onPressed: () => _delete(w['id'] as int)),
                             ]),
                           );
                         },

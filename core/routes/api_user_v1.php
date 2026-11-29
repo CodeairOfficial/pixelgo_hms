@@ -16,7 +16,10 @@ use Illuminate\Support\Facades\Route;
 // Public routes
 Route::controller(\App\Http\Controllers\Api\User\Auth\LoginController::class)->group(function () {
     Route::post('login', 'login');
-    Route::post('social-login', 'socialLogin');
+    // NOTE: the unverified POST social-login route was removed (Group 1,
+    // FA-043). Social login lives only in the verified flow:
+    // App\Http\Controllers\Api\Auth\LoginController (POST /api/social-login
+    // and POST /api/v1/social-login), which verifies the token server-side.
 });
 
 // Temporarily commented out to allow migrations to run - missing __invoke method
@@ -26,6 +29,12 @@ Route::controller(\App\Http\Controllers\Api\User\Auth\ForgotPasswordController::
     Route::post('email', 'sendResetCodeEmail');
     Route::post('verify-code', 'verifyCode');
     Route::post('reset', 'reset');
+});
+
+// Phase 3: Instant Booking & Holds (accessible without mandatory login for seamless checkout)
+Route::controller(\App\Http\Controllers\Api\User\InstantBookingController::class)->prefix('bookings')->group(function () {
+    Route::post('hold', 'hold');
+    Route::post('', 'book');
 });
 
 // Protected routes
@@ -47,36 +56,64 @@ Route::middleware(['auth:sanctum', 'check.status'])->group(function () {
         Route::get('user-info', 'userInfo');
     });
     
-    // Bookings
-    Route::controller(\App\Http\Controllers\Api\User\BookingController::class)->prefix('bookings')->group(function () {
-        Route::get('/', 'history');
-        Route::get('/{id}', 'detail');
-        Route::post('/', 'create');
-        Route::post('/{id}/cancel', 'cancel');
-        Route::post('/{id}/modify', 'modify');
-        Route::get('/{id}/invoice', 'invoice');
+    // Group 5 (2026-11-12): the v1 user booking controller and the v1 hotel
+    // controller are DELETED (zero callers in either app or the web views;
+    // see fake-api-audit/group5-rebuild-vs-delete.md). Hotel booking runs
+    // on POST /api/booking-request/send, My Bookings / detail / cancel on
+    // the legacy Api\UserController trio, and discovery on the public
+    // vendor/outlets endpoints. Do not re-add these route groups.
+    // Group 7: guest property reviews (hotels & outlets).
+    Route::controller(\App\Http\Controllers\Api\User\ReviewController::class)->group(function () {
+        Route::get('hotels/{id}/reviews', 'index');
+        Route::post('hotels/{id}/review', 'store');
+        Route::get('outlets/{id}/reviews', 'index');
+        Route::post('outlets/{id}/review', 'store');
     });
-    
-    // Hotels
-    Route::controller(\App\Http\Controllers\Api\User\HotelController::class)->prefix('hotels')->group(function () {
-        Route::get('/', 'search');
-        Route::get('/featured', 'featured');
-        Route::get('/popular', 'popular');
-        Route::get('/{id}', 'detail');
-        Route::get('/{id}/rooms', 'rooms');
-        Route::get('/{id}/reviews', 'reviews');
-        Route::post('/{id}/review', 'submitReview');
+
+    // Wishlist
+    Route::controller(\App\Http\Controllers\Api\User\WishlistController::class)->prefix('wishlist')->group(function () {
+        Route::get('/', 'index');
+        Route::post('toggle', 'toggle');
+        Route::get('check', 'check');
     });
-    
-    // Payments
-    Route::controller(\App\Http\Controllers\Api\User\PaymentController::class)->prefix('payments')->group(function () {
-        Route::get('/', 'history');
-        Route::get('/methods', 'methods');
-        Route::post('/', 'create');
-        Route::get('/{id}', 'detail');
-        Route::post('/{id}/verify', 'verify');
+
+    // Phase 5: Dining Table Reservations & Orders
+    Route::controller(\App\Http\Controllers\Api\User\DiningBookingController::class)->group(function () {
+        Route::post('dining/{outletId}/table-reservations', 'bookTable');
+        Route::get('dining-reservations', 'myReservations');
+        Route::post('dining-reservations/{id}/cancel', 'cancelReservation');
+        Route::post('restaurants/{outletId}/orders', 'placeRestaurantOrder');
+        Route::post('bars/{outletId}/orders', 'placeBarOrder');
     });
-    
+
+    // Marketplace phase 2 (A1/A4): modify + rebook a hotel booking,
+    // coupon apply, loyalty-burn quote, charge-to-room folio.
+    Route::controller(\App\Http\Controllers\Api\User\InstantBookingController::class)->prefix('bookings')->group(function () {
+        Route::post('coupon/apply', 'applyCoupon');
+        Route::post('loyalty-quote', 'loyaltyQuote');
+        Route::patch('{id}/modify', 'modify');
+        Route::post('{id}/rebook', 'rebook');
+    });
+    Route::get('bookings/{id}/folio', [\App\Http\Controllers\Api\User\MarketplaceController::class, 'folio']);
+
+    // Marketplace phase 2 (A4): guest price alerts.
+    Route::controller(\App\Http\Controllers\Api\User\PriceAlertController::class)->prefix('price-alerts')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::delete('/{id}', 'destroy');
+    });
+
+    // Marketplace phase 2 (A6): funnel analytics (client events + summary).
+    Route::controller(\App\Http\Controllers\Api\User\MarketplaceAnalyticsController::class)->prefix('marketplace/analytics')->group(function () {
+        Route::post('events', 'recordEvent');
+        Route::get('summary', 'summary');
+    });
+
+    // Payments — REMOVED (gate 2026-11-12): Api\User\PaymentController used
+    // App\Models\Payment, which does not exist (no model, no payments table),
+    // so every route under /payments 500d. No caller in either app.
+    // (Route group deleted; controller file deleted with it.)
+
     // Notifications
     Route::controller(\App\Http\Controllers\Api\User\NotificationController::class)->prefix('notifications')->group(function () {
         Route::get('/', 'index');

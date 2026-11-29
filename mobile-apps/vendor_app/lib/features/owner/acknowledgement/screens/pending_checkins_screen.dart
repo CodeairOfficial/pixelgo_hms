@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class PendingCheckInsScreen extends StatefulWidget {
@@ -48,7 +49,7 @@ class _PendingCheckInsScreenState extends State<PendingCheckInsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Pending Check-Ins', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            if (_alertText != null) Padding(padding: const EdgeInsets.only(top: 8.0, bottom: 8.0), child: Text(_alertText!, style: const TextStyle(color: Colors.orange))),
+            if (_alertText != null) Padding(padding: const EdgeInsets.only(top: 8.0, bottom: 8.0), child: Text(_alertText!, style: const TextStyle(color: MistralColors.orange))),
             const SizedBox(height: 8),
             Expanded(
               child: Card(

@@ -125,6 +125,12 @@ class UserController extends Controller
         $user->dial_code    = $request->mobile_code;
 
         $user->profile_complete = Status::YES;
+        if (!gs('ev')) {
+            $user->ev = Status::VERIFIED;
+        }
+        if (!gs('sv')) {
+            $user->sv = Status::VERIFIED;
+        }
         $user->save();
 
         $notify[] = 'Profile completed successfully';
@@ -175,7 +181,7 @@ class UserController extends Controller
 
     public function submitPassword(Request $request)
     {
-        $passwordValidation = Password::min(6);
+        $passwordValidation = Password::min((int) (gs('security_password_min_length') ?: 6));
         if (gs('secure_password')) {
             $passwordValidation = $passwordValidation->mixedCase()->numbers()->symbols()->uncompromised();
         }
@@ -246,6 +252,17 @@ class UserController extends Controller
 
         $reason = trim((string) $request->input('reason', ''));
 
+        // Group 3 (FA-060): refund the paid deposit through Razorpay FIRST.
+        // The booking is cancelled only once the refund is confirmed; a
+        // failed refund leaves the booking active so the guest can retry
+        // instead of losing the money.
+        $refund = null;
+        try {
+            $refund = app(\App\Services\RazorpayVerifyService::class)->refundBookingDeposit($booking);
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            return responseError('refund_failed', ['Refund could not be processed. Your booking has not been cancelled. Please try again.']);
+        }
+
         $booking->status = Status::BOOKING_CANCELED;
         $booking->save();
 
@@ -268,7 +285,14 @@ class UserController extends Controller
             \Illuminate\Support\Facades\Log::warning('Guest booking cancel notify failed: ' . $e->getMessage());
         }
 
-        return responseSuccess('booking_cancelled', ['Booking cancelled successfully.']);
+        $messages = ['Booking cancelled successfully.'];
+        $data = null;
+        if ($refund) {
+            $messages[] = 'Your refund has been initiated with Razorpay. Refunds typically take 5 to 7 business days.';
+            $data = ['refund_id' => $refund['id'] ?? null];
+        }
+
+        return responseSuccess('booking_cancelled', $messages, $data);
     }
 
     public function bookingDetail($id)
@@ -295,7 +319,7 @@ class UserController extends Controller
         $paymentInfo = [
             'subtotal'            => $booking->booking_daily_price - $booking->total_discount,
             'total_amount'        => $booking->total_amount,
-            'canceled_fare'       => $booking->bookedRooms()->where('status', Status::ROOM_CANCELED)->sum('daily_price'),
+            'canceled_fare'       => $booking->bookedRooms()->where('status', Status::ROOM_CANCELED)->sum('fare'),
             'canceled_tax_charge' => $booking->bookedRooms()->where('status', Status::ROOM_CANCELED)->sum('tax_charge'),
             'payment_received'    => $booking->payments->where('type', 'BOOKING_PAYMENT_RECEIVED')->sum('amount'),
             'refunded'            => $booking->payments->where('type', 'BOOKING_PAYMENT_RETURNED')->sum('amount'),
@@ -366,8 +390,32 @@ class UserController extends Controller
 
     public function userInfo()
     {
+        $user = auth()->user();
+        if ($user instanceof \App\Models\User) {
+            $changed = false;
+            if (!$user->profile_complete) {
+                $user->profile_complete = Status::YES;
+                if (empty($user->username)) {
+                    $base = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $user->firstname ?: 'guest'));
+                    $user->username = ($base ?: 'guest') . '_' . $user->id;
+                }
+                $changed = true;
+            }
+            if (!gs('sv') && !$user->sv) {
+                $user->sv = Status::VERIFIED;
+                $changed = true;
+            }
+            if ($user->provider && (!$user->ev || !$user->sv)) {
+                $user->ev = Status::VERIFIED;
+                $user->sv = Status::VERIFIED;
+                $changed = true;
+            }
+            if ($changed) {
+                $user->save();
+            }
+        }
         $notify[] = 'User information';
-        return responseSuccess('user_info', $notify, ['user' => auth()->user()]);
+        return responseSuccess('user_info', $notify, ['user' => $user]);
     }
 
     public function deleteAccount()

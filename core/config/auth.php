@@ -131,6 +131,14 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+        // Guest password resets: Guest is the `guests` provider; the
+        // shared password_resets table already exists, no migration.
+        'guests' => [
+            'provider' => 'guests',
+            'table' => 'password_resets',
+            'expire' => 60,
+            'throttle' => 60,
+        ],
         'admins' => [
             'provider' => 'admins',
             'table' => 'password_resets',

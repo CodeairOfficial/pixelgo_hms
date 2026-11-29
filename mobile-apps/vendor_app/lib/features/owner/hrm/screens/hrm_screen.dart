@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'dart:convert';
 import 'package:shared_core/core/api/api_client.dart';
 
@@ -238,8 +239,8 @@ class _HrmScreenState extends State<HrmScreen> {
                     final employee = _staff[index];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: employee['status'] == 1 ? Colors.green.shade100 : Colors.red.shade100,
-                        child: Icon(Icons.person, color: employee['status'] == 1 ? Colors.green : Colors.red),
+                        backgroundColor: employee['status'] == 1 ? MistralColors.mint : MistralColors.errorTint,
+                        child: Icon(Icons.person, color: employee['status'] == 1 ? MistralColors.green : MistralColors.red),
                       ),
                       title: Text('${employee['firstname'] ?? ''} ${employee['lastname'] ?? ''}'),
                       subtitle: Text('Role: ${employee['role']?['name'] ?? 'Staff'} • Dept: ${employee['hrm_department']?['department_name'] ?? 'N/A'}'),

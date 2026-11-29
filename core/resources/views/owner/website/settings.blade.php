@@ -60,7 +60,7 @@
                     </div>
                     <div class="form-group mb-3">
                         <label class="fw-bold">@lang('Estate Address')</label>
-                        <input type="text" name="utility_address" class="form-control" value="{{ $settings?->utility_address ?? 'Apollo Bunder, Colaba, Mumbai 400001' }}">
+                        <input type="text" name="utility_address" class="form-control" value="{{ $settings?->utility_address ?? '' }}">
                     </div>
                     <div class="form-group mb-3">
                         <label class="fw-bold">@lang('Announcement Notice Bar Text')</label>

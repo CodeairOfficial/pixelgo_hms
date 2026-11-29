@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
@@ -147,40 +148,40 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
           final extra = double.tryParse(plan['additional_outlet_price']?.toString() ?? '0') ?? 0;
           final total = base + extra * (outlets - 1);
           return AlertDialog(
-            backgroundColor: const Color(0xFF1A1F3B),
+            backgroundColor: MistralColors.surface,
             title: Text(
               'Purchase ${plan['name'] ?? ''}',
-              style: const TextStyle(color: Colors.white),
+              style: const TextStyle(color: MistralColors.ink),
             ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Base price: \${base.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white70)),
-                Text('Additional outlet: \${extra.toStringAsFixed(2)} each', style: const TextStyle(color: Colors.white70)),
+                Text('Base price: \${base.toStringAsFixed(2)}', style: const TextStyle(color: MistralColors.muted)),
+                Text('Additional outlet: \${extra.toStringAsFixed(2)} each', style: const TextStyle(color: MistralColors.muted)),
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('Outlets:', style: TextStyle(color: Colors.white)),
+                    const Text('Outlets:', style: TextStyle(color: MistralColors.ink)),
                     IconButton(
-                      icon: const Icon(Icons.remove_circle_outline, color: Colors.white70),
+                      icon: const Icon(Icons.remove_circle_outline, color: MistralColors.muted),
                       onPressed: outlets > 1 ? () => setLocal(() => outlets--) : null,
                     ),
-                    Text('$outlets', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text('$outlets', style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold)),
                     IconButton(
-                      icon: const Icon(Icons.add_circle_outline, color: Colors.white70),
+                      icon: const Icon(Icons.add_circle_outline, color: MistralColors.muted),
                       onPressed: () => setLocal(() => outlets++),
                     ),
                   ],
                 ),
-                const Divider(color: Colors.white24),
+                const Divider(color: MistralColors.line),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    const Text('Total', style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
                     Text(
                       '\${total.toStringAsFixed(2)}',
-                      style: const TextStyle(color: Colors.lightGreenAccent, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: MistralColors.green, fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -224,7 +225,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
                 if (_subscriptions.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text('No active subscriptions.', style: TextStyle(color: Colors.white70)),
+                    child: Text('No active subscriptions.', style: TextStyle(color: MistralColors.muted)),
                   )
                 else
                   ..._subscriptions.map(_buildSubscriptionTile),
@@ -237,28 +238,28 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.18),
+                          color: MistralColors.green.withOpacity(0.18),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.green.withOpacity(0.4)),
+                          border: Border.all(color: MistralColors.green.withOpacity(0.4)),
                         ),
-                        child: const Text('Razorpay ready', style: TextStyle(color: Colors.lightGreenAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                        child: const Text('Razorpay ready', style: TextStyle(color: MistralColors.green, fontSize: 10, fontWeight: FontWeight.bold)),
                       )
                     else
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: Colors.orange.withOpacity(0.18),
+                          color: MistralColors.orange.withOpacity(0.18),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.orange.withOpacity(0.4)),
+                          border: Border.all(color: MistralColors.orange.withOpacity(0.4)),
                         ),
-                        child: const Text('Razorpay not configured', style: TextStyle(color: Colors.orangeAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                        child: const Text('Razorpay not configured', style: TextStyle(color: MistralColors.orange, fontSize: 10, fontWeight: FontWeight.bold)),
                       ),
                   ],
                 ),
                 if (_availablePlans.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text('No available plans.', style: TextStyle(color: Colors.white70)),
+                    child: Text('No available plans.', style: TextStyle(color: MistralColors.muted)),
                   )
                 else
                   ..._availablePlans.map(_buildPlanCard),
@@ -267,7 +268,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
           ),
           if (_purchasing)
             Container(
-              color: Colors.black.withOpacity(0.4),
+              color: MistralColors.ink.withOpacity(0.4),
               child: const Center(child: CircularProgressIndicator()),
             ),
         ],
@@ -278,7 +279,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
   Widget _sectionTitle(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+      child: Text(text, style: const TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
     );
   }
 
@@ -289,18 +290,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
     final outlets = sub['outlets'] ?? 1;
     final active = sub['status'] == 1;
     return Card(
-      color: Colors.white.withOpacity(0.06),
+      color: MistralColors.bgSoft,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.white.withOpacity(0.1)),
+        side: BorderSide(color: MistralColors.line),
       ),
       child: ListTile(
-        title: Text(planName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        subtitle: Text('Outlets: $outlets • Expires: $expiresAt', style: const TextStyle(color: Colors.white70)),
+        title: Text(planName, style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
+        subtitle: Text('Outlets: $outlets • Expires: $expiresAt', style: const TextStyle(color: MistralColors.muted)),
         trailing: Chip(
-          label: Text(active ? 'Active' : 'Inactive', style: const TextStyle(color: Colors.white, fontSize: 11)),
-          backgroundColor: active ? Colors.green.shade700 : Colors.redAccent.shade700,
+          label: Text(active ? 'Active' : 'Inactive', style: const TextStyle(color: MistralColors.ink, fontSize: 11)),
+          backgroundColor: active ? MistralColors.greenDeep : MistralColors.redDark,
         ),
       ),
     );
@@ -317,11 +318,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
         ? modesRaw.map((e) => e.toString()).toList()
         : (modesRaw is String ? modesRaw.split(',') : <String>[]);
     return Card(
-      color: Colors.white.withOpacity(0.06),
+      color: MistralColors.bgSoft,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.white.withOpacity(0.1)),
+        side: BorderSide(color: MistralColors.line),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -329,12 +330,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(plan['name']?.toString() ?? '',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.lightBlueAccent)),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: MistralColors.orange)),
             const SizedBox(height: 6),
             Text('Base: ₹${_fmt(plan['base_price'])} • Per extra outlet: ₹${_fmt(plan['additional_outlet_price'])}',
-                style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                style: const TextStyle(color: MistralColors.muted, fontSize: 13)),
             const SizedBox(height: 4),
-            Text('Billing: ${plan['billing_cycle'] ?? 'monthly'}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+            Text('Billing: ${plan['billing_cycle'] ?? 'monthly'}', style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 10),
             Wrap(
               spacing: 6,
@@ -343,10 +344,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
                   .map<Widget>((m) => Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.08),
+                          color: MistralColors.line,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(m, style: const TextStyle(color: Colors.white, fontSize: 11)),
+                        child: Text(m, style: const TextStyle(color: MistralColors.ink, fontSize: 11)),
                       ))
                   .toList(),
             ),
@@ -355,7 +356,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> with WidgetsBin
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6366F1),
+                  backgroundColor: MistralColors.steel950,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -383,12 +384,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load subscriptions',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

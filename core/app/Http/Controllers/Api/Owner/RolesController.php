@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Services\RoleTemplates;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
@@ -30,7 +31,10 @@ class RolesController extends Controller
             }
         } catch (\Throwable $e) {}
 
-        $roles = Role::currentOwner()->get();
+        // Group 10: the roles screen reads permissions_count per role;
+        // without withCount the key was absent and every role showed no
+        // permission count.
+        $roles = Role::currentOwner()->withCount('permissions')->get();
         if (!Role::currentOwner()->where('name', 'Restaurant Manager')->exists()) {
             $role = Role::updateOrCreate(
                 ['name' => 'Restaurant Manager', 'owner_id' => getOwnerParentId()],
@@ -48,15 +52,17 @@ class RolesController extends Controller
             })->unique()->values();
             try {
                 $role->permissions()->sync($permissionIds);
+                Role::clearPermissionCache($role);
             } catch (\Illuminate\Database\QueryException $qe) {
                 if (str_contains($qe->getMessage(), "Duplicate entry '0' for key 'PRIMARY'")) {
                     $nextId = (int) (DB::table('roles')->max('id') ?? 0) + 1;
                     $role->id = $nextId > 0 ? $nextId : 1;
                     $role->save();
                     $role->permissions()->sync($permissionIds);
+                    Role::clearPermissionCache($role);
                 } else { throw $qe; }
             }
-            $roles = Role::currentOwner()->get();
+            $roles = Role::currentOwner()->withCount('permissions')->get();
         }
         
         
@@ -107,14 +113,44 @@ class RolesController extends Controller
         $role->save();
 
         $role->permissions()->sync($request->permissions);
+        Role::clearPermissionCache($role);
+
+        // B4: role changes are audited (actor, outlet, time).
+        \App\Services\AuditLogger::log($id ? 'role_updated' : 'role_created', [
+            'entity_type' => 'role',
+            'entity_id' => $role->id,
+            'details' => ['role_name' => $role->name, 'permission_ids' => $request->permissions ?? []],
+        ]);
+
         return responseSuccess('success', [$notification]);
+    }
+
+    /**
+     * Group 4: seed the 11 default role templates (vendor RBAC R&D §2.3)
+     * for this vendor. Idempotent: existing template roles are re-synced
+     * to the template permissions. Main owner only (the owner.api
+     * middleware on this group enforces that).
+     */
+    public function seedTemplates()
+    {
+        $result = RoleTemplates::seedForOwner(getOwnerParentId());
+        return responseSuccess('success', ['Role templates seeded successfully'], $result);
     }
 
     public function delete($id)
     {
         $role = Role::currentOwner()->findOrFail($id);
         $role->permissions()->detach();
+        Role::clearPermissionCache($role);
         $role->delete();
+
+        // B4: role deletions are audited.
+        \App\Services\AuditLogger::log('role_deleted', [
+            'entity_type' => 'role',
+            'entity_id' => $id,
+            'details' => ['role_name' => $role->name],
+        ]);
+
         return responseSuccess('success', ['Role deleted successfully']);
     }
 }

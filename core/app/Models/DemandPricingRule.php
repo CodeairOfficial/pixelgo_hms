@@ -20,6 +20,15 @@ class DemandPricingRule extends Model
         'room_type_id',
         'name',
         'description',
+        // E1: demand_type / start_date / end_date are stored (migration
+        // 2026_11_18_000008) so the read side + stats can filter on them;
+        // the trigger itself still maps to the occupancy band via
+        // HandlesPricingScope::demandThresholds(). applicable_days holds
+        // the request's days_of_week.
+        'demand_type',
+        'start_date',
+        'end_date',
+        'applicable_days',
         'occupancy_threshold_min',
         'occupancy_threshold_max',
         'pricing_type',
@@ -32,6 +41,9 @@ class DemandPricingRule extends Model
     ];
 
     protected $casts = [
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'applicable_days' => 'array',
         'occupancy_threshold_min' => 'integer',
         'occupancy_threshold_max' => 'integer',
         'daily_adjustment' => 'decimal:2',

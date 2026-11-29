@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_core/core/api/api_client.dart';
+import 'package:shared_core/core/providers/scope_provider.dart';
 import 'package:shared_core/core/services/razorpay_service.dart';
 
 class RestaurantPosScreen extends StatefulWidget {
@@ -39,14 +42,96 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _fetchPosData();
+    // B1: let the scope switcher save this cart as a draft (held order)
+    // instead of blocking the switch with no way forward.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ScopeProvider>().onDraftPosCart = _placeCartAsDraft;
+    });
   }
 
   @override
   void dispose() {
+    try {
+      final scope = context.read<ScopeProvider>();
+      if (scope.onDraftPosCart == _placeCartAsDraft) scope.onDraftPosCart = null;
+      scope.setOpenPosOrder(null);
+      scope.setPosCartActive(false);
+    } catch (_) {}
     _tabController.dispose();
     _guestNameCtrl.dispose();
     _paymentRefCtrl.dispose();
     super.dispose();
+  }
+
+  /// B1: mirror the cart / open-order state into the ScopeProvider so a
+  /// scope switch can be blocked while this POS order is open.
+  void _syncPosScopeState() {
+    try {
+      context.read<ScopeProvider>().setPosCartActive(_cart.isNotEmpty);
+    } catch (_) {}
+  }
+
+  /// B1: place the in-progress cart as a held (draft) order so a scope
+  /// switch can proceed. Returns false when the cart cannot be placed
+  /// yet (e.g. no table picked) — the switch then stays blocked.
+  Future<bool> _placeCartAsDraft() async {
+    if (_cart.isEmpty) return false;
+    final payload = _orderPayloadOrNull();
+    if (payload == null) return false;
+    try {
+      final res = await _api.post('/restaurant/pos/order', payload);
+      final orderId = (res is Map) ? res['order_id'] : null;
+      if (orderId == null) return false;
+      await _api.post('/restaurant/order/status/$orderId', {'status': 'hold'});
+      if (!mounted) return true;
+      setState(() => _cart.clear());
+      _syncPosScopeState();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Order #$orderId saved as draft')),
+      );
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+      return false;
+    }
+  }
+
+  /// Shared order payload for the checkout sheet and the draft path.
+  /// Returns null (with a snackbar) when the order cannot be placed yet.
+  Map<String, dynamic>? _orderPayloadOrNull() {
+    if (_mode == 'dine_in' && _selectedTableId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select table')));
+      return null;
+    }
+    if (_guestType == 'new' && _guestNameCtrl.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest name is required')));
+      return null;
+    }
+    if (_guestType == 'hotel_guest' && _selectedBookingId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select booking')));
+      return null;
+    }
+    return <String, dynamic>{
+      'mode': _mode,
+      'guest_type': _guestType,
+      'table_id': _mode == 'dine_in' ? _selectedTableId : null,
+      'booking_id': _guestType == 'hotel_guest' ? _selectedBookingId : null,
+      'charge_to_room': _guestType == 'hotel_guest' ? _chargeToRoom : false,
+      'guest_name': _guestType == 'new' ? _guestNameCtrl.text.trim() : null,
+      'payment_method': _guestType == 'new'
+          ? _paymentMethod
+          : (_guestType == 'hotel_guest' && !_chargeToRoom ? _paymentMethod : null),
+      'items': _cart.values
+          .map((line) => {
+                'id': line.item['id'],
+                'quantity': line.qty,
+                if (line.variant != null) 'variant_id': line.variant!['id'],
+              })
+          .toList(),
+    };
   }
 
   List<Map<String, dynamic>> _asMapList(dynamic raw) {
@@ -103,6 +188,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
         _cart[key] = _CartLine(item: item, variant: variant, qty: 1);
       }
     });
+    _syncPosScopeState();
   }
 
   Future<void> _addToCart(Map<String, dynamic> item) async {
@@ -118,12 +204,12 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
 
     final selected = await showDialog<Map<String, dynamic>?>(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.65),
+      barrierColor: MistralColors.ink.withOpacity(0.65),
       builder: (c) => Dialog(
-        backgroundColor: const Color(0xFF1A1F3B),
+        backgroundColor: MistralColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+          side: BorderSide(color: MistralColors.line),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
@@ -133,12 +219,12 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
             children: [
               Text(
                 item['name']?.toString() ?? 'Select Variant',
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 4),
               const Text(
                 'Tap a variant to add it to the order',
-                style: TextStyle(color: Colors.white60, fontSize: 12),
+                style: TextStyle(color: MistralColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 12),
               ConstrainedBox(
@@ -157,7 +243,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                     final variantName = vm['name']?.toString() ?? '';
                     final priceText = '₹' + price.toStringAsFixed(2);
                     return Material(
-                      color: Colors.white.withOpacity(0.06),
+                      color: MistralColors.bgSoft,
                       borderRadius: BorderRadius.circular(12),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
@@ -166,7 +252,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withOpacity(0.12)),
+                            border: Border.all(color: MistralColors.line),
                           ),
                           child: Row(
                             children: [
@@ -174,10 +260,10 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                                 width: 36,
                                 height: 36,
                                 decoration: BoxDecoration(
-                                  color: Colors.lightBlueAccent.withOpacity(0.15),
+                                  color: MistralColors.orange.withOpacity(0.15),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(Icons.restaurant_menu, color: Colors.lightBlueAccent, size: 20),
+                                child: const Icon(Icons.restaurant_menu, color: MistralColors.orange, size: 20),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -186,17 +272,17 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                                   children: [
                                     Text(
                                       variantName,
-                                      style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+                                      style: const TextStyle(color: MistralColors.ink, fontSize: 15, fontWeight: FontWeight.w600),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       priceText,
-                                      style: const TextStyle(color: Colors.lightGreenAccent, fontSize: 13),
+                                      style: const TextStyle(color: MistralColors.green, fontSize: 13),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.add_circle, color: Color(0xFF6366F1), size: 28),
+                              const Icon(Icons.add_circle, color: MistralColors.steel950, size: 28),
                             ],
                           ),
                         ),
@@ -210,7 +296,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => Navigator.pop(c),
-                  child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+                  child: const Text('Cancel', style: TextStyle(color: MistralColors.muted)),
                 ),
               ),
             ],
@@ -287,10 +373,14 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
           });
           if (!mounted) return;
           setState(() => _cart.clear());
+          try {
+            context.read<ScopeProvider>().setOpenPosOrder(null);
+            context.read<ScopeProvider>().setPosCartActive(false);
+          } catch (_) {}
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Payment verified — order paid'),
-              backgroundColor: Colors.green,
+              backgroundColor: MistralColors.green,
             ),
           );
           setState(() => _isLoading = true);
@@ -306,7 +396,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Payment failed: ${result.errorMessage ?? "cancelled"}'),
-            backgroundColor: Colors.red,
+            backgroundColor: MistralColors.red,
           ),
         );
         break;
@@ -324,23 +414,23 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
     InputDecoration darkInput(String label) => InputDecoration(
           isDense: true,
           labelText: label,
-          labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
+          labelStyle: const TextStyle(color: MistralColors.muted, fontSize: 13),
           filled: true,
-          fillColor: Colors.white.withOpacity(0.06),
+          fillColor: MistralColors.bgSoft,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+            borderSide: BorderSide(color: MistralColors.line),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+            borderSide: BorderSide(color: MistralColors.line),
           ),
         );
 
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1A1F3B),
+      backgroundColor: MistralColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (c) => StatefulBuilder(
         builder: (c, setModalState) {
@@ -352,37 +442,8 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
           }
 
           Future<void> placeOrder() async {
-            if (_mode == 'dine_in' && _selectedTableId == null) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select table')));
-              return;
-            }
-            if (_guestType == 'new' && _guestNameCtrl.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guest name is required')));
-              return;
-            }
-            if (_guestType == 'hotel_guest' && _selectedBookingId == null) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Select booking')));
-              return;
-            }
-
-            final payload = <String, dynamic>{
-              'mode': _mode,
-              'guest_type': _guestType,
-              'table_id': _mode == 'dine_in' ? _selectedTableId : null,
-              'booking_id': _guestType == 'hotel_guest' ? _selectedBookingId : null,
-              'charge_to_room': _guestType == 'hotel_guest' ? _chargeToRoom : false,
-              'guest_name': _guestType == 'new' ? _guestNameCtrl.text.trim() : null,
-              'payment_method': _guestType == 'new'
-                  ? _paymentMethod
-                  : (_guestType == 'hotel_guest' && !_chargeToRoom ? _paymentMethod : null),
-              'items': _cart.values
-                  .map((line) => {
-                        'id': line.item['id'],
-                        'quantity': line.qty,
-                        if (line.variant != null) 'variant_id': line.variant!['id'],
-                      })
-                  .toList(),
-            };
+            final payload = _orderPayloadOrNull();
+            if (payload == null) return;
 
             try {
               final res = await _api.post('/restaurant/pos/order', payload);
@@ -411,6 +472,16 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
               if (!mounted) return;
               Navigator.pop(c);
               setState(() => _cart.clear());
+              // B1: an unpaid order stays open on this branch — a scope
+              // switch must block (or draft) until it is settled.
+              try {
+                final scope = context.read<ScopeProvider>();
+                scope.setPosCartActive(false);
+                if (!needsPayment) {
+                  final oid = orderId is int ? orderId : int.tryParse(orderId.toString());
+                  scope.setOpenPosOrder(oid);
+                }
+              } catch (_) {}
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order placed')));
               setState(() => _isLoading = true);
               await _fetchPosData();
@@ -431,17 +502,17 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Checkout', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                  const Text('Checkout', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: MistralColors.ink)),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _mode,
-                    style: const TextStyle(color: Colors.white),
-                    dropdownColor: const Color(0xFF1A1F3B),
+                    style: const TextStyle(color: MistralColors.ink),
+                    dropdownColor: MistralColors.surface,
                     decoration: darkInput('Mode'),
                     items: const [
-                      DropdownMenuItem(value: 'dine_in', child: Text('Dine In', style: TextStyle(color: Colors.white))),
-                      DropdownMenuItem(value: 'takeaway', child: Text('Takeaway', style: TextStyle(color: Colors.white))),
-                      DropdownMenuItem(value: 'room_delivery', child: Text('Room Delivery', style: TextStyle(color: Colors.white))),
+                      DropdownMenuItem(value: 'dine_in', child: Text('Dine In', style: TextStyle(color: MistralColors.ink))),
+                      DropdownMenuItem(value: 'takeaway', child: Text('Takeaway', style: TextStyle(color: MistralColors.ink))),
+                      DropdownMenuItem(value: 'room_delivery', child: Text('Room Delivery', style: TextStyle(color: MistralColors.ink))),
                     ],
                     onChanged: (v) => setModalState(() => _mode = v ?? _mode),
                   ),
@@ -449,8 +520,8 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                     const SizedBox(height: 10),
                     DropdownButtonFormField<int>(
                       initialValue: _selectedTableId,
-                      style: const TextStyle(color: Colors.white),
-                      dropdownColor: const Color(0xFF1A1F3B),
+                      style: const TextStyle(color: MistralColors.ink),
+                      dropdownColor: MistralColors.surface,
                       decoration: darkInput('Table'),
                       items: _tables
                           .map<DropdownMenuItem<int>?>((t) {
@@ -460,7 +531,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                               value: id,
                               child: Text(
                                 '${t['name'] ?? ''} ${t['is_occupied'] == 1 ? "(Occupied)" : ""}',
-                                style: const TextStyle(color: Colors.white),
+                                style: const TextStyle(color: MistralColors.ink),
                               ),
                             );
                           })
@@ -473,10 +544,10 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                   SegmentedButton<String>(
                     style: ButtonStyle(
                       foregroundColor: WidgetStateProperty.resolveWith((states) =>
-                          states.contains(WidgetState.selected) ? Colors.white : Colors.white70),
+                          states.contains(WidgetState.selected) ? Colors.white : MistralColors.muted),
                       backgroundColor: WidgetStateProperty.resolveWith((states) =>
-                          states.contains(WidgetState.selected) ? const Color(0xFF6366F1) : Colors.white.withOpacity(0.06)),
-                      side: WidgetStateProperty.all(BorderSide(color: Colors.white.withOpacity(0.15))),
+                          states.contains(WidgetState.selected) ? MistralColors.steel950 : MistralColors.bgSoft),
+                      side: WidgetStateProperty.all(BorderSide(color: MistralColors.line)),
                     ),
                     segments: const [
                       ButtonSegment(value: 'new', label: Text('Walk-in')),
@@ -489,14 +560,14 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                   if (_guestType == 'new')
                     TextField(
                       controller: _guestNameCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: darkInput('Guest Name'),
                     ),
                   if (_guestType == 'hotel_guest') ...[
                     DropdownButtonFormField<int>(
                       initialValue: _selectedBookingId,
-                      style: const TextStyle(color: Colors.white),
-                      dropdownColor: const Color(0xFF1A1F3B),
+                      style: const TextStyle(color: MistralColors.ink),
+                      dropdownColor: MistralColors.surface,
                       decoration: darkInput('Booking'),
                       items: _bookings
                           .map<DropdownMenuItem<int>?>((b) {
@@ -526,7 +597,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                               value: id,
                               child: Text(
                                 '#$id ${roomNo.isNotEmpty ? "Room $roomNo" : ""} ${guestName.isNotEmpty ? "- $guestName" : ""}',
-                                style: const TextStyle(color: Colors.white),
+                                style: const TextStyle(color: MistralColors.ink),
                               ),
                             );
                           })
@@ -537,23 +608,23 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: _chargeToRoom,
-                      activeThumbColor: const Color(0xFF6366F1),
+                      activeThumbColor: MistralColors.steel950,
                       onChanged: (v) => setModalState(() => _chargeToRoom = v),
-                      title: const Text('Charge to room', style: TextStyle(color: Colors.white)),
+                      title: const Text('Charge to room', style: TextStyle(color: MistralColors.ink)),
                     ),
                   ],
                   if (_guestType == 'new' || (_guestType == 'hotel_guest' && !_chargeToRoom)) ...[
                     const SizedBox(height: 10),
                     DropdownButtonFormField<String>(
                       initialValue: _paymentMethod,
-                      style: const TextStyle(color: Colors.white),
-                      dropdownColor: const Color(0xFF1A1F3B),
+                      style: const TextStyle(color: MistralColors.ink),
+                      dropdownColor: MistralColors.surface,
                       decoration: darkInput('Payment Method'),
                       items: const [
-                        DropdownMenuItem(value: 'razorpay', child: Text('Razorpay (UPI/Card online)', style: TextStyle(color: Colors.white))),
-                        DropdownMenuItem(value: 'cash', child: Text('Cash', style: TextStyle(color: Colors.white))),
-                        DropdownMenuItem(value: 'upi', child: Text('UPI (manual)', style: TextStyle(color: Colors.white))),
-                        DropdownMenuItem(value: 'card', child: Text('Card (manual)', style: TextStyle(color: Colors.white))),
+                        DropdownMenuItem(value: 'razorpay', child: Text('Razorpay (UPI/Card online)', style: TextStyle(color: MistralColors.ink))),
+                        DropdownMenuItem(value: 'cash', child: Text('Cash', style: TextStyle(color: MistralColors.ink))),
+                        DropdownMenuItem(value: 'upi', child: Text('UPI (manual)', style: TextStyle(color: MistralColors.ink))),
+                        DropdownMenuItem(value: 'card', child: Text('Card (manual)', style: TextStyle(color: MistralColors.ink))),
                       ],
                       onChanged: (v) => setModalState(() => _paymentMethod = v ?? _paymentMethod),
                     ),
@@ -562,24 +633,24 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       value: _payNow,
-                      activeThumbColor: const Color(0xFF6366F1),
+                      activeThumbColor: MistralColors.steel950,
                       onChanged: (v) => setModalState(() => _payNow = v),
-                      title: const Text('Pay now', style: TextStyle(color: Colors.white)),
+                      title: const Text('Pay now', style: TextStyle(color: MistralColors.ink)),
                     ),
                   if ((_guestType == 'new' || (_guestType == 'hotel_guest' && !_chargeToRoom)) && _payNow)
                     TextField(
                       controller: _paymentRefCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: MistralColors.ink),
                       decoration: darkInput('Reference (optional)'),
                     ),
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16)),
+                      const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink, fontSize: 16)),
                       Text('₹' + _cartTotal.toStringAsFixed(2),
                           style: const TextStyle(
-                              fontWeight: FontWeight.bold, color: Colors.lightGreenAccent, fontSize: 18)),
+                              fontWeight: FontWeight.bold, color: MistralColors.green, fontSize: 18)),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -589,7 +660,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.check_circle, color: Colors.white),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
+                        backgroundColor: MistralColors.green,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: placeOrder,
@@ -608,7 +679,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
 
   Widget _buildItemsPane() {
     return Container(
-      color: const Color(0xFF0F1226),
+      color: MistralColors.surface,
       child: Column(
         children: [
           Padding(
@@ -618,28 +689,28 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.06),
+                      color: MistralColors.bgSoft,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.white.withOpacity(0.15)),
+                      border: Border.all(color: MistralColors.line),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int?>(
                         isExpanded: true,
                         value: _selectedCategoryId,
-                        dropdownColor: const Color(0xFF0A0F24),
-                        hint: const Text('All Categories', style: TextStyle(color: Colors.white70)),
-                        style: const TextStyle(color: Colors.white),
-                        iconEnabledColor: Colors.white70,
+                        dropdownColor: MistralColors.surface,
+                        hint: const Text('All Categories', style: TextStyle(color: MistralColors.muted)),
+                        style: const TextStyle(color: MistralColors.ink),
+                        iconEnabledColor: MistralColors.muted,
                         items: [
                           const DropdownMenuItem<int?>(
                             value: null,
-                            child: Text('All Categories', style: TextStyle(color: Colors.white)),
+                            child: Text('All Categories', style: TextStyle(color: MistralColors.ink)),
                           ),
                           ..._categories.map<DropdownMenuItem<int?>>(
                             (c) => DropdownMenuItem<int?>(
                               value: c['id'] is int ? c['id'] as int : null,
-                              child: Text(c['name']?.toString() ?? '', style: const TextStyle(color: Colors.white)),
+                              child: Text(c['name']?.toString() ?? '', style: const TextStyle(color: MistralColors.ink)),
                             ),
                           ),
                         ],
@@ -651,21 +722,21 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: MistralColors.ink),
                     decoration: InputDecoration(
                       isDense: true,
                       hintText: 'Search items...',
-                      hintStyle: const TextStyle(color: Colors.white54),
-                      prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                      hintStyle: const TextStyle(color: MistralColors.muted),
+                      prefixIcon: const Icon(Icons.search, color: MistralColors.muted),
                       filled: true,
-                      fillColor: Colors.white.withOpacity(0.06),
+                      fillColor: MistralColors.bgSoft,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                        borderSide: BorderSide(color: MistralColors.line),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
+                        borderSide: BorderSide(color: MistralColors.line),
                       ),
                     ),
                     onChanged: (v) => setState(() => _query = v),
@@ -681,10 +752,10 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         _items.isEmpty
-                            ? 'No menu items yet.₹nAdd categories and items from₹nManage Restaurant → Items.'
+                            ? 'No menu items yet.\nAdd categories and items from\nManage Restaurant → Items.'
                             : 'No items match your filter.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white70),
+                        style: const TextStyle(color: MistralColors.muted),
                       ),
                     ),
                   )
@@ -706,7 +777,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                       // For variant items the row price is meaningless — show "Options" instead
                       final priceLabel = hasVariants ? 'Options ▾' : ('₹' + priceNum.toStringAsFixed(2));
                       return Material(
-                        color: Colors.white.withOpacity(0.08),
+                        color: MistralColors.line,
                         borderRadius: BorderRadius.circular(10),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
@@ -716,21 +787,21 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.fastfood, size: 36, color: Colors.orangeAccent),
+                                const Icon(Icons.fastfood, size: 36, color: MistralColors.orange),
                                 const SizedBox(height: 6),
                                 Text(
                                   item['name']?.toString() ?? '',
                                   textAlign: TextAlign.center,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.white),
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: MistralColors.ink),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   priceLabel,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: hasVariants ? Colors.lightBlueAccent : Colors.white70,
+                                    color: hasVariants ? MistralColors.orange : MistralColors.muted,
                                     fontWeight: hasVariants ? FontWeight.w600 : FontWeight.normal,
                                   ),
                                 ),
@@ -749,17 +820,17 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
 
   Widget _buildCartPane({bool showCheckout = true}) {
     return Container(
-      color: const Color(0xFF12162E),
+      color: MistralColors.surface,
       child: Column(
         children: [
           const Padding(
             padding: EdgeInsets.all(12.0),
-            child: Text('Current Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+            child: Text('Current Order', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: MistralColors.ink)),
           ),
-          Divider(height: 1, color: Colors.white.withOpacity(0.15)),
+          Divider(height: 1, color: MistralColors.line),
           Expanded(
             child: _cart.isEmpty
-                ? const Center(child: Text('Cart is empty', style: TextStyle(color: Colors.white60)))
+                ? const Center(child: Text('Cart is empty', style: TextStyle(color: MistralColors.muted)))
                 : ListView.builder(
                     itemCount: _cart.length,
                     itemBuilder: (context, index) {
@@ -768,13 +839,13 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                       final subtitle = '₹' + line.unitPrice.toStringAsFixed(2) + ' x ' + line.qty.toString();
                       return ListTile(
                         dense: true,
-                        title: Text(line.displayName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white)),
-                        subtitle: Text(subtitle, style: const TextStyle(color: Colors.white70)),
+                        title: Text(line.displayName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: MistralColors.ink)),
+                        subtitle: Text(subtitle, style: const TextStyle(color: MistralColors.muted)),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.remove_circle_outline, color: Colors.white70),
+                              icon: const Icon(Icons.remove_circle_outline, color: MistralColors.muted),
                               onPressed: () {
                                 setState(() {
                                   if (line.qty > 1) {
@@ -783,11 +854,12 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                                     _cart.remove(key);
                                   }
                                 });
+                                _syncPosScopeState();
                               },
                             ),
-                            Text(line.qty.toString(), style: const TextStyle(color: Colors.white)),
+                            Text(line.qty.toString(), style: const TextStyle(color: MistralColors.ink)),
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline, color: Colors.white70),
+                              icon: const Icon(Icons.add_circle_outline, color: MistralColors.muted),
                               onPressed: () {
                                 setState(() => line.qty += 1);
                               },
@@ -803,8 +875,8 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                Text('₹' + _cartTotal.toStringAsFixed(2), style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink)),
+                Text('₹' + _cartTotal.toStringAsFixed(2), style: const TextStyle(fontWeight: FontWeight.bold, color: MistralColors.ink)),
               ],
             ),
           ),
@@ -814,7 +886,7 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(double.infinity, 48),
-                  backgroundColor: Colors.green,
+                  backgroundColor: MistralColors.green,
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _cart.isEmpty ? null : _checkout,
@@ -838,14 +910,14 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+              const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
               const SizedBox(height: 12),
               Text(
                 'Failed to load POS data',
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () {
@@ -880,12 +952,12 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
     return Column(
       children: [
         Container(
-          color: const Color(0xFF0A0F24),
+          color: MistralColors.surface,
           child: TabBar(
             controller: _tabController,
-            indicatorColor: Colors.lightBlueAccent,
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white60,
+            indicatorColor: MistralColors.orange,
+            labelColor: MistralColors.ink,
+            unselectedLabelColor: MistralColors.muted,
             tabs: [
               const Tab(icon: Icon(Icons.restaurant_menu), text: 'Items'),
               Tab(
@@ -900,12 +972,12 @@ class _RestaurantPosScreenState extends State<RestaurantPosScreen> with SingleTi
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                           decoration: BoxDecoration(
-                            color: Colors.redAccent,
+                            color: MistralColors.red,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '$_cartCount',
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: MistralColors.ink, fontSize: 10, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),

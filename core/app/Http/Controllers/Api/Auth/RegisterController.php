@@ -37,7 +37,7 @@ class RegisterController extends Controller
      */
     protected function validator(array $data)
     {
-        $passwordValidation = Password::min(6);
+        $passwordValidation = Password::min((int) (gs('security_password_min_length') ?: 6));
         if (gs('secure_password')) {
             $passwordValidation = $passwordValidation->mixedCase()->numbers()->symbols()->uncompromised();
         }
@@ -97,9 +97,29 @@ class RegisterController extends Controller
         $user->lastname  = $data['lastname'];
         $user->email     = strtolower($data['email']);
         $user->password  = Hash::make($data['password']);
+        $base            = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', $data['firstname']));
+        $user->username  = ($base ?: 'guest') . '_' . rand(1000, 9999);
+        $user->profile_complete = Status::YES;
         $user->ev = gs('ev') ? Status::UNVERIFIED : Status::VERIFIED;
-        $user->sv = gs('sv') ? Status::UNVERIFIED : Status::VERIFIED;
+        // Mobile/SMS verification is disabled because no SMS API is configured
+        $user->sv = Status::VERIFIED;
+        if (gs('ev')) {
+            $user->ver_code = verificationCode(6);
+            $user->ver_code_send_at = \Carbon\Carbon::now();
+        }
         $user->save();
+
+        if (gs('ev')) {
+            try {
+                $verifyUrl = route('user.verify.email.link', ['code' => $user->ver_code, 'email' => $user->email]);
+                notify($user, 'EVER_CODE', [
+                    'code' => $user->ver_code,
+                    'link' => $verifyUrl,
+                ], ['email']);
+            } catch (\Throwable $th) {
+                \Log::warning('Email verification code dispatch failed on registration: ' . $th->getMessage());
+            }
+        }
 
 
         $adminNotification = new AdminNotification();

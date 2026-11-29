@@ -92,6 +92,23 @@ class AppController extends Controller
         ]);
     }
 
+    public function getStates()
+    {
+        $states = \App\Lib\TaxHelper::getStateList();
+        $list = [];
+        foreach ($states as $code => $name) {
+            $list[] = [
+                'code' => (string) $code,
+                'name' => (string) $name,
+            ];
+        }
+        $notify[] = 'All Indian States and Union Territories';
+
+        return responseSuccess('state_data', $notify, [
+            'states' => $list,
+        ]);
+    }
+
     public function getLanguage($code = null)
     {
         $languages = Language::get();
@@ -168,6 +185,47 @@ class AppController extends Controller
     }
 
 
+    /**
+     * Public listing shape for an Owner in popular/featured hotel responses.
+     *
+     * Group 1 (P-19/P-27): the old code returned full Owner models, leaking
+     * owner email, mobile and full address to unauthenticated callers.
+     * Only public listing fields are returned here.
+     */
+    private function publicHotel(Owner $owner): array
+    {
+        $setting = $owner->hotelSetting;
+        $hotel = [
+            'id' => $owner->id,
+            'name' => $setting?->name,
+            'hotel_address' => $setting?->hotel_address,
+            'city_id' => $setting?->city_id,
+            'country_id' => $setting?->country_id,
+            'image' => $setting?->image,
+            'image_url' => $setting?->image_url,
+        ];
+        if (isset($owner->minimum_fare)) {
+            $hotel['minimum_fare'] = $owner->minimum_fare;
+        }
+        if (isset($owner->total_bookings)) {
+            $hotel['total_bookings'] = $owner->total_bookings;
+        }
+        return $hotel;
+    }
+
+    private function presentPublicHotels($owners)
+    {
+        $map = fn ($owner) => $this->publicHotel($owner);
+        if ($owners instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator) {
+            $owners->setCollection($owners->getCollection()->map($map));
+            return $owners;
+        }
+        if ($owners instanceof \Illuminate\Support\Collection) {
+            return $owners->map($map);
+        }
+        return $owners;
+    }
+
     public function getPopularHotels()
     {
         $owners = Owner::active()->notExpired()->whereHas('hotelSetting')
@@ -176,6 +234,8 @@ class AppController extends Controller
             }])->having('total_bookings', '>', 0)->orderBy('total_bookings')->with('hotelSetting')->withMin(['roomTypes as minimum_fare' => function ($query) {
                 $query->active();
             }], 'daily_price')->apiQuery();
+
+        $owners = $this->presentPublicHotels($owners);
 
         $notify[] = 'Popular hotels';
 
@@ -228,6 +288,7 @@ class AppController extends Controller
     public function featuredHotels()
     {
         $featuredHotels = Owner::owner()->active()->notExpired()->featured()->whereHas('hotelSetting')->with('hotelSetting')->apiQuery();
+        $featuredHotels = $this->presentPublicHotels($featuredHotels);
         $notify[] = 'Featured hotels';
 
         return responseSuccess('featured_hotels', $notify, [

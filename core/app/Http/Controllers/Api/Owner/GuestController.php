@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\Owner;
 
 use App\Http\Controllers\Controller;
-use App\Models\GuestAccount;
 use App\Models\Guest;
 use App\Models\BusinessOutlet;
 use App\Models\VendorWebsite;
@@ -20,16 +19,17 @@ class GuestController extends Controller
 
         $perPage = min((int) $request->get('per_page', 20), 100);
 
-        $query = GuestAccount::where('owner_id', $ownerId)
+        // Unified identity (2026-11-13): Guest rows belonging to this
+        // owner's hotels. (Was GuestAccount.)
+        $query = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $ownerId))
             ->with(['outlet', 'hotel']);
 
         if ($request->search) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('firstname', 'like', "%{$search}%")
-                    ->orWhere('lastname', 'like', "%{$search}%")
+                $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+                    ->orWhere('mobile', 'like', "%{$search}%");
             });
         }
 
@@ -42,9 +42,9 @@ class GuestController extends Controller
         }
 
         if ($request->status === 'active') {
-            $query->where('is_active', true);
+            $query->where('status', true);
         } elseif ($request->status === 'inactive') {
-            $query->where('is_active', false);
+            $query->where('status', false);
         }
 
         $guests = $query->orderByDesc('created_at')->paginate($perPage);
@@ -88,7 +88,7 @@ class GuestController extends Controller
     {
         $ownerId = getOwnerParentId();
 
-        $guest = GuestAccount::where('owner_id', $ownerId)
+        $guest = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $ownerId))
             ->with([
                 'outlet',
                 'hotel.owner',
@@ -226,8 +226,8 @@ class GuestController extends Controller
     public function toggle($id)
     {
         $ownerId = getOwnerParentId();
-        $guest = GuestAccount::where('owner_id', $ownerId)->findOrFail($id);
-        $guest->update(['is_active' => !$guest->is_active]);
+        $guest = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $ownerId))->findOrFail($id);
+        $guest->update(['status' => !$guest->status]);
 
         return response()->json([
             'status' => 'success',
@@ -239,7 +239,7 @@ class GuestController extends Controller
     public function export()
     {
         $ownerId = getOwnerParentId();
-        $guests = GuestAccount::where('owner_id', $ownerId)
+        $guests = Guest::whereHas('hotel', fn ($q) => $q->where('owner_id', $ownerId))
             ->with(['outlet', 'hotel'])
             ->get();
 

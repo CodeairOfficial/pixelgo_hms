@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('login', [\App\Http\Controllers\Api\Admin\Auth\LoginController::class, 'login']);
 
 // Protected routes
-Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+// Group 6: 'admin' is the session middleware (302 to /admin for Bearer
+// tokens); the v1 API uses admin.api (Sanctum Admin) instead — same fix
+// Group 4 applied to the owner API.
+Route::middleware(['auth:sanctum', 'admin.api'])->group(function () {
     
     // Dashboard & Analytics
     Route::controller(\App\Http\Controllers\Api\Admin\DashboardController::class)->group(function () {

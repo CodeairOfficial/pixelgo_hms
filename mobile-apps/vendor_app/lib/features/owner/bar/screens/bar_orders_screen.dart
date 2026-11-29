@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/config/app_config.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -68,11 +69,11 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
 
   Color _getStatusColor(String? status) {
     switch (status?.toLowerCase()) {
-      case 'pending': return Colors.orange;
-      case 'served': return Colors.blue;
-      case 'paid': return Colors.green;
-      case 'cancelled': return Colors.red;
-      default: return Colors.grey;
+      case 'pending': return MistralColors.orange;
+      case 'served': return MistralColors.blue;
+      case 'paid': return MistralColors.green;
+      case 'cancelled': return MistralColors.red;
+      default: return MistralColors.muted;
     }
   }
 
@@ -104,7 +105,7 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
               ListTile(
                 title: const Text('Status'),
                 trailing: Chip(
-                  label: Text(order['status']?.toString().toUpperCase() ?? 'UNKNOWN', style: const TextStyle(color: Colors.white)),
+                  label: Text(order['status']?.toString().toUpperCase() ?? 'UNKNOWN', style: const TextStyle(color: MistralColors.ink)),
                   backgroundColor: _getStatusColor(order['status']?.toString()),
                 ),
               ),
@@ -138,7 +139,7 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.all(16)),
+                    style: ElevatedButton.styleFrom(backgroundColor: MistralColors.green, foregroundColor: Colors.white, padding: const EdgeInsets.all(16)),
                     onPressed: () async {
                       try {
                         await _api.post('/features/bar/orders/status/${order['id']}', {'status': 'paid'});
@@ -160,9 +161,9 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   icon: const Icon(Icons.print),
-                  label: Text(order['booking_id'] != null ? 'Bound to Booking #${order['booking_id']}' : 'Print 3-inch Receipt'),
+                  label: Text(order['booking_id'] != null ? 'Booking #${order['booking_id']}' : 'Print 3-inch Receipt'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: order['booking_id'] != null ? Colors.grey : Colors.indigo,
+                    backgroundColor: order['booking_id'] != null ? MistralColors.muted : MistralColors.steel950,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.all(16),
                   ),
@@ -203,14 +204,14 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+              const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
               const SizedBox(height: 12),
               const Text(
                 'Could not load bar orders',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
-              Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(_loadError!, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
               const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () {
@@ -236,9 +237,9 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Bar Orders', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+                const Text('Bar Orders', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: MistralColors.ink)),
                 IconButton(
-                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  icon: const Icon(Icons.refresh, color: MistralColors.ink),
                   onPressed: () {
                     setState(() => _isLoading = true);
                     _fetchOrders();
@@ -249,10 +250,10 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
             const SizedBox(height: 12),
             Expanded(
               child: _orders.isEmpty
-                  ? const Center(child: Text('No orders found.', style: TextStyle(color: Colors.white70)))
+                  ? const Center(child: Text('No orders found.', style: TextStyle(color: MistralColors.muted)))
                   : ListView.separated(
                       itemCount: _orders.length,
-                      separatorBuilder: (context, index) => Divider(height: 1, color: Colors.white.withOpacity(0.1)),
+                      separatorBuilder: (context, index) => Divider(height: 1, color: MistralColors.line),
                       itemBuilder: (context, index) {
                         final order = _orders[index];
                         final status = order['status']?.toString() ?? 'unknown';
@@ -263,14 +264,14 @@ class _BarOrdersScreenState extends State<BarOrdersScreen> {
                           ),
                           title: Text(
                             'Order #${order['id'] ?? ''} - ₹${order['total_amount'] ?? '0.00'}',
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(color: MistralColors.ink),
                           ),
                           subtitle: Text(
                             '${order['guest_name'] ?? 'Walk-in'} • Table: ${order['table'] ?? 'None'}',
-                            style: const TextStyle(color: Colors.white70),
+                            style: const TextStyle(color: MistralColors.muted),
                           ),
                           trailing: Chip(
-                            label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10)),
+                            label: Text(status.toUpperCase(), style: const TextStyle(color: MistralColors.ink, fontSize: 10)),
                             backgroundColor: _getStatusColor(status),
                           ),
                           onTap: () => _showOrderDetails(order),

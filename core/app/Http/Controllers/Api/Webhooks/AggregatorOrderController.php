@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api\Webhooks;
 
 use App\Http\Controllers\Controller;
+use App\Models\RestaurantOrderChannel;
 use App\Models\Restaurant\RestaurantOrder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Log;
  * Each aggregator hits a different sub-path so the vendor's webhook config
  * stays one URL per channel. The signature header is HMAC-SHA256 of the
  * raw body with the per-channel `webhook_secret` set in
- * `restaurant_order_channels`. We reject if the secret is configured but
- * the signature doesn't match.
+ * `restaurant_order_channels`. A channel with no secret configured is
+ * refused outright — an empty secret never means "no check".
  *
  * Payload shape varies per aggregator — we extract the fields we care about
  * (external order id, gross, commission, payout, customer name) into the
@@ -38,8 +38,9 @@ class AggregatorOrderController extends Controller
             return response()->json(['error' => 'Unknown channel'], 404);
         }
 
-        $config = DB::table('restaurant_order_channels')
-            ->where('owner_id', $ownerId)
+        // Read through the model so webhook_secret decrypts via its
+        // `encrypted` cast (was a raw DB::table read of plaintext).
+        $config = RestaurantOrderChannel::where('owner_id', $ownerId)
             ->where('channel', $channel)
             ->where('is_active', 1)
             ->first();
@@ -50,7 +51,14 @@ class AggregatorOrderController extends Controller
             return response()->json(['error' => 'Channel not configured'], 400);
         }
 
-        if (!empty($config->webhook_secret) && !$this->signatureValid($request, $config->webhook_secret)) {
+        // Phase 1 defect (e): an empty channel secret used to mean "no
+        // signature check at all", so any unsigned body was accepted.
+        // A channel with no secret configured is refused outright.
+        if (empty($config->webhook_secret)) {
+            Log::warning("Aggregator webhook refused: no secret configured: channel=$channel owner=$ownerId");
+            return response()->json(['error' => 'Webhook secret not configured'], 401);
+        }
+        if (!$this->signatureValid($request, $config->webhook_secret)) {
             Log::warning("Aggregator webhook signature mismatch: channel=$channel owner=$ownerId");
             return response()->json(['error' => 'Bad signature'], 401);
         }

@@ -85,7 +85,11 @@ class BookingController extends Controller
     {
         
         $bookings = $this->bookingData('delayedCheckOut');
-        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings]);
+        // Group 10 (VB-AK-10): the delayed-checkouts screen reads
+        // res['alertText']; the sibling delayedCheckouts() returns it
+        // but this endpoint did not, so the screen showed no alert.
+        $alertText = 'The checkout periods for these bookings have passed, but the guests have not checked out yet.';
+        return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings, 'alertText' => $alertText]);
     }
 
     public function allBookingList()
@@ -183,12 +187,24 @@ class BookingController extends Controller
             });
         }
 
-        if ($request->check_in) {
-            $query = $query->whereDate('check_in', $request->check_in);
-        }
+        // Group 9 (FA-265): the app sends a date RANGE as check_in
+        // (start) + check_out (end), but the old code treated both as
+        // exact dates — a booking only appeared if it checked in
+        // exactly on the range start AND checked out exactly on the
+        // range end. When both are present, filter check_in to the
+        // range. A lone check_in / check_out keeps its exact-day
+        // meaning for callers that filter one day.
+        if ($request->check_in && $request->check_out) {
+            $query = $query->whereDate('check_in', '>=', $request->check_in)
+                ->whereDate('check_in', '<=', $request->check_out);
+        } else {
+            if ($request->check_in) {
+                $query = $query->whereDate('check_in', $request->check_in);
+            }
 
-        if ($request->check_out) {
-            $query = $query->whereDate('check_out', $request->check_out);
+            if ($request->check_out) {
+                $query = $query->whereDate('check_out', $request->check_out);
+            }
         }
 
         if ($request->check_in_time) {
@@ -339,7 +355,7 @@ class BookingController extends Controller
             if ($request->new_check_out_time) {
                 $newCheckOut .= ' ' . $request->new_check_out_time;
             } else {
-                $newCheckOut .= ' ' . hotelSetting()->checkout_time;
+                $newCheckOut .= ' ' . (hotelSetting()?->checkout_time ?: '11:00:00');
             }
             
             // Calculate extension days
@@ -366,12 +382,14 @@ class BookingController extends Controller
         
         // Calculate and update tax charge for extension
         $taxCharge = gs('tax_charge') ?? 0;
+        // NOTE (2026-11-13): do NOT write $booking->total_amount here. It is a
+        // read-only computed accessor (Booking::totalAmount) summing
+        // booking_daily_price + tax_charge + ...; those fields already carry
+        // the extension amounts. Writing it made save() emit
+        // UPDATE ... SET total_amount -> 1054 (no such column).
         if ($taxCharge > 0) {
             $extensionTaxAmount = ($totalExtensionAmount * $taxCharge) / 100;
             $booking->tax_charge += $extensionTaxAmount;
-            $booking->total_amount += $totalExtensionAmount + $extensionTaxAmount;
-        } else {
-            $booking->total_amount += $totalExtensionAmount;
         }
         
         $booking->save();
@@ -526,6 +544,9 @@ class BookingController extends Controller
             
             // Update booking with late checkout charge
             $booking->late_checkout_type = $checkoutType;
+            // S5: persist the charge itself — ReportController sums
+            // this column, and it was always 0 before.
+            $booking->late_checkout_charge = $lateCharge;
             $booking->extra_charge += $lateCharge;
             $booking->save();
             
@@ -618,6 +639,9 @@ class BookingController extends Controller
     public function index() { return response()->json(['status' => 'success', 'data' => []]); }
     public function show($id) { return response()->json(['status' => 'success', 'data' => ['id' => $id]]); }
     public function manage($id) { return response()->json(['status' => 'success', 'message' => 'Booking managed']); }
-    public function cancel($id) { return response()->json(['status' => 'success', 'message' => 'Booking cancelled']); }
+    // Group 3 (FA-060): this used to answer success without cancelling
+    // anything. Delegate to the real owner cancel, which refunds through
+    // Razorpay before cancelling.
+    public function cancel($id) { return app(\App\Http\Controllers\Api\Owner\CancelBookingController::class)->cancelFullBooking($id); }
 
 }

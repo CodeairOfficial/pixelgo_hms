@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use App\Models\RoomType;
 use App\Models\Amenity;
 use App\Models\BedType;
@@ -84,6 +85,16 @@ class RoomTypeController extends Controller
         $roomType->description         = $request->description;
         $roomType->beds                = $bedArray;
         $roomType->is_featured      = $request->is_featured ? 1 : 0;
+        // S19: the form never set status, so a room type could not be
+        // created as a draft. Unchecked toggle = draft (DISABLE).
+        $roomType->status = $request->has('status') ? Status::ENABLE : Status::DISABLE;
+        // S19: room_size lives behind migration
+        // 2026_11_14_000001 (NOT run yet — the deploy package carries
+        // it). Guard the assignment so the save keeps working until
+        // the column exists on the database.
+        if (Schema::hasColumn('room_types', 'room_size')) {
+            $roomType->room_size = $request->room_size;
+        }
         $roomType->cancellation_fee    = $request->cancellation_fee ?? 0;
         $roomType->cancellation_policy = $request->cancellation_policy;
         $roomType->save();
@@ -110,6 +121,7 @@ class RoomTypeController extends Controller
             'is_monthly_enabled'   => 'nullable',
             'is_daily_enabled'     => 'nullable',
             'discount_percentage'  => 'nullable|numeric|gte:0',
+            'room_size'            => 'nullable|numeric|gte:0',
             'amenities'            => 'nullable|array',
             'amenities.*'          => 'integer|exists:amenities,id',
             'facilities'           => 'nullable|array',

@@ -23,7 +23,7 @@
                             <tr>
                                 <td data-label="@lang('Name')">{{ $item->name }}</td>
                                 <td data-label="@lang('Category')">{{ $item->category->name }}</td>
-                                <td data-label="@lang('Group')">{{ $item->group->name }}</td>
+                                <td data-label="@lang('Group')">{{ $item->group?->name ?? '—' }}</td>
                                 <td data-label="@lang('Price')">
                                     @php($variants = $itemVariants[$item->id] ?? collect())
                                     @if($variants->count())

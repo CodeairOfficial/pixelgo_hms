@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/i18n/app_strings.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 
 /// 3-step forgot password flow:
 ///   1. Enter username/email → POST /api/password/email returns `{email}`
@@ -111,7 +112,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Password reset — please log in with the new password.'),
-          backgroundColor: Colors.green,
+          backgroundColor: MistralColors.green,
         ),
       );
       context.go('/login');
@@ -127,31 +128,48 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(AppStrings.t(context, 'auth.forgot_password'))),
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 400),
-          padding: const EdgeInsets.all(24),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _stepIndicator(),
-                const SizedBox(height: 24),
-                if (_error != null)
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    color: Colors.red.shade50,
-                    child: Text(_error!, style: const TextStyle(color: Colors.red)),
+      backgroundColor: MistralColors.bg,
+      appBar: AppBar(
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(AppStrings.t(context, 'auth.forgot_password')),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 480),
+            padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: MistralColors.surface,
+            border: Border.all(color: MistralColors.line),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _stepIndicator(),
+              const SizedBox(height: 24),
+              if (_error != null)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDECEA),
+                    border: Border.all(color: MistralColors.red),
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                if (_error != null) const SizedBox(height: 12),
-                if (_step == 0) ..._buildRequestStep(),
-                if (_step == 1) ..._buildVerifyStep(),
-                if (_step == 2) ..._buildResetStep(),
-              ],
-            ),
+                  child: Text(_error!.replaceFirst('Exception: ', ''),
+                      style: MistralType.body.copyWith(color: MistralColors.redDark)),
+                ),
+              if (_error != null) const SizedBox(height: 16),
+              if (_step == 0) ..._buildRequestStep(),
+              if (_step == 1) ..._buildVerifyStep(),
+              if (_step == 2) ..._buildResetStep(),
+            ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -165,7 +183,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Container(
             margin: EdgeInsets.symmetric(horizontal: i == 1 ? 4 : 0),
             height: 4,
-            color: active ? Colors.blue : Colors.grey.shade300,
+            color: active ? MistralColors.orange : MistralColors.line,
           ),
         );
       }),
@@ -174,8 +192,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   List<Widget> _buildRequestStep() => [
         const Text('Enter your username or email to receive a code',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
+            style: MistralType.bodyStrong),
+        const SizedBox(height: 16),
         TextField(
           controller: _usernameCtrl,
           keyboardType: TextInputType.emailAddress,
@@ -195,8 +213,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   List<Widget> _buildVerifyStep() => [
         Text('${AppStrings.t(context, 'auth.code_sent_prefix')} ${_email ?? "your inbox"}.',
-            style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
+            style: MistralType.bodyStrong),
+        const SizedBox(height: 16),
         TextField(
           controller: _codeCtrl,
           keyboardType: TextInputType.number,
@@ -213,14 +231,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               : Text(AppStrings.t(context, 'auth.verify')),
         ),
         TextButton(
-          onPressed: _busy ? null : () => setState(() => _step = 0),
+          onPressed: _busy ? null : _requestCode,
           child: Text(AppStrings.t(context, 'auth.resend')),
         ),
       ];
 
   List<Widget> _buildResetStep() => [
-        const Text('Set your new password', style: TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 12),
+        const Text('Set your new password', style: MistralType.bodyStrong),
+        const SizedBox(height: 16),
         TextField(
           controller: _passwordCtrl,
           obscureText: true,

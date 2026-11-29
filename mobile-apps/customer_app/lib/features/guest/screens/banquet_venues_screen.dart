@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 import 'banquet_booking_screen.dart';
@@ -80,7 +81,7 @@ class _BanquetVenuesScreenState extends State<BanquetVenuesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Banquet Halls & Lawns'),
-        backgroundColor: Colors.purple.shade500,
+        backgroundColor: MistralColors.sky,
         foregroundColor: Colors.white,
       ),
       body: RefreshIndicator(
@@ -94,7 +95,7 @@ class _BanquetVenuesScreenState extends State<BanquetVenuesScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                          const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
                           const SizedBox(height: 12),
                           Text('Failed to load venues: $_error', textAlign: TextAlign.center),
                           const SizedBox(height: 12),
@@ -113,7 +114,7 @@ class _BanquetVenuesScreenState extends State<BanquetVenuesScreen> {
                         padding: const EdgeInsets.all(24),
                         children: const [
                           SizedBox(height: 80),
-                          Icon(Icons.celebration_outlined, size: 64, color: Colors.grey),
+                          Icon(Icons.celebration_outlined, size: 64, color: MistralColors.muted),
                           SizedBox(height: 12),
                           Center(child: Text('No banquet venues available right now.')),
                         ],
@@ -148,10 +149,10 @@ class _BanquetVenuesScreenState extends State<BanquetVenuesScreen> {
                                       width: 56,
                                       height: 56,
                                       decoration: BoxDecoration(
-                                        color: Colors.purple.shade50,
+                                        color: MistralColors.sky,
                                         borderRadius: BorderRadius.circular(12),
                                       ),
-                                      child: Icon(_typeIcon(type), color: Colors.purple.shade400, size: 28),
+                                      child: Icon(_typeIcon(type), color: MistralColors.blue, size: 28),
                                     ),
                                     const SizedBox(width: 16),
                                     Expanded(
@@ -164,7 +165,7 @@ class _BanquetVenuesScreenState extends State<BanquetVenuesScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(_typeLabel(type),
-                                              style: TextStyle(color: Colors.grey[700], fontSize: 12)),
+                                              style: TextStyle(color: MistralColors.ink2, fontSize: 12)),
                                           const SizedBox(height: 6),
                                           Wrap(
                                             spacing: 8,
@@ -195,7 +196,7 @@ class _BanquetVenuesScreenState extends State<BanquetVenuesScreen> {
                                         ],
                                       ),
                                     ),
-                                    const Icon(Icons.chevron_right, color: Colors.grey),
+                                    const Icon(Icons.chevron_right, color: MistralColors.muted),
                                   ],
                                 ),
                               ),

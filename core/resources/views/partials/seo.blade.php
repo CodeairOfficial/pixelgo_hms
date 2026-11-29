@@ -1,4 +1,19 @@
 @php
+    // If $seoContents is not explicitly provided by the controller, look up the registered Page by path slug
+    if (empty($seoContents)) {
+        $pathSlug = trim(request()->path(), '/');
+        if ($pathSlug === '') {
+            $pathSlug = '/';
+        }
+        $dbPage = \App\Models\Page::where('tempname', activeTemplate())->where('slug', $pathSlug)->first();
+        if ($dbPage && $dbPage->seo_content) {
+            $seoContents = $dbPage->seo_content;
+            if (@$seoContents->image) {
+                $seoImage = getImage(getFilePath('seo') . '/' . @$seoContents->image, getFileSize('seo'));
+            }
+        }
+    }
+
     // Initialize SEO service
     $seoService = new \App\Services\SeoService();
 

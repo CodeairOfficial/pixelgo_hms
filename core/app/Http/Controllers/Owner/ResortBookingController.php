@@ -338,6 +338,12 @@ class ResortBookingController extends Controller
 
     /**
      * Verify Razorpay payment signature.
+     *
+     * Group 2 (FA-048/PAY-18, FA-061/X1, FA-062/X2, X3): the old code
+     * verified the signature alone and set paid_amount to the full total.
+     * Now the order must be the one stored on this booking, the payment
+     * must be fetched from Razorpay and captured, and exactly the
+     * confirmed amount is credited. Paid/confirmed flip only on full payment.
      */
     public function verifyRazorpay(Request $request)
     {
@@ -349,49 +355,65 @@ class ResortBookingController extends Controller
         ]);
 
         $booking = ResortBooking::currentOwner()->findOrFail($request->resort_booking_id);
+        $detailRoute = redirect()->route('owner.resort.booking.detail', $booking->id);
 
-        $key    = config('razorpay.key', env('RAZORPAY_KEY'));
-        $secret = config('razorpay.secret', env('RAZORPAY_SECRET'));
-        $api    = new Api($key, $secret);
+        $due = (float) $booking->total_due;
+        if ($due <= 0) {
+            $notify[] = ['error', 'No payment due on this booking'];
+            return $detailRoute->withNotify($notify);
+        }
+
+        if ($booking->razorpay_order_id && $booking->razorpay_order_id !== $request->razorpay_order_id) {
+            $notify[] = ['error', 'Order id does not match this booking'];
+            return $detailRoute->withNotify($notify);
+        }
+
+        $verify = app(\App\Services\RazorpayVerifyService::class);
+
+        if ($verify->alreadyCredited($request->razorpay_payment_id)) {
+            $notify[] = ['error', 'This payment has already been processed'];
+            return $detailRoute->withNotify($notify);
+        }
 
         try {
-            $api->utility->verifyPaymentSignature([
-                'razorpay_order_id'   => $request->razorpay_order_id,
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'razorpay_signature'  => $request->razorpay_signature,
-            ]);
-        } catch (\Throwable $e) {
-            $notify[] = ['error', 'Payment verification failed'];
-            return redirect()->route('owner.resort.booking.detail', $booking->id)->withNotify($notify);
+            $confirmed = $verify->confirmPayment(
+                $request->razorpay_order_id,
+                $request->razorpay_payment_id,
+                $request->razorpay_signature,
+                (int) round($due * 100),
+                ['resort_' . $booking->id . '_', 'rb_' . $booking->id . '_'],
+            );
+        } catch (\App\Services\RazorpayVerifyException $e) {
+            $notify[] = ['error', $e->getMessage()];
+            return $detailRoute->withNotify($notify);
         }
 
         // Mark payment
         $booking->razorpay_order_id   = $request->razorpay_order_id;
         $booking->razorpay_payment_id = $request->razorpay_payment_id;
-        $booking->paid_amount         = $booking->total_amount;
-        $booking->payment_status      = 'paid';
+        $booking->paid_amount         = (float) $booking->paid_amount + $confirmed['amount'];
         $booking->payment_method      = 'razorpay';
 
-        if ($booking->status === ResortBooking::PENDING) {
-            $booking->status       = ResortBooking::CONFIRMED;
-            $booking->confirmed_by = authOwner()->id;
+        if ((float) $booking->paid_amount >= (float) $booking->total_amount) {
+            $booking->payment_status = 'paid';
+            if ($booking->status === ResortBooking::PENDING) {
+                $booking->status       = ResortBooking::CONFIRMED;
+                $booking->confirmed_by = authOwner()->id;
+            }
         }
 
         $booking->save();
 
-        // Update transfer record
-        $transferRecord = \App\Models\RazorpayTransfer::where('booking_id', $booking->id)
-            ->where('status', 'pending')
-            ->latest()
-            ->first();
-        if ($transferRecord) {
-            $transferRecord->status = 'processed';
-            $transferRecord->processed_at = now();
-            $transferRecord->save();
-        }
+        // Group 2 & Issue 2: sync transfer execution proof from Razorpay
+        app(\App\Services\RazorpayVerifyService::class)->syncPaymentTransfers(
+            $request->razorpay_payment_id,
+            $booking->id,
+            null,
+            $api
+        );
 
         $notify[] = ['success', 'Payment verified successfully'];
-        return redirect()->route('owner.resort.booking.detail', $booking->id)->withNotify($notify);
+        return $detailRoute->withNotify($notify);
     }
 
     /**
@@ -441,46 +463,57 @@ class ResortBookingController extends Controller
             'notes'    => ['resort_booking_id' => $booking->id],
         ];
 
-        // Razorpay Route: commission splitting
-        if ($vendor && $vendor->razorpay_account_id) {
-            $commissionType  = gs('platform_commission_type');
-            $commissionValue = gs('platform_commission_value');
-
-            $platformFee = $commissionType == 'percentage'
-                ? ($amount * $commissionValue) / 100
-                : $commissionValue;
-
-            $vendorAmount = $amount - $platformFee;
-
-            if ($vendorAmount > 0) {
-                $orderData['transfers'] = [
-                    [
-                        'account'  => $vendor->razorpay_account_id,
-                        'amount'   => round($vendorAmount * 100),
-                        'currency' => 'INR',
-                        'notes'    => ['resort_booking_id' => $booking->id],
-                        'on_hold'  => 0,
-                    ],
-                ];
-            }
+        // Razorpay Route split via the shared resolver (commission +
+        // franchise two-transfer): a blocked franchise outlet throws
+        // here, before any order is created.
+        $split = (new \App\Services\RazorpayVerifyService())->buildSplitTransfers(
+            $amount, $vendor, function_exists('getCurrentOutletId') ? getCurrentOutletId() : null,
+            $booking->id, ['resort_booking_id' => $booking->id]
+        );
+        if ($split['blocked'] !== null) {
+            \App\Services\RazorpayVerifyService::recordUnlinkedPayable($split, $booking->id);
+            throw new \RuntimeException($split['blocked']);
+        }
+        $platformFee = $split['platform_fee'];
+        $vendorAmount = $split['vendor_amount'];
+        if (!empty($split['transfers'])) {
+            $orderData['transfers'] = $split['transfers'];
         }
 
-        $rzpOrder = $api->order->create($orderData);
+        // RazorpayX Phase 2a: Route path first; on a Route rejection
+        // retry once as a plain order, rows still recorded below.
+        [$rzpOrder, $splitAttached, $fallbackTriggered] = \App\Services\RazorpayVerifyService::createOrderWithRouteFallback($api, $orderData);
 
-        // Record transfer
-        if (isset($orderData['transfers'])) {
-            \App\Models\RazorpayTransfer::create([
-                'payment_log_id'        => 0,
-                'booking_id'            => $booking->id,
-                'owner_id'              => $vendor->id,
-                'amount'                => $vendorAmount,
-                'platform_fee_retained' => $platformFee,
-                'status'                => 'pending',
-            ]);
+        // Group 2 (FA-061/X1): persist the order id on the booking so
+        // verify can require the presented order id to be this one.
+        $booking->razorpay_order_id = $rzpOrder->id;
+        $booking->save();
+
+        // Settlement snapshot: outlet, agreement and transfer accounts
+        // at creation (same shape as createOrderWithSplit).
+        \App\Services\RazorpayVerifyService::storeResortSettlementSnapshot($booking, $split, $splitAttached);
+
+        // Record transfer (plain orders too: rows are the payout source)
+        if (!empty($split['rows'])) {
+            foreach ($split['rows'] as $row) {
+                \App\Models\RazorpayTransfer::create([
+                    'payment_log_id' => 0,
+                    'booking_id' => $booking->id,
+                    'owner_id' => $row['owner_id'],
+                    'amount' => $row['amount'],
+                    'platform_fee_retained' => $row['platform_fee_retained'],
+                    'status' => 'pending',
+                    'outlet_id' => $split['outlet_id'],
+                    'franchise_agreement_id' => $split['agreement']?->id,
+                    'transfer_role' => $row['role'],
+                    'razorpay_account_id' => $row['account'],
+                ]);
+            }
         }
 
         return [
             'order_id'     => $rzpOrder->id,
+            'fallback_triggered' => $fallbackTriggered,
             'amount'       => $amount,
             'currency'     => 'INR',
             'razorpay_key' => $key,

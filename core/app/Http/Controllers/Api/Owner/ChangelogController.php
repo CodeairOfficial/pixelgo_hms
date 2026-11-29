@@ -11,6 +11,12 @@ use Carbon\Carbon;
 
 class ChangelogController extends Controller
 {
+    private function resolveOwnerId()
+    {
+        $user = auth('sanctum')->user() ?: Auth::guard('owner')->user() ?: auth()->user();
+        return $user ? $user->id : null;
+    }
+
     /**
      * Display changelogs for owner viewing
      */
@@ -21,16 +27,16 @@ class ChangelogController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        $ownerId = Auth::guard('owner')->id();
+        $ownerId = $this->resolveOwnerId();
         $stats = [
             'total' => Changelog::published()->count(),
-            'unread' => Changelog::published()
+            'unread' => $ownerId ? Changelog::published()
                 ->whereDoesntHave('views', function ($q) use ($ownerId) {
                     $q->where('user_id', $ownerId)
                       ->where('user_type', 'owner')
                       ->where('popup_viewed', true);
                 })
-                ->count(),
+                ->count() : 0,
             'critical' => Changelog::published()->critical()->count(),
             'this_month' => Changelog::published()
                 ->whereYear('release_date', now()->year)
@@ -63,7 +69,10 @@ class ChangelogController extends Controller
             ->first();
 
         // Mark as viewed by current owner
-        $changelog->markAsViewedBy(Auth::guard('owner')->id(), 'owner', true);
+        $ownerId = $this->resolveOwnerId();
+        if ($ownerId) {
+            $changelog->markAsViewedBy($ownerId, 'owner', true);
+        }
 
         
         return responseSuccess('success', ['Data fetched successfully'], ['changelog' => $changelog, 'previousChangelog' => $previousChangelog, 'nextChangelog' => $nextChangelog]);
@@ -74,7 +83,11 @@ class ChangelogController extends Controller
      */
     public function getUnviewed()
     {
-        $unviewedChangelogs = Changelog::getUnviewedForUser(Auth::guard('owner')->id(), 'owner');
+        $ownerId = $this->resolveOwnerId();
+        if (!$ownerId) {
+            return response()->json(['success' => true, 'changelogs' => []]);
+        }
+        $unviewedChangelogs = Changelog::getUnviewedForUser($ownerId, 'owner');
         
         return response()->json([
             'success' => true,
@@ -97,11 +110,14 @@ class ChangelogController extends Controller
      */
     public function markAsViewed(Request $request)
     {
+        $ownerId = $this->resolveOwnerId();
+
         if ($request->boolean('mark_all')) {
-            $ownerId = Auth::guard('owner')->id();
-            $items = Changelog::published()->get();
-            foreach ($items as $item) {
-                $item->markAsViewedBy($ownerId, 'owner', false);
+            if ($ownerId) {
+                $items = Changelog::published()->get();
+                foreach ($items as $item) {
+                    $item->markAsViewedBy($ownerId, 'owner', false);
+                }
             }
             return response()->json(['success' => true]);
         }
@@ -120,11 +136,13 @@ class ChangelogController extends Controller
             return response()->json(['success' => false, 'message' => 'Changelog not available']);
         }
 
-        $changelog->markAsViewedBy(
-            Auth::guard('owner')->id(),
-            'owner',
-            $request->boolean('full_view')
-        );
+        if ($ownerId) {
+            $changelog->markAsViewedBy(
+                $ownerId,
+                'owner',
+                $request->boolean('full_view')
+            );
+        }
 
         return response()->json(['success' => true]);
     }

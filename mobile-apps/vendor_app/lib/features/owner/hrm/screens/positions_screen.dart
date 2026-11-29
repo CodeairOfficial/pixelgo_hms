@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 
 class PositionsScreen extends StatefulWidget {
@@ -124,16 +125,16 @@ class _PositionsScreenState extends State<PositionsScreen> {
                     final p = _items[index];
                     return ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: (p['status'] == 1 ? Colors.green : Colors.red).withAlpha(30),
-                        child: Icon(Icons.work, color: p['status'] == 1 ? Colors.green : Colors.red),
+                        backgroundColor: (p['status'] == 1 ? MistralColors.green : MistralColors.red).withAlpha(30),
+                        child: Icon(Icons.work, color: p['status'] == 1 ? MistralColors.green : MistralColors.red),
                       ),
                       title: Text(p['position_name'] ?? 'Position'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.edit, color: Colors.blue), onPressed: () => _showForm(item: p)),
+                          IconButton(icon: const Icon(Icons.edit, color: MistralColors.blue), onPressed: () => _showForm(item: p)),
                           IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
+                            icon: const Icon(Icons.delete, color: MistralColors.red),
                             onPressed: () {
                               showDialog(
                                 context: context,
@@ -142,7 +143,7 @@ class _PositionsScreenState extends State<PositionsScreen> {
                                   content: const Text('Delete this position?'),
                                   actions: [
                                     TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-                                    TextButton(onPressed: () { Navigator.pop(context); _delete(p['id']); }, child: const Text('Delete', style: TextStyle(color: Colors.red))),
+                                    TextButton(onPressed: () { Navigator.pop(context); _delete(p['id']); }, child: const Text('Delete', style: TextStyle(color: MistralColors.red))),
                                   ],
                                 ),
                               );

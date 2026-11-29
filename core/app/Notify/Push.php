@@ -82,13 +82,22 @@ class Push extends NotifyProcess implements Notifiable
         $message = $this->getMessage();
         if ($message) {
             try {
-                $credentialsFilePath = getFilePath('pushConfig') . '/push_config.json';
+                // §34: getFilePath() returns a path relative to public/
+                // ('assets/admin'); resolve it against public_path() so
+                // the file is found whatever the PHP working directory is
+                // (under `php artisan serve` the CWD is the Laravel root,
+                // where 'assets/admin/push_config.json' does not exist).
+                $credentialsFilePath = public_path(getFilePath('pushConfig') . '/push_config.json');
                 $client = new \Google_Client();
                 $client->setAuthConfig($credentialsFilePath);
                 $client->addScope('https://www.googleapis.com/auth/firebase.messaging');
                 $client->fetchAccessTokenWithAssertion();
                 $token = $client->getAccessToken();
                 $access_token = $token['access_token'];
+                // Group 6 (FA-063): the project id comes from the uploaded
+                // service-account file itself.
+                $serviceAccount = json_decode(file_get_contents($credentialsFilePath), true);
+                $projectId = $serviceAccount['project_id'] ?? (gs('firebase_config')->projectId ?? null);
                 $headers = [
                     "Authorization: Bearer $access_token",
                     'Content-Type: application/json'
@@ -110,7 +119,7 @@ class Push extends NotifyProcess implements Notifiable
                     $payloadData['message'] = $data;
                     $payload = json_encode($payloadData);
                     $ch = curl_init();
-                    curl_setopt($ch, CURLOPT_URL, 'https://fcm.googleapis.com/v1/projects/' . gs('firebase_config')->projectId . '/messages:send');
+                    curl_setopt($ch, CURLOPT_URL, 'https://fcm.googleapis.com/v1/projects/' . $projectId . '/messages:send');
                     curl_setopt($ch, CURLOPT_POST, true);
                     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
                     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -136,9 +145,12 @@ class Push extends NotifyProcess implements Notifiable
      */
     public function prevConfiguration()
     {
+        $this->deviceId = [];
         if ($this->user) {
-            $this->deviceId = $this->user->deviceTokens()->pluck('token')->toArray();
-            $this->receiverName = $this->user->fullname;
+            if (is_object($this->user) && method_exists($this->user, 'deviceTokens')) {
+                $this->deviceId = $this->user->deviceTokens()->pluck('token')->toArray();
+            }
+            $this->receiverName = $this->user->fullname ?? ($this->user->name ?? '');
         }
         $this->toAddress = $this->deviceId;
     }

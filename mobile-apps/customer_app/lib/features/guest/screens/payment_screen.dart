@@ -23,9 +23,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _isProcessing = false;
   List<dynamic> _methods = [];
   List<dynamic> _vendorGateways = [];
+  String _upiId = '';
+  String _upiName = '';
+  String _upiUri = '';
+  String _upiQrUrl = '';
+  String _upiMessage = '';
+  final TextEditingController _utrController = TextEditingController();
   String? _selectedMethod;
   bool _isVendorMethod = false;
   File? _paymentProof;
+
+  // S4-33: the amount to pay. The route usually carries totalAmount, but
+  // a deep-linked /guest/payment/:id has none — derive it from the
+  // booking the methods endpoint returns (due_amount, else total_amount)
+  // instead of submitting with a null/zero amount.
+  double? _resolvedAmount;
+
+  double? get _amount {
+    if (_resolvedAmount != null) return _resolvedAmount;
+    final raw = widget.bookingData['totalAmount'];
+    final parsed = raw is num ? raw.toDouble() : double.tryParse(raw?.toString() ?? '');
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
 
   @override
   void initState() {
@@ -33,13 +52,40 @@ class _PaymentScreenState extends State<PaymentScreen> {
     _fetchMethods();
   }
 
+  @override
+  void dispose() {
+    _utrController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchMethods() async {
     try {
       final res = await _api.get('/payment/methods/${widget.bookingId}');
       if (res != null) {
+        final booking = res['booking'] is Map ? Map<String, dynamic>.from(res['booking']) : <String, dynamic>{};
+        final due = (booking['due_amount'] as num?)?.toDouble();
+        final total = (booking['total_amount'] as num?)?.toDouble();
         setState(() {
           _methods = res['methods'] ?? [];
           _vendorGateways = res['vendor_gateways'] ?? [];
+          // Prefer the caller's amount; fall back to the server booking.
+          final caller = widget.bookingData['totalAmount'];
+          final callerAmount = caller is num
+              ? caller.toDouble()
+              : double.tryParse(caller?.toString() ?? '');
+          _resolvedAmount = (callerAmount != null && callerAmount > 0)
+              ? callerAmount
+              : ((due != null && due > 0) ? due : total);
+          // Phase 1 defect (f): the server returns the outlet UPI id
+          // as its own top-level field. Never read credentials (the
+          // server never sends them); never launch with an empty payee.
+          _upiId = (res['upi_id'] ?? '').toString();
+          _upiName = (res['upi_name'] ?? '').toString();
+          // Phase 3: server-built UPI intent (carries the booking
+          // reference tr=BOOK{id}) and dynamic QR for this booking.
+          _upiUri = (res['upi_uri'] ?? '').toString();
+          _upiQrUrl = (res['upi_qr_url'] ?? '').toString();
+          _upiMessage = (res['upi_message'] ?? '').toString();
           _loading = false;
         });
       }
@@ -60,7 +106,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Future<void> _launchUPI(String upiId, String merchantName, String amount) async {
-    final uri = Uri.parse('upi://pay?pa=$upiId&pn=$merchantName&am=$amount&cu=INR');
+    if (upiId.trim().isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_upiMessage.isNotEmpty ? _upiMessage : 'UPI ID is not available for this booking. Please pay by Razorpay or ask the hotel.')),
+        );
+      }
+      return;
+    }
+    // Phase 3: prefer the server-built intent, which carries the
+    // booking reference; fall back to a local intent without one.
+    final uri = _upiUri.isNotEmpty
+        ? Uri.parse(_upiUri)
+        : Uri.parse('upi://pay?pa=$upiId&pn=$merchantName&am=$amount&cu=INR');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else {
@@ -78,6 +136,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
       );
       return;
     }
+    final amount = _amount;
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No amount is due for this booking, or it could not be loaded. Please check My Bookings.')),
+      );
+      return;
+    }
 
     if (_isRazorpaySelected) {
       await _payWithRazorpayNative();
@@ -88,12 +153,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
     try {
       Map<String, String> body = {
-        'amount': widget.bookingData['totalAmount'].toString(),
+        'amount': _amount!.toStringAsFixed(2),
         'method_code': _selectedMethod!,
         'currency': 'INR', // Example
         'booking_id': widget.bookingId,
         'is_vendor_gateway': _isVendorMethod ? '1' : '0',
       };
+      // Phase 3: UTR from the guest, checked server side (format +
+      // duplicate). Empty stays allowed: the screenshot is evidence
+      // too, and vendor approval still decides.
+      final utr = _utrController.text.trim();
+      if (_isVendorMethod && utr.isNotEmpty) {
+        body['transaction_id'] = utr;
+      }
 
       final response = _paymentProof != null
           ? await _api.multipartPost('/payment/insert', 'payment_proof', _paymentProof!, additionalFields: body)
@@ -119,7 +191,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           actions: [
             TextButton(
               onPressed: () {
-                context.go('/');
+                context.go('/discover');
               },
               child: Text(AppStrings.t(context, 'common.back_home')),
             )
@@ -135,11 +207,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   /// Razorpay native sheet path: create an order via the split-aware backend
   /// endpoint, open the checkout, then POST the signature back to verify.
   Future<void> _payWithRazorpayNative() async {
-    final amountStr = widget.bookingData['totalAmount'].toString();
-    final amount = double.tryParse(amountStr) ?? 0;
-    if (amount <= 0) {
+    final amount = _amount;
+    if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invalid amount.')),
+        const SnackBar(content: Text('No amount is due for this booking, or it could not be loaded. Please check My Bookings.')),
       );
       return;
     }
@@ -186,6 +257,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
             '')
         .toString();
 
+    // Phase 5: when the booking charges through the vendor's OWN
+    // gateway, the vendor is the merchant of record — show the vendor
+    // business name on the checkout sheet, not the guest name.
+    final merchantName = rp['merchant_name']?.toString() ?? '';
     final result = await RazorpayService.launchOnce(
       key: rp['key']?.toString() ?? '',
       orderId: rp['order_id']?.toString() ?? '',
@@ -194,7 +269,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
           : int.tryParse(rp['amount_paise']?.toString() ?? '') ??
               ((amount * 100).toInt()),
       currency: rp['currency']?.toString() ?? 'INR',
-      name: guestName.isNotEmpty ? guestName : 'Hotel Booking',
+      name: merchantName.isNotEmpty
+          ? merchantName
+          : (guestName.isNotEmpty ? guestName : 'Hotel Booking'),
       description: rp['description']?.toString() ?? 'Booking payment',
       contact: guestPhone,
       email: guestEmail,
@@ -223,7 +300,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               content: Text(AppStrings.t(context, 'pay.success_body')),
               actions: [
                 TextButton(
-                  onPressed: () => context.go('/'),
+                  onPressed: () => context.go('/discover'),
                   child: Text(AppStrings.t(context, 'common.back_home')),
                 ),
               ],
@@ -272,7 +349,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${AppStrings.t(context, 'pay.amount_due')}: ${widget.bookingData['totalAmount']}',
+            Text(
+                _amount != null
+                    ? '${AppStrings.t(context, 'pay.amount_due')}: ₹${_amount!.toStringAsFixed(0)}'
+                    : '${AppStrings.t(context, 'pay.amount_due')}: —',
                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 24),
             Text(AppStrings.t(context, 'pay.vendor_gateways'),
@@ -298,7 +378,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ),
                   trailing: gwName == 'upi' && _selectedMethod == gwName
                       ? TextButton(
-                          onPressed: () => _launchUPI(gw['credentials']['upi_id'] ?? '', gw['credentials']['merchant_name'] ?? '', widget.bookingData['totalAmount'].toString()),
+                          onPressed: _amount == null ? null : () => _launchUPI(_upiId, _upiName, _amount!.toStringAsFixed(2)),
                           child: const Text('Pay via App'),
                         )
                       : null,
@@ -353,7 +433,30 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           ],
                         ),
                 ),
-              )
+              ),
+              // Phase 3: dynamic QR for this booking, and the UTR
+              // field. The QR carries the booking reference.
+              if (_selectedMethod == 'upi' && _upiQrUrl.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Center(child: Image.network(_upiQrUrl, width: 200, height: 200)),
+              ],
+              if (_selectedMethod == 'upi' && _upiQrUrl.isEmpty && _upiMessage.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(_upiMessage),
+              ],
+              const SizedBox(height: 16),
+              TextField(
+                controller: _utrController,
+                keyboardType: _selectedMethod == 'upi' ? TextInputType.number : TextInputType.text,
+                maxLength: _selectedMethod == 'upi' ? 12 : 22,
+                decoration: InputDecoration(
+                  labelText: 'UTR / transaction reference',
+                  hintText: _selectedMethod == 'upi'
+                      ? '12 digit UTR from your UPI app'
+                      : 'Bank transaction reference',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
             ],
 
             const SizedBox(height: 32),
@@ -361,7 +464,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: _isProcessing ? null : _submitPayment,
+                onPressed: (_isProcessing || _amount == null || _amount! <= 0) ? null : _submitPayment,
                 child: _isProcessing
                     ? const CircularProgressIndicator(color: Colors.white)
                     : Text(AppStrings.t(context, 'pay.submit')),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
+import '../../widgets/admin_primitives.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
@@ -95,23 +97,6 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
     }
   }
 
-  InputDecoration _dark(String label) {
-    return InputDecoration(
-      isDense: true,
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70, fontSize: 13),
-      filled: true,
-      fillColor: Colors.white.withOpacity(0.06),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
-      ),
-    );
-  }
 
   Future<void> _generate() async {
     if (_predefined.isEmpty) {
@@ -125,8 +110,8 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setModal) => AlertDialog(
-          backgroundColor: const Color(0xFF1A1F3B),
-          title: const Text('Generate Categories', style: TextStyle(color: Colors.white)),
+          backgroundColor: MistralColors.surface,
+          title: const Text('Generate Categories', style: TextStyle(color: MistralColors.ink)),
           content: SizedBox(
             width: 420,
             height: 400,
@@ -135,9 +120,9 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
                   .map((name) => CheckboxListTile(
                         dense: true,
                         value: selected.contains(name),
-                        activeColor: const Color(0xFF6366F1),
+                        activeColor: MistralColors.steel950,
                         checkColor: Colors.white,
-                        title: Text(name.toString(), style: const TextStyle(color: Colors.white)),
+                        title: Text(name.toString(), style: const TextStyle(color: MistralColors.ink)),
                         onChanged: (v) => setModal(() {
                           if (v == true) {
                             selected.add(name.toString());
@@ -152,7 +137,7 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: MistralColors.steel950, foregroundColor: Colors.white),
               onPressed: selected.isEmpty ? null : () => Navigator.pop(c, true),
               child: const Text('Generate'),
             ),
@@ -175,19 +160,19 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F3B),
+        backgroundColor: MistralColors.surface,
         title: Text(category == null ? 'Add Category' : 'Edit Category',
-            style: const TextStyle(color: Colors.white)),
+            style: const TextStyle(color: MistralColors.ink)),
         content: TextField(
           controller: nameController,
-          style: const TextStyle(color: Colors.white),
-          decoration: _dark('Category Name'),
+          style: const TextStyle(color: MistralColors.ink),
+          decoration: adminInput('Category Name'),
           autofocus: true,
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: MistralColors.steel950, foregroundColor: Colors.white),
             onPressed: () async {
               if (nameController.text.trim().isEmpty) return;
               try {
@@ -215,9 +200,8 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF6366F1),
+        backgroundColor: MistralColors.steel950,
         onPressed: () => _showCategoryForm(),
         child: const Icon(Icons.add, color: Colors.white),
       ),
@@ -236,15 +220,15 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
                           const Expanded(
                             child: Text(
                               'Manage Categories',
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: MistralColors.ink),
                             ),
                           ),
                           OutlinedButton.icon(
                             onPressed: _generate,
-                            icon: const Icon(Icons.auto_fix_high, color: Colors.lightBlueAccent),
-                            label: const Text('Generate', style: TextStyle(color: Colors.lightBlueAccent)),
+                            icon: const Icon(Icons.auto_fix_high, color: MistralColors.orange),
+                            label: const Text('Generate', style: TextStyle(color: MistralColors.orange)),
                             style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: Colors.lightBlueAccent.withOpacity(0.5)),
+                              side: BorderSide(color: MistralColors.orange.withOpacity(0.5)),
                             ),
                           ),
                         ],
@@ -258,7 +242,7 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
                                 child: ListView.separated(
                                   itemCount: _categories.length + (_hasMore ? 1 : 0),
                                   separatorBuilder: (context, index) =>
-                                      Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                      Divider(height: 1),
                                   itemBuilder: (context, index) {
                                     if (index >= _categories.length) {
                                       return Padding(
@@ -269,7 +253,7 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
                                               : OutlinedButton(
                                                   onPressed: _loadMore,
                                                   child: const Text('Load more',
-                                                      style: TextStyle(color: Colors.lightBlueAccent)),
+                                                      style: TextStyle(color: MistralColors.orange)),
                                                 ),
                                         ),
                                       );
@@ -292,15 +276,15 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.category_outlined, color: Colors.white24, size: 64),
+            const Icon(Icons.category_outlined, color: MistralColors.line, size: 64),
             const SizedBox(height: 12),
             const Text('No categories yet',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             const Text(
-              'Categories group your menu items.₹nAdd one with + or seed common ones with Generate.',
+              'Categories group your menu items.\nAdd one with + or seed common ones with Generate.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white70, fontSize: 13),
+              style: TextStyle(color: MistralColors.muted, fontSize: 13),
             ),
           ],
         ),
@@ -312,20 +296,20 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
     final active = (category['is_active'] ?? 1) == 1;
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: (active ? Colors.green : Colors.red).withOpacity(0.25),
-        child: Icon(Icons.category, color: active ? Colors.lightGreenAccent : Colors.redAccent),
+        backgroundColor: (active ? MistralColors.green : MistralColors.red).withOpacity(0.25),
+        child: Icon(Icons.category, color: active ? MistralColors.green : MistralColors.red),
       ),
       title: Text(category['name']?.toString() ?? 'Unnamed Category',
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.w600)),
       subtitle: Text(active ? 'Active' : 'Inactive',
-          style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
       trailing: PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert, color: Colors.white70),
-        color: const Color(0xFF1A1F3B),
+        icon: const Icon(Icons.more_vert, color: MistralColors.muted),
+        color: MistralColors.surface,
         itemBuilder: (c) => const [
-          PopupMenuItem(value: 'edit', child: Text('Edit', style: TextStyle(color: Colors.white))),
-          PopupMenuItem(value: 'toggle', child: Text('Toggle status', style: TextStyle(color: Colors.white))),
-          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.redAccent))),
+          PopupMenuItem(value: 'edit', child: Text('Edit', style: TextStyle(color: MistralColors.ink))),
+          PopupMenuItem(value: 'toggle', child: Text('Toggle status', style: TextStyle(color: MistralColors.ink))),
+          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: MistralColors.red))),
         ],
         onSelected: (v) async {
           if (v == 'edit') {
@@ -336,13 +320,13 @@ class _RestaurantCategoriesScreenState extends State<RestaurantCategoriesScreen>
             final ok = await showDialog<bool>(
               context: context,
               builder: (c) => AlertDialog(
-                backgroundColor: const Color(0xFF1A1F3B),
-                title: const Text('Delete Category', style: TextStyle(color: Colors.white)),
-                content: const Text('Are you sure?', style: TextStyle(color: Colors.white70)),
+                backgroundColor: MistralColors.surface,
+                title: const Text('Delete Category', style: TextStyle(color: MistralColors.ink)),
+                content: const Text('Are you sure?', style: TextStyle(color: MistralColors.muted)),
                 actions: [
                   TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
                   ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+                    style: ElevatedButton.styleFrom(backgroundColor: MistralColors.red, foregroundColor: Colors.white),
                     onPressed: () => Navigator.pop(c, true),
                     child: const Text('Delete'),
                   ),
@@ -370,12 +354,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load categories',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

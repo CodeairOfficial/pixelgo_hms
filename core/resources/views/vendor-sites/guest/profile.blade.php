@@ -18,38 +18,40 @@
                         <div class="row mb-4">
                             <div class="col-md-3 text-center">
                                 <div class="mb-3">
-                                    @if($guest->profile_image)
-                                        <img src="{{ Storage::url($guest->profile_image) }}" alt="Profile" class="img-thumbnail rounded-circle" style="width: 150px; height: 150px; object-fit: cover;">
+                                    {{-- Group 10 (FA-407): Guest has `image`
+                                    (not profile_image) and no firstname /
+                                    lastname / bio. The old form posted
+                                    fields the model does not have and the
+                                    submit 500d on a unique:guest_accounts
+                                    rule (no such table). --}}
+                                    @if($guest->image)
+                                        <img src="{{ getImage(getFilePath('userProfile') . '/' . $guest->image, getFileSize('userProfile')) }}" alt="Profile" class="img-thumbnail rounded-circle" style="width: 150px; height: 150px; object-fit: cover;">
                                     @else
                                         <img src="https://via.placeholder.com/150" alt="Profile" class="img-thumbnail rounded-circle">
                                     @endif
                                 </div>
-                                <input type="file" name="profile_image" class="form-control form-control-sm">
+                                <input type="file" name="image" class="form-control form-control-sm">
                             </div>
                             <div class="col-md-9">
                                 <div class="row mb-3">
                                     <div class="col-md-6">
-                                        <label class="form-label">First Name</label>
-                                        <input type="text" name="firstname" class="form-control" value="{{ old('firstname', $guest->firstname) }}" required>
+                                        <label class="form-label">Full Name</label>
+                                        <input type="text" name="name" class="form-control" value="{{ old('name', $guest->name) }}" required>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Last Name</label>
-                                        <input type="text" name="lastname" class="form-control" value="{{ old('lastname', $guest->lastname) }}">
+                                        <label class="form-label">Email</label>
+                                        <input type="email" class="form-control" value="{{ $guest->email }}" readonly>
                                     </div>
                                 </div>
                                 <div class="row mb-3">
                                     <div class="col-md-6">
-                                        <label class="form-label">Email</label>
-                                        <input type="email" name="email" class="form-control" value="{{ old('email', $guest->email) }}" required>
+                                        <label class="form-label">Mobile</label>
+                                        <input type="text" name="mobile" class="form-control" value="{{ old('mobile', $guest->mobile) }}" required>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Phone</label>
-                                        <input type="text" name="phone" class="form-control" value="{{ old('phone', $guest->phone) }}">
+                                        <label class="form-label">Address</label>
+                                        <input type="text" name="address" class="form-control" value="{{ old('address', $guest->address) }}">
                                     </div>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Bio</label>
-                                    <textarea name="bio" class="form-control" rows="3">{{ old('bio', $guest->bio) }}</textarea>
                                 </div>
                                 <button type="submit" class="btn btn-primary">Update Profile</button>
                             </div>

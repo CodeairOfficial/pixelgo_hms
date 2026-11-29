@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 class RestaurantKitchenScreen extends StatefulWidget {
   const RestaurantKitchenScreen({super.key});
@@ -104,11 +105,11 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
         context: context,
         builder: (c) => AlertDialog(
           backgroundColor: kSheetBg,
-          title: const Text('KOT', style: TextStyle(color: Colors.white)),
+          title: const Text('KOT', style: TextStyle(color: MistralColors.ink)),
           content: SizedBox(
             width: 480,
             child: SingleChildScrollView(
-              child: Text(kotText, style: const TextStyle(color: Colors.white, fontFamily: 'monospace')),
+              child: Text(kotText, style: const TextStyle(color: MistralColors.ink, fontFamily: 'monospace')),
             ),
           ),
           actions: [
@@ -124,17 +125,16 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load kitchen tickets', message: _loadError!, onRetry: _refresh)
+              ? AdminErrorView(title: 'Could not load kitchen tickets', message: _loadError!, onRetry: _refresh)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DarkSectionTitle(title: 'Kitchen Tickets'),
+                      const AdminSectionTitle(title: 'Kitchen Tickets'),
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Row(
@@ -143,12 +143,12 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                               child: DropdownButtonFormField<int?>(
                                 initialValue: _categoryId,
                                 dropdownColor: kSheetBg,
-                                style: const TextStyle(color: Colors.white),
-                                decoration: darkInput('Category'),
+                                style: const TextStyle(color: MistralColors.ink),
+                                decoration: adminInput('Category'),
                                 items: [
                                   const DropdownMenuItem<int?>(
                                     value: null,
-                                    child: Text('All', style: TextStyle(color: Colors.white)),
+                                    child: Text('All', style: TextStyle(color: MistralColors.ink)),
                                   ),
                                   ..._categories
                                       .where((c) => c['id'] is int)
@@ -156,7 +156,7 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                                         (c) => DropdownMenuItem<int?>(
                                           value: c['id'] as int,
                                           child: Text(c['name']?.toString() ?? '',
-                                              style: const TextStyle(color: Colors.white)),
+                                              style: const TextStyle(color: MistralColors.ink)),
                                         ),
                                       ),
                                 ],
@@ -176,12 +176,12 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                               child: DropdownButtonFormField<int?>(
                                 initialValue: _groupId,
                                 dropdownColor: kSheetBg,
-                                style: const TextStyle(color: Colors.white),
-                                decoration: darkInput('Group'),
+                                style: const TextStyle(color: MistralColors.ink),
+                                decoration: adminInput('Group'),
                                 items: [
                                   const DropdownMenuItem<int?>(
                                     value: null,
-                                    child: Text('All', style: TextStyle(color: Colors.white)),
+                                    child: Text('All', style: TextStyle(color: MistralColors.ink)),
                                   ),
                                   ..._groups
                                       .where((g) => g['id'] is int)
@@ -189,7 +189,7 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                                         (g) => DropdownMenuItem<int?>(
                                           value: g['id'] as int,
                                           child: Text(g['name']?.toString() ?? '',
-                                              style: const TextStyle(color: Colors.white)),
+                                              style: const TextStyle(color: MistralColors.ink)),
                                         ),
                                       ),
                                 ],
@@ -209,7 +209,7 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                       ),
                       Expanded(
                         child: _tickets.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.soup_kitchen_outlined,
                                 title: 'No kitchen tickets',
                                 message: 'New POS orders will appear here for the kitchen team to action.',
@@ -218,7 +218,7 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                                 onRefresh: _refresh,
                                 child: ListView.separated(
                                   itemCount: _tickets.length + (_hasMore ? 1 : 0),
-                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                  separatorBuilder: (_, __) => Divider(height: 1),
                                   itemBuilder: (ctx, i) {
                                     if (i >= _tickets.length) {
                                       return Padding(
@@ -229,7 +229,7 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                                               : OutlinedButton(
                                                   onPressed: _loadMore,
                                                   child: const Text('Load more',
-                                                      style: TextStyle(color: Colors.lightBlueAccent)),
+                                                      style: TextStyle(color: MistralColors.orange)),
                                                 ),
                                         ),
                                       );
@@ -244,12 +244,12 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                                     final itemsCount = (t['items'] is List ? (t['items'] as List).length : null) ??
                                         t['items_count'] ??
                                         0;
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: Colors.white.withOpacity(0.1),
+                                        backgroundColor: MistralColors.bgSoft,
                                         child: Text(
                                           '${t['id'] ?? ''}',
-                                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                          style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold),
                                         ),
                                       ),
                                       title: 'Table: $tableName',
@@ -258,12 +258,12 @@ class _RestaurantKitchenScreenState extends State<RestaurantKitchenScreen> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           IconButton(
-                                            icon: const Icon(Icons.print, color: Colors.lightBlueAccent),
+                                            icon: const Icon(Icons.print, color: MistralColors.orange),
                                             tooltip: 'KOT',
                                             onPressed: () => _showKot(t['id']),
                                           ),
                                           IconButton(
-                                            icon: const Icon(Icons.check_circle, color: Colors.lightGreenAccent),
+                                            icon: const Icon(Icons.check_circle, color: MistralColors.green),
                                             tooltip: 'Mark complete',
                                             onPressed: () => _complete(t['id']),
                                           ),

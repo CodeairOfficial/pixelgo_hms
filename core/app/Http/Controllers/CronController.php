@@ -15,6 +15,22 @@ class CronController extends Controller
 {
     public function cron()
     {
+        // Group 10 (W19): this endpoint runs billing reminders,
+        // auto-payments and digests — it was a public GET with no
+        // token, so anyone on the internet could trigger it at will
+        // (and spam guests with duplicate reminders). It now requires
+        // ?token= matching CRON_SECRET; when no secret is set yet, only
+        // localhost may call it. Production must set CRON_SECRET and
+        // add ?token= to its server cron — see the patch README.
+        $secret = env('CRON_SECRET');
+        if ($secret) {
+            if (!hash_equals($secret, (string) request()->query('token'))) {
+                abort(403, 'Invalid cron token.');
+            }
+        } elseif (!in_array(request()->ip(), ['127.0.0.1', '::1'], true)) {
+            abort(403, 'Cron is restricted to localhost until CRON_SECRET is set.');
+        }
+
         $general            = gs();
         $general->last_cron = now();
         $general->save();

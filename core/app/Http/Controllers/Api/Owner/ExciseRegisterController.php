@@ -8,6 +8,7 @@ use App\Models\ExciseStockRegister;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Sprint 6.2 — excise stock register API.
@@ -23,8 +24,16 @@ use Illuminate\Support\Facades\DB;
  *        physical_closing_ml, wastage_ml, notes}
  *        — vendor enters physical count + wastage; variance is computed
  *   POST /pricing/excise-register/{id}/submit
- *        — marks submitted_to_excise=true (export-side integration is a
- *          state-specific follow-up)
+ *        — marks the row ready for excise filing. Group 1 (BAR-EXC-04):
+ *          there is NO state excise portal integration, so this does NOT
+ *          file anything and must never be shown as a verified filing. The
+ *          row is flagged ready-to-file and the vendor exports the register
+ *          file (below) and files it with the excise department themselves.
+ *   POST /pricing/excise-register/export-url {from, to}
+ *        — mints a short-lived signed URL for the CSV export (the app opens
+ *          it with launchUrl, same pattern as the KYC file download).
+ *   GET  /excise-register-file/{owner}?from&to (web, signed middleware)
+ *        — streams the statutory register CSV for the date range.
  *
  * Hard rule: only the vendor's own bar_items + rows are visible.
  */
@@ -145,6 +154,15 @@ class ExciseRegisterController extends Controller
         return responseSuccess('success', ['Physical count saved.'], ['row' => $row]);
     }
 
+    /**
+     * Mark a register row ready for excise filing.
+     *
+     * Group 1 (BAR-EXC-04): there is no state excise portal integration,
+     * so this files nothing. The row is flagged ready-to-file; the vendor
+     * exports the register CSV (exportUrl/exportFile) and files it with the
+     * excise department themselves. The submitted_to_excise column name is
+     * kept (no migration in Group 1) but it now means "ready for filing".
+     */
     public function submit($id)
     {
         $ownerId = (int) (getOwnerParentId() ?? auth()->user()->id);
@@ -156,6 +174,84 @@ class ExciseRegisterController extends Controller
         $row->submitted_at        = now();
         $row->save();
 
-        return responseSuccess('success', ['Marked submitted to excise.'], ['row' => $row]);
+        return responseSuccess('success', ['Marked ready for excise filing. Export the register file and file it with the state excise department.'], ['row' => $row]);
+    }
+
+    /**
+     * Mint a short-lived signed URL for the register CSV export.
+     * Same pattern as KycController::signedUrl: the app cannot pass its
+     * Bearer token through launchUrl, so the signed URL (10 minutes)
+     * is the download credential.
+     */
+    public function exportUrl(Request $request)
+    {
+        $request->validate([
+            'from' => 'nullable|date',
+            'to' => 'nullable|date',
+        ]);
+        $ownerId = (int) (getOwnerParentId() ?? auth()->user()->id);
+        $from = $request->filled('from') ? Carbon::parse($request->from)->toDateString() : Carbon::now()->subDays(7)->toDateString();
+        $to = $request->filled('to') ? Carbon::parse($request->to)->toDateString() : Carbon::now()->toDateString();
+
+        $url = URL::temporarySignedRoute(
+            'excise.register.file',
+            now()->addMinutes(10),
+            ['owner' => $ownerId, 'from' => $from, 'to' => $to]
+        );
+
+        return responseSuccess('signed_url', ['Export link issued'], ['url' => $url]);
+    }
+
+    /**
+     * Stream the statutory excise register CSV for one owner + date range.
+     * Reached only through the signed web route (middleware 'signed').
+     */
+    public function exportFile(Request $request, $ownerId)
+    {
+        $from = $request->filled('from') ? Carbon::parse($request->from)->startOfDay() : Carbon::now()->subDays(7)->startOfDay();
+        $to = $request->filled('to') ? Carbon::parse($request->to)->endOfDay() : Carbon::now()->endOfDay();
+
+        $rows = ExciseStockRegister::where('owner_id', (int) $ownerId)
+            ->whereBetween('register_date', [$from->toDateString(), $to->toDateString()])
+            ->with('barItem:id,name,category,volume_ml')
+            ->orderBy('register_date')
+            ->orderBy('bar_item_id')
+            ->get();
+
+        $filename = 'excise-register-' . $from->toDateString() . '_to_' . $to->toDateString() . '.csv';
+        $headers = [
+            'register_date', 'bar_item', 'category', 'volume_ml',
+            'opening_qty', 'opening_ml', 'consumed_qty', 'consumed_ml',
+            'closing_qty', 'closing_ml', 'physical_closing_qty',
+            'physical_closing_ml', 'wastage_ml', 'variance_ml',
+            'ready_for_filing', 'marked_ready_at', 'notes',
+        ];
+
+        return response()->streamDownload(function () use ($rows, $headers) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, $headers);
+            foreach ($rows as $row) {
+                fputcsv($out, [
+                    $row->register_date,
+                    $row->barItem?->name,
+                    $row->barItem?->category,
+                    $row->barItem?->volume_ml,
+                    $row->opening_qty,
+                    $row->opening_ml,
+                    $row->consumed_qty,
+                    $row->consumed_ml,
+                    $row->closing_qty,
+                    $row->closing_ml,
+                    $row->physical_closing_qty,
+                    $row->physical_closing_ml,
+                    $row->wastage_ml,
+                    $row->variance_ml,
+                    $row->submitted_to_excise ? 'yes' : 'no',
+                    $row->submitted_at,
+                    $row->notes,
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 }

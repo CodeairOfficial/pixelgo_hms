@@ -25,6 +25,15 @@ class ReportController extends Controller
     {
         
         $transactions = Transaction::currentOwner()->searchable(['trx'])->filter(['trx_type', 'remark'])->dateFilter()->orderBy('id', 'desc')->paginate(getPaginate());
+        // Group 9 (FA-098/099): the app reads flat type / reference /
+        // booking_number. Transactions carry trx_type + trx and have no
+        // booking link, so booking_number is null, not invented.
+        $transactions->getCollection()->transform(function ($row) {
+            $row->type = $row->trx_type;
+            $row->reference = $row->trx;
+            $row->booking_number = null;
+            return $row;
+        });
         return responseSuccess('success', ['Data fetched successfully'], ['transactions' => $transactions]);
     }
 
@@ -47,10 +56,30 @@ class ReportController extends Controller
 
     public function bookingSituationHistory()
     {
-        
+        $from = request()->get('from');
+        $to = request()->get('to');
         $history    = BookingActionHistory::currentOwner();
         $remarks    = (clone $history)->groupBy('remark')->orderBy('remark')->get('remark');
-        $bookingLog = (clone $history)->searchable(['booking:booking_number'])->filter(['remark'])->with('booking', 'actionBy')->orderBy('id', 'desc')->paginate(getPaginate());
+        $bookingLog = (clone $history)->searchable(['booking:booking_number'])->filter(['remark'])->with('booking', 'actionBy')->orderBy('id', 'desc');
+        // Group 9 (FA-291): honour the from/to range the app sends.
+        if ($from) {
+            $bookingLog = $bookingLog->whereDate('created_at', '>=', $from);
+        }
+        if ($to) {
+            $bookingLog = $bookingLog->whereDate('created_at', '<=', $to);
+        }
+        $bookingLog = $bookingLog->paginate(getPaginate());
+        // Group 9 (FA-292): the app reads flat keys (booking_number,
+        // action_type, action_by_name, notes). The raw rows carry only
+        // the booking + actionBy relations, so flatten them here.
+        $bookingLog->getCollection()->transform(function ($row) {
+            $row->booking_number = $row->booking->booking_number ?? null;
+            $row->action_type = $row->remark;
+            $by = $row->actionBy;
+            $row->action_by_name = $by ? trim(($by->firstname ?? '') . ' ' . ($by->lastname ?? '')) : null;
+            $row->notes = $row->details;
+            return $row;
+        });
         return responseSuccess('success', ['Data fetched successfully'], ['bookingLog' => $bookingLog, 'remarks' => $remarks]);
     }
 
@@ -97,6 +126,15 @@ class ReportController extends Controller
         $insights['due_amount'] = max(0, (float) $insights['total_amount'] - (float) $insights['paid_amount']);
 
         $bookings = $bookings->latest()->with('bookedRooms.roomType', 'user', 'guest')->paginate(getPaginate());
+        // Group 9 (FA-293): the app reads total_amount + due_amount per
+        // row, but Booking has no such columns or accessors. Flatten
+        // them with the same revenue formula the insights use.
+        $bookings->getCollection()->transform(function ($row) {
+            $total = (float) $row->booking_daily_price + (float) $row->tax_charge + (float) $row->service_cost + (float) $row->extra_charge + (float) $row->cancellation_fee - (float) $row->extra_charge_subtracted - (float) $row->total_discount;
+            $row->total_amount = $total;
+            $row->due_amount = max(0, $total - (float) $row->paid_amount);
+            return $row;
+        });
         $rooms = Room::currentOwner()->orderByRaw('room_number * 1 ASC')->get();
         $roomTypes = RoomType::currentOwner()->get();
 
@@ -135,6 +173,13 @@ class ReportController extends Controller
 
         $bookings = $bookings->customDateFilter('check_out');
 
+        // Group 9 (FA-291): the app sends from/to; for this report the
+        // range is the check-out date, not created_at.
+        if (!request()->check_out) {
+            $bookings = $bookings->when(request()->get('from'), fn($q, $f) => $q->whereDate('check_out', '>=', $f))
+                ->when(request()->get('to'), fn($q, $t) => $q->whereDate('check_out', '<=', $t));
+        }
+
         // Calculate insights
         $insightBookings = (clone $bookings)->get();
         $insights['total_late_checkouts'] = $insightBookings->count();
@@ -143,6 +188,23 @@ class ReportController extends Controller
         $insights['total_late_charges'] = $insightBookings->sum('late_checkout_charge');
 
         $bookings = $bookings->latest()->with('bookedRooms.roomType', 'user', 'guest')->paginate(getPaginate());
+        $bookings->getCollection()->transform(function ($row) {
+            $row->room_numbers = $row->bookedRooms->map(fn($br) => $br->room_number)->filter()->values()->implode(', ');
+            $row->checkout_time = $row->check_out_time ?? $row->checked_out_at;
+            // Group 9 (FA-294): late hours are real, not stored — the
+            // actual checkout time vs the hotel's standard checkout
+            // time (same comparison Booking::isDelayed uses).
+            $row->late_checkout_hours = null;
+            try {
+                $actual = \Carbon\Carbon::parse($row->check_out . ' ' . ($row->check_out_time ?: '00:00:00'));
+                $standard = \Carbon\Carbon::parse($row->check_out . ' ' . (hotelSetting()?->checkout_time ?: '11:00:00'));
+                $late = $actual->diffInMinutes($standard, false);
+                $row->late_checkout_hours = $late > 0 ? round($late / 60, 1) : 0;
+            } catch (\Throwable $e) {
+                $row->late_checkout_hours = null;
+            }
+            return $row;
+        });
         $roomTypes = RoomType::currentOwner()->get();
         $general = gs();
 
@@ -185,6 +247,11 @@ class ReportController extends Controller
             } catch (\Exception $e) {
                 // If date parsing fails, continue without date filter
             }
+        } elseif (request()->get('from') || request()->get('to')) {
+            // Group 9 (FA-291): the app sends from/to, not the legacy
+            // created_at dash-range.
+            $bookings = $bookings->when(request()->get('from'), fn($q, $f) => $q->whereDate('created_at', '>=', $f))
+                ->when(request()->get('to'), fn($q, $t) => $q->whereDate('created_at', '<=', $t));
         }
 
         // Calculate insights
@@ -194,44 +261,82 @@ class ReportController extends Controller
         $insights['avg_waiver_amount'] = $insightBookings->count() > 0 ? $insightBookings->avg('waived_off_amount') : 0;
 
         $bookings = $bookings->latest()->with('bookedRooms.roomType', 'user', 'guest', 'actionHistory.actionBy')->paginate(getPaginate());
+        // Group 9 (FA-296): the app reads flat waiver_reason /
+        // waived_by_name / waived_at. Take the LATEST 'Waiver Applied'
+        // history row per booking.
+        $bookings->getCollection()->transform(function ($row) {
+            $waiver = $row->actionHistory->where('remark', 'Waiver Applied')->last();
+            $row->waiver_reason = $waiver?->details;
+            $by = $waiver?->actionBy;
+            $row->waived_by_name = $by ? trim(($by->firstname ?? '') . ' ' . ($by->lastname ?? '')) : null;
+            $row->waived_at = $waiver?->created_at;
+            return $row;
+        });
         $staff = \App\Models\Owner::where('parent_id', getOwnerParentId())->get();
         $general = gs();
 
         return responseSuccess('success', ['Data fetched successfully'], ['bookings' => $bookings, 'staff' => $staff, 'insights' => $insights, 'general' => $general]);
     }
 
+    // Group 7 (FA-161/FA-295): rebuilt on the loyalty tables. The old
+    // version never read any loyalty table — it grouped bookings by
+    // repeat/waiver. Entries now carry earned/redeemed/expired/outstanding
+    // per guest plus tier, bookings and lifetime value, in the shape the
+    // vendor app's loyalty-tracking screen expects (dataKey 'entries',
+    // fields guest.name/email, tier, points, total_bookings,
+    // lifetime_value, last_visit). Booking stats stay as supplementary
+    // columns, not the grouping.
     public function loyaltyTracking(Request $request)
     {
-        
-        
-        // Get guests with multiple bookings or waived amounts
-        $loyalGuests = Booking::currentOwner()
-            ->selectRaw('user_id, guest_id, COUNT(*) as booking_count, SUM(waived_off_amount) as total_waived, MAX(created_at) as last_booking')
-            ->where(function ($q) {
-                $q->whereNotNull('user_id')->orWhereNotNull('guest_id');
-            })
-            ->groupBy('user_id', 'guest_id')
-            ->having('booking_count', '>=', 2)
-            ->orHaving('total_waived', '>', 0)
-            ->with('user', 'guest')
-            ->orderBy('booking_count', 'desc')
-            ->paginate(getPaginate());
+        $ownerId = getOwnerParentId();
 
-        // Calculate insights
-        $insights['total_loyal_guests'] = $loyalGuests->total();
-        $insights['total_repeat_bookings'] = Booking::currentOwner()
-            ->whereIn('user_id', $loyalGuests->pluck('user_id')->filter())
-            ->orWhereIn('guest_id', $loyalGuests->pluck('guest_id')->filter())
-            ->count();
-        $insights['total_loyalty_waivers'] = $loyalGuests->sum('total_waived');
-        $general = gs();
+        $loyalGuests = \App\Services\LoyaltyService::loyalGuestsReport($ownerId, getPaginate());
+        $insights = \App\Services\LoyaltyService::loyaltyInsights($ownerId);
 
-        return responseSuccess('success', ['Data fetched successfully'], ['loyalGuests' => $loyalGuests, 'insights' => $insights, 'general' => $general]);
+        $entries = $loyalGuests->through(function ($row) {
+            $tier = \App\Services\LoyaltyService::tierFor((int) $row->total_points);
+            return [
+                'guest' => [
+                    'name' => trim(($row->firstname ?? '') . ' ' . ($row->lastname ?? '')),
+                    'email' => $row->email,
+                ],
+                'tier' => $tier['tier'],
+                'points' => (int) $row->points_outstanding,
+                'points_earned' => (int) $row->points_earned,
+                'points_redeemed' => (int) $row->points_redeemed,
+                'points_expired' => (int) $row->points_expired,
+                'points_outstanding' => (int) $row->points_outstanding,
+                'total_bookings' => (int) $row->booking_count,
+                'total_waived' => (float) $row->total_waived,
+                'lifetime_value' => (float) $row->lifetime_value,
+                'last_visit' => $row->last_booking,
+            ];
+        });
+
+        return responseSuccess('success', ['Data fetched successfully'], ['entries' => $entries, 'insights' => $insights]);
     }
 
     protected function getPaymentData($type, $pageTitle)
     {
-        $paymentLog = PaymentLog::currentOwner()->where('type', $type)->searchable(['booking:booking_number', 'booking.user:username'])->with('booking.user', 'actionBy')->orderBy('id', 'desc')->paginate(getPaginate());
+        $from = request()->get('from');
+        $to = request()->get('to');
+        $paymentLog = PaymentLog::currentOwner()->where('type', $type)->searchable(['booking:booking_number', 'booking.user:username'])->with('booking.user', 'actionBy')->orderBy('id', 'desc');
+        // Group 9 (FA-291): honour the from/to range the app sends.
+        if ($from) {
+            $paymentLog = $paymentLog->whereDate('created_at', '>=', $from);
+        }
+        if ($to) {
+            $paymentLog = $paymentLog->whereDate('created_at', '<=', $to);
+        }
+        $paymentLog = $paymentLog->paginate(getPaginate());
+        // Group 9 (FA-098/099): the app reads flat booking_number +
+        // method. PaymentLog carries neither column — flatten them from
+        // the booking relation and the payment_system/gateway_name.
+        $paymentLog->getCollection()->transform(function ($row) {
+            $row->booking_number = $row->booking->booking_number ?? null;
+            $row->method = $row->payment_system ?? $row->gateway_name;
+            return $row;
+        });
 
         return responseSuccess('success', ['Data fetched successfully'], ['paymentLog' => $paymentLog]);
     }
@@ -368,21 +473,27 @@ class ReportController extends Controller
         $from = $request->get('from');
         $to = $request->get('to');
 
-        $bookingQuery = Booking::ownerOnly()
-            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
-            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
+        // Group 10 (FA-497): the vendor app widget calls this endpoint
+        // with NO from/to and reads bookings_yesterday /
+        // revenue_yesterday / paid_yesterday / due_yesterday /
+        // restaurant_yesterday to render "% vs yesterday" — but the
+        // endpoint returned none of those keys, and with no window it
+        // aggregated ALL time, so "today vs yesterday" was meaningless.
+        // No window now means TODAY, and the *_yesterday keys cover the
+        // same-length window immediately before it.
+        if (!$from && !$to) {
+            $from = $to = now()->toDateString();
+        }
+        $fromDate = \Carbon\Carbon::parse($from)->startOfDay();
+        $toDate = $to ? \Carbon\Carbon::parse($to)->startOfDay() : $fromDate->copy();
+        $windowDays = $fromDate->diffInDays($toDate) + 1;
+        $prevTo = $fromDate->copy()->subDay();
+        $prevFrom = $prevTo->copy()->subDays($windowDays - 1);
 
-        $bookings = (clone $bookingQuery)->count();
-        $bookingRevenue = (float) ((clone $bookingQuery)
-            ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as revenue')
-            ->value('revenue') ?? 0);
-        $bookingPaid = (float) (clone $bookingQuery)->sum('paid_amount');
-        $bookingDue = max(0, $bookingRevenue - $bookingPaid);
-
-        $restPayments = RestaurantOrderPayment::ownerOnly()
-            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
-            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
-        $restaurantRevenue = (float) $restPayments->sum('amount');
+        $current = $this->computeWindowMetrics($fromDate->toDateString(), $toDate->toDateString());
+        $previous = $this->computeWindowMetrics($prevFrom->toDateString(), $prevTo->toDateString());
+        $from = $fromDate->toDateString();
+        $to = $toDate->toDateString();
 
         // Loyalty rollup (vendor-wide)
         $loyaltyEarned = 0;
@@ -404,12 +515,19 @@ class ReportController extends Controller
         }
 
         $kpis = [
-            'bookings'            => $bookings,
-            'booking_revenue'     => $bookingRevenue,
-            'booking_paid'        => $bookingPaid,
-            'booking_due'         => $bookingDue,
-            'restaurant_revenue'  => $restaurantRevenue,
-            'combined_revenue'    => $bookingPaid + $restaurantRevenue,
+            'bookings'            => $current['bookings'],
+            'booking_revenue'     => $current['booking_revenue'],
+            'booking_paid'        => $current['booking_paid'],
+            'booking_due'         => $current['booking_due'],
+            'restaurant_revenue'  => $current['restaurant_revenue'],
+            'combined_revenue'    => $current['booking_paid'] + $current['restaurant_revenue'],
+            // Group 10 (FA-497): the previous same-length window, so the
+            // vendor app can render "% vs yesterday" honestly.
+            'bookings_yesterday'   => $previous['bookings'],
+            'revenue_yesterday'    => $previous['booking_revenue'],
+            'paid_yesterday'       => $previous['booking_paid'],
+            'due_yesterday'        => $previous['booking_due'],
+            'restaurant_yesterday' => $previous['restaurant_revenue'],
             'loyalty_earned'      => $loyaltyEarned,
             'loyalty_redeemed'    => $loyaltyRedeemed,
             'pending_redemptions' => $pendingRedemptions,
@@ -462,10 +580,13 @@ class ReportController extends Controller
 
         // Rows lacking an outlet_id (legacy data) — surface so the vendor
         // can see the magnitude of unscoped activity.
+        $windowBookingQuery = Booking::ownerOnly()
+            ->when($from, fn($q) => $q->whereDate('created_at', '>=', $from))
+            ->when($to, fn($q) => $q->whereDate('created_at', '<=', $to));
         $unscoped = [
-            'bookings'        => $bookingHasOutlet ? (int) ((clone $bookingQuery)->whereNull('outlet_id')->count()) : 0,
+            'bookings'        => $bookingHasOutlet ? (int) ((clone $windowBookingQuery)->whereNull('outlet_id')->count()) : 0,
             'booking_revenue' => $bookingHasOutlet
-                ? (float) ((clone $bookingQuery)->whereNull('outlet_id')
+                ? (float) ((clone $windowBookingQuery)->whereNull('outlet_id')
                     ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as r')
                     ->value('r') ?? 0)
                 : 0,
@@ -478,5 +599,37 @@ class ReportController extends Controller
             'from'           => $from,
             'to'             => $to,
         ]);
+    }
+
+    /**
+     * Group 10 (FA-497): the five window metrics vendorSummary
+     * reports, extracted so the current window and the previous
+     * same-length window are computed by the same code.
+     */
+    private function computeWindowMetrics(string $from, string $to): array
+    {
+        $bookingQuery = Booking::ownerOnly()
+            ->whereDate('created_at', '>=', $from)
+            ->whereDate('created_at', '<=', $to);
+
+        $bookings = (clone $bookingQuery)->count();
+        $bookingRevenue = (float) ((clone $bookingQuery)
+            ->selectRaw('SUM(booking_daily_price + tax_charge + service_cost + extra_charge + cancellation_fee - extra_charge_subtracted - total_discount) as revenue')
+            ->value('revenue') ?? 0);
+        $bookingPaid = (float) (clone $bookingQuery)->sum('paid_amount');
+        $bookingDue = max(0, $bookingRevenue - $bookingPaid);
+
+        $restaurantRevenue = (float) RestaurantOrderPayment::ownerOnly()
+            ->whereDate('created_at', '>=', $from)
+            ->whereDate('created_at', '<=', $to)
+            ->sum('amount');
+
+        return [
+            'bookings'           => $bookings,
+            'booking_revenue'    => $bookingRevenue,
+            'booking_paid'       => $bookingPaid,
+            'booking_due'        => $bookingDue,
+            'restaurant_revenue' => $restaurantRevenue,
+        ];
     }
 }

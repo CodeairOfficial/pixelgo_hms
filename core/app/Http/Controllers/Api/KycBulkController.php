@@ -102,8 +102,14 @@ class KycBulkController extends Controller
             foreach ($ids as $id) {
                 try {
                     $guest = Guest::findOrFail($id);
-                    $oldStatus = $guest->kyc_status;
-                    
+                    // Group 10 (K5): $guest->kyc_status is the
+                    // document-completeness accessor ('Complete' /
+                    // 'Incomplete'), NOT the stored verification enum
+                    // — comparing it to the enum always looked
+                    // "different", so every bulk run "updated" every
+                    // row and fired a status-changed event for nothing.
+                    $oldStatus = $guest->kyc_verification_status;
+
                     if ($oldStatus !== $status) {
                         $guest->kyc_status = $status;
                         $guest->save();
@@ -180,17 +186,18 @@ class KycBulkController extends Controller
     }
 
     /**
-     * Get bulk operation status/progress
+     * Get bulk operation status/progress. Bulk operations in this
+     * controller run synchronously inside bulk() and return their
+     * counts directly — no operation id is ever issued and no
+     * operation is tracked — so any id looked up here is unknown.
      */
     public function status(string $operationId): JsonResponse
     {
-        // This would typically check a job queue or cache for operation status
-        // For now, return a simple response
         return response()->json([
-            'success' => true,
+            'success' => false,
             'operation_id' => $operationId,
-            'status' => 'completed',
-            'message' => 'Operation completed successfully'
-        ]);
+            'status' => 'unknown',
+            'message' => 'Unknown bulk operation. Bulk KYC operations run synchronously and do not issue operation ids; their result is returned directly by the bulk endpoint.'
+        ], 404);
     }
 }

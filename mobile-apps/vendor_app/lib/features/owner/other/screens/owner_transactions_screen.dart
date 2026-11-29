@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/config/app_config.dart';
 import 'package:shared_core/core/utils/api_list.dart';
@@ -101,7 +102,7 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
                 : _loadError != null
                     ? _ErrorView(message: _loadError!, onRetry: _fetch)
                     : _filtered.isEmpty
-                        ? const Center(child: Text('No transactions in this filter.', style: TextStyle(color: Colors.white70)))
+                        ? const Center(child: Text('No transactions in this filter.', style: TextStyle(color: MistralColors.muted)))
                         : RefreshIndicator(
                             onRefresh: _fetch,
                             child: ListView.separated(
@@ -122,10 +123,10 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
-        label: Text(label, style: TextStyle(color: selected ? Colors.white : Colors.white70, fontSize: 12)),
+        label: Text(label, style: TextStyle(color: selected ? Colors.white : MistralColors.muted, fontSize: 12)),
         selected: selected,
-        selectedColor: const Color(0xFF6366F1),
-        backgroundColor: Colors.white.withOpacity(0.06),
+        selectedColor: MistralColors.steel950,
+        backgroundColor: MistralColors.bgSoft,
         onSelected: (_) => setState(() => _filter = value),
       ),
     );
@@ -138,11 +139,11 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
     final proof = tx['payment_proof']?.toString();
 
     return Card(
-      color: Colors.white.withOpacity(0.05),
+      color: MistralColors.bgSoft,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Colors.white.withOpacity(0.08)),
+        side: BorderSide(color: MistralColors.line),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -162,12 +163,12 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
                     children: [
                       Text(
                         'Booking #${booking['booking_number'] ?? booking['id'] ?? tx['booking_id']}',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${tx['gateway_name']?.toString().toUpperCase() ?? '—'} • ${tx['transaction_id'] ?? '—'}',
-                        style: const TextStyle(color: Colors.white60, fontSize: 12),
+                        style: const TextStyle(color: MistralColors.muted, fontSize: 12),
                       ),
                     ],
                   ),
@@ -176,13 +177,13 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text('₹${tx['amount'] ?? 0}',
-                        style: const TextStyle(color: Colors.lightGreenAccent, fontWeight: FontWeight.bold, fontSize: 15)),
+                        style: const TextStyle(color: MistralColors.green, fontWeight: FontWeight.bold, fontSize: 15)),
                     const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
                       child: Text(status.toUpperCase(),
-                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(color: MistralColors.ink, fontSize: 10, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -193,8 +194,8 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: TextButton.icon(
                   onPressed: () => _openProof(proof),
-                  icon: const Icon(Icons.image_outlined, color: Colors.lightBlueAccent, size: 18),
-                  label: const Text('View proof', style: TextStyle(color: Colors.lightBlueAccent)),
+                  icon: const Icon(Icons.image_outlined, color: MistralColors.orange, size: 18),
+                  label: const Text('View proof', style: TextStyle(color: MistralColors.orange)),
                 ),
               ),
             if (status == 'pending')
@@ -204,10 +205,10 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        icon: const Icon(Icons.close, color: Colors.redAccent),
-                        label: const Text('Decline', style: TextStyle(color: Colors.redAccent)),
+                        icon: const Icon(Icons.close, color: MistralColors.red),
+                        label: const Text('Decline', style: TextStyle(color: MistralColors.red)),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.redAccent),
+                          side: const BorderSide(color: MistralColors.red),
                         ),
                         onPressed: () => _updateStatus(tx['id'], 'declined'),
                       ),
@@ -218,7 +219,7 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
                         icon: const Icon(Icons.check, color: Colors.white),
                         label: const Text('Approve'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
+                          backgroundColor: MistralColors.green,
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => _updateStatus(tx['id'], 'completed'),
@@ -236,13 +237,13 @@ class _OwnerTransactionsScreenState extends State<OwnerTransactionsScreen> {
   Color _statusColor(String status) {
     switch (status.toLowerCase()) {
       case 'completed':
-        return Colors.green;
+        return MistralColors.green;
       case 'pending':
-        return Colors.orange;
+        return MistralColors.orange;
       case 'declined':
-        return Colors.redAccent;
+        return MistralColors.red;
       default:
-        return Colors.grey;
+        return MistralColors.muted;
     }
   }
 }
@@ -260,12 +261,12 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 48),
+            const Icon(Icons.error_outline, color: MistralColors.red, size: 48),
             const SizedBox(height: 12),
             const Text('Could not load transactions',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                style: TextStyle(color: MistralColors.ink, fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: MistralColors.muted, fontSize: 12)),
             const SizedBox(height: 16),
             ElevatedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
           ],

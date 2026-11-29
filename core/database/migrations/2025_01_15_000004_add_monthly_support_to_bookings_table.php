@@ -18,7 +18,10 @@ return new class extends Migration
         
         Schema::table('bookings', function (Blueprint $table) {
             $table->enum('booking_type', ['daily', 'hourly', 'monthly'])->default('daily')->after('booking_number');
-            $table->integer('duration_months')->nullable()->after('duration_days');
+            // Base create already contains duration_months.
+            if (!Schema::hasColumn('bookings', 'duration_months')) {
+                $table->integer('duration_months')->nullable()->after('duration_days');
+            }
         });
     }
 

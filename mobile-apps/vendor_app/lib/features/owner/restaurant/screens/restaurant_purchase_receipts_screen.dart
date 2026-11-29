@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 class RestaurantPurchaseReceiptsScreen extends StatefulWidget {
   const RestaurantPurchaseReceiptsScreen({super.key});
@@ -34,9 +35,9 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
       final res = await _api.get('/restaurant/purchase');
       if (!mounted) return;
       setState(() {
-        _purchases = asMapList(res is Map ? res['purchases'] : null);
+        _purchases = asMapList(res is Map ? res['receipts'] : null);
         _suppliers = asMapList(res is Map ? res['suppliers'] : null);
-        _inventory = asMapList(res is Map ? res['inventoryItems'] : null);
+        _inventory = asMapList(res is Map ? res['items'] : null);
         _loading = false;
       });
     } catch (e) {
@@ -53,14 +54,33 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
     String? itemId;
     final qtyCtrl = TextEditingController();
     final costCtrl = TextEditingController();
-    final noteCtrl = TextEditingController(text: purchase?['note']?.toString() ?? '');
+    final noteCtrl = TextEditingController(text: purchase?['notes']?.toString() ?? '');
     final items = <Map<String, dynamic>>[];
+    if (purchase != null) {
+      // Prefill the receipt's lines from the details endpoint, in the
+      // backend's keys (qty / unit_cost).
+      try {
+        final res = await _api.get('/restaurant/purchase/details/${purchase['id']}');
+        if (res is Map) {
+          noteCtrl.text = (res['receipt'] is Map ? res['receipt']['notes']?.toString() : null) ?? noteCtrl.text;
+          for (final row in asMapList(res['items'])) {
+            items.add({
+              'inventory_item_id': row['inventory_item_id'],
+              'qty': row['qty'],
+              'unit_cost': row['unit_cost'],
+            });
+          }
+        }
+      } catch (_) {
+        // Prefill failure must not block editing: the user can re-add lines.
+      }
+    }
 
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: kSheetBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => StatefulBuilder(
         builder: (c, setSheet) => Padding(
           padding: EdgeInsets.only(
@@ -79,31 +99,31 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                   children: [
                     Text(
                       purchase == null ? 'Add Purchase Receipt' : 'Edit Purchase Receipt',
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                     ),
-                    IconButton(icon: const Icon(Icons.close, color: Colors.white70), onPressed: () => Navigator.pop(c)),
+                    IconButton(icon: const Icon(Icons.close, color: MistralColors.muted), onPressed: () => Navigator.pop(c)),
                   ],
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int>(
                   initialValue: supplierId,
                   dropdownColor: kSheetBg,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Supplier *'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Supplier *'),
                   items: _suppliers
                       .where((s) => s['id'] is int)
                       .map<DropdownMenuItem<int>>(
                         (s) => DropdownMenuItem(
                           value: s['id'] as int,
                           child: Text(s['name']?.toString() ?? 'Supplier',
-                              style: const TextStyle(color: Colors.white)),
+                              style: const TextStyle(color: MistralColors.ink)),
                         ),
                       )
                       .toList(),
                   onChanged: (v) => setSheet(() => supplierId = v),
                 ),
                 const SizedBox(height: 12),
-                const Text('Add line item', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                const Text('Add line item', style: TextStyle(color: MistralColors.muted, fontSize: 12)),
                 const SizedBox(height: 6),
                 Row(
                   children: [
@@ -112,15 +132,15 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                       child: DropdownButtonFormField<String>(
                         initialValue: itemId,
                         dropdownColor: kSheetBg,
-                        style: const TextStyle(color: Colors.white),
-                        decoration: darkInput('Item'),
+                        style: const TextStyle(color: MistralColors.ink),
+                        decoration: adminInput('Item'),
                         items: _inventory
                             .where((it) => it['id'] != null)
                             .map<DropdownMenuItem<String>>(
                               (it) => DropdownMenuItem(
                                 value: it['id'].toString(),
                                 child: Text(it['name']?.toString() ?? 'Item',
-                                    style: const TextStyle(color: Colors.white)),
+                                    style: const TextStyle(color: MistralColors.ink)),
                               ),
                             )
                             .toList(),
@@ -132,9 +152,9 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                       flex: 2,
                       child: TextField(
                         controller: qtyCtrl,
-                        style: const TextStyle(color: Colors.white),
+                        style: const TextStyle(color: MistralColors.ink),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: darkInput('Qty'),
+                        decoration: adminInput('Qty'),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -142,20 +162,20 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                       flex: 2,
                       child: TextField(
                         controller: costCtrl,
-                        style: const TextStyle(color: Colors.white),
+                        style: const TextStyle(color: MistralColors.ink),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: darkInput('Cost'),
+                        decoration: adminInput('Cost'),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.add_circle, color: Colors.lightGreenAccent, size: 32),
+                      icon: const Icon(Icons.add_circle, color: MistralColors.green, size: 32),
                       onPressed: () {
                         if (itemId != null && qtyCtrl.text.isNotEmpty) {
                           setSheet(() {
                             items.add({
                               'inventory_item_id': int.tryParse(itemId!),
-                              'quantity': double.tryParse(qtyCtrl.text) ?? 0,
-                              'cost': double.tryParse(costCtrl.text) ?? 0,
+                              'qty': double.tryParse(qtyCtrl.text) ?? 0,
+                              'unit_cost': double.tryParse(costCtrl.text) ?? 0,
                             });
                             itemId = null;
                             qtyCtrl.clear();
@@ -168,7 +188,7 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                 ),
                 const SizedBox(height: 12),
                 if (items.isNotEmpty) ...[
-                  const Text('Line items', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  const Text('Line items', style: TextStyle(color: MistralColors.ink, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   Expanded(
                     child: ListView.builder(
@@ -184,20 +204,20 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                           margin: const EdgeInsets.only(bottom: 6),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.05),
+                            color: MistralColors.bgSoft,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.white.withOpacity(0.08)),
+                            border: Border.all(color: MistralColors.line),
                           ),
                           child: Row(
                             children: [
                               Expanded(
                                 child: Text(
-                                  '$name • Qty ${it['quantity']} • Cost ₹${(it['cost'] as num).toStringAsFixed(2)}',
-                                  style: const TextStyle(color: Colors.white),
+                                  '$name • Qty ${it['qty']} • Cost ₹${(it['unit_cost'] as num).toStringAsFixed(2)}',
+                                  style: const TextStyle(color: MistralColors.ink),
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.close, color: Colors.white70, size: 18),
+                                icon: const Icon(Icons.close, color: MistralColors.muted, size: 18),
                                 onPressed: () => setSheet(() => items.removeAt(i)),
                               ),
                             ],
@@ -210,8 +230,8 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                   const Expanded(child: SizedBox.shrink()),
                 TextField(
                   controller: noteCtrl,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Note'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Note'),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -235,7 +255,7 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                         final payload = {
                           'supplier_id': supplierId,
                           'items': items,
-                          'note': noteCtrl.text.trim(),
+                          'notes': noteCtrl.text.trim(),
                         };
                         final endpoint = purchase == null
                             ? '/restaurant/purchase/save'
@@ -271,7 +291,6 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: kAccent,
         foregroundColor: Colors.white,
@@ -282,16 +301,16 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load purchases', message: _loadError!, onRetry: _fetch)
+              ? AdminErrorView(title: 'Could not load purchases', message: _loadError!, onRetry: _fetch)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DarkSectionTitle(title: 'Purchase Receipts'),
+                      const AdminSectionTitle(title: 'Purchase Receipts'),
                       Expanded(
                         child: _purchases.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.receipt_long_outlined,
                                 title: 'No purchase receipts',
                                 message: 'Log goods received from suppliers to track cost and stock.',
@@ -301,30 +320,31 @@ class _RestaurantPurchaseReceiptsScreenState extends State<RestaurantPurchaseRec
                                 child: ListView.separated(
                                   itemCount: _purchases.length,
                                   padding: const EdgeInsets.only(bottom: 80),
-                                  separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withOpacity(0.08)),
+                                  separatorBuilder: (_, __) => Divider(height: 1),
                                   itemBuilder: (ctx, i) {
                                     final p = _purchases[i];
-                                    final supplier =
-                                        (p['supplier'] is Map ? p['supplier']['name']?.toString() : null) ?? 'Supplier';
+                                    // Receipts are plain DB rows (no supplier
+                                    // relation); the name is on supplier_name.
+                                    final supplier = p['supplier_name']?.toString() ?? 'Supplier';
                                     final total = p['total_cost'] ?? p['grand_total'] ?? 0;
                                     final totalNum =
                                         (total is num) ? total.toDouble() : (double.tryParse(total.toString()) ?? 0);
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: Colors.white.withOpacity(0.1),
-                                        child: const Icon(Icons.shopping_cart, color: Colors.lightBlueAccent),
+                                        backgroundColor: MistralColors.bgSoft,
+                                        child: const Icon(Icons.shopping_cart, color: MistralColors.orange),
                                       ),
                                       title: '$supplier • \${totalNum.toStringAsFixed(2)}',
-                                      subtitle: p['note']?.toString() ?? '',
+                                      subtitle: p['notes']?.toString() ?? '',
                                       trailing: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           IconButton(
-                                            icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                            icon: const Icon(Icons.edit, color: MistralColors.orange),
                                             onPressed: () => _openForm(purchase: p),
                                           ),
                                           IconButton(
-                                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                            icon: const Icon(Icons.delete_outline, color: MistralColors.red),
                                             onPressed: () async {
                                               if (await confirmDelete(context, title: 'Delete Receipt')) {
                                                 await _delete(p['id']);

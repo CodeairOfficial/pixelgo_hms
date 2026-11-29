@@ -12,9 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('bookings', function (Blueprint $table) {
-            $table->enum('booking_type', ['daily', 'hourly'])->default('daily')->after('booking_number');
-            $table->integer('duration_hours')->nullable()->after('booking_type');
-            $table->integer('duration_days')->nullable()->after('duration_hours');
+            // Base create already contains these columns (squashed in
+            // later); guard so a fresh install does not duplicate them.
+            if (!Schema::hasColumn('bookings', 'booking_type')) {
+                $table->enum('booking_type', ['daily', 'hourly'])->default('daily')->after('booking_number');
+            }
+            if (!Schema::hasColumn('bookings', 'duration_hours')) {
+                $table->integer('duration_hours')->nullable()->after('booking_type');
+            }
+            if (!Schema::hasColumn('bookings', 'duration_days')) {
+                $table->integer('duration_days')->nullable()->after('duration_hours');
+            }
         });
     }
 

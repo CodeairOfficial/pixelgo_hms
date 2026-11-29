@@ -3,8 +3,8 @@
     $owner = authOwner();
     $rawModes = $owner ? $owner->business_modes : [];
     $modes = is_array($rawModes) ? $rawModes : (json_decode($rawModes, true) ?: []);
-    if (!is_array($modes)) {
-        $modes = [];
+    if (!is_array($modes) || empty($modes)) {
+        $modes = ['hotel', 'restaurant', 'bar', 'banquet', 'resort'];
     }
     $activeMode = activeBusinessMode();
     $modeIcons = [
@@ -19,9 +19,9 @@
     <div class="navbar__left d-flex align-items-center gap-2">
         @if(!isset($is_launcher) || !$is_launcher)
             <button class="res-sidebar-open-btn me-2" type="button"><i class="las la-bars"></i></button>
-            @if(authOwner()->logo)
+            @if($owner?->logo)
                 <a href="{{ route('owner.dashboard') }}" class="d-flex align-items-center text-decoration-none ms-1">
-                    <img src="{{ getImage(getFilePath('ownerProfile') . '/' . authOwner()->logo) }}" alt="Logo" class="vendor-header-logo">
+                    <img src="{{ getImage(getFilePath('ownerProfile') . '/' . $owner->logo) }}" alt="Logo" class="vendor-header-logo">
                 </a>
                 <style>
                     .vendor-header-logo {
@@ -427,12 +427,12 @@ function submitDayShift(e, type){
     margin: 0 !important;
 }
 
-/* White / translucent backgrounds on app-launcher header */
+/* Light mode styling on app-launcher header */
 .navbar-wrapper.app-launcher-header .navbar__action-list li .notification-bell,
 .navbar-wrapper.app-launcher-header .navbar__action-list li .mode-switcher-btn {
-    background: rgba(255, 255, 255, 0.12) !important;
-    border: 1px solid rgba(255, 255, 255, 0.25) !important;
-    color: #ffffff !important;
+    background: rgba(115, 103, 240, 0.08) !important;
+    border: 1px solid rgba(115, 103, 240, 0.18) !important;
+    color: #7367f0 !important;
 }
 
 .navbar-wrapper.app-launcher-header .navbar__action-list li .notification-bell:hover,
@@ -445,6 +445,11 @@ function submitDayShift(e, type){
 
 .navbar-wrapper.app-launcher-header .navbar__action-list li .notification-bell i,
 .navbar-wrapper.app-launcher-header .navbar__action-list li .mode-switcher-btn i {
+    color: #7367f0 !important;
+}
+
+.navbar-wrapper.app-launcher-header .navbar__action-list li .notification-bell:hover i,
+.navbar-wrapper.app-launcher-header .navbar__action-list li .mode-switcher-btn:hover i {
     color: #ffffff !important;
 }
 

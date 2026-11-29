@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -19,7 +20,7 @@ class VendorWebsite extends Model
         'cname_record', 'is_domain_verified', 'logo_image', 'favicon',
         'primary_color', 'secondary_color', 'accent_color', 'background_color',
         'text_color', 'custom_css', 'custom_js', 'seo_title', 'seo_description',
-        'seo_keywords', 'og_image', 'is_active', 'allow_guest_booking',
+        'seo_keywords', 'og_image', 'mobile_banner', 'is_active', 'allow_guest_booking',
         'require_guest_login', 'enable_testimonials', 'enable_blog',
         'enable_chat', 'google_analytics_id', 'google_tag_manager_id',
         'facebook_pixel_id'
@@ -108,9 +109,15 @@ class VendorWebsite extends Model
         return $this->hasMany(WebsiteSlider::class, 'owner_id', 'owner_id');
     }
 
-    public function guestAccounts(): HasMany
+    /**
+     * Website guests on the UNIFIED identity: Guest rows reached via
+     * the vendor's hotels. (Was guestAccounts() on the legacy
+     * GuestAccount model — no callers; renamed in the 2026-11-13
+     * GuestAccount-vs-Guest unification.)
+     */
+    public function guests(): HasManyThrough
     {
-        return $this->hasMany(GuestAccount::class, 'owner_id', 'owner_id');
+        return $this->hasManyThrough(Guest::class, Hotel::class, 'owner_id', 'hotel_id', 'owner_id', 'id');
     }
 
     public function faqs(): HasMany
@@ -120,7 +127,9 @@ class VendorWebsite extends Model
 
     public function customDomain(): HasMany
     {
-        return $this->hasMany(CustomDomain::class, 'owner_id', 'owner_id');
+        // C13: custom_domains is keyed by hotel_id (owner_id was dropped
+        // by a later migration); a VendorWebsite is per-hotel.
+        return $this->hasMany(CustomDomain::class, 'hotel_id', 'hotel_id');
     }
 
     public function tenantCustomDomains(): HasMany
@@ -136,7 +145,8 @@ class VendorWebsite extends Model
 
     public function analytics(): HasMany
     {
-        return $this->hasMany(WebsiteAnalytic::class, 'website_id');
+        // C14: website_analytics has no website_id; it is keyed by hotel.
+        return $this->hasMany(WebsiteAnalytic::class, 'hotel_id', 'hotel_id');
     }
 
     public function getDomainUrl(?string $module = null): string

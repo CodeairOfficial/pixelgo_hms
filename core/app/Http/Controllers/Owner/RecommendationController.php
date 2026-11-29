@@ -7,6 +7,7 @@ use App\Services\RecommendationService;
 use App\Models\RecommendationModel;
 use App\Models\Recommendation;
 use App\Models\RecommendationFeedback;
+use App\Models\RecommendationTrainingData;
 use App\Models\UpsellingOpportunity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -232,20 +233,16 @@ class RecommendationController extends Controller
             ], 422);
         }
 
+        // $request->user() is null on the owner web guard; the user id
+        // is optional metadata (recordFeedback takes ?int).
         $feedback = RecommendationFeedback::recordFeedback(
             $request->recommendation_id,
-            $request->user()->id,
+            $request->user()?->id,
             $request->all()
         );
 
-        // Update recommendation status if clicked
-        if ($request->feedback_type === 'click') {
-            $recommendation = Recommendation::find($request->recommendation_id);
-            if ($recommendation) {
-                $recommendation->markAsClicked();
-            }
-        }
-
+        // recordFeedback already persists the click (action=clicked)
+        // and stamps displayed_at on the recommendation.
         return response()->json([
             'success' => true,
             'message' => 'Feedback recorded successfully',
@@ -259,7 +256,6 @@ class RecommendationController extends Controller
     public function getUpsellingOpportunities(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'user_id' => 'sometimes|exists:users,id',
             'booking_id' => 'sometimes|exists:bookings,id',
             'type' => 'sometimes|in:room_upgrade,service_addon,package_upgrade,activity_booking,dining_package,general',
             'status' => 'sometimes|in:active,presented,accepted,rejected',
@@ -274,33 +270,40 @@ class RecommendationController extends Controller
             ], 422);
         }
 
-        $query = UpsellingOpportunity::query();
-        
-        if ($request->has('user_id')) {
-            $query->where('user_id', $request->user_id);
-        }
-        
+        // Opportunities belong to the owner's bookings (no user column
+        // exists on the table); status maps onto the timestamp columns.
+        $ownerId = authOwner()?->id ?? getOwnerParentId();
+
+        $query = UpsellingOpportunity::query()
+            ->whereHas('booking', fn ($q) => $q->where('owner_id', $ownerId));
+
         if ($request->has('booking_id')) {
             $query->where('booking_id', $request->booking_id);
         }
-        
+
         if ($request->has('type')) {
             $query->where('opportunity_type', $request->type);
         }
-        
+
         if ($request->has('status')) {
-            $query->where('status', $request->status);
+            match ($request->status) {
+                'active' => $query->where('is_active', true)
+                    ->whereNull('accepted_at')->whereNull('rejected_at'),
+                'presented' => $query->whereNotNull('presented_at'),
+                'accepted' => $query->whereNotNull('accepted_at'),
+                'rejected' => $query->whereNotNull('rejected_at'),
+            };
         }
-        
+
         if ($request->has('min_revenue')) {
-            $query->where('potential_revenue', '>=', $request->min_revenue);
+            $query->where('upsell_value', '>=', $request->min_revenue);
         }
-        
+
         if ($request->has('min_probability')) {
             $query->where('success_probability', '>=', $request->min_probability);
         }
-        
-        $opportunities = $query->orderBy('potential_revenue', 'desc')
+
+        $opportunities = $query->orderBy('upsell_value', 'desc')
             ->paginate($request->get('per_page', 20));
 
         return response()->json([
@@ -449,25 +452,25 @@ class RecommendationController extends Controller
         }
         
         $total = $query->count();
-        $clicked = $query->clone()->whereNotNull('clicked_at')->count();
-        $converted = $query->clone()->whereNotNull('converted_at')->count();
-        
+        $clicked = $query->clone()->whereNotNull('displayed_at')->count();
+        $converted = $query->clone()->whereNotNull('accepted_at')->count();
+
         // Get daily trends
         $dailyTrends = $query->clone()
-            ->selectRaw('DATE(created_at) as date, COUNT(*) as total, 
-                SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) as clicked,
-                SUM(CASE WHEN converted_at IS NOT NULL THEN 1 ELSE 0 END) as converted')
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as total,
+                SUM(CASE WHEN displayed_at IS NOT NULL THEN 1 ELSE 0 END) as clicked,
+                SUM(CASE WHEN accepted_at IS NOT NULL THEN 1 ELSE 0 END) as converted')
             ->groupBy('date')
             ->orderBy('date', 'desc')
             ->limit(30)
             ->get();
-        
+
         // Get by model type
         $byModelType = Recommendation::when($modelId, fn($q) => $q->where('model_id', $modelId))
             ->when($startDate, fn($q) => $q->where('created_at', '>=', $startDate))
             ->with('model')
-            ->selectRaw('model_id, COUNT(*) as total, 
-                AVG(score) as avg_score, AVG(confidence) as avg_confidence')
+            ->selectRaw('model_id, COUNT(*) as total,
+                AVG(confidence_score) as avg_confidence')
             ->groupBy('model_id')
             ->get();
         

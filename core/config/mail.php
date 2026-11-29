@@ -100,4 +100,12 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    // Support inbox for support-request mails (was hardcoded).
+    'support_address' => env('MAIL_SUPPORT_ADDRESS', 'sunmughan@gmail.com'),
+
+    // Reply-To for notification mails; defaults to the from address.
+    'reply_to' => [
+        'address' => env('MAIL_REPLY_TO_ADDRESS', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+    ],
+
 ];

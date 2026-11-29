@@ -169,17 +169,14 @@ class HotelSettingController extends Controller
 
     public function delete($id)
     {
-        $owner = Owner::findOrFail(getOwnerParentId());
+        // Deletes ONLY the hotel setting row identified by {id}, scoped to the
+        // authenticated owner. Never the hotel, room types, bookings, reviews,
+        // cover photos, or the owner row itself.
+        $hotelSetting = HotelSetting::currentOwner()->findOrFail($id);
+        $hotelSetting->delete();
 
-        $owner->hotelSetting()->delete();
-        $owner->roomTypes()->delete();
-        $owner->bookings()->delete();
-        $owner->reviews()->delete();
-        $owner->coverPhotos()->delete();
-        $owner->delete();
-
-        $notify[] = ['success', 'Hotel deleted successfully'];
-        return to_route('owner.login')->withNotify($notify);
+        $notify[] = ['success', 'Hotel setting deleted successfully'];
+        return back()->withNotify($notify);
     }
 
     private function validation($request)
@@ -279,9 +276,7 @@ class HotelSettingController extends Controller
 
     public function paymentSystems()
     {
-        $pageTitle = 'Payment Systems';
-        $paymentSystems = PaymentSystem::currentOwner()->get();
-        return view('owner.hotel.payment_systems', compact('pageTitle', 'paymentSystems'));
+        return redirect()->route('owner.payment-gateways.index');
     }
 
     public function addPaymentSystem(Request $request, $id = 0)

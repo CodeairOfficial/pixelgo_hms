@@ -94,12 +94,14 @@ class BanquetReportController extends Controller
 
     protected function dateRange(Request $request): array
     {
+        // Group 9 (FA-291): the app sends from/to; accept them as
+        // aliases for start_date/end_date.
         $end = $request->filled('end_date')
             ? \Carbon\Carbon::parse($request->end_date)->endOfDay()
-            : now()->endOfDay();
+            : ($request->filled('to') ? \Carbon\Carbon::parse($request->to)->endOfDay() : now()->endOfDay());
         $start = $request->filled('start_date')
             ? \Carbon\Carbon::parse($request->start_date)->startOfDay()
-            : (clone $end)->subYear()->startOfDay();
+            : ($request->filled('from') ? \Carbon\Carbon::parse($request->from)->startOfDay() : (clone $end)->subYear()->startOfDay());
 
         if ($start->gt($end)) {
             $start = (clone $end)->subYear()->startOfDay();

@@ -118,7 +118,192 @@
         --sidebar-bg: {{ $currentTheme['sidebar_bg'] }};
         --sidebar-color: {{ $currentTheme['sidebar_color'] }};
         --table-header-bg: {{ $currentTheme['table_header_bg'] }};
+
         --modal-radius: {{ $currentTheme['modal_radius'] }};
+
+        /* Responsive Sidebar Architecture - Generous Width for Counters & Labels */
+        --sidebar-w: 350px;
+    }
+
+    @media (min-width: 1200px) {
+        :root { --sidebar-w: 360px; }
+    }
+    @media (min-width: 1400px) {
+        :root { --sidebar-w: 380px; }
+    }
+    @media (min-width: 1680px) {
+        :root { --sidebar-w: 400px; }
+    }
+    @media (min-width: 2000px) {
+        :root { --sidebar-w: 430px; }
+    }
+
+    .sidebar {
+        width: var(--sidebar-w) !important;
+        transition: width 0.3s ease, left 0.3s ease !important;
+    }
+    .navbar-wrapper {
+        margin-left: var(--sidebar-w) !important;
+        transition: margin-left 0.3s ease !important;
+    }
+    .body-wrapper {
+        margin-left: var(--sidebar-w) !important;
+        transition: margin-left 0.3s ease !important;
+    }
+
+    @media (max-width: 991px) {
+        :root { --sidebar-w: 320px; }
+        .sidebar {
+            left: calc(-1 * var(--sidebar-w) - 20px) !important;
+        }
+        .sidebar.open {
+            left: 0 !important;
+        }
+        .navbar-wrapper,
+        .body-wrapper {
+            margin-left: 0 !important;
+        }
+    }
+
+    .sidebar.active {
+        width: 80px !important;
+    }
+    .navbar-wrapper.active,
+    .body-wrapper.active {
+        margin-left: 80px !important;
+    }
+
+    /* All Sidebar Items (Top-level + Submenu): Flex, Never Wrap, Keep Counters Prominent */
+    .sidebar__menu .sidebar-menu-item > a,
+    .sidebar__menu .sidebar-submenu .sidebar-menu-item > a,
+    .sidebar__menu a.nav-link {
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        white-space: nowrap !important;
+        padding: 10px 24px 10px 16px !important;
+        min-height: 42px !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        text-decoration: none !important;
+    }
+
+    .sidebar__menu .sidebar-submenu .sidebar-menu-item > a {
+        padding: 8px 24px 8px 34px !important;
+        min-height: 38px !important;
+    }
+
+    .sidebar__menu .menu-icon {
+        flex-shrink: 0 !important;
+        width: 22px !important;
+        min-width: 22px !important;
+        margin-right: 12px !important;
+        font-size: 1.15rem !important;
+        text-align: center !important;
+    }
+
+    .sidebar__menu .sidebar-submenu .menu-icon {
+        flex-shrink: 0 !important;
+        width: 16px !important;
+        min-width: 16px !important;
+        margin-right: 10px !important;
+        font-size: 0.85rem !important;
+    }
+
+    .sidebar__menu .menu-title,
+    .sidebar__menu .sidebar-submenu .menu-title {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        font-size: 0.875rem !important;
+        font-weight: 500 !important;
+        line-height: 1.25 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        margin-right: 12px !important;
+    }
+
+    .sidebar__menu .sidebar-submenu .menu-title {
+        font-size: 0.825rem !important;
+    }
+
+    /* Counter Badges - Fixed width pill, never wraps or drops below */
+    .sidebar__menu .menu-badge,
+    .sidebar__menu .badge,
+    .sidebar__menu .sidebar-submenu .menu-badge,
+    .sidebar__menu .pill {
+        flex-shrink: 0 !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+        white-space: nowrap !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 2px 9px !important;
+        min-width: 26px !important;
+        height: 22px !important;
+        font-size: 0.74rem !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        border-radius: 999px !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+    }
+
+    /* Dropdown Parents: Space for Arrow & Badge */
+    .sidebar__menu .sidebar-dropdown > a {
+        padding-right: 52px !important;
+        position: relative !important;
+    }
+
+    .sidebar__menu .sidebar-dropdown > a .menu-badge,
+    .sidebar__menu .sidebar-dropdown > a .badge {
+        margin-left: auto !important;
+        margin-right: 14px !important;
+    }
+
+    .sidebar__menu .sidebar-dropdown > a::before {
+        position: absolute !important;
+        right: 18px !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        pointer-events: none !important;
+    }
+
+    .sidebar__menu .sidebar-dropdown > a.side-menu--open::before {
+        transform: translateY(-50%) rotate(180deg) !important;
+    }
+
+    .sidebar__logo {
+        padding: 15px 18px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    .sidebar__main-logo img {
+        max-width: 100% !important;
+        max-height: 52px !important;
+        object-fit: contain !important;
+    }
+
+    .sidebar__version-footer,
+    .sidebar__footer {
+        position: absolute !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 48px !important;
+        background: #0c1022 !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        z-index: 1000 !important;
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.35) !important;
+        box-sizing: border-box !important;
+        letter-spacing: 0.5px !important;
+        font-size: 0.75rem !important;
     }
 
     body {
@@ -233,7 +418,14 @@
     }
 
     /* Cards Structure */
-    .card, .custom--card, .widget-two, .dashboard-widget {
+    /* S14 fix: the theme card background used to beat every bg--*
+       utility (same specificity, later in source order, both
+       !important), so shortcut cards with bg--primary/info/success/
+       warning rendered white-on-white - white bg from here, white
+       text from app.css `*[class*="bg"]`. A card that explicitly
+       carries a bg--* utility keeps its utility colour; every other
+       card still gets the theme card background. */
+    .card:not([class*="bg--"]), .custom--card:not([class*="bg--"]), .widget-two:not([class*="bg--"]), .dashboard-widget:not([class*="bg--"]) {
         background-color: var(--card-bg) !important;
         border-radius: var(--card-radius) !important;
         box-shadow: var(--card-shadow) !important;

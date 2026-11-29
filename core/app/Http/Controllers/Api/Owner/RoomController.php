@@ -6,6 +6,7 @@ use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Services\OfflineSyncService;
 use Illuminate\Http\Request;
 
 class RoomController extends Controller
@@ -24,11 +25,21 @@ class RoomController extends Controller
         return responseSuccess('success', ['Data fetched successfully'], ['rooms' => $rooms, 'roomTypes' => $roomTypes]);
     }
 
-    public function status($id)
+    public function status(Request $request, $id)
     {
         $room = Room::currentOwner()->findOrFail($id);
+        // C1: room-status is last-write-wins; a replayed offline toggle
+        // under the same key must not flip the room twice.
+        $idempotencyKey = (string) $request->input('idempotency_key', '');
+        $ownerId = (int) (auth('sanctum')->user()->id ?? getOwnerParentId());
+        if ($idempotencyKey !== '' && OfflineSyncService::priorResult($ownerId, $idempotencyKey)) {
+            return responseSuccess('duplicate', ['Room status already applied under this key'], ['duplicate' => true, 'status' => $room->status]);
+        }
         $room->status = $room->status == Status::ENABLE ? Status::DISABLE : Status::ENABLE;
         $room->save();
+        if ($idempotencyKey !== '') {
+            OfflineSyncService::record($ownerId, $idempotencyKey, 'room_status', '/room/status/' . $id, ['status' => $room->status], 'applied');
+        }
 
         return responseSuccess('success', ['Status updated successfully']);
     }

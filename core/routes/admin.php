@@ -281,6 +281,13 @@ Route::middleware('admin')->group(function () {
     });
 
 
+    // VENDOR PAYOUTS (RazorpayX, Phase 4): one list page + one retry action.
+    Route::controller('VendorPayoutController')->prefix('payouts')->name('payouts.')->group(function () {
+        Route::get('/', 'index')->name('list');
+        Route::post('retry/{id}', 'retry')->name('retry');
+    });
+
+
     // WITHDRAW SYSTEM
     Route::name('withdraw.')->prefix('withdraw')->group(function () {
 
@@ -349,7 +356,14 @@ Route::middleware('admin')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('detail/{id}', 'detail')->name('detail');
         Route::post('reply/{id}', 'reply')->name('reply');
-        Route::post('delete/{id}', 'delete')->name('delete');
+        Route::match(['get', 'post'], 'delete/{id}', 'delete')->name('delete');
+    });
+
+    Route::controller('DemoRequestController')->prefix('demo-requests')->name('demo.requests.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('detail/{id}', 'detail')->name('detail');
+        Route::post('reply/{id}', 'reply')->name('reply');
+        Route::match(['get', 'post'], 'delete/{id}', 'delete')->name('delete');
     });
 
     Route::controller('DemoRequestController')->prefix('demo-requests')->name('demo.requests.')->group(function () {

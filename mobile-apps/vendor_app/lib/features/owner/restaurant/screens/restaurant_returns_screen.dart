@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:shared_core/core/theme/app_mistral_theme.dart';
 import 'package:shared_core/core/api/api_client.dart';
 import 'package:shared_core/core/utils/api_list.dart';
 
-import '../../widgets/dark_admin.dart';
+import '../../widgets/admin_primitives.dart';
 
 /// Restaurant inventory returns — items returned to suppliers.
 class RestaurantReturnsScreen extends StatefulWidget {
@@ -35,8 +36,8 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
       final res = await _api.get('/restaurant/return');
       if (!mounted) return;
       setState(() {
-        _rows = asMapList(res is Map ? (res['returns'] ?? res['returnLogs']) : null);
-        _inventory = asMapList(res is Map ? res['inventoryItems'] : null);
+        _rows = asMapList(res is Map ? (res['returnLog']) : null);
+        _inventory = asMapList(res is Map ? res['items'] : null);
         _suppliers = asMapList(res is Map ? res['suppliers'] : null);
         _loading = false;
       });
@@ -52,14 +53,17 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
   Future<void> _openForm({Map<String, dynamic>? row}) async {
     String? selectedItemId = row?['inventory_item_id']?.toString();
     String? selectedSupplierId = row?['supplier_id']?.toString();
-    final qtyCtrl = TextEditingController(text: row?['quantity']?.toString() ?? '');
+    final qtyCtrl = TextEditingController(text: row?['qty']?.toString() ?? '');
     final reasonCtrl = TextEditingController(text: row?['reason']?.toString() ?? '');
+    // Backend contract: type is required, 'in' (stock back) or 'out'
+    // (stock to supplier). The old form never sent it, so every save 422d.
+    String type = row?['type']?.toString() ?? 'in';
 
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: kSheetBg,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(12))),
       builder: (c) => StatefulBuilder(
         builder: (c, setSheet) => Padding(
           padding: EdgeInsets.only(
@@ -77,10 +81,10 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                 children: [
                   Text(
                     row == null ? 'Log Return' : 'Edit Return',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: MistralColors.ink, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white70),
+                    icon: const Icon(Icons.close, color: MistralColors.muted),
                     onPressed: () => Navigator.pop(c),
                   ),
                 ],
@@ -89,8 +93,8 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
               DropdownButtonFormField<String>(
                 initialValue: selectedItemId,
                 dropdownColor: kSheetBg,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInput('Inventory Item *'),
+                style: const TextStyle(color: MistralColors.ink),
+                decoration: adminInput('Inventory Item *'),
                 items: _inventory
                     .where((it) => it['id'] != null)
                     .map<DropdownMenuItem<String>>(
@@ -98,7 +102,7 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                         value: it['id'].toString(),
                         child: Text(
                           it['name']?.toString() ?? 'Item',
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(color: MistralColors.ink),
                         ),
                       ),
                     )
@@ -110,8 +114,8 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: selectedSupplierId,
                   dropdownColor: kSheetBg,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: darkInput('Supplier (optional)'),
+                  style: const TextStyle(color: MistralColors.ink),
+                  decoration: adminInput('Supplier (optional)'),
                   items: _suppliers
                       .where((s) => s['id'] != null)
                       .map<DropdownMenuItem<String>>(
@@ -119,7 +123,7 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                           value: s['id'].toString(),
                           child: Text(
                             s['name']?.toString() ?? 'Supplier',
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(color: MistralColors.ink),
                           ),
                         ),
                       )
@@ -129,15 +133,27 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
               if (_suppliers.isNotEmpty) const SizedBox(height: 10),
               TextField(
                 controller: qtyCtrl,
-                style: const TextStyle(color: Colors.white),
+                style: const TextStyle(color: MistralColors.ink),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: darkInput('Quantity *'),
+                decoration: adminInput('Quantity *'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: type,
+                dropdownColor: kSheetBg,
+                style: const TextStyle(color: MistralColors.ink),
+                decoration: adminInput('Direction *'),
+                items: const [
+                  DropdownMenuItem(value: 'in', child: Text('Stock In (back to inventory)', style: TextStyle(color: MistralColors.ink))),
+                  DropdownMenuItem(value: 'out', child: Text('Stock Out (to supplier)', style: TextStyle(color: MistralColors.ink))),
+                ],
+                onChanged: (v) => setSheet(() => type = v ?? 'in'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: reasonCtrl,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInput('Reason'),
+                style: const TextStyle(color: MistralColors.ink),
+                decoration: adminInput('Reason'),
               ),
               const SizedBox(height: 18),
               SizedBox(
@@ -159,7 +175,8 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                     }
                     try {
                       final payload = <String, dynamic>{
-                        'inventory_item_id': int.tryParse(selectedItemId!),
+                        'item_id': int.tryParse(selectedItemId!),
+                        'type': type,
                         'quantity': double.tryParse(qtyCtrl.text.trim()) ?? 0,
                         'reason': reasonCtrl.text.trim(),
                         if (selectedSupplierId != null)
@@ -190,7 +207,6 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
         backgroundColor: kAccent,
         onPressed: () => _openForm(),
@@ -199,16 +215,16 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? DarkErrorView(title: 'Could not load returns', message: _loadError!, onRetry: _fetch)
+              ? AdminErrorView(title: 'Could not load returns', message: _loadError!, onRetry: _fetch)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const DarkSectionTitle(title: 'Inventory Returns'),
+                      const AdminSectionTitle(title: 'Inventory Returns'),
                       Expanded(
                         child: _rows.isEmpty
-                            ? const DarkEmptyState(
+                            ? const AdminEmptyState(
                                 icon: Icons.assignment_return,
                                 title: 'No returns logged',
                                 message: 'Track inventory returned to suppliers here.',
@@ -220,30 +236,30 @@ class _RestaurantReturnsScreenState extends State<RestaurantReturnsScreen> {
                                   padding: const EdgeInsets.only(bottom: 80),
                                   separatorBuilder: (_, _) => Divider(
                                     height: 1,
-                                    color: Colors.white.withValues(alpha: 0.08),
+                                    color: MistralColors.line,
                                   ),
                                   itemBuilder: (ctx, i) {
                                     final r = _rows[i];
                                     final itemName =
-                                        (r['item'] is Map ? r['item']['name']?.toString() : null) ?? 'Item';
+                                        (r['inventory_item'] is Map ? r['inventory_item']['name']?.toString() : null) ?? (r['item'] is Map ? r['item']['name']?.toString() : null) ?? 'Item';
                                     final supplier = (r['supplier'] is Map
                                             ? r['supplier']['name']?.toString()
                                             : null) ??
                                         '';
-                                    return DarkListTile(
+                                    return AdminListTile(
                                       leading: CircleAvatar(
                                         backgroundColor:
-                                            Colors.orangeAccent.withValues(alpha: 0.25),
+                                            MistralColors.orange.withValues(alpha: 0.25),
                                         child: const Icon(Icons.assignment_return,
-                                            color: Colors.orangeAccent),
+                                            color: MistralColors.orange),
                                       ),
-                                      title: '$itemName • Qty ${r['quantity'] ?? 0}',
+                                      title: '$itemName • Qty ${r['qty'] ?? 0}',
                                       subtitle: [
                                         if (supplier.isNotEmpty) 'Supplier: $supplier',
                                         if (r['reason'] != null) r['reason'].toString(),
                                       ].join(' • '),
                                       trailing: IconButton(
-                                        icon: const Icon(Icons.edit, color: Colors.lightBlueAccent),
+                                        icon: const Icon(Icons.edit, color: MistralColors.orange),
                                         onPressed: () => _openForm(row: r),
                                       ),
                                     );

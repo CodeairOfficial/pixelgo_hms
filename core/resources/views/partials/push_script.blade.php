@@ -4,7 +4,9 @@
     "use strict";
 
     var permission = null;
-    var authenticated = '{{ auth()->user() ? true : false }}';
+    // Guest dashboard sessions live under the guest guard, not the default
+    // web guard (2026-11-15): plain auth()->user() is null for guests.
+    var authenticated = '{{ (auth()->check() || auth('guest')->check()) ? true : false }}';
     var pushNotify = @json(gs('pn'));
     var firebaseConfig = @json(gs('firebase_config'));
 
@@ -57,7 +59,9 @@
                 })
                 .then(function (token){
                     $.ajax({
-                        url: '{{ route("user.add.device.token") }}',
+                        // Guests post to the guest-guard route, web users to
+                        // the web-guard one (2026-11-15).
+                        url: '{{ auth('guest')->check() ? route("guest.add.device.token") : route("user.add.device.token") }}',
                         type: 'POST',
                         data: {
                             token: token,

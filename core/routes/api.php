@@ -18,6 +18,7 @@ Route::name('api.')->group(function () {
     Route::controller('App\Http\Controllers\Api\AppController')->group(function () {
         Route::get('general-setting', 'generalSetting');
         Route::get('get-countries', 'getCountries');
+        Route::get('get-states', 'getStates');
         Route::get('language/{key?}','getLanguage');
         Route::get('policies', 'policies');
         Route::get('policy/{slug}', 'policyContent');
@@ -39,15 +40,57 @@ Route::name('api.')->group(function () {
         ->group(function () {
             Route::get('locations', 'locations');
             Route::get('cities/search', 'searchCities');
+            Route::get('places/autocomplete', 'searchCities');
+            Route::get('places/reverse-geocode', 'reverseGeocode');
             Route::get('vendors', 'vendors');
             Route::get('vendors/{slug}', 'vendorDetail');
             Route::get('outlets/{id}', 'outletDetail');
             Route::get('outlets/{id}/rooms', 'outletRooms');
+            // Phase 3: Marketplace multi-vendor search & availability
+            Route::get('search', [\App\Http\Controllers\Api\Public\MarketplaceSearchController::class, 'search']);
+            Route::get('outlets/{id}/availability', [\App\Http\Controllers\Api\Public\MarketplaceSearchController::class, 'availability']);
+            // Phase 4: Public verified reviews
+            Route::get('outlets/{id}/reviews', [\App\Http\Controllers\Api\User\ReviewController::class, 'index']);
+            Route::get('hotels/{id}/reviews', [\App\Http\Controllers\Api\User\ReviewController::class, 'index']);
+            // Phase 5: Dining & Bar Menus & Tables
+            Route::get('restaurants/{outletId}/menu', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'restaurantMenu']);
+            Route::get('bars/{outletId}/menu', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barMenu']);
+            Route::get('restaurants/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'restaurantTables']);
+            Route::get('bars/{outletId}/tables', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'barTables']);
+            // Phase 10 G4 — resolve a booking short link (row 830).
+            Route::get('b/{code}', [\App\Http\Controllers\Api\Owner\ReportsController::class, 'resolveShortLink']);
+            // Marketplace phase 2 (A3): outlet time slots with remaining seats.
+            Route::get('restaurants/{outletId}/slots', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'outletSlots']);
+            Route::get('bars/{outletId}/slots', [\App\Http\Controllers\Api\Public\DiningApiController::class, 'outletSlots']);
+            // Marketplace phase 2 (A2): resort detail + capacity-aware availability.
+            Route::get('resorts/{ownerId}', [\App\Http\Controllers\Api\ResortBookingController::class, 'detail']);
+            Route::get('resorts/{ownerId}/availability', [\App\Http\Controllers\Api\ResortBookingController::class, 'availability']);
+        });
+
+    // ── Demo request (public; mirrors POST /demo-request web) ──
+    // Lets a property owner ask for a demo from inside the app without
+    // an account. Lands in the same demo_requests table + admin inbox.
+    Route::post('demo-request', [\App\Http\Controllers\Api\DemoRequestController::class, 'submit']);
+
+    // ── Phase 8 (A5): vendor self onboarding (public) ──
+    // JSON application + status check; approval stays a one-click
+    // admin step in the existing review queue.
+    Route::controller(\App\Http\Controllers\Api\Public\VendorOnboardingController::class)
+        ->prefix('public/vendor-onboarding')
+        ->group(function () {
+            Route::post('apply', 'apply');
+            Route::get('status', 'status');
         });
 
     // ── Booking Lookup & Creation API (no auth required for guest checkout) ──
     Route::post('bookings/lookup', [\App\Http\Controllers\Api\BookingLookupController::class, 'lookup']);
-    Route::post('v1/bookings/create-offline-booking', [\App\Http\Controllers\Guest\BookingController::class, 'createOfflineBooking']);
+    // S4-19: public existence check for a booking number (confirmation
+    // screen deep links / typed URLs). No guest identity is returned.
+    Route::get('bookings/verify/{number}', [\App\Http\Controllers\Api\BookingLookupController::class, 'verify']);
+    // Group 5: stateless app availability API (daily/hourly/monthly). The
+    // web twin is session-based; this one takes outlet_id/hotel_id, so the
+    // app can call it without a login.
+    Route::get('guest/booking/availability', [\App\Http\Controllers\Api\Guest\BookingController::class, 'availability']);
     Route::post('v1/bookings/create-razorpay-order', [\App\Http\Controllers\Guest\BookingController::class, 'createRazorpayOrder']);
 
     Route::group([], function () {
@@ -160,6 +203,9 @@ Route::name('api.')->group(function () {
                     Route::get('download/{attachment_id}', 'ticketDownload');
                 });
 
+                // B8: plural alias — clients using /api/tickets get the same list.
+                Route::get('tickets', 'App\Http\Controllers\Api\TicketController@supportTicket');
+
                 // KYC API Routes
                 Route::controller('App\Http\Controllers\Api\KycController')->prefix('kyc')->group(function () {
                     Route::get('/', 'index');                    // GET /api/kyc - Get KYC information
@@ -176,7 +222,9 @@ Route::name('api.')->group(function () {
             });
         });
 
-        Route::get('logout', 'App\Http\Controllers\Api\Auth\LoginController@logout');
+        // Group 8 (FA-092): logout is a state change, not a read — POST,
+        // and the controller now revokes only the current token.
+        Route::post('logout', 'App\Http\Controllers\Api\Auth\LoginController@logout');
     });
 });
 
@@ -191,4 +239,16 @@ Route::prefix('v1/dpdp')->group(function () {
 Route::prefix('v1/mobile')->middleware('auth:sanctum')->group(function () {
     Route::post('/sync-offline-kot', [\App\Http\Controllers\Api\MobileStaffSyncController::class, 'syncOfflineKot']);
     Route::post('/housekeeping-status', [\App\Http\Controllers\Api\MobileStaffSyncController::class, 'updateHousekeepingStatus']);
+});
+
+// Competitor stream C5/C6/C14 public halves (2026-11-17).
+// C5 iCal availability export — the URL a hotel pastes into an OTA extranet.
+Route::get('ical/export/{ownerId}/{roomTypeId?}', [\App\Http\Controllers\Api\Owner\IcalController::class, 'export']);
+// C6 published support SLA for a hotel.
+Route::get('support-sla/{ownerId}', [\App\Http\Controllers\Api\Owner\SupportSlaController::class, 'publicSla']);
+// C14 public feature-request board: file, list, vote.
+Route::controller(\App\Http\Controllers\Api\Owner\FeatureRequestController::class)->prefix('feature-requests')->group(function () {
+    Route::get('', 'board');
+    Route::post('', 'store');
+    Route::post('{id}/vote', 'vote');
 });

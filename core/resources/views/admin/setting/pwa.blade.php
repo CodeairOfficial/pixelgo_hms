@@ -11,14 +11,14 @@
                         <!-- PWA App Branding -->
                         <div class="col-md-12 mb-4">
                             <h5 class="card-title mb-3" style="color: #4C6FFF; font-weight: 700;">
-                                <i class="fa-solid fa-mobile-screen-button"></i> PWA App Identity & Branding
+                                <i class="fa-solid fa-mobile-screen-button"></i> Staff App Identity & Branding
                             </h5>
                             <hr>
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <div class="form-group">
-                                <label class="fw-bold">PWA Application Full Name</label>
+                                <label class="fw-bold">Staff App Full Name</label>
                                 <input class="form-control" type="text" name="pwa_app_name" value="{{ $general->pwa_app_name ?? 'PixelGo HMS' }}" required>
                                 <small class="text-muted">App name displayed on mobile home screen &amp; install prompts</small>
                             </div>
@@ -65,7 +65,7 @@
 
                         <div class="col-md-12 mb-4">
                             <div class="form-group">
-                                <label class="fw-bold">PWA App Icon / Logo (512x512 PNG)</label>
+                                <label class="fw-bold">Staff App Icon / Logo (512x512 PNG)</label>
                                 <input class="form-control" type="file" name="pwa_icon" accept=".png,.jpg,.jpeg">
                                 @if(!empty($general->pwa_icon))
                                     <div class="mt-2">
@@ -75,48 +75,53 @@
                             </div>
                         </div>
 
-                        <!-- Firebase Web Push Notifications -->
-                        <div class="col-md-12 my-4">
+                        <details class="advanced-settings border rounded p-3">
+                            <summary>@lang('Advanced settings: push notification keys')</summary>
+                            <p class="text-muted mt-2">@lang('These keys connect push notifications. They are set once by a developer.')</p>
+                            <div class="row mt-2">
+                            <div class="col-md-12 my-4">
                             <h5 class="card-title mb-3" style="color: #10b981; font-weight: 700;">
-                                <i class="fa-solid fa-bell"></i> Firebase Cloud Messaging (FCM) Web Push Configuration
+                                <i class="fa-solid fa-bell"></i> Push Notification Keys
                             </h5>
                             <hr>
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <div class="form-group">
-                                <label class="fw-bold">FCM API Key</label>
+                                <label class="fw-bold">Push API Key</label>
                                 <input class="form-control" type="text" name="pwa_fcm_apiKey" value="{{ $general->pwa_fcm_apiKey ?? '' }}" placeholder="AIzaSy...">
                             </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <div class="form-group">
-                                <label class="fw-bold">FCM Project ID</label>
+                                <label class="fw-bold">Push Project ID</label>
                                 <input class="form-control" type="text" name="pwa_fcm_projectId" value="{{ $general->pwa_fcm_projectId ?? '' }}" placeholder="pixelgo-hms">
                             </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <div class="form-group">
-                                <label class="fw-bold">FCM Messaging Sender ID</label>
+                                <label class="fw-bold">Push Sender ID</label>
                                 <input class="form-control" type="text" name="pwa_fcm_messagingSenderId" value="{{ $general->pwa_fcm_messagingSenderId ?? '' }}" placeholder="123456789">
                             </div>
                         </div>
 
                         <div class="col-md-6 mb-3">
                             <div class="form-group">
-                                <label class="fw-bold">FCM App ID</label>
+                                <label class="fw-bold">Push App ID</label>
                                 <input class="form-control" type="text" name="pwa_fcm_appId" value="{{ $general->pwa_fcm_appId ?? '' }}" placeholder="1:123456789:web:abcdef">
                             </div>
                         </div>
 
                         <div class="col-md-12 mb-4">
                             <div class="form-group">
-                                <label class="fw-bold">FCM Server Key (Legacy Server Key for Staff Notifications)</label>
+                                <label class="fw-bold">Push Server Key</label>
                                 <textarea class="form-control" name="pwa_fcm_serverKey" rows="2" placeholder="AAAA...">{{ $general->pwa_fcm_serverKey ?? '' }}</textarea>
                             </div>
                         </div>
+                            </div>
+                        </details>
 
                     </div>
 

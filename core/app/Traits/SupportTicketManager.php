@@ -24,8 +24,15 @@ trait SupportTicketManager
 
     public function supportTicket()
     {
-        $user = $this->user;
+        // $this->user is captured in the controller constructor, before
+        // the auth:sanctum middleware runs, so it is null for API calls;
+        // resolve the user at call time, like storeSupportTicket() does.
+        $user = $this->user ?: auth()->user();
         if (!$user) {
+            if ($this->apiRequest) {
+                $notify[] = 'Unauthorized user';
+                return responseError('unauthorized', $notify);
+            }
             abort(404);
         }
         $pageTitle = "Support Tickets";
@@ -52,7 +59,7 @@ trait SupportTicketManager
 
     public function storeSupportTicket(Request $request)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
 
         if (!$user) {
             return to_route('home');
@@ -72,7 +79,7 @@ trait SupportTicketManager
         }
 
         $column             = $this->column;
-        $user               = $this->user;
+        $user               = $this->user ?: auth()->user();
         $ticket->$column    = $user->id;
         $ticket->ticket     = rand(100000, 999999);
         $ticket->name       = $user->fullname;
@@ -120,7 +127,7 @@ trait SupportTicketManager
 
     public function viewTicket($ticket)
     {
-        $user      = $this->user;
+        $user      = $this->user ?: auth()->user();
         $column    = $this->column;
         $pageTitle = "View Ticket";
         $userId    = 0;
@@ -179,7 +186,7 @@ trait SupportTicketManager
 
     public function replyTicket(Request $request, $id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         $userId = 0;
         if ($user) {
             $userId = $user->id;
@@ -329,7 +336,7 @@ trait SupportTicketManager
 
     public function closeTicket($id)
     {
-        $user = $this->user;
+        $user = $this->user ?: auth()->user();
         $ticket = SupportTicket::where('id', $id)->first();
         if (!$ticket) {
             if ($this->apiRequest) {
@@ -363,7 +370,15 @@ trait SupportTicketManager
 
     public function ticketDownload($attachmentId)
     {
-        $attachment = SupportAttachment::find(decrypt($attachmentId));
+        try {
+            $attachment = SupportAttachment::find(decrypt($attachmentId));
+        } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+            if ($this->apiRequest) {
+                $notify[] = 'Ticket not found';
+                return responseError('ticket_not_found', $notify)->setStatusCode(404);
+            }
+            abort(404);
+        }
         if (!$attachment) {
             if ($this->apiRequest) {
                 $notify[] = 'Attachment not found';
