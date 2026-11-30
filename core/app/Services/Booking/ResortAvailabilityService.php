@@ -36,7 +36,9 @@ class ResortAvailabilityService
                 ->firstOrFail();
 
             $start = Carbon::parse($checkInDate)->startOfDay();
-            $end   = $checkOutDate ? Carbon::parse($checkOutDate)->startOfDay() : $start->copy();
+            $end   = ($package->type === 'overnight' && $checkOutDate)
+                ? Carbon::parse($checkOutDate)->startOfDay()
+                : $start->copy();
 
             if ($end->lt($start)) {
                 throw new InvalidArgumentException('Check-out date cannot be before check-in date.');
@@ -51,7 +53,7 @@ class ResortAvailabilityService
                 $hasExpiresCol = Schema::hasColumn('resort_bookings', 'expires_at');
 
                 $overlapping = ResortBooking::where('resort_package_id', $package->id)
-                    ->where('status', '!=', ResortBooking::CANCELLED)
+                    ->whereNotIn('status', [ResortBooking::CANCELLED, ResortBooking::REFUNDED, ResortBooking::NO_SHOW])
                     ->where('date', '<=', $end->toDateString())
                     ->whereRaw('COALESCE(checkout_date, date) >= ?', [$start->toDateString()])
                     ->when($hasExpiresCol, function ($q) {

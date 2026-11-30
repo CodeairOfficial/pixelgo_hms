@@ -56,46 +56,48 @@ class BarOrderController extends Controller
             'items.*.pour_ml'    => 'nullable|integer|min:1|max:5000',
         ]);
 
-        // Pre-flight stock check — refuse the order if ANY line exceeds
-        // available stock, instead of silently letting the cart oversell.
-        $itemsById = \App\Models\BarItem::whereIn('id', collect($request->items)->pluck('id'))
-            ->where('status', 1)
-            ->get()
-            ->keyBy('id');
-        $insufficient = [];
-        foreach ($request->items as $cartItem) {
-            $item = $itemsById->get($cartItem['id']);
-            if (!$item) {
-                return responseError('validation_error', ['Item ' . $cartItem['id'] . ' not available.']);
-            }
-            // The actual DB column is `stock_qty` (see
-            // 2026_03_21_105732_create_bar_items_table). The previous code
-            // referenced a non-existent `stock_quantity` so the stock check
-            // silently no-op'd. Fixed in Sprint 6.1.
-            if ((int) $item->stock_qty < (int) $cartItem['quantity']) {
-                $insufficient[] = $item->name . ' (have ' . (int) $item->stock_qty . ', need ' . (int) $cartItem['quantity'] . ')';
-            }
-        }
-        if ($insufficient) {
-            return responseError('validation_error',
-                ['Insufficient stock: ' . implode(', ', $insufficient)]
-            );
-        }
+        $ownerId = getOwnerParentId() ?: (int) auth()->id();
+        $outletId = (int) (session('active_outlet_id') ?: getCurrentOutletId());
+        $inventoryService = app(\App\Services\Bar\BarInventoryService::class);
 
         try {
             DB::beginTransaction();
 
+            $itemIds = collect($request->items)->pluck('id')->unique()->values()->all();
+            $itemsQuery = \App\Models\BarItem::whereIn('id', $itemIds)
+                ->where('owner_id', $ownerId)
+                ->where('status', 1);
+            if ($outletId > 0 && \Illuminate\Support\Facades\Schema::hasColumn('bar_items', 'outlet_id')) {
+                $itemsQuery->where(function ($q) use ($outletId) {
+                    $q->where('outlet_id', $outletId)->orWhereNull('outlet_id');
+                });
+            }
+            $itemsById = $itemsQuery->lockForUpdate()->get()->keyBy('id');
+
+            foreach ($request->items as $cartItem) {
+                if (!$itemsById->has($cartItem['id'])) {
+                    DB::rollBack();
+                    return responseError('unauthorized_item', ['Item ' . $cartItem['id'] . ' is unavailable or does not belong to your outlet.'], 403);
+                }
+            }
+
             $order = new BarOrder();
-            $order->owner_id     = getOwnerParentId() ?? auth()->user()->id;
+            $order->owner_id     = $ownerId;
+            if ($outletId > 0 && \Illuminate\Support\Facades\Schema::hasColumn('bar_orders', 'outlet_id')) {
+                $order->outlet_id = $outletId;
+            }
             $order->order_number = getTrx(8);
             $order->table_no     = $request->table_no;
 
             if ($request->guest_type === 'hotel_guest') {
-                $order->booking_id     = $request->booking_id;
+                $booking = \App\Models\Booking::where('owner_id', $ownerId)->active()->find($request->booking_id);
+                if (!$booking) {
+                    DB::rollBack();
+                    return responseError('unauthorized_booking', ['Selected booking does not belong to your property or is inactive.'], 403);
+                }
+                $order->booking_id     = $booking->id;
                 $order->payment_status = 'room_charge';
             } else {
-                // Razorpay is still 'pending' at this point — gets flipped to
-                // 'paid' only after verifyRazorpay() validates the signature.
                 $order->payment_status = $request->payment_method === 'cash' ? 'paid' : 'pending';
             }
             $order->payment_method = $request->payment_method;
@@ -109,6 +111,16 @@ class BarOrderController extends Controller
             foreach ($request->items as $cartItem) {
                 $item = $itemsById->get($cartItem['id']);
                 $qty = (int) $cartItem['quantity'];
+                $pourMl = isset($cartItem['pour_ml']) ? (int) $cartItem['pour_ml'] : null;
+                $pourTotalMl = $pourMl !== null ? $pourMl * $qty : null;
+
+                try {
+                    $inventoryService->deductForLine($item, $qty, $pourMl);
+                } catch (\InvalidArgumentException $e) {
+                    DB::rollBack();
+                    return responseError('validation_error', [$e->getMessage()], 422);
+                }
+
                 $lineTotal = (float) $item->price * $qty;
                 $subtotal += $lineTotal;
 
@@ -117,12 +129,6 @@ class BarOrderController extends Controller
                 } else {
                     $gstTaxableAmount += $lineTotal;
                 }
-
-                // Sprint 6.1 — record peg pour size when provided. pour_total_ml
-                // is qty × pour_ml so reports can sum ml served per brand for
-                // variance analysis without re-walking the cart.
-                $pourMl = isset($cartItem['pour_ml']) ? (int) $cartItem['pour_ml'] : null;
-                $pourTotalMl = $pourMl !== null ? $pourMl * $qty : null;
 
                 \App\Models\BarOrderItem::create([
                     'bar_order_id'  => $order->id,
@@ -134,18 +140,6 @@ class BarOrderController extends Controller
                     'unit_price'    => $item->price,
                     'total_price'   => $lineTotal,
                 ]);
-
-                // Stock was validated up-front; safe to decrement unconditionally.
-                $item->decrement('stock_qty', $qty);
-
-                // When pour-ml is tracked we also decrement the ml-level stock
-                // for variance audits. Only decrement if the column exists and
-                // is non-null (a vendor may not be using ml-tracking yet).
-                if ($pourTotalMl !== null && \Illuminate\Support\Facades\Schema::hasColumn('bar_items', 'stock_ml')) {
-                    if ($item->stock_ml !== null) {
-                        $item->decrement('stock_ml', $pourTotalMl);
-                    }
-                }
             }
 
             // Indian GST and VAT compliance logic
@@ -324,11 +318,18 @@ class BarOrderController extends Controller
             $order->paid_amount = $order->total_amount;
         }
 
-        $order->status = $request->status;
-        if ($request->filled('payment_status')) {
-            $order->payment_status = $request->payment_status;
-        }
-        $order->save();
+        $wasCancelled = $order->status === 'cancelled';
+        DB::transaction(function () use ($order, $request, $wasCancelled) {
+            $lockedOrder = BarOrder::where('id', $order->id)->lockForUpdate()->firstOrFail();
+            if ($request->status === 'cancelled' && !$wasCancelled && $lockedOrder->status !== 'cancelled') {
+                app(\App\Services\Bar\BarInventoryService::class)->restoreForOrder($lockedOrder);
+            }
+            $lockedOrder->status = $request->status;
+            if ($request->filled('payment_status')) {
+                $lockedOrder->payment_status = $request->payment_status;
+            }
+            $lockedOrder->save();
+        });
 
         return responseSuccess('success', ['Order status updated successfully.']);
     }

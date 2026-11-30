@@ -126,68 +126,81 @@ class ResortBookingController extends Controller
         $subtotal = $totalAmount;
         $totalAmount += $taxAmount;
 
-        // Create booking
-        $booking = new ResortBooking();
-        $booking->booking_number    = 'RB-' . strtoupper(Str::random(8));
-        $booking->owner_id          = getOwnerParentId();
-        $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(ResortBooking::class, getOwnerParentId(), 'GST');
-        $booking->hotel_id          = getCurrentHotelId();
-        $booking->resort_package_id = $package->id;
-        $booking->date              = $request->date;
-        $booking->checkout_date     = $package->type === 'overnight' ? $request->checkout_date : null;
-        $booking->total_adults      = $request->total_adults;
-        $booking->total_kids        = $request->total_kids ?? 0;
-        $booking->total_amount      = $totalAmount;
-        $booking->tax_amount        = $taxAmount;
-        $booking->cgst_amount       = $cgstAmount;
-        $booking->sgst_amount       = $sgstAmount;
-        $booking->igst_amount       = 0;
-        $booking->customer_gstin    = $request->customer_gstin;
-        $booking->place_of_supply   = $request->place_of_supply;
-        $booking->hsn_code          = '996311';
-        $booking->payment_method    = $request->payment_method;
-        $booking->source            = 'dashboard';
-        $booking->notes             = $request->notes;
+        $requestedGuests = (int) $request->total_adults + (int) ($request->total_kids ?? 0);
 
-        // Guest assignment
-        if ($request->guest_type === 'existing' && $request->user_id) {
-            $booking->user_id = $request->user_id;
-        } else {
-            $booking->guest_name  = $request->guest_name;
-            $booking->guest_phone = $request->guest_phone;
-            $booking->guest_email = $request->guest_email;
+        try {
+            $booking = app(\App\Services\Booking\ResortAvailabilityService::class)->reserveWithLock(
+                (int) getOwnerParentId(),
+                (int) $request->resort_package_id,
+                (string) $request->date,
+                $request->checkout_date,
+                $requestedGuests,
+                function (ResortPackage $package) use ($request, $activitiesData, $totalAmount, $taxAmount, $cgstAmount, $sgstAmount, $resortSetting) {
+                    $booking = new ResortBooking();
+                    $booking->booking_number    = 'RB-' . strtoupper(Str::random(8));
+                    $booking->owner_id          = getOwnerParentId();
+                    $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(ResortBooking::class, getOwnerParentId(), 'GST');
+                    $booking->hotel_id          = getCurrentHotelId() ?: null;
+                    $booking->resort_package_id = $package->id;
+                    $booking->date              = $request->date;
+                    $booking->checkout_date     = $package->type === 'overnight' ? $request->checkout_date : null;
+                    $booking->total_adults      = $request->total_adults;
+                    $booking->total_kids        = $request->total_kids ?? 0;
+                    $booking->total_amount      = $totalAmount;
+                    $booking->tax_amount        = $taxAmount;
+                    $booking->cgst_amount       = $cgstAmount;
+                    $booking->sgst_amount       = $sgstAmount;
+                    $booking->igst_amount       = 0;
+                    $booking->customer_gstin    = $request->customer_gstin;
+                    $booking->place_of_supply   = $request->place_of_supply;
+                    $booking->hsn_code          = '996311';
+                    $booking->payment_method    = $request->payment_method;
+                    $booking->source            = 'dashboard';
+                    $booking->notes             = $request->notes;
+
+                    if ($request->guest_type === 'existing' && $request->user_id) {
+                        $booking->user_id = $request->user_id;
+                    } else {
+                        $booking->guest_name  = $request->guest_name;
+                        $booking->guest_phone = $request->guest_phone;
+                        $booking->guest_email = $request->guest_email;
+                    }
+
+                    $paidAmount = $request->paid_amount ?? 0;
+                    $booking->paid_amount = $paidAmount;
+
+                    if ($request->payment_method === 'cash' || $request->payment_method === 'bank_transfer') {
+                        $autoConfirm = $resortSetting && $resortSetting->auto_confirm_bookings;
+                        if ($autoConfirm || $paidAmount >= $totalAmount) {
+                            $booking->status = ResortBooking::CONFIRMED;
+                            $booking->confirmed_by = authOwner()->id;
+                            $booking->payment_status = $paidAmount >= $totalAmount ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
+                        } else {
+                            $booking->status = ResortBooking::PENDING;
+                            $booking->payment_status = $paidAmount > 0 ? 'partial' : 'unpaid';
+                        }
+                    } else {
+                        $booking->status = ResortBooking::PENDING;
+                        $booking->payment_status = 'unpaid';
+                        if (\Illuminate\Support\Facades\Schema::hasColumn('resort_bookings', 'expires_at')) {
+                            $booking->expires_at = now()->addMinutes(\App\Services\Booking\ResortAvailabilityService::HOLD_MINUTES);
+                        }
+                    }
+
+                    $booking->save();
+                    $this->saveBookingActivities($booking, $activitiesData);
+                    return $booking;
+                }
+            );
+        } catch (\InvalidArgumentException $e) {
+            $notify[] = ['error', $e->getMessage()];
+            return back()->withNotify($notify)->withInput();
         }
 
-        // Payment handling
-        $paidAmount = $request->paid_amount ?? 0;
-        $booking->paid_amount = $paidAmount;
-
         if ($request->payment_method === 'cash' || $request->payment_method === 'bank_transfer') {
-            // Auto-confirm cash/bank bookings if settings allow or payment is full
-            $autoConfirm = $resortSetting && $resortSetting->auto_confirm_bookings;
-            if ($autoConfirm || $paidAmount >= $totalAmount) {
-                $booking->status = ResortBooking::CONFIRMED;
-                $booking->confirmed_by = authOwner()->id;
-                $booking->payment_status = $paidAmount >= $totalAmount ? 'paid' : ($paidAmount > 0 ? 'partial' : 'unpaid');
-            } else {
-                $booking->status = ResortBooking::PENDING;
-                $booking->payment_status = $paidAmount > 0 ? 'partial' : 'unpaid';
-            }
-            $booking->save();
-
-            // Save activities
-            $this->saveBookingActivities($booking, $activitiesData);
-
             $notify[] = ['success', 'Resort booking created successfully'];
             return redirect()->route('owner.resort.booking.detail', $booking->id)->withNotify($notify);
         }
-
-        // Razorpay payment — create booking as pending, then redirect to payment
-        $booking->status = ResortBooking::PENDING;
-        $booking->payment_status = 'unpaid';
-        $booking->save();
-
-        $this->saveBookingActivities($booking, $activitiesData);
 
         // Create Razorpay order
         try {

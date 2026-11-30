@@ -45,6 +45,11 @@ class LoginController extends Controller
             return responseError('account_inactive', ['Account is not active']);
         }
 
+        $parent = Owner::select('id', 'parent_id', 'status')->find((int) $staff->parent_id);
+        if (!$parent || (int) $parent->parent_id !== 0 || (int) $parent->status !== 1) {
+            return responseError('account_inactive', ['Vendor account is inactive or suspended.'], 403);
+        }
+
         $token = $staff->createToken('staff_token', ['staff'])->plainTextToken;
 
         return responseSuccess('login_success', ['Login Successful'], [

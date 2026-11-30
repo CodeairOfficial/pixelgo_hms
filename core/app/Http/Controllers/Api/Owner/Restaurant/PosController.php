@@ -27,7 +27,7 @@ class PosController extends Controller
     }
     public function index()
     {
-        
+
         $categories = RestaurantCategory::currentOwner()->orderBy('name')->get();
         $foodItems = RestaurantItem::currentOwner()->with(['group', 'variants'])->where('is_active', true)->orderBy('name')->get();
         $tables = RestaurantTable::forCurrentVendor()
@@ -75,15 +75,32 @@ class PosController extends Controller
                 $order->outlet_id = getCurrentOutletId() ?: null;
             }
             if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'hotel_id')) { $order->hotel_id = getCurrentHotelId(); }
+            $ownerId = getOwnerParentId();
+            $outletId = getCurrentOutletId();
             $order->mode = $request->mode;
-            $order->table_id = $request->mode === 'dine_in' ? $request->table_id : null;
+            if ($request->mode === 'dine_in') {
+                $table = RestaurantTable::where(function ($q) use ($ownerId) {
+                        $q->where('owner_id', $ownerId)->orWhere('vendor_id', $ownerId);
+                    })
+                    ->when($outletId > 0 && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_tables', 'outlet_id'), fn ($q) => $q->where('outlet_id', $outletId))
+                    ->find($request->table_id);
+                if (!$table) {
+                    DB::rollBack();
+                    return response()->json(['message' => 'Selected table does not belong to your outlet.'], 403);
+                }
+                $order->table_id = $table->id;
+            } else {
+                $order->table_id = null;
+            }
 
             if ($request->guest_type === 'hotel_guest') {
                 if (!$request->booking_id) {
+                    DB::rollBack();
                     return response()->json(['message' => 'Select booking for hotel guest'], 422);
                 }
                 $booking = Booking::currentOwner()->active()->with(['user:id,firstname,lastname', 'guest:id,name', 'activeBookedRooms.room:id,room_number'])->find($request->booking_id);
                 if (!$booking) {
+                    DB::rollBack();
                     return response()->json(['message' => 'Booking not found or inactive'], 422);
                 }
                 $order->booking_id = $booking->id;
@@ -134,9 +151,10 @@ class PosController extends Controller
             foreach ($request->items as $itemData) {
                 $item = RestaurantItem::currentOwner()->find($itemData['id']);
                 if (!$item) {
-                    continue;
+                    DB::rollBack();
+                    return response()->json(['message' => 'One or more menu items do not belong to your outlet.'], 403);
                 }
-                
+
                 $price = $item->price;
                 $variantId = null;
 
@@ -184,7 +202,7 @@ class PosController extends Controller
             $parentOwnerId = getOwnerParentId();
             $parentOwner = \App\Models\Owner::where('id', $parentOwnerId)->with('hotelSetting')->first();
             $hotelSetting = $parentOwner ? $parentOwner->hotelSetting : null;
-            
+
             $gstRate = \App\Lib\TaxHelper::computeFnbGstRate($hotelSetting, 5.0);
             $taxAmount = ($totalAmount * $gstRate) / 100;
             $splits = \App\Lib\TaxHelper::computeGstSplit($totalAmount, $gstRate, 'intra');
@@ -233,13 +251,13 @@ class PosController extends Controller
             $outlet = \App\Models\BusinessOutlet::find(getCurrentOutletId());
             $upiId = ($outlet && $outlet->upi_id) ? $outlet->upi_id : ($owner->upi_id ?: 'pixelgo@upi');
             $upiName = ($outlet && $outlet->upi_name) ? $outlet->upi_name : ($owner->upi_name ?: (($owner->firstname || $owner->lastname) ? trim($owner->firstname . ' ' . $owner->lastname) : 'PixelGo HMS'));
-            
+
             $upiString = "upi://pay?pa=" . $upiId . "&pn=" . urlencode($upiName) . "&am=" . number_format($order->grand_total, 2, '.', '') . "&tr=RESTO" . $order->id . "&tn=RestoOrder" . $order->id . "&cu=INR";
             $qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($upiString);
 
             DB::commit();
             return response()->json([
-                'success' => 'Order placed successfully.', 
+                'success' => 'Order placed successfully.',
                 'order_id' => $order->id,
                 'upi_string' => $upiString,
                 'qr_code_url' => $qrCodeUrl,

@@ -31,3 +31,10 @@ Schedule::command('payouts:poll-stuck')->hourly();
 // Phase 4: recreate payout rows the webhook trigger never made
 // (pending transfers with no payout row), hourly.
 Schedule::command('payouts:reconcile-missing')->hourly();
+
+// Shared-hosting-compatible queue processing via standard cron (no Supervisor needed).
+if (config('queue.default') === 'database') {
+    Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
+        ->everyMinute()
+        ->withoutOverlapping();
+}

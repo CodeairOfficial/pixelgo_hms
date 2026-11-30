@@ -50,8 +50,29 @@ class RestaurantOrderController extends Controller
             'total_amount' => 'required|numeric|min:0',
         ]);
 
-        $order = $id ? RestaurantOrder::findOrFail($id) : new RestaurantOrder();
-        $order->table_id = $request->table_id;
+        $ownerId = getOwnerParentId();
+        $outletId = getCurrentOutletId();
+        $table = \App\Models\Restaurant\RestaurantTable::where(function ($q) use ($ownerId) {
+                $q->where('owner_id', $ownerId)->orWhere('vendor_id', $ownerId);
+            })
+            ->when($outletId > 0 && \Illuminate\Support\Facades\Schema::hasColumn('restaurant_tables', 'outlet_id'), fn ($q) => $q->where('outlet_id', $outletId))
+            ->find($request->table_id);
+
+        if (!$table) {
+            return responseError('unauthorized_table', ['Selected table does not belong to your outlet.'], 403);
+        }
+
+        $order = $id ? RestaurantOrder::forCurrentVendor()->findOrFail($id) : new RestaurantOrder();
+        if (!$id) {
+            $order->vendor_id = $ownerId;
+            if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'owner_id')) {
+                $order->owner_id = $ownerId;
+            }
+            if (\Illuminate\Support\Facades\Schema::hasColumn($order->getTable(), 'outlet_id')) {
+                $order->outlet_id = $outletId ?: null;
+            }
+        }
+        $order->table_id = $table->id;
         $order->total_amount = $request->total_amount;
         $order->save();
 
@@ -280,7 +301,7 @@ class RestaurantOrderController extends Controller
 
     public function live()
     {
-        
+
         $general = gs();
         return responseSuccess('success', ['Data fetched successfully'], ['general' => $general]);
     }

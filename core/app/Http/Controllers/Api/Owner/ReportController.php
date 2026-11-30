@@ -39,8 +39,12 @@ class ReportController extends Controller
 
     public function emailDetails($id)
     {
-        
-        $email = NotificationLog::findOrFail($id);
+        $ownerId = getOwnerParentId();
+        $query = NotificationLog::query();
+        if (Schema::hasColumn('notification_logs', 'owner_id')) {
+            $query->where('owner_id', $ownerId);
+        }
+        $email = $query->findOrFail($id);
         return responseSuccess('success', ['Data fetched successfully'], ['email' => $email]);
     }
 

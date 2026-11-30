@@ -6,6 +6,7 @@ use App\Constants\Status;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class BookingLookupController extends Controller
 {
@@ -13,38 +14,61 @@ class BookingLookupController extends Controller
     {
         $request->validate([
             'booking_number' => 'required|string|max:50',
-            'last_name' => 'required|string|max:100',
+            'last_name'      => 'required|string|min:2|max:100',
+            'guest_phone'    => 'nullable|string|max:20',
+            'guest_email'    => 'nullable|email|max:150',
         ]);
 
-        // Group 5 (FA-066): load the relations that exist. The old code
-        // eager-loaded `rooms` / `rooms.roomType`, but Booking has no
-        // `rooms` relation (it has bookedRooms), so every lookup threw.
-        // Status comes from the integer status column, not the
-        // nonexistent is_active / is_canceled accessors.
-        $booking = Booking::where('booking_number', $request->booking_number)
+        $bookingNumber = trim((string) $request->booking_number);
+        $rateKey = 'booking-lookup:' . $request->ip() . ':' . strtolower($bookingNumber);
+        if (RateLimiter::tooManyAttempts($rateKey, 10)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Too many lookup attempts. Please try again later.',
+            ], 429);
+        }
+
+        // Group 5 (FA-066): load the relations that exist.
+        $booking = Booking::where('booking_number', $bookingNumber)
             ->with([
                 'hotel:id,name,business_type,owner_id',
-                'hotel.owner:id,firstname,lastname',
                 'bookedRooms.room.roomType:id,name',
                 'guest:id,name,email,mobile',
             ])
             ->first();
 
-        if (!$booking) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Booking not found',
-            ], 404);
+        $guestName  = trim((string) ($booking?->guest?->name ?? $booking?->guest_name ?? ''));
+        $guestPhone = preg_replace('/\D+/', '', (string) ($booking?->guest?->mobile ?? $booking?->guest_phone ?? ''));
+        $guestEmail = strtolower(trim((string) ($booking?->guest?->email ?? $booking?->guest_email ?? '')));
+
+        $needle = strtolower(trim((string) $request->last_name));
+        $nameParts = preg_split('/\s+/', strtolower($guestName)) ?: [];
+        $surname   = $nameParts ? end($nameParts) : '';
+
+        $nameMatches = $guestName !== ''
+            && strlen($needle) >= 2
+            && (hash_equals($surname, $needle) || hash_equals(strtolower($guestName), $needle));
+
+        $contactMatches = true;
+        if ($request->filled('guest_phone')) {
+            $reqPhone = preg_replace('/\D+/', '', (string) $request->guest_phone);
+            $contactMatches = $guestPhone !== '' && strlen($reqPhone) >= 4
+                && str_ends_with($guestPhone, substr($reqPhone, -4));
+        } elseif ($request->filled('guest_email')) {
+            $contactMatches = $guestEmail !== ''
+                && hash_equals($guestEmail, strtolower(trim((string) $request->guest_email)));
         }
 
-        // Verify last name matches
-        $guestName = $booking->guest->name ?? $booking->guest_name ?? '';
-        if ($request->last_name && !str_contains(strtolower($guestName), strtolower($request->last_name))) {
+        if (!$booking || !$nameMatches || !$contactMatches) {
+            RateLimiter::hit($rateKey, 60);
+            // Unified error message prevents booking_number enumeration oracle.
             return response()->json([
-                'status' => 'error',
+                'status'  => 'error',
                 'message' => 'Booking not found for the provided details',
             ], 404);
         }
+
+        RateLimiter::clear($rateKey);
 
         $data = [
             'id' => $booking->id,
@@ -61,7 +85,6 @@ class BookingLookupController extends Controller
                 'id' => $booking->hotel->id,
                 'name' => $booking->hotel->name,
                 'business_type' => $booking->hotel->business_type,
-                'owner_name' => $booking->hotel->owner ? $booking->hotel->owner->fullname : '',
             ] : null,
             // Group 5 (FA-066): one entry per room. BookedRoom has one row
             // per NIGHT, so mapping it directly listed the same room once

@@ -29,9 +29,13 @@ class StaffController extends Controller
     public function status($id)
     {
         $parent = authOwner();
-        $owner = Owner::where('parent_id', $parent->id)->findOrFail($id);
+        $owner = Owner::where('parent_id', getOwnerParentId())->findOrFail($id);
         $owner->status = $owner->status == Status::ENABLE ? Status::DISABLE : Status::ENABLE;
         $owner->save();
+
+        if ($owner->status == Status::DISABLE) {
+            $owner->tokens()->delete();
+        }
 
         $notify[] = ['success', 'Status updated successfully'];
         return back()->withNotify($notify);
@@ -41,7 +45,7 @@ class StaffController extends Controller
     {
         $this->validation($request, $id);
         if ($id) {
-            $staff   = Owner::findOrFail($id);
+            $staff   = Owner::where('parent_id', getOwnerParentId())->findOrFail($id);
             $message = "Staff updated successfully";
         } else {
             $staff   = new Owner();

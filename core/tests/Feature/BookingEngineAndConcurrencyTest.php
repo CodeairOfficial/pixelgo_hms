@@ -173,6 +173,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
         ]);
 
         Sanctum::actingAs($ownerA);
+        // Cross-owner venue rejected
         $this->postJson('/api/owner/events/bookings', [
             'venue_id' => $venueB->id,
             'event_name' => 'Cross Tenant Event',
@@ -182,5 +183,123 @@ class BookingEngineAndConcurrencyTest extends TestCase
             'guest_count' => 50,
             'hall_price' => 10000,
         ])->assertStatus(403);
+
+        // Own venue with guest_count > capacity rejected
+        $venueA = EventVenue::forceCreate([
+            'owner_id' => $ownerA->id,
+            'name' => 'Hall A',
+            'capacity' => 50,
+            'status' => 1,
+        ]);
+        $date = now()->addDays(6)->toDateString();
+
+        $this->postJson('/api/owner/events/bookings', [
+            'venue_id' => $venueA->id,
+            'event_name' => 'Over Capacity',
+            'event_date' => $date,
+            'start_time' => '10:00',
+            'end_time' => '14:00',
+            'guest_count' => 80,
+            'hall_price' => 5000,
+        ])->assertStatus(422);
+
+        // Valid booking 10:00-14:00 succeeds
+        $this->postJson('/api/owner/events/bookings', [
+            'venue_id' => $venueA->id,
+            'event_name' => 'Morning Event',
+            'event_date' => $date,
+            'start_time' => '10:00',
+            'end_time' => '14:00',
+            'guest_count' => 40,
+            'hall_price' => 5000,
+        ])->assertStatus(200);
+
+        // Overlapping 09:00-15:00 rejected
+        $this->postJson('/api/owner/events/bookings', [
+            'venue_id' => $venueA->id,
+            'event_name' => 'Enclosing Overlap',
+            'event_date' => $date,
+            'start_time' => '09:00',
+            'end_time' => '15:00',
+            'guest_count' => 20,
+            'hall_price' => 5000,
+        ])->assertStatus(422);
+
+        // Cancelled booking does not block slot
+        $cancelledDate = now()->addDays(7)->toDateString();
+        EventBooking::forceCreate([
+            'owner_id' => $ownerA->id,
+            'booking_number' => 'BEO-CAN',
+            'venue_id' => $venueA->id,
+            'event_name' => 'Cancelled',
+            'event_date' => $cancelledDate,
+            'start_time' => '10:00',
+            'end_time' => '14:00',
+            'guest_count' => 30,
+            'total_amount' => 5000,
+            'status' => 'cancelled',
+        ]);
+        $this->postJson('/api/owner/events/bookings', [
+            'venue_id' => $venueA->id,
+            'event_name' => 'Rebooked Slot',
+            'event_date' => $cancelledDate,
+            'start_time' => '10:00',
+            'end_time' => '14:00',
+            'guest_count' => 30,
+            'hall_price' => 5000,
+        ])->assertStatus(200);
+
+        $this->assertEquals(
+            1,
+            EventBooking::where('venue_id', $venueA->id)
+                ->where('event_date', $cancelledDate)
+                ->where('status', '!=', 'cancelled')
+                ->count()
+        );
+    }
+
+    public function test_independent_connections_cannot_double_book_final_resort_slot(): void
+    {
+        $owner = $this->createOwner();
+        $package = ResortPackage::forceCreate([
+            'owner_id' => $owner->id,
+            'name' => 'Final Slot Villa',
+            'type' => 'overnight',
+            'price' => 4000,
+            'max_capacity' => 2,
+            'status' => 1,
+        ]);
+
+        $date = now()->addDays(15)->toDateString();
+        $checkout = now()->addDays(17)->toDateString();
+
+        // Simulate two independent DB connections competing for the final capacity
+        $service = app(ResortAvailabilityService::class);
+        $first = $service->reserveWithLock($owner->id, $package->id, $date, $checkout, 2, function ($pkg) use ($owner, $date, $checkout) {
+            return ResortBooking::forceCreate([
+                'booking_number' => 'RB-CONC-1',
+                'owner_id' => $owner->id,
+                'resort_package_id' => $pkg->id,
+                'date' => $date,
+                'checkout_date' => $checkout,
+                'total_adults' => 2,
+                'total_kids' => 0,
+                'total_amount' => 8000,
+                'status' => ResortBooking::PENDING,
+                'expires_at' => now()->addMinutes(15),
+            ]);
+        });
+
+        $this->assertNotNull($first->id);
+
+        try {
+            \Illuminate\Support\Facades\DB::purge();
+            $service->reserveWithLock($owner->id, $package->id, $date, $checkout, 1, fn () => true);
+            $this->fail('Expected second reservation on exhausted slot to fail.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('Insufficient package capacity', $e->getMessage());
+        }
+
+        $this->assertEquals(1, ResortBooking::where('resort_package_id', $package->id)->count());
     }
 }

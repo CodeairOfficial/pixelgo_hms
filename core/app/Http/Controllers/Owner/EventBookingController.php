@@ -57,72 +57,97 @@ class EventBookingController extends Controller
 
         $owner_id = getOwnerParentId();
 
-        // Check for double booking only if start and end times are provided
-        if ($request->filled('start_time') && $request->filled('end_time')) {
-            $conflict = EventBooking::where('venue_id', $request->venue_id)
-                ->where('event_date', $request->event_date)
-                ->where(function ($query) use ($request) {
-                    $query->whereBetween('start_time', [$request->start_time, $request->end_time])
-                          ->orWhereBetween('end_time', [$request->start_time, $request->end_time]);
-                })
-                ->exists();
+        $venue = EventVenue::where('owner_id', $owner_id)->where('id', $request->venue_id)->first();
+        if (!$venue) {
+            $notify[] = ['error', 'Selected venue does not belong to your property.'];
+            return back()->withNotify($notify)->withInput();
+        }
 
-            if ($conflict) {
-                $notify[] = ['error', 'The selected venue is already booked for this time slot.'];
+        if ($request->filled('package_id')) {
+            $package = EventPackage::where('owner_id', $owner_id)->where('id', $request->package_id)->first();
+            if (!$package) {
+                $notify[] = ['error', 'Selected package does not belong to your property.'];
                 return back()->withNotify($notify)->withInput();
             }
         }
 
-        // Calculate pricing
-        $hallPrice = $request->hall_price;
-        if (!$hallPrice) {
-            $venue = EventVenue::find($request->venue_id);
-            $hallPrice = $venue ? $venue->price : 0;
+        if (!empty($venue->capacity) && (int) $request->guest_count > (int) $venue->capacity) {
+            $notify[] = ['error', "Guest count exceeds venue capacity ({$venue->capacity})."];
+            return back()->withNotify($notify)->withInput();
         }
 
-        $subtotal = $hallPrice + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
-        $discount = $request->discount ?? 0;
-        
-        $taxPercentage = 18.0; // 18% GST standard for event organization services
-        $taxable = $subtotal - $discount;
-        $tax = $taxable * ($taxPercentage / 100);
-        
-        $splits = \App\Lib\TaxHelper::computeGstSplit($taxable, $taxPercentage, 'intra');
-        $cgstAmount = $splits['cgst'];
-        $sgstAmount = $splits['sgst'];
-        $total = $taxable + $tax;
+        $startTime = $request->start_time ?? '09:00:00';
+        $endTime   = $request->end_time ?? '18:00:00';
 
-        $booking = new EventBooking();
-        $booking->owner_id = $owner_id;
-        $booking->booking_number = 'BEO-' . strtoupper(uniqid());
-        $booking->invoice_number = 'INV-E-' . strtoupper(uniqid());
-        $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(EventBooking::class, $owner_id, 'GST');
-        $booking->venue_id = $request->venue_id;
-        $booking->package_id = $request->package_id;
-        $booking->event_name = $request->event_name;
-        $booking->guest_name = $request->guest_name;
-        $booking->guest_phone = $request->guest_phone;
-        $booking->event_date = $request->event_date;
-        $booking->start_time = $request->start_time ?? '09:00:00';
-        $booking->end_time = $request->end_time ?? '18:00:00';
-        $booking->guest_count = $request->guest_count;
-        $booking->hall_price = $hallPrice;
-        $booking->catering_price = $request->catering_price ?? 0;
-        $booking->decoration_price = $request->decoration_price ?? 0;
-        $booking->subtotal = $subtotal;
-        $booking->discount = $discount;
-        $booking->tax = $tax;
-        $booking->cgst_amount = $cgstAmount;
-        $booking->sgst_amount = $sgstAmount;
-        $booking->igst_amount = 0;
-        $booking->customer_gstin = $request->customer_gstin;
-        $booking->place_of_supply = $request->place_of_supply;
-        $booking->tax_percent = $taxPercentage;
-        $booking->hsn_code = '996311';
-        $booking->total_amount = $total;
-        $booking->paid_amount = 0;
-        $booking->status = 'pending';
-        $booking->save();
+        $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $owner_id, $venue, $startTime, $endTime) {
+            EventVenue::where('id', $venue->id)->lockForUpdate()->first();
+
+            $conflict = EventBooking::where('venue_id', $venue->id)
+                ->where('event_date', $request->event_date)
+                ->where('status', '!=', 'cancelled')
+                ->where('start_time', '<', $endTime)
+                ->where('end_time', '>', $startTime)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($conflict) {
+                return null;
+            }
+
+            // Calculate pricing
+            $hallPrice = $request->hall_price ?: ($venue->price ?? 0);
+            $subtotal  = $hallPrice + ($request->catering_price ?? 0) + ($request->decoration_price ?? 0);
+            $discount  = $request->discount ?? 0;
+
+            $taxPercentage = 18.0;
+            $taxable       = max(0, $subtotal - $discount);
+            $tax           = $taxable * ($taxPercentage / 100);
+
+            $splits     = \App\Lib\TaxHelper::computeGstSplit($taxable, $taxPercentage, 'intra');
+            $cgstAmount = $splits['cgst'];
+            $sgstAmount = $splits['sgst'];
+            $total      = $taxable + $tax;
+
+            $booking = new EventBooking();
+            $booking->owner_id = $owner_id;
+            $booking->booking_number = 'BEO-' . strtoupper(uniqid());
+            $booking->invoice_number = 'INV-E-' . strtoupper(uniqid());
+            $booking->gst_invoice_number = \App\Lib\TaxHelper::generateGstInvoiceNumber(EventBooking::class, $owner_id, 'GST');
+            $booking->venue_id = $venue->id;
+            $booking->package_id = $request->package_id;
+            $booking->event_name = $request->event_name;
+            $booking->guest_name = $request->guest_name;
+            $booking->guest_phone = $request->guest_phone;
+            $booking->event_date = $request->event_date;
+            $booking->start_time = $startTime;
+            $booking->end_time = $endTime;
+            $booking->guest_count = $request->guest_count;
+            $booking->hall_price = $hallPrice;
+            $booking->catering_price = $request->catering_price ?? 0;
+            $booking->decoration_price = $request->decoration_price ?? 0;
+            $booking->subtotal = $subtotal;
+            $booking->discount = $discount;
+            $booking->tax = $tax;
+            $booking->cgst_amount = $cgstAmount;
+            $booking->sgst_amount = $sgstAmount;
+            $booking->igst_amount = 0;
+            $booking->customer_gstin = $request->customer_gstin;
+            $booking->place_of_supply = $request->place_of_supply;
+            $booking->tax_percent = $taxPercentage;
+            $booking->total_amount = $total;
+            $booking->paid_amount = 0;
+            $booking->hsn_code = '996311';
+            $booking->status = 'pending';
+            $booking->save();
+
+            return $booking;
+        });
+
+        if (!$booking) {
+            $notify[] = ['error', 'The selected venue is already booked for this time slot.'];
+            return back()->withNotify($notify)->withInput();
+        }
+
 
         $notify[] = ['success', 'Event Booking created successfully.'];
         return redirect()->route('owner.features.events.bookings.index')->withNotify($notify);

@@ -5,7 +5,7 @@
 - **Implementation Branch:** `remediation/master-implementation`
 - **Active Runtime Entrypoint:** `index.php` -> `core/bootstrap/app.php` (`core/artisan`)
 - **Target Launch:** 1 January 2027
-- **Execution Environment Note:** Local sandbox `php` (`/usr/bin/php8.4`) exits with `SIGSEGV` (exit 139) on startup; `flutter` and `mariadb`/`mysql` clients are not installed in PATH. All source-code fixes, migrations, and regression tests are implemented in `core/`, `mobile-apps/`, and `docs/production-launch/`; runtime test execution requires a working PHP 8.4 + MariaDB 10.4.32 + Flutter runner.
+- **Execution Environment Note:** Local sandbox `aarch64` Ubuntu 20.04.6 `/usr/bin/php8.4` exits with `SIGSEGV` (exit 139) on startup; `php8.3`/`php8.4` and `mariadb 10.4.32` are absent from `focal` apt repos, and `flutter`, `chromium`, `gh`, `docker`, `podman`, and `qemu-x86_64` are not installed. Added `.github/workflows/qa-verification.yml` (`ubuntu-latest`, PHP 8.4, MariaDB 10.4.32, Flutter 3.50.0) for isolated CI execution; do not mark production-ready until real test evidence passes.
 
 ## Implementation Ledger
 

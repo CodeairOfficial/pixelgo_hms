@@ -58,6 +58,7 @@ cd mobile-apps/customer_app && flutter pub get && flutter test && flutter analyz
 cd mobile-apps/vendor_app && flutter pub get && flutter test && flutter analyze && flutter build web --release
 ```
 
-### Execution Gate Status (2026-11-29)
-- `node --check` passed (exit `0`) for `core/public/assets/owner/js/booking.js`, `assets/owner/js/booking.js`, and `core/assets/owner/js/booking.js` after fixing a broken symlink depth (`../../../public/assets/owner/js/booking.js`).
-- PHP syntax, Composer, `artisan route:list`, PHPUnit, MariaDB 10.4.32 migrations, Flutter, and Browser E2E remain **not executed** in this container due to `/usr/bin/php8.4` `SIGSEGV` (exit `139`), missing `core/vendor/`, and absent `flutter`/`mariadb`/`chromium` binaries.
+### Execution Gate Status (2026-11-30)
+- Branch `remediation/master-implementation` is aligned with `beta` (`f32c4c3e6`) and `.github/workflows/qa-verification.yml` is added to run PHP 8.4 + MariaDB 10.4.32 + Flutter 3.50.0 on `ubuntu-latest` (`x86_64`).
+- `node --check` passed (exit `0`) for `core/public/assets/owner/js/booking.js`, `assets/owner/js/booking.js`, and `core/assets/owner/js/booking.js`.
+- PHP syntax, Composer, `artisan route:list`, PHPUnit, MariaDB 10.4.32 migrations, Flutter, and Browser E2E remain **not executed** in this `aarch64` Ubuntu 20.04.6 container (`/usr/bin/php8.4` `SIGSEGV` exit `139`; `php8.3`/`php8.4` & `mariadb 10.4.32` unavailable in `focal` apt repos; `core/vendor/`, `flutter`, `chromium`, `gh`, `docker`, `podman`, `qemu-x86_64` absent).

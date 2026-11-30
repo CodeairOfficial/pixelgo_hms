@@ -1,0 +1,178 @@
+name: PixelGo HMS QA Verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - remediation/master-implementation
+  pull_request:
+    branches:
+      - beta
+
+jobs:
+  backend-and-mariadb:
+    name: Backend PHPUnit & MariaDB 10.4.32 Migrations
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.4.32
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: pixelgo_qa
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, openssl, curl, dom, fileinfo, zip, bcmath
+          tools: composer:v2
+      - name: Verify PHP & Composer
+        working-directory: core
+        run: |
+          php -v
+          php -m
+          composer --version
+          composer validate --no-check-publish
+          composer install --no-interaction --prefer-dist
+      - name: PHP Syntax, Laravel Boot, Migrations & PHPUnit
+        working-directory: core
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: pixelgo_qa
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          CACHE_DRIVER: file
+          CACHE_STORE: file
+          SESSION_DRIVER: file
+          QUEUE_CONNECTION: database
+        run: |
+          find app routes database tests -name "*.php" -print0 | xargs -0 -n1 php -l
+          php artisan route:list
+          php artisan migrate --force
+          php artisan storage:sync-public
+          ./vendor/bin/phpunit
+          ./vendor/bin/phpunit tests/Feature/TenantIsolationAndAuthorizationTest.php
+          ./vendor/bin/phpunit tests/Feature/RazorpayFinancialIntegrityTest.php
+          ./vendor/bin/phpunit tests/Feature/AuthenticationAndSanctumTest.php
+          ./vendor/bin/phpunit tests/Feature/BookingEngineAndConcurrencyTest.php
+          ./vendor/bin/phpunit tests/Feature/MigrationStabilityTest.php
+          ./vendor/bin/phpunit tests/Feature/OperationsDashboardAndReportingTest.php
+          ./vendor/bin/phpunit tests/Feature/CatalogBackfillAndLoggingTest.php
+          ./vendor/bin/phpunit tests/Feature/BarAndRestaurantPosIntegrityTest.php
+          ./vendor/bin/phpunit tests/Feature/SharedHostingCompatibilityTest.php
+
+  flutter-and-web:
+    name: Flutter Analyze, Tests & Web Release Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+      - name: Shared Core
+        working-directory: mobile-apps/shared_core
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Customer App
+        working-directory: mobile-apps/customer_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build web --release
+      - name: Vendor App
+        working-directory: mobile-apps/vendor_app
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build web --release
+      - name: Upload Web Builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-web-builds
+          path: |
+            mobile-apps/customer_app/build/web
+            mobile-apps/vendor_app/build/web
+
+  browser-e2e:
+    name: Isolated QA Browser E2E
+    needs: [backend-and-mariadb, flutter-and-web]
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.4.32
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: pixelgo_qa
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, openssl, curl, dom, fileinfo, zip, bcmath
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v4
+        with:
+          name: flutter-web-builds
+          path: qa-web-builds
+      - name: Boot QA Backend & Run Playwright Smoke E2E
+        env:
+          APP_ENV: testing
+          APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: pixelgo_qa
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          CACHE_DRIVER: file
+          CACHE_STORE: file
+          SESSION_DRIVER: file
+          QUEUE_CONNECTION: database
+        run: |
+          cd core && composer install --no-interaction --prefer-dist && php artisan migrate --force && cd ..
+          php -S 127.0.0.1:8000 index.php &
+          sleep 3
+          npx --yes playwright install chromium
+          node -e "
+            const { chromium } = require('playwright');
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage();
+              const errors = [];
+              page.on('pageerror', e => errors.push(e.message));
+              const res = await page.goto('http://127.0.0.1:8000/vendor/login', { waitUntil: 'networkidle' });
+              if (!res || res.status() >= 500) throw new Error('Vendor login returned ' + (res && res.status()));
+              const apiRes = await page.request.get('http://127.0.0.1:8000/api/resorts');
+              if (apiRes.status() !== 200) throw new Error('/api/resorts returned ' + apiRes.status());
+              if (errors.length) throw new Error('Page errors: ' + errors.join('; '));
+              await browser.close();
+              console.log('Browser E2E smoke checks passed');
+            })();
+          "

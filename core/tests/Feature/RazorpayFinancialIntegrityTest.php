@@ -249,4 +249,55 @@ class RazorpayFinancialIntegrityTest extends TestCase
 
         $this->assertEquals(1, RazorpayWebhookEvent::where('event_id', 'evt_1')->count());
     }
+
+    public function test_failed_payment_webhook_marks_order_failed_without_confirming_hold(): void
+    {
+        $owner = Owner::forceCreate([
+            'firstname' => 'O', 'lastname' => 'A', 'username' => 'oa_' . uniqid(),
+            'email' => uniqid() . '@test.com', 'password' => Hash::make('pass'), 'parent_id' => 0, 'status' => 1,
+        ]);
+
+        $resort = new ResortBooking();
+        $resort->owner_id = $owner->id;
+        $resort->total_amount = 2000.00;
+        $resort->paid_amount = 0;
+        $resort->payment_status = 'unpaid';
+        $resort->status = ResortBooking::PENDING;
+        $resort->expires_at = now()->addMinutes(15);
+        $resort->save();
+
+        RazorpayPaymentOrder::create([
+            'razorpay_order_id' => 'order_fail_1',
+            'payable_type' => ResortBooking::class,
+            'payable_id' => $resort->id,
+            'owner_id' => $owner->id,
+            'expected_amount' => 2000.00,
+            'currency' => 'INR',
+            'status' => RazorpayPaymentOrder::STATUS_CREATED,
+        ]);
+
+        $failPayload = json_encode([
+            'event' => 'payment.failed',
+            'payload' => [
+                'payment' => ['entity' => [
+                    'id' => 'pay_fail_1',
+                    'order_id' => 'order_fail_1',
+                    'status' => 'failed',
+                ]],
+            ],
+        ]);
+
+        $this->call('POST', '/api/webhook/razorpay', [], [], [], [
+            'HTTP_X_RAZORPAY_SIGNATURE' => $this->signWebhook($failPayload),
+            'HTTP_X_RAZORPAY_EVENT_ID' => 'evt_fail_1',
+            'CONTENT_TYPE' => 'application/json',
+        ], $failPayload)->assertStatus(200);
+
+        $this->assertEquals(ResortBooking::PENDING, (int) $resort->fresh()->status);
+        $this->assertEquals('unpaid', $resort->fresh()->payment_status);
+        $this->assertEquals(
+            RazorpayPaymentOrder::STATUS_FAILED,
+            RazorpayPaymentOrder::where('razorpay_order_id', 'order_fail_1')->value('status')
+        );
+    }
 }
