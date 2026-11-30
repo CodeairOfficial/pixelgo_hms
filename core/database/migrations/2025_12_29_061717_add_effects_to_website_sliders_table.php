@@ -11,29 +11,33 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('website_sliders', function (Blueprint $table) {
-            if (!Schema::hasColumn('website_sliders', 'effect')) {
-                $table->string('effect')->default('slide')->after('slider_type');
-            }
-            if (!Schema::hasColumn('website_sliders', 'transition_time')) {
-                $table->integer('transition_time')->default(5000)->after('effect');
-            }
-        });
+        if (Schema::hasTable('website_sliders')) {
+            Schema::table('website_sliders', function (Blueprint $table) {
+                if (!Schema::hasColumn('website_sliders', 'effect')) {
+                    $table->string('effect')->default('slide')->after('slider_type');
+                }
+                if (!Schema::hasColumn('website_sliders', 'transition_time')) {
+                    $table->integer('transition_time')->default(5000)->after('effect');
+                }
+            });
+        }
 
-        Schema::table('slider_images', function (Blueprint $table) {
-            if (!Schema::hasColumn('slider_images', 'title')) {
-                $table->string('title')->nullable()->after('image');
-            }
-            if (!Schema::hasColumn('slider_images', 'description')) {
-                $table->text('description')->nullable()->after('title');
-            }
-            if (!Schema::hasColumn('slider_images', 'cta_button_text')) {
-                $table->string('cta_button_text')->nullable()->after('description');
-            }
-            if (!Schema::hasColumn('slider_images', 'cta_button_url')) {
-                $table->string('cta_button_url')->nullable()->after('cta_button_text');
-            }
-        });
+        if (Schema::hasTable('slider_images')) {
+            Schema::table('slider_images', function (Blueprint $table) {
+                if (!Schema::hasColumn('slider_images', 'title')) {
+                    $table->string('title')->nullable()->after('image');
+                }
+                if (!Schema::hasColumn('slider_images', 'description')) {
+                    $table->text('description')->nullable()->after('title');
+                }
+                if (!Schema::hasColumn('slider_images', 'cta_button_text')) {
+                    $table->string('cta_button_text')->nullable()->after('description');
+                }
+                if (!Schema::hasColumn('slider_images', 'cta_button_url')) {
+                    $table->string('cta_button_url')->nullable()->after('cta_button_text');
+                }
+            });
+        }
     }
 
     /**
