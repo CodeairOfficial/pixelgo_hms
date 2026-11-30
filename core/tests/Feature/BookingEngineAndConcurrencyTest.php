@@ -88,7 +88,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
             'name' => 'Villa Package',
             'type' => 'overnight',
             'price' => 5000,
-            'max_capacity' => 4,
+            'capacity' => 4,
             'status' => 1,
         ]);
 
@@ -131,9 +131,11 @@ class BookingEngineAndConcurrencyTest extends TestCase
         $owner = $this->createOwner();
         RestaurantTable::forceCreate([
             'owner_id' => $owner->id,
+            'vendor_id' => $owner->id,
+            'area_id' => 1,
             'name' => 'Table 1',
             'capacity' => 4,
-            'status' => 1,
+            'is_active' => true,
         ]);
 
         $service = app(RestaurantReservationService::class);
@@ -174,7 +176,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
 
         Sanctum::actingAs($ownerA);
         // Cross-owner venue rejected
-        $this->postJson('/api/owner/events/bookings', [
+        $this->postJson('/api/owner/events/bookings/store', [
             'venue_id' => $venueB->id,
             'event_name' => 'Cross Tenant Event',
             'event_date' => now()->addDays(5)->toDateString(),
@@ -193,7 +195,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
         ]);
         $date = now()->addDays(6)->toDateString();
 
-        $this->postJson('/api/owner/events/bookings', [
+        $this->postJson('/api/owner/events/bookings/store', [
             'venue_id' => $venueA->id,
             'event_name' => 'Over Capacity',
             'event_date' => $date,
@@ -204,7 +206,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
         ])->assertStatus(422);
 
         // Valid booking 10:00-14:00 succeeds
-        $this->postJson('/api/owner/events/bookings', [
+        $this->postJson('/api/owner/events/bookings/store', [
             'venue_id' => $venueA->id,
             'event_name' => 'Morning Event',
             'event_date' => $date,
@@ -215,7 +217,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
         ])->assertStatus(200);
 
         // Overlapping 09:00-15:00 rejected
-        $this->postJson('/api/owner/events/bookings', [
+        $this->postJson('/api/owner/events/bookings/store', [
             'venue_id' => $venueA->id,
             'event_name' => 'Enclosing Overlap',
             'event_date' => $date,
@@ -239,7 +241,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
             'total_amount' => 5000,
             'status' => 'cancelled',
         ]);
-        $this->postJson('/api/owner/events/bookings', [
+        $this->postJson('/api/owner/events/bookings/store', [
             'venue_id' => $venueA->id,
             'event_name' => 'Rebooked Slot',
             'event_date' => $cancelledDate,
@@ -266,7 +268,7 @@ class BookingEngineAndConcurrencyTest extends TestCase
             'name' => 'Final Slot Villa',
             'type' => 'overnight',
             'price' => 4000,
-            'max_capacity' => 2,
+            'capacity' => 2,
             'status' => 1,
         ]);
 

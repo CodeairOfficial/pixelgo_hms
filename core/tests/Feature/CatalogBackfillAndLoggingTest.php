@@ -26,7 +26,9 @@ class CatalogBackfillAndLoggingTest extends TestCase
             'owner_id' => $ownerSingle->id, 'module' => 'hotel', 'name' => 'H1', 'slug' => 'h1-' . uniqid(), 'is_active' => true,
         ]);
         $bSingle = Booking::forceCreate([
-            'booking_number' => 'BK-S', 'owner_id' => $ownerSingle->id, 'outlet_id' => null, 'total_amount' => 100, 'status' => Status::BOOKING_ACTIVE,
+            'booking_number' => 'BK-S', 'owner_id' => $ownerSingle->id, 'outlet_id' => null,
+            'check_in' => now()->toDateString(), 'check_out' => now()->addDay()->toDateString(), 'total_room' => 1,
+            'booking_daily_price' => 100, 'status' => Status::BOOKING_ACTIVE,
         ]);
 
         // Ambiguous owner with 2 active hotel outlets
@@ -41,7 +43,9 @@ class CatalogBackfillAndLoggingTest extends TestCase
             'owner_id' => $ownerMulti->id, 'module' => 'hotel', 'name' => 'M2', 'slug' => 'm2-' . uniqid(), 'is_active' => true,
         ]);
         $bMulti = Booking::forceCreate([
-            'booking_number' => 'BK-M', 'owner_id' => $ownerMulti->id, 'outlet_id' => null, 'total_amount' => 100, 'status' => Status::BOOKING_ACTIVE,
+            'booking_number' => 'BK-M', 'owner_id' => $ownerMulti->id, 'outlet_id' => null,
+            'check_in' => now()->toDateString(), 'check_out' => now()->addDay()->toDateString(), 'total_room' => 1,
+            'booking_daily_price' => 100, 'status' => Status::BOOKING_ACTIVE,
         ]);
 
         // Dry-run by default: does not mutate DB

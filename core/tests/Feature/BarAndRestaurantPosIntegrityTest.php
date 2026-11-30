@@ -59,7 +59,7 @@ class BarAndRestaurantPosIntegrityTest extends TestCase
 
         // Order 30ml + 60ml + 90ml = 180ml
         $res = $this->withHeaders(['X-Outlet-Id' => $outlet->id])
-            ->postJson('/api/owner/bar/orders', [
+            ->postJson('/api/owner/bar/pos/order', [
                 'guest_type' => 'new',
                 'payment_method' => 'cash',
                 'items' => [
@@ -75,7 +75,7 @@ class BarAndRestaurantPosIntegrityTest extends TestCase
 
         // Attempt to oversell 600ml when only 570ml remain -> must fail cleanly
         $this->withHeaders(['X-Outlet-Id' => $outlet->id])
-            ->postJson('/api/owner/bar/orders', [
+            ->postJson('/api/owner/bar/pos/order', [
                 'guest_type' => 'new',
                 'payment_method' => 'cash',
                 'items' => [
@@ -111,20 +111,31 @@ class BarAndRestaurantPosIntegrityTest extends TestCase
 
         $tableB = RestaurantTable::forceCreate([
             'owner_id' => $ownerB->id,
+            'vendor_id' => $ownerB->id,
+            'area_id' => 1,
             'name' => 'Table B1',
             'capacity' => 4,
             'is_active' => true,
         ]);
+        $groupId = \Illuminate\Support\Facades\DB::table('restaurant_groups')->insertGetId([
+            'vendor_id' => $ownerA->id, 'name' => 'Mains', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $catId = \Illuminate\Support\Facades\DB::table('restaurant_categories')->insertGetId([
+            'vendor_id' => $ownerA->id, 'group_id' => $groupId, 'name' => 'Pasta', 'created_at' => now(), 'updated_at' => now(),
+        ]);
         $itemA = RestaurantItem::forceCreate([
             'owner_id' => $ownerA->id,
+            'vendor_id' => $ownerA->id,
+            'group_id' => $groupId,
+            'category_id' => $catId,
             'name' => 'Pasta',
             'price' => 250,
-            'status' => 1,
+            'is_active' => true,
         ]);
 
         Sanctum::actingAs($ownerA);
 
-        $this->postJson('/api/owner/bar/orders', [
+        $this->postJson('/api/owner/bar/pos/order', [
             'guest_type' => 'new',
             'payment_method' => 'cash',
             'items' => [['id' => $barItemB->id, 'quantity' => 1]],

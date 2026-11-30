@@ -215,12 +215,12 @@ class RazorpayFinancialIntegrityTest extends TestCase
         ]);
 
         // Invalid HMAC
-        $this->postJson('/api/webhook/razorpay', json_decode($payload, true), [
+        $this->postJson('/webhook/razorpay/global', json_decode($payload, true), [
             'x-razorpay-signature' => 'invalid',
         ])->assertStatus(400);
 
         // Valid webhook
-        $this->call('POST', '/api/webhook/razorpay', [], [], [], [
+        $this->call('POST', '/webhook/razorpay/global', [], [], [], [
             'HTTP_X_RAZORPAY_SIGNATURE' => $this->signWebhook($payload),
             'HTTP_X_RAZORPAY_EVENT_ID' => 'evt_1',
             'CONTENT_TYPE' => 'application/json',
@@ -231,7 +231,7 @@ class RazorpayFinancialIntegrityTest extends TestCase
         $this->assertEquals('partial', $resort->payment_status);
 
         // Duplicate identical webhook
-        $this->call('POST', '/api/webhook/razorpay', [], [], [], [
+        $this->call('POST', '/webhook/razorpay/global', [], [], [], [
             'HTTP_X_RAZORPAY_SIGNATURE' => $this->signWebhook($payload),
             'HTTP_X_RAZORPAY_EVENT_ID' => 'evt_1',
             'CONTENT_TYPE' => 'application/json',
@@ -241,7 +241,7 @@ class RazorpayFinancialIntegrityTest extends TestCase
 
         // Conflicting duplicate event ID
         $conflicting = json_encode(['event' => 'payment.captured', 'payload' => ['payment' => ['entity' => ['id' => 'pay_other', 'amount' => 100]]]]);
-        $this->call('POST', '/api/webhook/razorpay', [], [], [], [
+        $this->call('POST', '/webhook/razorpay/global', [], [], [], [
             'HTTP_X_RAZORPAY_SIGNATURE' => $this->signWebhook($conflicting),
             'HTTP_X_RAZORPAY_EVENT_ID' => 'evt_1',
             'CONTENT_TYPE' => 'application/json',
@@ -287,7 +287,7 @@ class RazorpayFinancialIntegrityTest extends TestCase
             ],
         ]);
 
-        $this->call('POST', '/api/webhook/razorpay', [], [], [], [
+        $this->call('POST', '/webhook/razorpay/global', [], [], [], [
             'HTTP_X_RAZORPAY_SIGNATURE' => $this->signWebhook($failPayload),
             'HTTP_X_RAZORPAY_EVENT_ID' => 'evt_fail_1',
             'CONTENT_TYPE' => 'application/json',

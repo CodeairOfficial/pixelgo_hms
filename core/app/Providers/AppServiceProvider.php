@@ -80,15 +80,17 @@ class AppServiceProvider extends ServiceProvider
             'reseller'       => \App\Models\Reseller::class,
         ]);
 
-        if (function_exists('ini_get') && ini_get('zlib.output_compression')) {
-            @ini_set('zlib.output_compression', '0');
-        }
-        if (function_exists('ini_set')) {
-            @ini_set('output_buffering', '0');
-        }
-        if (function_exists('ob_get_level')) {
-            while (ob_get_level() > 0) {
-                @ob_end_clean();
+        if (!$this->app->runningInConsole() && !$this->app->runningUnitTests()) {
+            if (function_exists('ini_get') && ini_get('zlib.output_compression')) {
+                @ini_set('zlib.output_compression', '0');
+            }
+            if (function_exists('ini_set')) {
+                @ini_set('output_buffering', '0');
+            }
+            if (function_exists('ob_get_level')) {
+                while (ob_get_level() > 0) {
+                    @ob_end_clean();
+                }
             }
         }
 

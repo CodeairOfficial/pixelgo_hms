@@ -30,7 +30,9 @@ class OperationsDashboardAndReportingTest extends TestCase
 
         // Active booking with 1000 received and 200 refunded -> net 800
         $b1 = Booking::forceCreate([
-            'booking_number' => 'BK-1', 'owner_id' => $ownerA->id, 'total_amount' => 1000, 'paid_amount' => 800, 'status' => Status::BOOKING_ACTIVE,
+            'booking_number' => 'BK-1', 'owner_id' => $ownerA->id,
+            'check_in' => now()->toDateString(), 'check_out' => now()->addDay()->toDateString(), 'total_room' => 1,
+            'booking_daily_price' => 1000, 'paid_amount' => 800, 'status' => Status::BOOKING_ACTIVE,
         ]);
         PaymentLog::forceCreate([
             'booking_id' => $b1->id, 'owner_id' => $ownerA->id, 'amount' => 1000, 'type' => 'RECEIVED', 'status' => 'completed',
@@ -41,7 +43,9 @@ class OperationsDashboardAndReportingTest extends TestCase
 
         // Cancelled booking must not count toward received revenue
         $b2 = Booking::forceCreate([
-            'booking_number' => 'BK-2', 'owner_id' => $ownerA->id, 'total_amount' => 500, 'paid_amount' => 500, 'status' => Status::BOOKING_CANCELED,
+            'booking_number' => 'BK-2', 'owner_id' => $ownerA->id,
+            'check_in' => now()->toDateString(), 'check_out' => now()->addDay()->toDateString(), 'total_room' => 1,
+            'booking_daily_price' => 500, 'paid_amount' => 500, 'status' => Status::BOOKING_CANCELED,
         ]);
         PaymentLog::forceCreate([
             'booking_id' => $b2->id, 'owner_id' => $ownerA->id, 'amount' => 500, 'type' => 'RECEIVED', 'status' => 'completed',
@@ -54,7 +58,9 @@ class OperationsDashboardAndReportingTest extends TestCase
 
         // Owner B booking must be isolated
         $bB = Booking::forceCreate([
-            'booking_number' => 'BK-B', 'owner_id' => $ownerB->id, 'total_amount' => 9999, 'paid_amount' => 9999, 'status' => Status::BOOKING_ACTIVE,
+            'booking_number' => 'BK-B', 'owner_id' => $ownerB->id,
+            'check_in' => now()->toDateString(), 'check_out' => now()->addDay()->toDateString(), 'total_room' => 1,
+            'booking_daily_price' => 9999, 'paid_amount' => 9999, 'status' => Status::BOOKING_ACTIVE,
         ]);
         PaymentLog::forceCreate([
             'booking_id' => $bB->id, 'owner_id' => $ownerB->id, 'amount' => 9999, 'type' => 'RECEIVED', 'status' => 'completed',
@@ -81,7 +87,7 @@ class OperationsDashboardAndReportingTest extends TestCase
             'is_active' => true,
         ]);
 
-        $res = $this->getJson('/api/resorts');
+        $res = $this->getJson("/api/resorts/{$owner->id}");
         $res->assertStatus(200);
         $content = $res->getContent();
         $this->assertStringContainsString('Palm Resort', $content);

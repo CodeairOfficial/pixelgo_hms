@@ -24,8 +24,16 @@ class TenantIsolationAndAuthorizationTest extends TestCase
         $owner->password = Hash::make('password');
         $owner->parent_id = $overrides['parent_id'] ?? 0;
         $owner->status = $overrides['status'] ?? Status::USER_ACTIVE;
-        $owner->outlet_id = $overrides['outlet_id'] ?? null;
         $owner->save();
+
+        if (!empty($overrides['outlet_id'])) {
+            \Illuminate\Support\Facades\DB::table('staff_outlets')->insert([
+                'owner_id' => $owner->id,
+                'outlet_id' => $overrides['outlet_id'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         return $owner;
     }

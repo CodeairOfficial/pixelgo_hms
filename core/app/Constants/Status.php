@@ -56,6 +56,7 @@ class Status
     // canceled is stale). Pending bookings are invisible to the
     // active() scope and hold no rooms until payment activates them.
     const BOOKING_PENDING = 0;
+    const BOOKING_INITIATE = 0;
 
     const BOOKING_REQUEST_PENDING  = 0;
     const BOOKING_REQUEST_APPROVED  = 1;

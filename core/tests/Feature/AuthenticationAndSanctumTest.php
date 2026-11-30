@@ -21,7 +21,8 @@ class AuthenticationAndSanctumTest extends TestCase
 
     public function test_vendor_login_and_alias_routes_render_and_authenticate(): void
     {
-        $this->get('/vendor/login')->assertStatus(200);
+        $this->get('/vendor')->assertStatus(200);
+        $this->get('/vendor/login')->assertRedirect('/vendor');
         $this->get('/vendor/login-alias')->assertStatus(200);
 
         $owner = Owner::forceCreate([
@@ -66,7 +67,7 @@ class AuthenticationAndSanctumTest extends TestCase
         $token2 = $user->createToken('device-2')->plainTextToken;
 
         $this->withHeader('Authorization', 'Bearer ' . $token1)
-            ->getJson('/api/logout')
+            ->postJson('/api/logout')
             ->assertStatus(200);
 
         // Token 1 is revoked, Token 2 remains valid
