@@ -40,6 +40,8 @@ jobs:
           php -v
           php -m
           composer --version
+          mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs bootstrap/cache
+          cp -n .env.example .env || true
           composer validate --no-check-publish --no-check-lock
           composer install --no-interaction --prefer-dist || composer update --no-interaction --prefer-dist
       - name: PHP Syntax, Laravel Boot, Migrations & PHPUnit

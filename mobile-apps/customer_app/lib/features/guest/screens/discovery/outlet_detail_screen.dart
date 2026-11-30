@@ -1279,7 +1279,7 @@ class _OutletDetailScreenState extends State<OutletDetailScreen> {
           (i) => (i['id'] as num?)?.toInt() == entry.key,
           orElse: () => const {},
         );
-        if (item is Map && item['is_alcohol'] == true) return true;
+        if (item['is_alcohol'] == true) return true;
       }
       return false;
     }

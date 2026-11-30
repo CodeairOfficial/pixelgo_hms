@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_core/core/theme/app_mistral_theme.dart';
@@ -116,7 +115,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
       }
       if (nearest != null && nearest.isNotEmpty) {
         if (!mounted) return;
-        _selectCity(nearest!);
+        _selectCity(nearest);
         return;
       }
 
