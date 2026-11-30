@@ -80,7 +80,10 @@ return new class extends Migration
         // ── A1: coupon / loyalty columns on bookings ──────────────────
         Schema::table('bookings', function (Blueprint $table) {
             if (!Schema::hasColumn('bookings', 'coupon_code')) {
-                $table->string('coupon_code', 50)->nullable()->after('total_discount');
+                $col = $table->string('coupon_code', 50)->nullable();
+                if (Schema::hasColumn('bookings', 'total_discount')) {
+                    $col->after('total_discount');
+                }
             }
             if (!Schema::hasColumn('bookings', 'coupon_discount')) {
                 $table->decimal('coupon_discount', 12, 2)->default(0)->after('coupon_code');
