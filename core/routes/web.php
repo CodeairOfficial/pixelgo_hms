@@ -396,21 +396,6 @@ Route::group([
     Route::post('/payment/verify', [\App\Http\Controllers\EventPaymentController::class, 'verifyPayment'])->name('payment.verify');
 });
 
-<<<<<<< HEAD
-// Guest dashboard - accessible from any domain
-Route::get('/guest-preview', [GuestDashboardController::class, 'index'])->middleware('auth:guest')->name('guest.preview');
-
-// 🇮🇳 Digital Personal Data Protection Act (DPDP 2023, India) Compliance Routes
-use App\Http\Controllers\Privacy\DpdpController;
-
-Route::prefix('privacy')->group(function () {
-    Route::post('/dpdp/consent', [DpdpController::class, 'saveConsent'])->name('dpdp.consent.save');
-    Route::get('/my-data', [DpdpController::class, 'myDataDashboard'])->name('dpdp.mydata');
-    Route::get('/export', [DpdpController::class, 'exportData'])->name('dpdp.export');
-    Route::post('/erasure-request', [DpdpController::class, 'requestErasure'])->name('dpdp.erasure.request');
-});
-
-=======
 // 🇮🇳 Digital Personal Data Protection Act (DPDP 2023, India) Compliance Routes
 use App\Http\Controllers\Privacy\DpdpController;
 use App\Http\Controllers\Privacy\FacebookDataDeletionController;
@@ -434,18 +419,11 @@ Route::prefix('privacy')->group(function () {
 // CSRF-exempt in bootstrap/app.php. Configure this URL in the Facebook
 // app settings as the data-deletion callback URL.
 Route::post('/facebook/data-deletion', [FacebookDataDeletionController::class, 'handle'])->name('facebook.data-deletion');
-
->>>>>>> 19ad6582877d6c566eb4167a9783c6ce8738dc13
 // Public In-Room QR Code Guest Service
 Route::controller(App\Http\Controllers\InRoomServiceController::class)->prefix('room-service')->name('room_service.')->group(function(){
     Route::get('/{hotel_slug}/{room_number}', 'show')->name('show');
     Route::post('/submit', 'submit')->name('submit');
 });
 
-<<<<<<< HEAD
-=======
 // One-click email verification link from notification email
 Route::get('/verify-email/{code}/{email}', [\App\Http\Controllers\User\EmailVerificationController::class, 'verifyByLink'])->name('user.verify.email.link');
-
-
->>>>>>> 19ad6582877d6c566eb4167a9783c6ce8738dc13

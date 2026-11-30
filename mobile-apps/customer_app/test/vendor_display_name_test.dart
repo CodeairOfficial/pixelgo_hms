@@ -32,8 +32,8 @@ void main() {
     );
   });
 
-  test('no name field at all falls back to Vendor', () {
-    expect(vendorDisplayName({}), 'Vendor');
-    expect(vendorDisplayName({'slug': 'grandindian'}), 'Vendor');
+  test('falls back to capitalized slug then Hotel & Resort', () {
+    expect(vendorDisplayName({'slug': 'grandindian'}), 'Grandindian Hotel');
+    expect(vendorDisplayName({}), 'Hotel & Resort');
   });
 }
