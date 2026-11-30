@@ -15,7 +15,12 @@
 - **CI Execution Status:**
   - **Implemented & Locally Statically Verified:** All PHP headers/braces (`python3`), `booking.js` syntax (`node --check`).
   - **Blocked Locally:** `/usr/bin/php8.4` (`aarch64`) segfaults (`exit 139`); `core/vendor/`, `mariadb 10.4.32`, `flutter`, `chromium`, `gh` CLI, and `GITHUB_TOKEN` are absent in this container.
-  - **Authorized CI Action Needed:** Push `remediation/master-implementation` to `origin` (`GIT_SSH_COMMAND="ssh -i ~/.ssh/id_github -o IdentitiesOnly=yes" git push git@github.com:sunmughan/pixelgo_hms.git remediation/master-implementation`) to trigger `.github/workflows/qa-verification.yml` (`backend-and-mariadb`, `flutter-and-web`, `browser-e2e`).
+  - **CI Run Triggered (`6c80974af0d7f5c3e7c434be302a70af80911e81`):**
+    - Run URL: `https://github.com/sunmughan/pixelgo_hms/actions/runs/46359077112`
+    - `Backend PHPUnit & MariaDB 10.4.32 Migrations` (`141649865833`): `failure` (`steps: 0`) — annotation: `The job was not started because an Actions budget is preventing further use.`
+    - `Flutter Analyze, Tests & Web Release Build` (`141649866092`): `failure` (`steps: 0`) — annotation: `The job was not started because an Actions budget is preventing further use.`
+    - `Isolated QA Browser E2E` (`141649877940`): `skipped` (depends on the two upstream jobs).
+    - **Blocker:** GitHub Actions billing/spending budget on `sunmughan/pixelgo_hms` prevents hosted runners from starting; increase the Actions budget or attach a self-hosted `x86_64` runner and re-run `46359077112`.
 - **CI Workflow Updated:** `.github/workflows/qa-verification.yml` now triggers on `workflow_dispatch`, `push` to `remediation/master-implementation`, and `pull_request` to `beta`, and runs `backend-and-mariadb` (including `BarAndRestaurantPosIntegrityTest` and `SharedHostingCompatibilityTest`), `flutter-and-web`, and `browser-e2e` (Playwright/Chromium).
 - **Tests Executed:** Static syntax/brace/paren checks passed via `python3` and `node --check`; PHPUnit, MariaDB 10.4.32, Flutter, and Browser E2E remain **not executed** in this `aarch64` container (`php8.4` SIGSEGV exit `139`; `flutter`/`mariadb`/`chromium` absent) and must run in GitHub Actions CI.
 
