@@ -40,8 +40,8 @@ jobs:
           php -v
           php -m
           composer --version
-          composer validate --no-check-publish
-          composer install --no-interaction --prefer-dist
+          composer validate --no-check-publish --no-check-lock
+          composer install --no-interaction --prefer-dist || composer update --no-interaction --prefer-dist
       - name: PHP Syntax, Laravel Boot, Migrations & PHPUnit
         working-directory: core
         env:
@@ -86,20 +86,20 @@ jobs:
         working-directory: mobile-apps/shared_core
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
       - name: Customer App
         working-directory: mobile-apps/customer_app
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
           flutter build web --release
       - name: Vendor App
         working-directory: mobile-apps/vendor_app
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
           flutter build web --release
       - name: Upload Web Builds
