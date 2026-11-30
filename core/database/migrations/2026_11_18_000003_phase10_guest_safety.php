@@ -36,12 +36,24 @@ return new class extends Migration
             $table->index(['owner_id', 'email']);
         });
 
-        Schema::create('guest_documents', function (Blueprint $table) {
+        $guestIdUnsigned = true;
+        $guestIdCol = \Illuminate\Support\Facades\DB::select(
+            "SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'guests' AND COLUMN_NAME = 'id' LIMIT 1"
+        );
+        if (!empty($guestIdCol) && stripos((string) ($guestIdCol[0]->COLUMN_TYPE ?? ''), 'unsigned') === false) {
+            $guestIdUnsigned = false;
+        }
+
+        Schema::create('guest_documents', function (Blueprint $table) use ($guestIdUnsigned) {
             $table->id();
             $table->unsignedBigInteger('owner_id');
-            // guests.id is a SIGNED bigint in this schema: the FK column
-            // must match exactly or MySQL refuses the constraint (errno 150).
-            $table->bigInteger('guest_id');
+            // Match guests.id signedness dynamically (unsignedBigInteger on fresh schemas,
+            // signed bigInteger on legacy schemas) so FK creation succeeds on both.
+            if ($guestIdUnsigned) {
+                $table->unsignedBigInteger('guest_id');
+            } else {
+                $table->bigInteger('guest_id');
+            }
             $table->unsignedBigInteger('booking_id')->nullable();
             $table->string('doc_type', 50);
             $table->string('title', 255);
